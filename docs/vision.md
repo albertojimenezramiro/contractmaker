@@ -83,8 +83,12 @@ Un presupuesto es la hoja de precio del servicio, mostrando lo que cuesta cada s
 importe total y desglose de IVA.
 
 - Tiene una entrada por cada entregable del proyecto.
+- puede tener entradas adicionales que se deben cotizar en el precio, pero que no corresponden a entregables para el cliente.
 - Permite crear entradas adicionales.
 - En cada entrada permite asociar órdenes de trabajo hijas.
+- Los costes fijos tienen en cuenta que el mes tiene 22 días laborables. Este número puede ser un parámetro modificable.
+- Cada día tiene 8 horas de trabajo; este número puede ser modificable globalmente.
+- el plazo de cambios normalmente es de 2 * plazo de realización, salvo en proyectos con la cláusula de urgencia.
 
 ### Contratos
 
@@ -98,3 +102,5 @@ Casi todo el contrato es estático, pero tiene algunas partes dinámicas que dep
 - muestra una tabla simplificada con el presupuesto, donde solo salen las entradas de los entregables, no las órdenes de trabajo 
   añadidas. El precio es un agregado.
 - Se puede exportar en formato PDF.
+- La validez de un contrato desde que se envía es de 30 días; este número puede ser un parámetro modificable globalmente.
+
