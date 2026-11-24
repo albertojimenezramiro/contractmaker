@@ -1,13 +1,14 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 19/11/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 24/11/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
 
-**Situación.** El diseñador de 3DMagister recibe la petición de un cliente y estima el
-trabajo. Después tiene que preparar una oferta formal para enviársela: un presupuesto y
-un contrato con las condiciones de ese encargo.
+**Situación.** El diseñador de 3DMagister recibe la petición de un cliente, estima el
+trabajo y prepara una oferta formal para enviársela: un presupuesto y un contrato con
+las condiciones de ese encargo. Hoy la estimación se hace en la hoja de presupuesto, que
+es una pieza más del montaje de la oferta.
 
 **Qué ocurre hoy.** La oferta se monta con plantillas de LibreOffice siguiendo seis
 procedimientos escritos en un documento de instrucciones:
@@ -29,9 +30,10 @@ urgente, pero se envió con la cláusula de urgencias porque nadie la borró.
 
 **Coste.**
 
-- Preparar la oferta lleva **30–45 minutos**, además del tiempo de estimar. Ese tiempo
-  se va en seguir el procedimiento, copiar y pegar, y corregir fallos de la combinación
-  de correspondencia. Es la estimación del diseñador, no se ha cronometrado.
+- Preparar la oferta lleva **30–45 minutos**, sin contar el tiempo de poner las órdenes
+  de trabajo y las horas de cada entregable. Ese tiempo se va en seguir el
+  procedimiento, copiar y pegar, y corregir fallos de la combinación de
+  correspondencia. Es la estimación del diseñador, no se ha cronometrado.
 - `[SUPUESTO]` Con el negocio en marcha, el volumen de encargos sería bastante mayor que
   el de los ejercicios de práctica (unos 4 al año). Ese tiempo se multiplicaría por cada
   encargo y se restaría del que queda para trabajar en los encargos ya contratados.
@@ -54,7 +56,9 @@ cuando se use de verdad.
 
 **Qué no resolvemos.**
 
-- Estimar sigue siendo trabajo del diseñador y cuesta lo mismo.
+- Elegir las órdenes de trabajo de cada entregable y poner sus horas sigue siendo
+  criterio del diseñador, y lleva lo mismo en la herramienta que en la hoja de cálculo
+  `[SUPUESTO]`.
 - Lo que pasa después de enviar la oferta (firma, cobros, seguimiento) se sigue
   gestionando fuera.
 - Cambiar el texto fijo del contrato (las condiciones generales) sigue requiriendo
@@ -82,7 +86,7 @@ Hay también un borrador de alcance (`docs/prd/draft-scope.md`).
 ## 2. Usuarios
 
 **Usuario primario.** El diseñador de 3DMagister: una sola persona que vende renders
-arquitectónicos y prepara personalmente cada oferta después de estimarla. El segmento es
+arquitectónicos y estima y prepara personalmente cada oferta. El segmento es
 exactamente ese: un negocio y su proceso.
 
 **Otros usuarios.** Ninguno. Los evaluadores del máster, si prueban la herramienta, lo
@@ -92,8 +96,9 @@ hacen en el papel del diseñador.
 
 **Contexto de uso.**
 
-- **Momento:** después de estimar un encargo y antes de enviar la oferta. Puede volver
-  más tarde a la misma oferta para corregirla o completarla, incluso después de enviada.
+- **Momento:** desde que recibe la petición de un cliente hasta que envía la oferta. La
+  estimación se hace dentro de la herramienta. Puede volver más tarde a la misma oferta
+  para corregirla o completarla, incluso después de enviada.
 - **Frecuencia:** una vez por encargo. En los ejercicios de práctica, unos 4 al año.
   `[SUPUESTO]` En un negocio real serían bastantes más, sin cifra.
 - **Dispositivo:** solo ordenador. No se contemplan móvil ni tableta.
@@ -120,16 +125,16 @@ están en el borrador de alcance. El volumen de un negocio real es un supuesto.
 
 Job principal: JTBD-1. JTBD-2 va muy de la mano.
 
-### JTBD-1 — Pasar de la estimación a una oferta enviable
+### JTBD-1 — Pasar de la petición de un cliente a una oferta enviable
 
-- **Cuando:** acabo de estimar un encargo y el cliente está esperando la oferta.
-- **Quiero:** tener listos el presupuesto y el contrato de ese encargo.
+- **Cuando:** un cliente me pide un encargo y espera la oferta.
+- **Quiero:** estimarlo y tener listos el presupuesto y el contrato de ese encargo.
 - **Para:** responder al cliente cuanto antes y volver a los encargos que ya tengo
   contratados, sin tener que pelearme con documentos ni recordar cómo se hacía.
 - **Hoy se resuelve:** con las plantillas de LibreOffice, siguiendo el documento de
   instrucciones.
-- **Coste:** 30–45 minutos por oferta, además de estimar, más los fallos de la
-  combinación de correspondencia que hay que corregir.
+- **Coste:** 30–45 minutos por oferta, sin contar el tiempo de poner órdenes y horas,
+  más los fallos de la combinación de correspondencia que hay que corregir.
 
 ### JTBD-2 — Enviar un contrato que diga exactamente lo acordado
 
@@ -189,11 +194,11 @@ No se atiende: la herramienta se hace a medida del proceso de 3DMagister.
 
 ## 4. Propuesta de valor
 
-Para el diseñador de 3DMagister que acaba de estimar un encargo, ContractMaker le
-permite obtener, a partir de su estimación y de unas pocas elecciones, un contrato con
-su presupuesto que refleja exactamente el encargo y está listo para enviar. Lo consigue
-sin seguir instrucciones, sin copiar fragmentos y sin borrar cláusulas a mano, a
-diferencia de las plantillas de LibreOffice.
+Para el diseñador de 3DMagister que tiene que responder a la petición de un cliente,
+ContractMaker le permite estimar el encargo y obtener, de esa estimación y de unas pocas
+elecciones, un contrato con su presupuesto que refleja exactamente el encargo y está
+listo para enviar. Lo consigue sin seguir instrucciones, sin copiar fragmentos y sin
+borrar cláusulas a mano, a diferencia de las plantillas de LibreOffice.
 
 **Jobs en los que se centra:** JTBD-1 y JTBD-2. Son el job principal y su pareja
 inseparable, y concentran el coste de la sección 1: los 30–45 minutos de preparación y
@@ -648,11 +653,11 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 ### RNF-1 — Tiempo de preparación de una oferta
 
 - **Atributo:** eficiencia.
-- **Métrica:** minutos desde que se crea el encargo hasta tener el PDF guardado.
+- **Métrica:** minutos desde que se crea el encargo hasta tener el PDF guardado, con el
+  cronómetro parado mientras se ponen las órdenes y las horas de los entregables.
 - **Umbral:** 10 minutos o menos.
-- **Condición:** un encargo como el 20240024 (3 entregables y unas 30 órdenes), con la
-  estimación ya decidida de antemano, de modo que solo se mide el trabajo de
-  introducirla.
+- **Condición:** el encargo 20240024 (3 entregables y unas 30 órdenes), con sus órdenes y
+  horas, para que la prueba se pueda repetir.
 - **Cómo se mide:** con cronómetro, rehaciendo el 20240024 en la herramienta.
 - **Aplica a:** RF-1 a RF-31.
 - **Motivo:** hoy cuesta 30–45 minutos (sección 1).
@@ -663,9 +668,10 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 - **Métrica:** número de veces que hay que consultar documentación para completar el
   recorrido.
 - **Umbral:** 0.
-- **Condición:** la primera vez que se usa, o tras un mes sin usarla.
-- **Cómo se mide:** el diseñador, o un evaluador en su papel, completa un encargo de
-  principio a fin sin abrir ninguna documentación.
+- **Condición:** tras un mes sin usarla, o la primera vez que se usa.
+- **Cómo se mide:** el diseñador completa sin abrir ninguna documentación la oferta de
+  M-1 que va tras un mes sin usar la herramienta. Si un evaluador la prueba en su papel,
+  también cuenta su primera vez.
 - **Aplica a:** todos.
 
 ### RNF-3 — Exactitud de los cálculos
@@ -775,20 +781,32 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 ### M-1 — Preparar una oferta deja de costar media hora larga
 
 - **Mide:** JTBD-1
-- **Definición:** minutos desde que la estimación está decidida hasta tener el PDF listo
-  para enviar, contando las correcciones.
-- **Población:** el diseñador, preparando 3 ofertas: rehacer el 20230023, rehacer el
-  20240024 y una oferta nueva simulada.
-- **Ventana temporal:** las 3 ofertas, hechas cuando el MVP esté terminado.
+- **Definición:** minutos desde que se crea el encargo hasta tener el PDF listo para
+  enviar, contando las correcciones. El cronómetro se para al empezar a poner las
+  órdenes en el primer entregable y se reanuda cuando están puestas todas las horas. Si
+  al corregir se vuelven a tocar órdenes u horas, también se para mientras se hace.
+  Termina cuando el PDF está listo para enviar: revisado y sin nada que cambiar. Si al
+  revisarlo hay que corregir algo en la herramienta y volver a generarlo, ese tiempo
+  cuenta. Los retoques fuera de la herramienta no cuentan aquí, porque los cuenta M-2.
+- **Población:** el diseñador, preparando 4 ofertas nuevas `[SUPUESTO]`. Cada una sale
+  de una petición escrita en texto libre antes de preparar la oferta, sin entregables,
+  órdenes ni horas decididas de antemano. Las peticiones salen de los proyectos del
+  registro de contratos que no tienen ejemplo completo (no del 20230023 ni del
+  20240024), escritas como las habría hecho aquel cliente.
+- **Ventana temporal:** desde que el MVP esté terminado hasta marzo de 2027, con al
+  menos 2 semanas entre una oferta y la siguiente, y al menos una oferta tras un mes sin
+  usar la herramienta `[SUPUESTO]`.
 - **Línea base:** se obtendrá cronometrando al diseñador mientras rehace el 20240024 con
-  el proceso actual de LibreOffice, antes de empezar a construir. Hasta entonces, la
+  el proceso actual de LibreOffice, antes de empezar a construir, con la misma regla:
+  duplicar los bloques de filas cuenta, y poner las órdenes y las horas no. Hasta entonces, la
   referencia es 30–45 minutos, una estimación sin cronometrar.
 - **Umbral objetivo:** 10 minutos o menos de media.
 - **Umbral de abandono:** 25 minutos o más de media.
 - **Fuente:** cronómetro manual.
 - **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
-- **Se podrá medir:** solo hay que cronometrar. Para el 20230023 y el 20240024 ya
-  existen las horas originales, así que la estimación está decidida de antemano.
+- **Se podrá medir:** hay que escribir las 4 peticiones antes de empezar y cronometrar,
+  parando durante la estimación. Al dejar fuera ese tiempo, la medida no depende de lo
+  complejo que sea el encargo, y se puede comparar con la línea base.
 - **Si cae entre los umbrales:** apuntar en qué paso se va el tiempo, corregirlo y
   repetir la medida con otra oferta.
 
@@ -798,17 +816,19 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 - **Definición:** contratos en los que hay que corregir algo fuera de la herramienta
   antes de enviarlos, por ejemplo una cláusula que no aplica, un dato que no coincide con
   el encargo, o un entregable o documento que falta o sobra.
-- **Población:** los 3 contratos de M-1.
+- **Población:** los 4 contratos de M-1.
 - **Ventana temporal:** la misma que M-1.
 - **Línea base:** 1 de 2 contratos de referencia con error: la cláusula de urgencias en
   el 20240024, que no era urgente. El 20230023 no tiene errores de este tipo.
-- **Umbral objetivo:** 0 de 3.
-- **Umbral de abandono:** 2 o más de 3.
+- **Umbral objetivo:** 0 de 4.
+- **Umbral de abandono:** 2 o más de 4.
 - **Fuente:** se revisa cada PDF contra los datos de su encargo.
 - **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
-- **Se podrá medir:** basta una lista de comprobación. RF-24 a RF-28 ya dicen qué tiene
-  que cuadrar.
-- **Si cae entre los umbrales:** con 1 de 3, corregir la causa y repetir con otra
+- **Se podrá medir:** basta una lista de comprobación. RF-24 a RF-28 dicen qué tiene que
+  cuadrar, pero cuenta cualquier retoque, aunque su motivo no esté previsto en ningún
+  requisito (una petición que los catálogos no cubren, una nota que no cabe, una
+  cláusula que no encaja).
+- **Si cae entre los umbrales:** con 1 de 4, corregir la causa y repetir con otra
   oferta.
 
 ## 9. Restricciones y supuestos
@@ -819,7 +839,7 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   funcionalidad, los prompts, el arnés y los tests, así que todo eso tiene que estar en
   el repositorio. Origen: el diseñador.
 - **Plazo.** Las métricas se revisan en marzo de 2027, así que el MVP tiene que estar
-  terminado y las 3 ofertas de M-1 hechas antes de esa fecha. Origen: el diseñador
+  terminado y las 4 ofertas de M-1 hechas antes de esa fecha. Origen: el diseñador
   (sección 8).
 - **Ejecución en local, sin servicios externos, con Docker.** Tiene que funcionar en un
   ordenador Linux limpio siguiendo el README (RNF-11), empaquetada en una imagen Docker
@@ -855,6 +875,15 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   y RNF-6, y cambia el motivo para dejar fuera el registro de clientes y las búsquedas.
 - **Preparar una oferta lleva hoy 30–45 minutos:** si es falso, cambian la línea base y
   los umbrales de M-1 y RNF-1. Se comprobará cronometrando antes de construir (PA-3).
+- **Poner órdenes y horas lleva lo mismo en la herramienta que en la hoja de cálculo:**
+  si es falso, la pausa del cronómetro de M-1 y RNF-1 deja fuera una diferencia real
+  entre los dos flujos, a favor o en contra de la herramienta.
+- **Quien prepara las ofertas de M-1 es el propio constructor de la herramienta**, que
+  conoce sus pantallas: si eso hace que tarde menos o se equivoque menos de lo que lo
+  haría otra persona, M-1 y M-2 sobrevaloran el resultado. Lo compensan en parte el
+  espaciado de las ofertas y RNF-2.
+- **4 ofertas espaciadas caben entre el fin del MVP y marzo de 2027:** si el MVP se
+  retrasa, se baja a 3, manteniendo una tras un mes sin usar la herramienta.
 - **Una cláusula que no aplica puede llevar a malentendidos con el cliente:** si es
   falso, JTBD-2 pierde peso frente a JTBD-1, y M-2 pierde importancia.
 
@@ -869,8 +898,9 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 - **PA-2** — Fecha de revisión de las métricas. **Resuelto (19/11/2026):** marzo de
   2027. Afecta a: M-1, M-2.
 - **PA-3** — Obtener la línea base real de M-1 cronometrando al diseñador mientras
-  rehace el 20240024 con el proceso actual de LibreOffice. Afecta a: M-1, RNF-1,
-  supuestos. Quién y cuándo: el diseñador, antes de empezar a construir.
+  rehace el 20240024 con el proceso actual de LibreOffice, con el cronómetro parado
+  mientras pone las órdenes y las horas (M-1). Afecta a: M-1, RNF-1, supuestos. Quién y
+  cuándo: el diseñador, antes de empezar a construir.
 - **PA-4** — Definir en un glosario los términos del dominio. **Resuelto (20/11/2026):**
   definidos en `docs/glossary.md`, que manda sobre el significado de los términos.
   Afecta a: todos los RF.

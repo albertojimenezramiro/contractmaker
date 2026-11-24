@@ -1,0 +1,214 @@
+# Hallazgos del PRD
+
+Hallazgos de las revisiones del PRD (`docs/prd/prd.md`) que quedan pendientes de
+decidir. Se resuelven en una sesión con `/product-definition:write-prd`, que marca cada
+uno como `[RESUELTO]` al aplicarlo.
+
+Los hallazgos H-1 a H-7 son de la revisión de conjunto que se hizo al escribir el PRD. Ya
+están aplicados y el PRD los cita, por eso este fichero empieza en H-8.
+
+## Revisión adversarial 23/11/2026
+
+Revisión hecha por el subagente `prd-reviewer`, sin el contexto de la conversación en
+la que se escribió el PRD. Se verificaron todas las citas y no se descartó ningún
+hallazgo. Van de más a menos severo.
+
+### H-8 — Las métricas no pueden fallar [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: alta (el revisor la propuso crítica).
+- **Qué ocurre:** las métricas repiten las pruebas de aceptación, así que no comprueban
+  si la apuesta del MVP funciona.
+- **Evidencia:**
+  - M-1 usa el mismo caso que RNF-1 (rehacer el 20240024) y el mismo umbral (10 minutos).
+  - M-2 comprueba lo mismo que las aceptaciones de RF-24 a RF-28.
+  - Las 3 ofertas de M-1 las prepara quien construyó la herramienta, con datos que ya
+    conoce.
+  - RNF-2 (0 consultas de documentación) no se puede medir con el autor, que nunca usará
+    la herramienta por primera vez.
+  - La población de 3 ofertas se eligió a propósito, pero el PRD no la presenta como una
+    limitación.
+- **Escenario de fallo:** las métricas se cumplen y la herramienta sigue sin resolver
+  «responder antes» ni «no tener que recordar el procedimiento tras meses sin usarla».
+- **Propuesta:** añadir una métrica de uso sin guion. Por ejemplo, otra persona prepara
+  una oferta a partir de una petición en texto libre, o el diseñador prepara la primera
+  oferta tras un mes como mínimo sin usar la herramienta. Escribir en el PRD la
+  limitación de la población.
+- **Decisión (24/11/2026):** M-1 y M-2 se miden con 4 ofertas nuevas, cada una a partir
+  de una petición en texto libre escrita antes de prepararla, sacada de los proyectos
+  del registro sin ejemplo completo. Van separadas al menos 2 semanas, con al menos una
+  tras un mes sin usar la herramienta. M-2 cuenta cualquier retoque, aunque su motivo no
+  esté previsto en ningún requisito. RNF-1 se queda como prueba repetible con el
+  20240024. RNF-2 se mide con la oferta de M-1 que va tras un mes. Dos supuestos nuevos
+  en §9: el constructor como único medidor, y que 4 ofertas caben antes de marzo (si no,
+  3). Se descarta que otra persona prepare una oferta: el único usuario es el diseñador
+  (§2).
+
+### H-9 — Un encargo urgente no puede reflejar el plazo acordado ni el recargo
+
+- **Clasificación:** confirmado. Severidad: alta.
+- **Qué ocurre:** marcar un encargo como urgente no cambia el plazo de realización ni
+  el precio.
+- **Evidencia:**
+  - El glosario define «urgente» como un encargo que el cliente necesita «en menos
+    tiempo del que propone el diseñador».
+  - El plazo de realización solo sale de las horas y no se puede editar (no-alcance).
+  - Las condiciones generales dicen que la urgencia implica un «encarecimiento notable
+    de la tarifa».
+  - Lo único que sube el precio es cambiar la tarifa de una orden (RF-16, que es Should).
+- **Escenario de fallo:** para cobrar el recargo se inflan las horas, y entonces el plazo
+  de realización se alarga, justo lo contrario de lo que pide la urgencia.
+- **Propuesta:** decidir cómo se expresan el plazo reducido y el recargo. O dejar
+  escrito que, en el MVP, «urgente» solo cubre el caso de empezar antes.
+
+### H-10 — No está definido qué pasa con los encargos existentes si cambia el catálogo
+
+- **Clasificación:** confirmado. Severidad: alta.
+- **Qué ocurre:** el PRD no dice si un encargo conserva las tarifas y los textos del
+  catálogo de cuando se creó, o toma los nuevos al regenerar su PDF.
+- **Evidencia:** RF-33 dice que, tras cambiar el fichero de configuración, «la
+  herramienta muestra el valor nuevo». Tampoco se dice qué pasa si se borra del
+  catálogo una orden o un tipo de entregable que ya usa algún encargo.
+- **Escenario de fallo:** se sube una tarifa en el fichero, se corrige una errata de una
+  oferta ya enviada y el PDF regenerado sale con otro precio, sin que nadie lo note.
+- **Propuesta:** decidir si los encargos guardan una copia de los valores del catálogo o
+  lo siguen referenciando, y qué ocurre con los elementos borrados.
+
+### H-11 — Nadie comprueba el supuesto de cargar a un entregable lo que no es entregable
+
+- **Clasificación:** dudoso. Severidad: media.
+- **Qué ocurre:** el MVP no tiene entradas del presupuesto que no sean entregables. El
+  supuesto es que ese trabajo se puede cargar dentro de un entregable, pero no hay nada
+  que lo compruebe.
+- **Evidencia:**
+  - El riesgo ya está reconocido: el no-alcance dice que hay que recuperar esas entradas
+    «antes de usar la herramienta con clientes reales».
+  - Lo nuevo: las condiciones generales del contrato dicen que el mobiliario a medida
+    «deberá ser presupuestado de forma adicional».
+- **Escenario de fallo:** el 20230023 rehecho con el MVP esconde el mobiliario dentro de
+  una perspectiva, y el contrato contradice su propio texto.
+- **Por qué es dudoso:** depende de si el diseñador enviaría o no ese PDF, y eso no está
+  escrito.
+- **Propuesta:** abrir un punto abierto para que el diseñador revise el 20230023 rehecho
+  y decida si lo enviaría así.
+
+### H-12 — Los encargos de prueba gastan números de la serie real
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** como no se pueden borrar encargos (H-1), cada encargo creado consume
+  un número de contrato para siempre.
+- **Evidencia:** RF-2 (numeración continua desde 20240024, sin reiniciar cada año) y el
+  no-alcance «borrar encargo».
+- **Escenario de fallo:** las pruebas de M-1, RNF-1 y RNF-3, y cualquier clic sin querer
+  en «crear», se comen números. El primer cliente real recibe, por ejemplo, el 20270031.
+- **Propuesta:** fijar en un fichero el número con el que arranca la serie, vaciar los
+  datos antes del uso real o no permitir crear encargos completamente vacíos.
+
+### H-13 — M-1 y RNF-1 no empiezan a cronometrar en el mismo momento [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** las dos mediciones de tiempo arrancan en momentos distintos.
+- **Evidencia:**
+  - M-1 cuenta «desde que la estimación está decidida hasta tener el PDF listo para
+    enviar, contando las correcciones».
+  - RNF-1 cuenta «desde que se crea el encargo hasta tener el PDF guardado».
+- **Escenario de fallo:** en la oferta nueva simulada de M-1 no hay un momento previo en
+  que la estimación esté decidida, porque se hace dentro de la herramienta, así que no se
+  sabe cuándo empezar a contar. Tampoco se sabe qué cuenta como «corrección».
+- **Propuesta:** fijar un mismo inicio para las dos, definir la oferta nueva simulada
+  (quién la plantea y con qué datos) y qué es una corrección.
+- **Decisión (24/11/2026):** M-1 y RNF-1 empiezan al crear el encargo y paran el
+  cronómetro mientras se ponen órdenes y horas (H-19). La oferta nueva simulada se
+  sustituye por las 4 peticiones del registro (H-8). M-1 termina con el PDF revisado y
+  sin nada que cambiar; las correcciones dentro de la herramienta cuentan en M-1, y los
+  retoques fuera de ella solo en M-2.
+
+### H-14 — No está claro qué significa «el PDF nuevo sustituye al anterior»
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** al editar un encargo y volver a generar el PDF, no se sabe qué pasa con
+  el fichero anterior.
+- **Evidencia:** la fila «Editar un encargo en cualquier momento y volver a generar el
+  PDF» del alcance dice «El PDF nuevo sustituye al anterior». RF-23 nombra el fichero
+  «<número> - <cliente>.pdf».
+- **Escenario de fallo:** la herramienta sobrescribe el fichero y se pierde la versión que
+  se envió al cliente.
+- **Propuesta:** decidir si se sobrescribe, si se conservan las versiones anteriores o
+  si es el diseñador quien decide dónde guardar cada una.
+
+### H-15 — RNF-8 sigue hablando de un servidor web con credenciales
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** RNF-8 no se actualizó al resolver PA-1 (Docker en local).
+- **Evidencia:** RNF-8, condición: «En un servidor accesible por la web, cualquier
+  intento sin las credenciales del diseñador»; cómo se mide: «intentar acceder desde
+  otro equipo o sin credenciales».
+- **Escenario de fallo:** se construye un sistema de credenciales que el producto no
+  necesita, o el requisito no se puede comprobar.
+- **Propuesta:** «solo accesible desde el propio equipo», medido intentando acceder
+  desde otro equipo de la red.
+
+### H-16 — RNF-7 no define qué es un «cambio»
+
+- **Clasificación:** confirmado en este punto. Severidad: media.
+- **Qué ocurre:** el umbral es «0 cambios perdidos», pero no dice si un cambio es cada
+  pulsación de tecla o cada dato confirmado.
+- **Evidencia:** RNF-7, métrica «cambios perdidos» y umbral «0 cambios perdidos. Cada
+  cambio se guarda automáticamente…».
+- **Escenario de fallo:** un corte de luz a mitad de escribir una nota. Según la lectura,
+  perder esas letras incumple el requisito o no.
+- **Lo que no se acepta:** el revisor también señala como fuga técnica la mención al
+  directorio del equipo y al modo de demostración. Se decidió en H-2 y se mantiene como
+  condición de producto.
+- **Propuesta:** definir «cambio» como dato confirmado (al salir de un campo, por
+  ejemplo) o fijar el tiempo máximo de trabajo que se puede perder.
+
+### H-17 — No está definido qué pasa con un plazo de cambios manual al marcar y desmarcar urgente
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** RF-20 dice que un plazo de cambios manual se mantiene hasta volver a
+  automático y que no está disponible en un encargo urgente, pero no dice qué pasa al
+  desmarcar urgente.
+- **Evidencia:** RF-20 y RF-27.
+- **Escenario de fallo:** un plazo de cambios negociado de 7 días; se marca urgente y se
+  desmarca. Puede volver a 7 o al valor calculado. Las dos lecturas encajan con el texto,
+  y en la segunda se pierde sin aviso lo negociado.
+- **Propuesta:** decidir cuál de las dos y añadir el caso a la aceptación de RF-20.
+
+### H-18 — Falta la regla de redondeo para el medio céntimo
+
+- **Clasificación:** confirmado. Severidad: baja.
+- **Qué ocurre:** RF-17 dice «redondeado al céntimo» para el IVA y el anticipo, pero no
+  qué se hace con el medio céntimo.
+- **Evidencia:** RF-17: «el IVA, al 21 % redondeado al céntimo» y «el anticipo, al 50 %
+  del total redondeado al céntimo».
+- **Escenario de fallo:** con un total de 448,17 €, el anticipo sale 224,09 € o 224,08 €
+  según la implementación.
+- **Propuesta:** fijar «medio céntimo hacia arriba» y añadir a RF-17 un ejemplo con un
+  total impar.
+
+### H-19 — La estimación ocurre dentro, usando la herramienta (mía) [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: alta. Este hallazgo lo escribo yo.
+- **Qué ocurre:** el PRD dice en algunas partes (métricas, algunas aceptaciones, otros) 
+  que la estimación viene dada de fuera y solo se transcribe.
+- **Evidencia:**
+  - El recorrido de punta a punta: creo un encargo con el cliente y el proyecto, elijo 
+    los entregables (con su nota) y la documentación que debe aportar el cliente, marco 
+    si es urgente, estimo cada entregable por órdenes de trabajo, reviso el desglose y 
+    los totales, y genero el contrato en PDF, firmado y listo para enviar. Puedo volver al 
+    encargo para corregirlo y generarlo de nuevo.
+- **Uso real:** creo el encargo con la herramienta, elijo sus entregables con su nota, 
+  decido para cada uno qué órdenes de trabajo necesitaré en base a mi criterio y experiencia,
+  se las agrego y realizo la estimación asignando las horas que estimo para cada una, en la
+  herramienta.
+- **Qué quiero mejorar**: El tiempo de todo lo que rodea a la estimación. El tiempo de la 
+  estimación depende del proyecto y de mi criterio y experiencia, es asignar horas a cada
+  orden de trabajo necesaria y se tarda lo mismo asignarlas en una excel que en otra vista
+  diferente.
+- **Decisión (24/11/2026):** la estimación se hace dentro de la herramienta, desde que
+  llega la petición del cliente. Cambian §1 (situación, coste y qué no resolvemos), §2
+  (usuario primario y momento), JTBD-1 (título, cuándo, quiero y coste) y §4. M-1 y
+  RNF-1 miden desde que se crea el encargo hasta el PDF, con el cronómetro parado
+  mientras se ponen las órdenes y las horas; la línea base (PA-3) usa la misma regla en
+  LibreOffice. Supuesto nuevo en §9: poner órdenes y horas lleva lo mismo en la
+  herramienta que en la hoja de cálculo.
