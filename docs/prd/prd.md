@@ -221,10 +221,11 @@ Es sostenible porque nada de esto añade ningún trabajo que hoy no se haga.
 
 - **Hecho a medida:** sirve al proceso de 3DMagister y a nada más. Quedan fuera las
   plantillas configurables, los varios negocios y las opciones pensadas para otros.
-- **Lo que se puede calcular, se calcula:** importes, IVA, pagos, plazo de realización,
-  número de contrato, fecha de validez y cláusulas según la urgencia nunca se escriben a
-  mano. Solo se puede cambiar a mano lo que se negocia: la tarifa de una orden de trabajo y el
-  plazo de cambios.
+- **Lo que se puede calcular, se calcula:** importes, recargo por urgencia, IVA, pagos,
+  plazo de realización, número de contrato, fecha de validez y cláusulas según la urgencia
+  nunca se escriben a mano. Solo se puede cambiar a mano lo que se negocia: la tarifa de
+  una orden de trabajo, el plazo de cambios y, en un encargo urgente, el plazo de
+  realización.
 - **Se elige, no se redacta:** el contenido del contrato sale de textos fijos y de lo que
   elige el diseñador. Lo único que se escribe es la nota libre de cada entregable. No se
   puede editar ninguna cláusula del contrato desde la herramienta.
@@ -246,9 +247,10 @@ encargo para corregirlo y generarlo de nuevo.
 | Crear un encargo | Nombre del cliente escrito a mano, nombre del proyecto y fecha de comienzo | Es el inicio del recorrido, y el contrato muestra estos datos. | Must |
 | Elegir los entregables con una nota libre en cada uno | Del catálogo fijo de 8 tipos. Se puede repetir un mismo tipo; la nota los distingue. | Elimina copiar párrafos (JTBD-1, JTBD-2). | Must |
 | Elegir la documentación que debe aportar el cliente | Del catálogo fijo de 6 tipos | Elimina copiar párrafos (JTBD-1, JTBD-2). | Must |
-| Marcar el encargo como urgente | Sí o no. Añade la cláusula de urgencias y pone el plazo de cambios a cero. | Evita el error del contrato 20240024 (JTBD-2). | Must |
+| Marcar el encargo como urgente | Sí o no. Añade la cláusula de urgencias, pone el plazo de cambios a cero y aplica el recargo por urgencia. | Evita el error del contrato 20240024 (JTBD-2). | Must |
+| Ajustar a mano el plazo de realización de un encargo urgente | Solo en encargos urgentes. Por defecto sale de las horas. | En un urgente el plazo depende de la carga de trabajo del diseñador y de las horas al día que pueda dedicar, no de una fórmula (JTBD-2). | Must |
 | Estimar cada entregable por órdenes de trabajo | Horas por orden de trabajo, a la tarifa del catálogo. Se puede usar cualquier orden del catálogo, de cualquier categoría. Cada entregable crea su propia entrada en el presupuesto. | Elimina copiar bloques de filas (JTBD-3). Que se pueda usar cualquier orden permite cargar a un entregable el trabajo que no es entregable, como la maqueta o el mobiliario. No es perfecto, pero basta para el MVP. | Must |
-| Cálculos automáticos | Importe de cada entregable, subtotal, IVA del 21 %, total, anticipo del 50 % y último pago, plazo de realización (horas ÷ 8, redondeando hacia arriba, en días laborables), plazo de cambios (el doble del de realización, o cero si es urgente), validez de 30 días y número de contrato | Principio «lo que se puede calcular, se calcula» (JTBD-3). | Must |
+| Cálculos automáticos | Importe de cada entregable, subtotal, recargo por urgencia del 50 %, IVA del 21 %, total, anticipo del 50 % y último pago, plazo de realización (horas ÷ 8, redondeando hacia arriba, en días laborables), plazo de cambios (el doble del de realización, o cero si es urgente), validez de 30 días y número de contrato | Principio «lo que se puede calcular, se calcula» (JTBD-3). | Must |
 | Ver el desglose de la estimación | Órdenes, horas, tarifas e importes de cada entregable | Hace falta para revisar la estimación antes de enviar. Sustituye a la hoja «presupuesto privado». | Must |
 | Ver la lista de encargos | Todos los encargos, sin búsqueda ni filtros | Hace falta para volver a un encargo (JTBD-4). | Must |
 | Editar un encargo en cualquier momento y volver a generar el PDF | Antes y después de exportar. El PDF nuevo sustituye al anterior. | Corregir sin rehacer (JTBD-4). | Must |
@@ -265,7 +267,7 @@ encargo para corregirlo y generarlo de nuevo.
 | Precio unitario por entregable | Es un segundo modo de precio. Queda para el futuro. |
 | Entradas del presupuesto que no son entregables | Se aplazan a propósito. Hay que recuperarlas antes de usar la herramienta con clientes reales. |
 | Gestionar los catálogos desde la herramienta | Recorte del MVP. Queda para el futuro, al menos para entregables y documentación. |
-| Cambiar a mano el plazo de realización | Sale siempre de las horas estimadas. |
+| Cambiar a mano el plazo de realización de un encargo no urgente | Sale siempre de las horas estimadas. |
 | Plazo de trabajo adicional | Se quitó del proceso por exceso de burocracia. |
 | Editar cláusulas del contrato | Principio «se elige, no se redacta». |
 | Enviar la oferta desde la herramienta | Principio «el envío es cosa del diseñador». |
@@ -276,7 +278,7 @@ encargo para corregirlo y generarlo de nuevo.
 | Exportar el desglose de la estimación a hoja de cálculo | Ya se ve en la herramienta. |
 | Exportar el contrato a .odt | El recorrido termina en el PDF. |
 | Seguimiento después del envío (estados, firma, cobros, horas reales) | El recorrido acaba al enviar. Queda para el futuro. |
-| Parámetros modificables desde la herramienta (horas por día, validez, IVA, porcentaje de anticipo) | Valores fijos bastan para el MVP. |
+| Parámetros modificables desde la herramienta (horas por día, validez, IVA, porcentaje de anticipo, porcentaje del recargo por urgencia) | Valores fijos bastan para el MVP. |
 | Acceso para clientes o terceros | La herramienta es privada (sección 2). |
 
 ## 6. Requisitos funcionales
@@ -431,8 +433,9 @@ El sistema debe calcular:
 
 - el importe de cada entregable, que es la suma de sus órdenes;
 - el subtotal, que es la suma de los entregables;
-- el IVA, al 21 % redondeado al céntimo;
-- el total, que es el subtotal más el IVA;
+- si el encargo es urgente, el recargo por urgencia (RF-37);
+- el IVA, al 21 % del subtotal más el recargo, redondeado al céntimo;
+- el total, que es el subtotal más el recargo más el IVA;
 - el anticipo, al 50 % del total redondeado al céntimo;
 - el último pago, que es el total menos el anticipo.
 
@@ -440,13 +443,15 @@ Todo se recalcula al cambiar cualquier dato, sin ningún paso adicional.
 
 - **Aceptación:** con un subtotal de 370,40 € salen IVA 77,78 €, total 448,18 €,
   anticipo 224,09 € y último pago 224,09 €, que son los datos del contrato 20240024.
-  Anticipo y último pago siempre suman el total exacto.
+  Anticipo y último pago siempre suman el total exacto. Para un encargo urgente, ver
+  RF-37.
 - **Traza:** Sirve a: JTBD-3. Principio: Lo que se puede calcular, se calcula.
 
 ### RF-18 — Plazo de realización
 
 El sistema debe calcular el plazo de realización como el total de horas del encargo
-dividido entre 8 y redondeado hacia arriba, expresado en días laborables.
+dividido entre 8 y redondeado hacia arriba, expresado en días laborables. En un encargo
+urgente se puede sustituir por un valor manual (RF-38).
 
 - **Aceptación:** 33,2 h dan 5 días laborables y 32 h dan 4.
 - **Traza:** Sirve a: JTBD-3. Principio: Lo que se puede calcular, se calcula.
@@ -466,23 +471,54 @@ En un encargo no urgente, el sistema debe permitir sustituir el plazo de cambios
 calculado por un valor manual y volver al automático. Mientras está en automático, se
 recalcula al momento cada vez que cambian las horas o la urgencia. Si se pone un valor
 manual, se queda fijo hasta que el diseñador vuelva al automático, y en ese momento se
-recalcula.
+recalcula. Marcar el encargo como urgente no borra el valor manual: mientras es urgente
+el plazo de cambios es 0, y al desmarcarlo vuelve el valor manual.
 
 - **Aceptación:** en automático, al pasar de 4 a 5 días de realización, el plazo pasa de
   8 a 10 días. Con un valor manual de 7 días, al añadir horas el plazo sigue en 7, y al
   volver al automático sale el doble del de realización. En un encargo urgente no se
-  puede poner un valor manual.
+  puede poner un valor manual. Con un valor manual de 7 días, al marcar urgente pasa a 0
+  y al desmarcarlo vuelve a 7.
 - **Traza:** Sirve a: JTBD-4.
 
 ### RF-21 — Desglose de la estimación
 
 El sistema debe mostrar, para cada entregable, sus órdenes con código, descripción,
 horas, tarifa e importe, y el importe del entregable. Para el encargo debe mostrar el
-total de horas, los plazos, el subtotal, el IVA, el total y los pagos.
+total de horas, los plazos, el subtotal, el recargo por urgencia si lo hay, el IVA, el
+total y los pagos.
 
 - **Aceptación:** todos esos datos se pueden ver dentro del propio encargo, sin generar
   el PDF.
 - **Traza:** Sirve a: JTBD-3.
+
+### RF-37 — Recargo por urgencia
+
+Si el encargo es urgente, el sistema debe calcular un recargo por urgencia del 50 % del
+subtotal, redondeado al céntimo. Si no es urgente, no hay recargo.
+
+- **Aceptación:** el encargo 20240024 marcado como urgente da subtotal 370,40 €, recargo
+  185,20 €, IVA 116,68 €, total 672,28 €, anticipo 336,14 € y último pago 336,14 €. Al
+  desmarcarlo, el recargo desaparece y vuelven a salir los importes de RF-17.
+- **Traza:** Sirve a: JTBD-2, JTBD-3. Principio: Lo que se puede calcular, se calcula.
+- **Motivo:** la cláusula de urgencias de las condiciones generales dice que un servicio
+  urgente implica un encarecimiento notable de la tarifa. En el sector, el recargo
+  habitual es un porcentaje del precio en plazo normal.
+
+### RF-38 — Ajustar a mano el plazo de realización de un encargo urgente
+
+En un encargo urgente, el sistema debe permitir sustituir el plazo de realización
+calculado por un valor manual en días laborables, y volver al calculado. En un encargo
+no urgente no se puede. Desmarcar urgente no borra el valor manual: mientras no es
+urgente se usa el calculado, y al volver a marcarlo vuelve el valor manual.
+
+- **Aceptación:** un encargo urgente de 33,2 h muestra 5 días; con un valor manual de 3
+  días, el contrato muestra 3 días laborables. En un encargo no urgente no se puede poner
+  un valor manual. Con un valor manual de 3 días, al desmarcar urgente muestra los 5
+  calculados y al volver a marcarlo vuelve a 3.
+- **Traza:** Sirve a: JTBD-2.
+- **Motivo:** en un urgente las horas no cambian; lo que cambia es cuántas horas al día
+  dedica el diseñador, y eso depende de su carga de trabajo y de su situación.
 
 ### Contrato en PDF
 
@@ -552,16 +588,18 @@ párrafo del plazo de cambios. Si no lo es, no debe incluir la cláusula de urge
 ### RF-28 — Presupuesto simplificado en el contrato
 
 El contrato debe incluir un presupuesto con una línea por entregable, el subtotal, el
-IVA, el total, el anticipo, el último pago, el plazo de realización y, si el encargo no
+recargo por urgencia si el encargo es urgente, el IVA, el total, el anticipo, el último pago, el plazo de realización y, si el encargo no
 es urgente, el plazo de cambios. Cada línea muestra el nombre corto del tipo de
 entregable seguido de su nota, y el importe sin IVA. Las filas de pagos y plazos se
 titulan «Anticipo», «Último pago», «Plazo de realización» y «Plazo de cambios». No debe
-mostrar códigos ni órdenes de trabajo, horas ni tarifas.
+mostrar códigos ni órdenes de trabajo, horas ni tarifas. La línea del recargo se
+titula «Recargo por urgencia (50 %)».
 
 - **Aceptación:** con 3 entregables, el presupuesto tiene 3 líneas, la suma de sus
   importes es el subtotal y no aparece ningún código de orden de trabajo. Las filas de
   pagos y plazos llevan esos cuatro títulos. En un encargo urgente, el presupuesto no
-  muestra la línea del plazo de cambios.
+  muestra la línea del plazo de cambios y muestra la del recargo; en uno no urgente, no
+  muestra la del recargo.
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
 
 ### RF-29 — Fecha y validez del contrato
@@ -633,8 +671,9 @@ encargo.
 
 ### RF-35 — No escribir a mano lo calculado
 
-El sistema no debe permitir escribir a mano los importes, el IVA, los pagos, el plazo
-de realización, el número de contrato, la fecha del contrato ni la validez.
+El sistema no debe permitir escribir a mano los importes, el recargo por urgencia, el
+IVA, los pagos, el plazo de realización de un encargo no urgente, el número de contrato,
+la fecha del contrato ni la validez.
 
 - **Aceptación:** ninguno de esos valores se puede editar directamente. Solo cambian a
   través de los datos de los que se calculan.
@@ -867,7 +906,8 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   entregables, y habría que meterlas en el MVP.
 - **El texto de las condiciones casi nunca cambia de un encargo a otro:** si es falso,
   caen el principio «se elige, no se redacta» y RF-34.
-- **Valores fijos bastan para el MVP** (IVA del 21 %, anticipo del 50 %, 8 horas por día,
+- **Valores fijos bastan para el MVP** (IVA del 21 %, anticipo del 50 %, recargo por
+  urgencia del 50 %, 8 horas por día,
   30 días de validez y 3 cambios): si es falso, cae el no-alcance de los parámetros
   modificables.
 - **Con el negocio en marcha, el volumen de encargos sería bastante mayor que el de los
@@ -937,3 +977,6 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   validez son automáticos, el plazo sale de horas ÷ 8, y los datos del diseñador son
   fijos y se cambian por fichero.
 - **Se resuelve dónde se ejecuta:** en local con Docker (PA-1).
+- **Nuevo, recargo por urgencia del 50 % y plazo de realización manual en los urgentes:**
+  la cláusula de urgencias exige encarecer el servicio, y en un urgente el plazo depende
+  de la carga del diseñador (RF-37, RF-38, H-9).

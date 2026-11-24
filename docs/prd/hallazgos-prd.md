@@ -43,7 +43,7 @@ hallazgo. Van de más a menos severo.
   3). Se descarta que otra persona prepare una oferta: el único usuario es el diseñador
   (§2).
 
-### H-9 — Un encargo urgente no puede reflejar el plazo acordado ni el recargo
+### H-9 — Un encargo urgente no puede reflejar el plazo acordado ni el recargo [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: alta.
 - **Qué ocurre:** marcar un encargo como urgente no cambia el plazo de realización ni
@@ -59,6 +59,16 @@ hallazgo. Van de más a menos severo.
   de realización se alarga, justo lo contrario de lo que pide la urgencia.
 - **Propuesta:** decidir cómo se expresan el plazo reducido y el recargo. O dejar
   escrito que, en el MVP, «urgente» solo cubre el caso de empezar antes.
+- **Decisión (25/11/2026):** urgente se queda en el MVP y se completa. Recargo por
+  urgencia fijo del 50 % del subtotal, como línea calculada del presupuesto (igual que el
+  IVA, no es una entrada estimada), con IVA y pagos calculados sobre subtotal más recargo
+  (RF-37). En un encargo urgente el plazo de realización se puede sustituir por un valor
+  manual en días laborables (RF-38); en uno no urgente sigue siendo siempre el calculado.
+  Cambian el principio «lo que se puede calcular, se calcula», el alcance y el
+  no-alcance, RF-17, RF-18, RF-21, RF-28, RF-35, el supuesto de valores fijos y el
+  apéndice. Se descarta cambiar la tarifa de las órdenes para cobrar el recargo. Qué pasa
+  con un plazo manual al desmarcar urgente se decide en H-17, para los dos plazos. Falta
+  añadir «recargo por urgencia» al glosario.
 
 ### H-10 — No está definido qué pasa con los encargos existentes si cambia el catálogo
 
@@ -162,7 +172,7 @@ hallazgo. Van de más a menos severo.
 - **Propuesta:** definir «cambio» como dato confirmado (al salir de un campo, por
   ejemplo) o fijar el tiempo máximo de trabajo que se puede perder.
 
-### H-17 — No está definido qué pasa con un plazo de cambios manual al marcar y desmarcar urgente
+### H-17 — No está definido qué pasa con un plazo de cambios manual al marcar y desmarcar urgente [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** RF-20 dice que un plazo de cambios manual se mantiene hasta volver a
@@ -173,6 +183,11 @@ hallazgo. Van de más a menos severo.
   desmarca. Puede volver a 7 o al valor calculado. Las dos lecturas encajan con el texto,
   y en la segunda se pierde sin aviso lo negociado.
 - **Propuesta:** decidir cuál de las dos y añadir el caso a la aceptación de RF-20.
+- **Decisión (25/11/2026):** cambiar la urgencia nunca borra un valor manual. El plazo de
+  cambios manual se guarda mientras el encargo es urgente (se muestra 0) y vuelve al
+  desmarcarlo (RF-20). El plazo de realización manual de un urgente (RF-38, nuevo por
+  H-9) se guarda mientras no es urgente (se usa el calculado) y vuelve al marcarlo de
+  nuevo. Casos añadidos a la aceptación de RF-20 y RF-38.
 
 ### H-18 — Falta la regla de redondeo para el medio céntimo
 
