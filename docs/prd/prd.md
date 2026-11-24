@@ -237,8 +237,9 @@ Es sostenible porque nada de esto añade ningún trabajo que hoy no se haga.
 **Recorrido de punta a punta del MVP:** creo un encargo con el cliente y el proyecto,
 elijo los entregables (con su nota) y la documentación que debe aportar el cliente,
 marco si es urgente, estimo cada entregable por órdenes de trabajo, reviso el desglose y
-los totales, y genero el contrato en PDF, firmado y listo para enviar. Puedo volver al
-encargo para corregirlo y generarlo de nuevo.
+los totales, y genero el contrato en PDF, firmado y listo para enviar. Al enviarlo,
+marco el encargo como enviado al cliente y queda bloqueado. Si hay que corregirlo, lo
+vuelvo a poner en preparación, lo corrijo y lo genero de nuevo.
 
 ### Alcance
 
@@ -252,8 +253,10 @@ encargo para corregirlo y generarlo de nuevo.
 | Estimar cada entregable por órdenes de trabajo | Horas por orden de trabajo, a la tarifa del catálogo. Se puede usar cualquier orden del catálogo, de cualquier categoría. Cada entregable crea su propia entrada en el presupuesto. | Elimina copiar bloques de filas (JTBD-3). Que se pueda usar cualquier orden permite cargar a un entregable el trabajo que no es entregable, como la maqueta o el mobiliario. No es perfecto, pero basta para el MVP. | Must |
 | Cálculos automáticos | Importe de cada entregable, subtotal, recargo por urgencia del 50 %, IVA del 21 %, total, anticipo del 50 % y último pago, plazo de realización (horas ÷ 8, redondeando hacia arriba, en días laborables), plazo de cambios (el doble del de realización, o cero si es urgente), validez de 30 días y número de contrato | Principio «lo que se puede calcular, se calcula» (JTBD-3). | Must |
 | Ver el desglose de la estimación | Órdenes, horas, tarifas e importes de cada entregable | Hace falta para revisar la estimación antes de enviar. Sustituye a la hoja «presupuesto privado». | Must |
-| Ver la lista de encargos | Todos los encargos, sin búsqueda ni filtros | Hace falta para volver a un encargo (JTBD-4). | Must |
-| Editar un encargo en cualquier momento y volver a generar el PDF | Antes y después de exportar. El PDF nuevo sustituye al anterior. | Corregir sin rehacer (JTBD-4). | Must |
+| Ver la lista de encargos | Todos los encargos con su estado, sin búsqueda ni filtros | Hace falta para volver a un encargo (JTBD-4). | Must |
+| Editar un encargo y volver a generar el PDF | Mientras está en preparación, antes y después de exportar. Cada generación da un PDF nuevo, que el diseñador guarda donde elige; la herramienta no gestiona los ficheros anteriores. | Corregir sin rehacer (JTBD-4). | Must |
+| Marcar un encargo como enviado al cliente y volver a ponerlo en preparación | Dos estados. Enviado al cliente es solo de lectura y no genera PDF. Solo se marca si se ha generado el PDF al menos una vez. | El encargo refleja siempre lo que se envió al cliente (JTBD-2, JTBD-4). | Must |
+| Conservar en cada encargo los valores del catálogo | Cada elemento guarda los textos y la tarifa del catálogo del momento en que se añadió. | Un cambio en el catálogo no altera una oferta ya preparada o enviada (JTBD-2). | Must |
 | Generar el contrato en PDF | Texto fijo más las partes que dependen del encargo, y presupuesto simplificado con una línea por entregable, totales, pagos y plazos | Es el final del recorrido (JTBD-1, JTBD-2). | Must |
 | Firma en el PDF | Imagen PNG que aporta el diseñador | Sin ella queda un paso manual después de exportar. | Must |
 | Catálogos fijos | Entregables, documentación y órdenes de trabajo con sus tarifas, cargados con el contenido actual. Se cambian editando ficheros. | Para elegir de una lista hace falta que exista, pero no hace falta gestionarla. | Must |
@@ -277,7 +280,7 @@ encargo para corregirlo y generarlo de nuevo.
 | Historial de versiones del contrato | Basta con volver a generarlo. |
 | Exportar el desglose de la estimación a hoja de cálculo | Ya se ve en la herramienta. |
 | Exportar el contrato a .odt | El recorrido termina en el PDF. |
-| Seguimiento después del envío (estados, firma, cobros, horas reales) | El recorrido acaba al enviar. Queda para el futuro. |
+| Seguimiento después del envío (firmado, cobrado, horas reales) | El recorrido acaba al enviar. Queda para el futuro. El único estado que entra es «enviado al cliente», que bloquea el encargo (RF-40). |
 | Parámetros modificables desde la herramienta (horas por día, validez, IVA, porcentaje de anticipo, porcentaje del recargo por urgencia) | Valores fijos bastan para el MVP. |
 | Acceso para clientes o terceros | La herramienta es privada (sección 2). |
 
@@ -324,11 +327,11 @@ volver a abrirla, sin que el diseñador tenga que hacer ninguna acción de guard
 ### RF-5 — Lista de encargos
 
 El sistema debe mostrar todos los encargos con su número de contrato, cliente, proyecto,
-importe total y la fecha del último PDF generado (o «sin generar»), del número más alto
-al más bajo.
+importe total, la fecha del último PDF generado (o «sin generar») y su estado, del número
+más alto al más bajo.
 
 - **Aceptación:** con tres encargos, se ven los tres en orden descendente de número y
-  con esos cinco datos sin tener que abrirlos.
+  con esos seis datos sin tener que abrirlos.
 - **Traza:** Sirve a: JTBD-4.
 
 ### RF-6 — Lista vacía
@@ -341,17 +344,35 @@ Cuando no hay encargos, el sistema debe indicarlo y ofrecer crear uno.
 
 ### RF-7 — Abrir y editar un encargo
 
-El sistema debe permitir abrir cualquier encargo de la lista y cambiar cualquiera de sus
-datos editables, también después de haber generado su PDF.
+El sistema debe permitir abrir cualquier encargo de la lista y, si está en preparación,
+cambiar cualquiera de sus datos editables, también después de haber generado su PDF. Un
+encargo enviado al cliente se puede abrir, pero no editar (RF-40).
 
-- **Aceptación:** en un encargo con PDF ya generado, se puede cambiar el nombre del
-  proyecto, y el cambio se ve en la lista.
+- **Aceptación:** en un encargo en preparación con PDF ya generado, se puede cambiar el
+  nombre del proyecto, y el cambio se ve en la lista.
 - **Traza:** Sirve a: JTBD-4.
 
 ### RF-8 — Eliminado
 
 Eliminado en la revisión de conjunto (H-1): borrar encargos no sirve a ningún job y
 pasa al no-alcance.
+
+### RF-40 — Estado enviado al cliente
+
+Un encargo está en preparación o enviado al cliente. Al crearlo está en preparación. El
+sistema debe permitir marcarlo como enviado al cliente con una sola acción, y volver a
+ponerlo en preparación con otra. Solo se puede marcar como enviado si se ha generado su
+PDF al menos una vez. Mientras está enviado al cliente, no se puede editar ni añadir nada,
+y no se puede generar el PDF.
+
+- **Aceptación:** un encargo sin ningún PDF generado no se puede marcar como enviado.
+  Uno con PDF generado se marca como enviado, y entonces no se puede cambiar ningún dato
+  ni generar el PDF, aunque cambien el catálogo o los datos del diseñador. Al volver a
+  ponerlo en preparación, se puede editar y generar de nuevo.
+- **Traza:** Sirve a: JTBD-2, JTBD-4.
+- **Motivo:** el encargo tiene que reflejar siempre lo que se envió al cliente. Generar
+  el PDF de un encargo enviado daría otra fecha del contrato y otra validez (RF-29); el
+  PDF enviado ya está guardado en el equipo del diseñador.
 
 ### Contenido del encargo
 
@@ -534,12 +555,17 @@ más de 0 horas en cada entregable. Si no los tiene, debe indicar qué falta.
 
 ### RF-23 — Generar el contrato en PDF
 
-El sistema debe generar el contrato del encargo como un fichero PDF llamado
-«<número> - <cliente>.pdf», y el diseñador debe poder guardarlo.
+El sistema debe generar el contrato del encargo como un fichero PDF y preguntar al
+diseñador dónde guardarlo, como un «guardar como»: el diseñador elige el directorio y el
+nombre, y el nombre propuesto es «<número> - <cliente>.pdf». La herramienta no gestiona
+dónde se guardan los PDF ni los ficheros anteriores, y no borra ni sustituye ninguno sin
+que el diseñador lo elija.
 
-- **Aceptación:** con el encargo 20260025 del cliente «Interiorismos García» se obtiene
-  el fichero «20260025 - Interiorismos García.pdf», y queda guardado en el equipo del
-  diseñador, accesible fuera de la herramienta.
+- **Aceptación:** con el encargo 20260025 del cliente «Interiorismos García», al
+  generar el PDF se pregunta dónde guardarlo con el nombre propuesto «20260025 -
+  Interiorismos García.pdf», y el fichero queda en el directorio elegido, accesible fuera
+  de la herramienta. Si se genera otra vez y se guarda con otro nombre, el primer PDF
+  sigue en el equipo.
 - **Traza:** Sirve a: JTBD-1.
 
 ### RF-24 — Datos del encargo en el contrato
@@ -624,8 +650,9 @@ indicarlo.
 
 ### RF-31 — Volver a generar después de editar
 
-El sistema debe permitir generar el PDF de nuevo en cualquier momento, y el resultado
-debe reflejar los datos del encargo en ese momento.
+El sistema debe permitir generar el PDF de nuevo en cualquier momento mientras el
+encargo está en preparación, y el resultado debe reflejar los datos del encargo en ese
+momento.
 
 - **Aceptación:** si se cambian las horas de un encargo con PDF ya generado y se genera
   de nuevo, el PDF nuevo muestra los importes nuevos.
@@ -653,10 +680,28 @@ El sistema debe tomar de ficheros que se pueden editar fuera de la herramienta e
 nombre, el email, el IBAN y la firma del diseñador, y los catálogos, incluidos la
 descripción y el nombre corto de cada tipo de entregable.
 
-- **Aceptación:** si se cambia el IBAN o el nombre corto de un tipo de entregable en su
-  fichero desde el equipo del diseñador, el primer PDF generado después de reiniciar la
-  herramienta muestra el valor nuevo.
+- **Aceptación:** si se cambia el IBAN en su fichero desde el equipo del diseñador,
+  cualquier PDF generado después de reiniciar la herramienta muestra el IBAN nuevo. Si
+  se cambia el nombre corto de un tipo de entregable, lo muestran los entregables de ese
+  tipo que se añadan después; los ya añadidos conservan el anterior (RF-39).
 - **Traza:** Habilitador de RF-24, RF-28, RF-30, RF-32.
+
+### RF-39 — Los encargos conservan los valores del catálogo
+
+Al añadir un entregable o un tipo de documentación a un encargo, el sistema debe tomar
+sus textos del catálogo en ese momento. Al añadir una orden de trabajo, debe tomar su
+descripción y su tarifa en ese momento. Cambiar o borrar después algo del catálogo no
+cambia lo que ya se había añadido. Los datos del diseñador no se conservan: se toman
+siempre del fichero actual (RF-33).
+
+- **Aceptación:** un encargo tiene la orden 140-100 a 22 €/h. Se cambia su tarifa a
+  25 €/h en el fichero y se reinicia: esa orden sigue a 22 €/h en ese encargo, y si se
+  añade la 140-100 a otro entregable del mismo encargo, entra a 25 €/h. Si se borra del
+  catálogo un tipo de entregable que usa un encargo, ese encargo conserva el entregable
+  con su descripción y genera el PDF igual.
+- **Traza:** Sirve a: JTBD-2. Habilitador de RF-40.
+- **Límite conocido:** una misma orden puede tener dos tarifas distintas en un mismo
+  encargo si se añadió antes y después de un cambio de precio. Se acepta en el MVP.
 
 ### Requisitos negativos
 
@@ -980,3 +1025,7 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 - **Nuevo, recargo por urgencia del 50 % y plazo de realización manual en los urgentes:**
   la cláusula de urgencias exige encarecer el servicio, y en un urgente el plazo depende
   de la carga del diseñador (RF-37, RF-38, H-9).
+- **Nuevo, estado «enviado al cliente» y valores del catálogo conservados en cada
+  encargo:** un encargo enviado queda bloqueado y refleja siempre lo que se envió, y un
+  cambio en el catálogo no altera ofertas ya preparadas (RF-39, RF-40, H-10). El
+  seguimiento después del envío sigue fuera.

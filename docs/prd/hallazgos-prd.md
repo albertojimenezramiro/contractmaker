@@ -70,7 +70,7 @@ hallazgo. Van de más a menos severo.
   con un plazo manual al desmarcar urgente se decide en H-17, para los dos plazos. Falta
   añadir «recargo por urgencia» al glosario.
 
-### H-10 — No está definido qué pasa con los encargos existentes si cambia el catálogo
+### H-10 — No está definido qué pasa con los encargos existentes si cambia el catálogo [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: alta.
 - **Qué ocurre:** el PRD no dice si un encargo conserva las tarifas y los textos del
@@ -82,6 +82,15 @@ hallazgo. Van de más a menos severo.
   oferta ya enviada y el PDF regenerado sale con otro precio, sin que nadie lo note.
 - **Propuesta:** decidir si los encargos guardan una copia de los valores del catálogo o
   lo siguen referenciando, y qué ocurre con los elementos borrados.
+- **Decisión (25/11/2026):** cada elemento de un encargo conserva los textos y la tarifa
+  del catálogo del momento en que se añadió; cambiar o borrar algo del catálogo solo
+  afecta a lo que se añada después. Una misma orden puede quedar con dos tarifas en un
+  encargo (límite aceptado). Los datos del diseñador se toman siempre del fichero (RF-39).
+  Nuevo estado «enviado al cliente», que se marca a mano solo si se ha generado el PDF,
+  deja el encargo en solo lectura y sin generar PDF, y se deshace volviendo a «en
+  preparación» (RF-40). Cambian el recorrido, el alcance, el no-alcance del seguimiento,
+  RF-5 (muestra el estado), RF-7, RF-31, RF-33 y el apéndice. Queda fuera del MVP
+  detectar cambios hechos después de generar el último PDF.
 
 ### H-11 — Nadie comprueba el supuesto de cargar a un entregable lo que no es entregable
 
@@ -132,7 +141,7 @@ hallazgo. Van de más a menos severo.
   sin nada que cambiar; las correcciones dentro de la herramienta cuentan en M-1, y los
   retoques fuera de ella solo en M-2.
 
-### H-14 — No está claro qué significa «el PDF nuevo sustituye al anterior»
+### H-14 — No está claro qué significa «el PDF nuevo sustituye al anterior» [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** al editar un encargo y volver a generar el PDF, no se sabe qué pasa con
@@ -144,6 +153,11 @@ hallazgo. Van de más a menos severo.
   se envió al cliente.
 - **Propuesta:** decidir si se sobrescribe, si se conservan las versiones anteriores o
   si es el diseñador quien decide dónde guardar cada una.
+- **Decisión (25/11/2026):** la herramienta genera el PDF y pregunta dónde guardarlo,
+  como un «guardar como»: el diseñador elige directorio y nombre, con «<número> -
+  <cliente>.pdf» como nombre propuesto. La herramienta no gestiona dónde se guardan los
+  PDF ni los anteriores, y no borra ni sustituye ninguno sin que el diseñador lo elija.
+  Cambian la fila del alcance y RF-23.
 
 ### H-15 — RNF-8 sigue hablando de un servidor web con credenciales
 
