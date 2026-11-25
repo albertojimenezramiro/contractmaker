@@ -266,7 +266,7 @@ hallazgo. Van de más a menos severo.
 Hallazgos de la comprobación de coherencia hecha con `/product-definition:update-glossary`
 tras añadir las entradas de los conceptos nuevos.
 
-### H-20 — M-1 llama «proyectos» a los contratos del registro
+### H-20 — M-1 llama «proyectos» a los contratos del registro [RESUELTO]
 
 - **Qué ocurre:** la población de M-1 dice «Las peticiones salen de los proyectos del
   registro de contratos». Según el glosario, el proyecto es el nombre que el cliente da a
@@ -275,3 +275,4 @@ tras añadir las entradas de los conceptos nuevos.
   *proyecto* para referirse al encargo entero»).
 - **Propuesta:** «Las peticiones salen de los contratos del registro que no tienen
   ejemplo completo».
+- **Decisión (25/11/2026):** aplicada la propuesta en M-1, campo «Población».

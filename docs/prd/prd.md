@@ -882,8 +882,8 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   cuenta. Los retoques fuera de la herramienta no cuentan aquí, porque los cuenta M-2.
 - **Población:** el diseñador, preparando 4 ofertas nuevas `[SUPUESTO]`. Cada una sale
   de una petición escrita en texto libre antes de preparar la oferta, sin entregables,
-  órdenes ni horas decididas de antemano. Las peticiones salen de los proyectos del
-  registro de contratos que no tienen ejemplo completo (no del 20230023 ni del
+  órdenes ni horas decididas de antemano. Las peticiones salen de los contratos del
+  registro que no tienen ejemplo completo (no del 20230023 ni del
   20240024), escritas como las habría hecho aquel cliente.
 - **Ventana temporal:** desde que el MVP esté terminado hasta marzo de 2027, con al
   menos 2 semanas entre una oferta y la siguiente, y al menos una oferta tras un mes sin
