@@ -126,15 +126,16 @@ documentos).
 
 Trabajo concreto que un cliente pide al diseñador y que se registra para preparar su
 oferta. Incluye los datos del cliente y del proyecto, los entregables, la documentación
-requerida, si es urgente y la estimación. Cada encargo tiene un número de contrato que
-lo identifica. Ejemplo: el encargo 20240024 de Interiorismos García.
+requerida, si es urgente, la estimación y su estado. Cada encargo tiene un número de
+contrato que lo identifica. Ejemplo: el encargo 20240024 de Interiorismos García.
 
 **No confundir con:** proyecto, que es el nombre que el cliente da a su obra o espacio
 (por ejemplo, «Reforma para baño estrecho») y es un dato del encargo;
 [contrato](#contrato), que es el documento que se genera a partir del encargo.
 **No usar:** *proyecto* (para referirse al encargo entero).
 **Relacionado:** [Cliente](#cliente), [Contrato](#contrato), [Entregable](#entregable),
-[Estimación](#estimación)
+[Estimación](#estimación), [Estado del encargo](#estado-del-encargo),
+[Petición](#petición)
 
 ### Entregable
 
@@ -152,6 +153,22 @@ en el presupuesto.
 **Relacionado:** [Tipo de entregable](#tipo-de-entregable), [Nota](#nota),
 [Encargo](#encargo), [Estimación](#estimación)
 
+### Estado del encargo
+
+Situación de un encargo respecto a la oferta que se envía al cliente. Hay dos estados:
+«en preparación», mientras el diseñador lo prepara o lo corrige; y «enviado al
+cliente», cuando el diseñador ya ha enviado el contrato y el encargo queda como
+constancia de lo que se envió. El estado lo pone el diseñador, porque la herramienta no
+envía nada. Ejemplo: tras mandar por correo el PDF del 20260025, el diseñador lo marca
+como enviado al cliente. Si el cliente pide un cambio, lo vuelve a poner en preparación.
+
+**No confundir con:** el envío en sí, que el diseñador hace fuera de la herramienta; el
+seguimiento de la oferta (si está firmada o cobrada), que no existe en el MVP;
+[oferta](#oferta): un encargo enviado al cliente tiene una oferta, pero el estado no
+dice si el cliente la ha firmado. **No usar:** *bloqueado* como nombre del estado; es lo
+que le pasa al encargo, no cómo se llama el estado.
+**Relacionado:** [Encargo](#encargo), [Oferta](#oferta), [Contrato](#contrato)
+
 ### Estimación
 
 Previsión de las horas que el diseñador dedicará a cada orden de trabajo de cada
@@ -167,13 +184,30 @@ estimación con sus importes. **No usar:** *cotización*.
 [Desglose de la estimación](#desglose-de-la-estimación),
 [Plazo de realización](#plazo-de-realización)
 
+### Fecha de comienzo
+
+Día que el diseñador propone para empezar el trabajo de un encargo, según su
+disponibilidad y su carga de trabajo. Desde ese día cuentan el plazo de realización y el
+plazo de cambios. Es una fecha propuesta: si ese día el cliente no ha pagado el
+anticipo, devuelto el contrato firmado o aportado la documentación requerida, el
+comienzo se puede retrasar. Ejemplo: 05/02/2024 en el encargo 20240024, cuyo contrato es
+del 01/02/2024.
+
+**No confundir con:** [fecha del contrato](#fecha-del-contrato), que es el día en que se
+genera el contrato; el día en que el trabajo empieza de verdad, que puede ser posterior
+si el cliente no cumple lo que le toca. **No usar:** *comienzo del trabajo* (así se
+llama la columna del registro de contratos).
+**Relacionado:** [Plazo de realización](#plazo-de-realización),
+[Plazo de cambios](#plazo-de-cambios), [Fecha del contrato](#fecha-del-contrato),
+[Encargo](#encargo)
+
 ### Fecha del contrato
 
 Fecha que figura en la cabecera del contrato: el día en que se generó. Ejemplo:
 01/02/2024 en el contrato 20240024.
 
-**No confundir con:** la fecha de comienzo, que es el día propuesto para empezar el
-trabajo; el día en que se creó el [encargo](#encargo), que es el que da el año del número
+**No confundir con:** la [fecha de comienzo](#fecha-de-comienzo), que es el día
+propuesto para empezar el trabajo; el día en que se creó el [encargo](#encargo), que es el que da el año del número
 de contrato. **No usar:** *fecha de redacción* (salvo en el texto fijo del contrato, que
 conserva esa forma).
 **Relacionado:** [Contrato](#contrato), [Validez del presupuesto](#validez-del-presupuesto)
@@ -184,7 +218,8 @@ Cantidad de dinero sin IVA: la de una orden de trabajo (tarifa por horas), la de
 entregable (la suma de sus órdenes) o la del encargo (el subtotal). Cuando hace falta la
 cantidad con IVA se dice importe total, o simplemente total. Ejemplo: en el encargo
 20240024, el importe de «Perspectiva baño 4K» es de 117,60 €, el subtotal de 370,40 € y
-el importe total de 448,18 €.
+el importe total de 448,18 €. En un encargo urgente, el recargo por urgencia se suma al
+subtotal antes de calcular el IVA.
 
 **No confundir con:** importe total, que incluye el IVA y es lo que paga el cliente.
 **Relacionado:** [Tarifa](#tarifa), [Presupuesto simplificado](#presupuesto-simplificado)
@@ -207,7 +242,8 @@ ese contrato listo para enviar.
 
 **No confundir con:** [contrato](#contrato), que es el documento en sí, esté enviado o
 no.
-**Relacionado:** [Contrato](#contrato), [Encargo](#encargo)
+**Relacionado:** [Contrato](#contrato), [Encargo](#encargo),
+[Estado del encargo](#estado-del-encargo)
 
 ### Orden de trabajo
 
@@ -223,11 +259,23 @@ puede estimar. **No usar:** *tarea*, *subtarea*, *orden padre* (en su lugar,
 **Relacionado:** [Categoría](#categoría), [Tarifa](#tarifa), [Estimación](#estimación),
 [Catálogo](#catálogo)
 
+### Petición
+
+Lo que el cliente pide al diseñador antes de que exista el encargo: el trabajo que
+quiere, normalmente descrito con sus palabras en un correo o una llamada. A partir de
+ella el diseñador crea el encargo, elige los entregables y estima. Ejemplo: «Necesito
+tres vistas del salón comedor reformado para enseñárselo a un comprador, y lo necesito
+en dos semanas».
+
+**No confundir con:** [encargo](#encargo), que es lo que el diseñador registra y prepara
+a partir de la petición, con sus entregables, su estimación y su número de contrato.
+**Relacionado:** [Encargo](#encargo), [Cliente](#cliente)
+
 ### Plazo de cambios
 
-Días laborables, contados desde la fecha de comienzo, durante los cuales el cliente puede
-pedir cambios o revisiones sin coste, siempre que no contradigan la especificación del
-proyecto. En un encargo urgente no existe. Ejemplo: 10 días laborables en el encargo
+Días laborables, contados desde la [fecha de comienzo](#fecha-de-comienzo), durante
+los cuales el cliente puede pedir cambios o revisiones sin coste, siempre que no
+contradigan la especificación del proyecto. En un encargo urgente no existe. Ejemplo: 10 días laborables en el encargo
 20240024.
 
 **No confundir con:** [plazo de realización](#plazo-de-realización); el antiguo plazo de
@@ -238,25 +286,42 @@ cambios* (salvo en el texto fijo del contrato, que conserva esa forma).
 ### Plazo de realización
 
 Días laborables que el diseñador necesita para hacer el trabajo de un encargo, contados
-desde la fecha de comienzo. Sale de la estimación. Ejemplo: 5 días laborables en el
-encargo 20240024.
+desde la [fecha de comienzo](#fecha-de-comienzo). Normalmente sale de la estimación; en
+un encargo urgente se acuerda con el cliente. Ejemplo: 5 días laborables en el encargo
+20240024.
 
 **No confundir con:** [plazo de cambios](#plazo-de-cambios), que empieza a contar el
 mismo día pero dura más. **No usar:** *tiempo de realización* (salvo en el texto fijo
 del contrato, que conserva esa forma), *duración*.
-**Relacionado:** [Estimación](#estimación), [Plazo de cambios](#plazo-de-cambios)
+**Relacionado:** [Estimación](#estimación), [Plazo de cambios](#plazo-de-cambios),
+[Urgente](#urgente)
 
 ### Presupuesto simplificado
 
 Parte del contrato que muestra el precio al cliente: una línea por entregable, con el
-nombre corto de su tipo seguido de la nota, y el importe; el subtotal, el IVA y el
-importe total; el anticipo y el último pago; y los plazos. No muestra órdenes de
+nombre corto de su tipo seguido de la nota, y el importe; el subtotal, el recargo por
+urgencia si el encargo es urgente, el IVA y el importe total; el anticipo y el último
+pago; y los plazos. No muestra órdenes de
 trabajo, horas ni tarifas. En el texto del contrato aparece con el título «Presupuesto».
 
 **No confundir con:** [desglose de la estimación](#desglose-de-la-estimación), que tiene
 todo el detalle y solo lo ve el diseñador. **No usar:** *presupuesto público*.
 **Relacionado:** [Contrato](#contrato), [Importe](#importe),
 [Desglose de la estimación](#desglose-de-la-estimación)
+
+### Recargo por urgencia
+
+Cantidad que se añade al precio de un encargo urgente para compensar el esfuerzo de
+entregarlo antes: dedicarle más horas al día o retrasar otros encargos. Es un porcentaje
+del subtotal (hoy el 50 %) y aparece como una línea propia en el presupuesto
+simplificado. Ejemplo: 185,20 € sobre un subtotal de 370,40 €.
+
+**No confundir con:** [tarifa](#tarifa), porque el recargo no cambia la tarifa de
+ninguna orden de trabajo; el [importe](#importe) de un entregable: el recargo no se
+estima, se calcula sobre el subtotal, igual que el IVA. **No usar:** *encarecimiento de
+la tarifa* (salvo en el texto fijo del contrato, que conserva esa forma).
+**Relacionado:** [Urgente](#urgente), [Importe](#importe),
+[Presupuesto simplificado](#presupuesto-simplificado)
 
 ### Tarifa
 
@@ -297,12 +362,14 @@ abonar contra entrega*.
 
 Se dice de un encargo que el cliente necesita en menos tiempo del que propone el
 diseñador, o que debe empezar antes de la fecha que el diseñador propone. A cambio, el
-cliente renuncia a pedir cambios y a reclamar por el resultado. Es la definición de la
-cláusula «Urgencias» de las condiciones generales del contrato.
+cliente paga un [recargo por urgencia](#recargo-por-urgencia) y renuncia a pedir cambios
+y a reclamar por el resultado. Es la definición de la cláusula «Urgencias» de las
+condiciones generales del contrato.
 
 **No confundir con:** un encargo con plazo corto. Lo que lo hace urgente es exigir menos
 plazo del que propone el diseñador, no que el plazo sea breve.
-**Relacionado:** [Encargo](#encargo), [Plazo de cambios](#plazo-de-cambios)
+**Relacionado:** [Encargo](#encargo), [Plazo de cambios](#plazo-de-cambios),
+[Recargo por urgencia](#recargo-por-urgencia)
 
 ### Validez del presupuesto
 

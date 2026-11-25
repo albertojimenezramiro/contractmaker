@@ -260,3 +260,18 @@ hallazgo. Van de más a menos severo.
   mientras se ponen las órdenes y las horas; la línea base (PA-3) usa la misma regla en
   LibreOffice. Supuesto nuevo en §9: poner órdenes y horas lleva lo mismo en la
   herramienta que en la hoja de cálculo.
+
+## Coherencia con el glosario 25/11/2026
+
+Hallazgos de la comprobación de coherencia hecha con `/product-definition:update-glossary`
+tras añadir las entradas de los conceptos nuevos.
+
+### H-20 — M-1 llama «proyectos» a los contratos del registro
+
+- **Qué ocurre:** la población de M-1 dice «Las peticiones salen de los proyectos del
+  registro de contratos». Según el glosario, el proyecto es el nombre que el cliente da a
+  su obra o espacio, un dato del encargo; aquí se refiere a los contratos registrados.
+- **Evidencia:** M-1, campo «Población»; glosario, entrada «Encargo» («No usar:
+  *proyecto* para referirse al encargo entero»).
+- **Propuesta:** «Las peticiones salen de los contratos del registro que no tienen
+  ejemplo completo».
