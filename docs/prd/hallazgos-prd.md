@@ -92,7 +92,7 @@ hallazgo. Van de más a menos severo.
   RF-5 (muestra el estado), RF-7, RF-31, RF-33 y el apéndice. Queda fuera del MVP
   detectar cambios hechos después de generar el último PDF.
 
-### H-11 — Nadie comprueba el supuesto de cargar a un entregable lo que no es entregable
+### H-11 — Nadie comprueba el supuesto de cargar a un entregable lo que no es entregable [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: media.
 - **Qué ocurre:** el MVP no tiene entradas del presupuesto que no sean entregables. El
@@ -109,8 +109,13 @@ hallazgo. Van de más a menos severo.
   escrito.
 - **Propuesta:** abrir un punto abierto para que el diseñador revise el 20230023 rehecho
   y decida si lo enviaría así.
+- **Decisión (25/11/2026):** no se abre punto abierto. Cargar el mobiliario a medida a
+  la perspectiva donde aparece sigue siendo presupuestarlo de forma adicional, y la nota
+  del entregable permite que el cliente lo vea. El supuesto de §9 se amplía con la nota
+  y con su comprobación: M-2, sobre ofertas no preparadas como prueba, cuenta como fallo
+  un retoque fuera de la herramienta por este motivo.
 
-### H-12 — Los encargos de prueba gastan números de la serie real
+### H-12 — Los encargos de prueba gastan números de la serie real [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** como no se pueden borrar encargos (H-1), cada encargo creado consume
@@ -121,6 +126,10 @@ hallazgo. Van de más a menos severo.
   en «crear», se comen números. El primer cliente real recibe, por ejemplo, el 20270031.
 - **Propuesta:** fijar en un fichero el número con el que arranca la serie, vaciar los
   datos antes del uso real o no permitir crear encargos completamente vacíos.
+- **Decisión (25/11/2026):** se acepta que las pruebas consuman números y que la serie
+  tenga huecos. No se añade ningún mecanismo: se escribe como límite conocido en RF-2,
+  indicando que con un directorio de datos sin encargos la serie vuelve a empezar en el
+  25.
 
 ### H-13 — M-1 y RNF-1 no empiezan a cronometrar en el mismo momento [RESUELTO]
 
@@ -159,7 +168,7 @@ hallazgo. Van de más a menos severo.
   PDF ni los anteriores, y no borra ni sustituye ninguno sin que el diseñador lo elija.
   Cambian la fila del alcance y RF-23.
 
-### H-15 — RNF-8 sigue hablando de un servidor web con credenciales
+### H-15 — RNF-8 sigue hablando de un servidor web con credenciales [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** RNF-8 no se actualizó al resolver PA-1 (Docker en local).
@@ -170,8 +179,11 @@ hallazgo. Van de más a menos severo.
   necesita, o el requisito no se puede comprobar.
 - **Propuesta:** «solo accesible desde el propio equipo», medido intentando acceder
   desde otro equipo de la red.
+- **Decisión (25/11/2026):** aplicada la propuesta. RNF-8 se evalúa con la herramienta
+  arrancada en el equipo del diseñador, intentando abrirla desde otro equipo de la misma
+  red. Sin credenciales ni referencia a PA-1.
 
-### H-16 — RNF-7 no define qué es un «cambio»
+### H-16 — RNF-7 no define qué es un «cambio» [RESUELTO]
 
 - **Clasificación:** confirmado en este punto. Severidad: media.
 - **Qué ocurre:** el umbral es «0 cambios perdidos», pero no dice si un cambio es cada
@@ -185,6 +197,10 @@ hallazgo. Van de más a menos severo.
   condición de producto.
 - **Propuesta:** definir «cambio» como dato confirmado (al salir de un campo, por
   ejemplo) o fijar el tiempo máximo de trabajo que se puede perder.
+- **Decisión (25/11/2026):** un cambio queda confirmado al salir del campo donde se
+  escribe, o al elegir una opción, añadir o quitar algo. El umbral es 0 cambios
+  confirmados perdidos; lo que se está escribiendo en el momento del cierre se puede
+  perder. Lo decidido en H-2 se mantiene.
 
 ### H-17 — No está definido qué pasa con un plazo de cambios manual al marcar y desmarcar urgente [RESUELTO]
 
@@ -203,7 +219,7 @@ hallazgo. Van de más a menos severo.
   H-9) se guarda mientras no es urgente (se usa el calculado) y vuelve al marcarlo de
   nuevo. Casos añadidos a la aceptación de RF-20 y RF-38.
 
-### H-18 — Falta la regla de redondeo para el medio céntimo
+### H-18 — Falta la regla de redondeo para el medio céntimo [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: baja.
 - **Qué ocurre:** RF-17 dice «redondeado al céntimo» para el IVA y el anticipo, pero no
@@ -214,6 +230,9 @@ hallazgo. Van de más a menos severo.
   según la implementación.
 - **Propuesta:** fijar «medio céntimo hacia arriba» y añadir a RF-17 un ejemplo con un
   total impar.
+- **Decisión (25/11/2026):** el recargo, el IVA y el anticipo se redondean al céntimo,
+  con el medio céntimo hacia arriba (RF-17, RF-37). Aceptación nueva: subtotal 102,50 €,
+  IVA 21,53 €, total 124,03 €, anticipo 62,02 € y último pago 62,01 €.
 
 ### H-19 — La estimación ocurre dentro, usando la herramienta (mía) [RESUELTO]
 

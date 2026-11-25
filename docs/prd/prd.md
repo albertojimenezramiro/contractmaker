@@ -307,6 +307,9 @@ reinicia al cambiar de año.
   el 20260026. Un encargo creado en 2027 después de esos dos recibe el 20270027.
 - **Traza:** Sirve a: JTBD-1. Principio: Lo que se puede calcular, se calcula.
 - **Motivo:** la serie actual termina en el 20240024.
+- **Límite conocido:** los encargos de prueba y los creados sin querer consumen números
+  de la serie, que puede quedar con huecos. Se acepta en el MVP. Si se arranca con un
+  directorio de datos sin encargos, la serie vuelve a empezar en el 25.
 
 ### RF-3 — Eliminado
 
@@ -455,17 +458,19 @@ El sistema debe calcular:
 - el importe de cada entregable, que es la suma de sus órdenes;
 - el subtotal, que es la suma de los entregables;
 - si el encargo es urgente, el recargo por urgencia (RF-37);
-- el IVA, al 21 % del subtotal más el recargo, redondeado al céntimo;
+- el IVA, al 21 % del subtotal más el recargo;
 - el total, que es el subtotal más el recargo más el IVA;
-- el anticipo, al 50 % del total redondeado al céntimo;
+- el anticipo, al 50 % del total;
 - el último pago, que es el total menos el anticipo.
 
-Todo se recalcula al cambiar cualquier dato, sin ningún paso adicional.
+El recargo, el IVA y el anticipo se redondean al céntimo, y el medio céntimo hacia
+arriba. Todo se recalcula al cambiar cualquier dato, sin ningún paso adicional.
 
 - **Aceptación:** con un subtotal de 370,40 € salen IVA 77,78 €, total 448,18 €,
   anticipo 224,09 € y último pago 224,09 €, que son los datos del contrato 20240024.
-  Anticipo y último pago siempre suman el total exacto. Para un encargo urgente, ver
-  RF-37.
+  Con un subtotal de 102,50 € salen IVA 21,53 € (21,525), total 124,03 €, anticipo
+  62,02 € (62,015) y último pago 62,01 €. Anticipo y último pago siempre suman el total
+  exacto. Para un encargo urgente, ver RF-37.
 - **Traza:** Sirve a: JTBD-3. Principio: Lo que se puede calcular, se calcula.
 
 ### RF-18 — Plazo de realización
@@ -516,7 +521,7 @@ total y los pagos.
 ### RF-37 — Recargo por urgencia
 
 Si el encargo es urgente, el sistema debe calcular un recargo por urgencia del 50 % del
-subtotal, redondeado al céntimo. Si no es urgente, no hay recargo.
+subtotal, redondeado como dice RF-17. Si no es urgente, no hay recargo.
 
 - **Aceptación:** el encargo 20240024 marcado como urgente da subtotal 370,40 €, recargo
   185,20 €, IVA 116,68 €, total 672,28 €, anticipo 336,14 € y último pago 336,14 €. Al
@@ -807,9 +812,11 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 ### RNF-7 — Conservación de los datos
 
 - **Atributo:** durabilidad.
-- **Métrica:** cambios perdidos.
-- **Umbral:** 0 cambios perdidos. Cada cambio se guarda automáticamente, sin acción del
-  diseñador.
+- **Métrica:** cambios confirmados perdidos. Un cambio queda confirmado al salir del
+  campo donde se escribe, o al elegir una opción, añadir o quitar algo.
+- **Umbral:** 0 cambios confirmados perdidos. Cada cambio se guarda automáticamente, sin
+  acción del diseñador. Lo que se está escribiendo en un campo en el momento del cierre
+  se puede perder.
 - **Condición:** cierre inesperado de la herramienta o apagado del equipo, con la
   herramienta arrancada de la forma documentada, que siempre guarda los datos en un
   directorio del equipo. Arrancarla sin ese directorio es un modo de demostración en el
@@ -824,9 +831,10 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 - **Métrica:** intentos de acceso de otras personas que consiguen ver o cambiar
   encargos.
 - **Umbral:** 0.
-- **Condición:** depende de dónde se ejecute la herramienta (PA-1). En un servidor
-  accesible por la web, cualquier intento sin las credenciales del diseñador.
-- **Cómo se mide:** intentar acceder desde otro equipo o sin credenciales.
+- **Condición:** la herramienta arrancada de la forma documentada en el equipo del
+  diseñador, y cualquier intento de abrirla desde otro equipo.
+- **Cómo se mide:** con la herramienta arrancada, intentar abrirla desde otro equipo de
+  la misma red.
 - **Aplica a:** todos.
 
 ### RNF-9 — Pantalla de ordenador
@@ -947,8 +955,10 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   ejemplo entregables a otra resolución: si es falso, caen el principio «se elige, no se
   redacta», RF-25 y RF-34, y habría que permitir datos variables por entregable.
 - **Basta con cargar a un entregable las órdenes que no son entregables**, como la
-  maqueta o el mobiliario: si es falso, cae el no-alcance de las entradas que no son
-  entregables, y habría que meterlas en el MVP.
+  maqueta o el mobiliario, indicándolo en la nota del entregable cuando haga falta que el
+  cliente lo vea: si es falso, cae el no-alcance de las entradas que no son entregables,
+  y habría que meterlas en el MVP. Se comprueba con M-2: un retoque fuera de la
+  herramienta por este motivo indica que falla.
 - **El texto de las condiciones casi nunca cambia de un encargo a otro:** si es falso,
   caen el principio «se elige, no se redacta» y RF-34.
 - **Valores fijos bastan para el MVP** (IVA del 21 %, anticipo del 50 %, recargo por
