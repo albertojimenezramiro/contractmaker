@@ -167,6 +167,10 @@ hallazgo. Van de más a menos severo.
   <cliente>.pdf» como nombre propuesto. La herramienta no gestiona dónde se guardan los
   PDF ni los anteriores, y no borra ni sustituye ninguno sin que el diseñador lo elija.
   Cambian la fila del alcance y RF-23.
+- **Sustituida (25/11/2026) por la decisión de H-25:** el PDF se guarda automáticamente
+  en un directorio de salida y sobrescribe el anterior del mismo encargo. La versión
+  enviada queda protegida por el estado «enviado al cliente» (hay que volver a ponerlo en
+  preparación para regenerar) y por la copia que el diseñador envió.
 
 ### H-15 — RNF-8 sigue hablando de un servidor web con credenciales [RESUELTO]
 
@@ -283,7 +287,7 @@ Segunda revisión del subagente `prd-reviewer`, sin el contexto de la conversaci
 el PRD tras resolver H-8 a H-20. Se verificaron todas las citas y no se descartó ningún
 hallazgo. Van de más a menos severo.
 
-### H-21 — La pausa del cronómetro puede ocultar que la herramienta sea más lenta poniendo órdenes
+### H-21 — La pausa del cronómetro puede ocultar que la herramienta sea más lenta poniendo órdenes [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: alta (el revisor la propuso crítica).
 - **Qué ocurre:** M-1 y RNF-1 paran el cronómetro mientras se ponen órdenes y horas,
@@ -305,8 +309,26 @@ hallazgo. Van de más a menos severo.
   base tomada igual; o meter en el alcance una forma de no repetir órdenes (duplicar un
   entregable, órdenes por defecto según el tipo) y comprobar el supuesto antes de
   construir.
+- **Decisión (25/11/2026):** la premisa no se cumple: en LibreOffice el bloque duplicado
+  trae filas vacías y cada orden se elige en un desplegable, igual que se añadirá en la
+  herramienta, así que la pausa cubre el mismo trabajo en los dos flujos. Se aclara la
+  regla de la pausa en M-1. Para comprobar el supuesto, la línea base pasa a ser una
+  oferta preparada en LibreOffice a partir de una petición escrita por otra persona,
+  documentada y versionada en el repositorio, midiendo el tiempo con pausa y el total
+  (PA-3). Esa petición se repite con la herramienta como una de las 4 ofertas de M-1, y
+  una condición adicional exige que su tiempo total no supere el de LibreOffice. No se
+  añade al alcance ninguna forma de reutilizar órdenes.
+- **Corrección (25/11/2026):** al revisar la plantilla de presupuesto y los ejemplos se
+  vio que el bloque de cada perspectiva sí trae ya las órdenes de la 140-100 a la
+  140-111, y el diseñador lo confirmó: copia el bloque y quita las que no le interesan.
+  La premisa del revisor era cierta. Se mantiene lo anterior (línea base con petición
+  externa, tiempo total y condición adicional) y se añade al alcance que cada tipo de
+  entregable traiga sus órdenes habituales sin horas (RF-41, Must, configurable en el
+  catálogo, RF-32 y RF-33). La regla de la pausa de M-1 queda simétrica: cuenta duplicar
+  el bloque o añadir el entregable; escribir horas, quitar y añadir órdenes queda dentro
+  de la pausa.
 
-### H-22 — No queda claro si la tarifa negociada es del encargo o de cada línea
+### H-22 — No queda claro si la tarifa negociada es del encargo o de cada línea [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: alta.
 - **Qué ocurre:** RF-16 y RF-39 dan dos modelos distintos de la tarifa de una orden
@@ -322,8 +344,16 @@ hallazgo. Van de más a menos severo.
 - **Propuesta:** decidir si la tarifa negociada es del encargo (se aplica a todas sus
   líneas de esa orden y a las que se añadan) o de cada línea, y escribir la aceptación con
   este escenario.
+- **Decisión (25/11/2026):** la tarifa es de la orden en todo el encargo. Cuando una orden
+  entra por primera vez en un encargo, su descripción y su tarifa se fijan desde el
+  catálogo para ese encargo; al añadirla a otros entregables entra con lo fijado. Cambiar
+  la tarifa desde cualquier entregable la cambia en todos los del encargo y en los que se
+  añadan después, sin tocar el catálogo (RF-16). Si se quita la última línea de esa orden,
+  lo fijado se olvida (la opción más sencilla) y al volver a entrar toma el catálogo
+  (RF-39). Desaparece el límite de las dos tarifas para una misma orden. Se parte de que
+  una orden no se repite en un mismo entregable (H-27).
 
-### H-23 — Los umbrales de M-1 son absolutos y se fijaron antes de tener la línea base
+### H-23 — Los umbrales de M-1 son absolutos y se fijaron antes de tener la línea base [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** los umbrales de M-1 son minutos fijos, pero la línea base todavía no
@@ -337,8 +367,13 @@ hallazgo. Van de más a menos severo.
 - **Propuesta:** expresar los umbrales en relación con la línea base (por ejemplo,
   objetivo ≤ 1/3 y abandono ≥ 80 %) y tomar la línea base en las mismas condiciones que
   la medida.
+- **Decisión (25/11/2026):** los umbrales de M-1 pasan a ser relativos a la línea base
+  con pausa: objetivo, media igual o menor que 1/3; abandono, media igual o mayor que
+  2/3. Las condiciones ya son las mismas desde H-21 (petición nueva en los dos flujos).
+  RNF-1 mantiene sus 10 minutos absolutos. Se ajusta el supuesto de los 30–45 minutos en
+  §9.
 
-### H-24 — No se dice si el importe de cada orden se redondea
+### H-24 — No se dice si el importe de cada orden se redondea [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** H-18 fijó el redondeo del recargo, el IVA y el anticipo, pero no el
@@ -352,8 +387,13 @@ hallazgo. Van de más a menos severo.
   sumar el subtotal impreso.
 - **Propuesta:** fijar en RF-15 y RF-17 en qué paso se redondea y cuántos decimales
   admiten las horas, con una aceptación que dé fracciones de céntimo.
+- **Decisión (25/11/2026):** las horas admiten hasta 2 decimales, como hoy (el 20230023
+  tiene horas de 0,25 y 0,75, y así RNF-3 se puede rehacer tal cual). La tarifa
+  negociada admite hasta 2 decimales. El importe de cada orden se redondea al céntimo
+  con la regla de RF-17, y el de cada entregable es la suma de los importes ya
+  redondeados (RF-14, RF-15, RF-16, RF-17).
 
-### H-25 — No se sabe qué cuenta como «PDF generado» si se cancela el «guardar como»
+### H-25 — No se sabe qué cuenta como «PDF generado» si se cancela el «guardar como» [RESUELTO]
 
 - **Clasificación:** confirmado en este punto. Severidad: media.
 - **Qué ocurre:** RF-40 y RF-5 dependen de que el PDF se haya generado, pero con el
@@ -369,8 +409,16 @@ hallazgo. Van de más a menos severo.
   nombre; cómo se hace es diseño técnico, no un defecto del PRD.
 - **Propuesta:** definir «PDF generado» como un hecho que la herramienta pueda observar
   y decidir si cancelar el guardado cuenta.
+- **Decisión (25/11/2026):** se retira el «guardar como», que solo era una idea y empujaba
+  hacia una solución técnica. Generar el PDF lo guarda automáticamente en un directorio de
+  salida del equipo del diseñador, con el nombre «<número> - <cliente>.pdf»; los
+  caracteres no válidos en un nombre de fichero se sustituyen por «-», y si el fichero
+  existe se sobrescribe. «PDF generado» es, por tanto, «PDF guardado en el directorio de
+  salida». Cambian RF-23, la fila del alcance y RNF-11; en PA-1 queda como nota para el
+  diseño técnico que, con Docker, el directorio de salida se monta desde el equipo.
+  Sustituye a la decisión de H-14.
 
-### H-26 — La firma obligatoria bloquea a los evaluadores y empuja a subir datos reales al repositorio
+### H-26 — La firma obligatoria bloquea a los evaluadores y empuja a subir datos reales al repositorio [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** sin firma configurada no se genera el PDF, y nada prevé unos datos de
@@ -384,8 +432,14 @@ hallazgo. Van de más a menos severo.
   repositorio la firma, el IBAN y el email reales del diseñador.
 - **Propuesta:** prever datos de diseñador y una firma de ejemplo para la forma
   documentada de arrancar, y escribir que los datos reales no van en el repositorio.
+- **Decisión (25/11/2026):** el repositorio incluye un fichero con datos del diseñador de
+  ejemplo (nombre, email e IBAN ficticios) y una firma de ejemplo, que la herramienta usa
+  si no se le indican otros, para que funcione a la primera (RF-33, RF-30). Los datos
+  reales se configuran en ficheros propios fuera del repositorio; nueva restricción en
+  §9. El formato y cómo se indican los ficheros propios se decide en el diseño técnico
+  (nota en PA-1).
 
-### H-27 — Falta poder quitar una orden de un entregable
+### H-27 — Falta poder quitar una orden de un entregable [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** hay requisitos para añadir órdenes, pero no para quitarlas, y no se
@@ -398,8 +452,13 @@ hallazgo. Van de más a menos severo.
   desglose. Una orden repetida daría líneas duplicadas.
 - **Propuesta:** un RF para quitar una orden y cambiar sus horas, y decidir si una orden
   puede repetirse en el mismo entregable.
+- **Decisión (25/11/2026):** se puede quitar una orden de un entregable (RF-42, nuevo), y
+  sus horas se pueden cambiar (RF-14). Una misma orden no puede estar dos veces en un
+  mismo entregable (RF-14): no tiene sentido estimarla en dos líneas, y hoy no se hace
+  nunca. Si se quita la última línea de una orden en el encargo, su tarifa fijada se
+  olvida (RF-39, H-22).
 
-### H-28 — Al volver a generar, la fecha de comienzo puede quedar antes que la del contrato
+### H-28 — Al volver a generar, la fecha de comienzo puede quedar antes que la del contrato [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** la fecha del contrato es la de cada generación, pero nada comprueba que
@@ -412,8 +471,10 @@ hallazgo. Van de más a menos severo.
   aviso.
 - **Propuesta:** en RF-22, avisar o impedir la generación si la fecha de comienzo es
   anterior a la fecha del contrato.
+- **Decisión (25/11/2026):** RF-22 no genera el PDF si la fecha de comienzo es anterior a
+  la fecha del contrato (el día de la generación) y lo indica; el mismo día se admite.
 
-### H-29 — Las métricas no pueden validar el uso real
+### H-29 — Las métricas no pueden validar el uso real [RESUELTO]
 
 - **Clasificación:** dudoso; en parte repite H-8. Severidad: media.
 - **Qué ocurre:** M-1 y M-2 prueban que la herramienta es capaz de preparar ofertas,
@@ -431,8 +492,14 @@ hallazgo. Van de más a menos severo.
 - **Propuesta:** decir de forma explícita que M-1 y M-2 solo prueban la capacidad de la
   herramienta y abrir un PA para la validación con clientes reales; o que otra persona
   escriba peticiones que no salgan del registro.
+- **Decisión (25/11/2026):** las 4 peticiones de M-1 las escriben otras personas, no el
+  diseñador; las del registro quedan como plan B. Solo la de la línea base se prepara en
+  los dos flujos; las otras 3, solo con la herramienta. Se añade al principio de §8 el
+  límite de las métricas (validan la herramienta con ofertas simuladas, no la apuesta con
+  clientes reales) y se abre PA-6, «Validar la apuesta con clientes reales». Se ajusta el
+  supuesto del constructor en §9.
 
-### H-30 — Se puede marcar «enviado» un encargo editado después del último PDF
+### H-30 — Se puede marcar «enviado» un encargo editado después del último PDF [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: media.
 - **Qué ocurre:** RF-40 promete que el encargo refleja lo enviado, pero permite marcarlo
@@ -447,8 +514,15 @@ hallazgo. Van de más a menos severo.
   propone bajar RF-39 y RF-40 a Should, lo que contradice lo decidido.
 - **Propuesta:** escribir el límite en RF-40 y matizar «refleja siempre», o exigir que no
   haya cambios desde la última generación para marcar como enviado.
+- **Decisión (25/11/2026):** desaparece la acción manual de marcar como enviado. Generar
+  el PDF bloquea el encargo automáticamente; para cambiarlo se vuelve a poner en
+  preparación, y solo se bloquea otra vez generando el PDF. Así un encargo bloqueado
+  coincide siempre con su último PDF. Como generar no es enviar, el estado pasa a
+  llamarse «PDF generado» en lugar de «enviado al cliente» (RF-40, alcance, no-alcance,
+  recorrido, RF-7 y apéndice). Falta actualizar la entrada «Estado del encargo» del
+  glosario.
 
-### H-31 — El PRD excluye ajustar a mano el plazo de realización de un no urgente sin dar motivo
+### H-31 — El PRD excluye ajustar a mano el plazo de realización de un no urgente sin dar motivo [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: baja.
 - **Qué ocurre:** el no-alcance excluye el ajuste manual del plazo de realización en un
@@ -464,3 +538,29 @@ hallazgo. Van de más a menos severo.
   realización nunca es manual salvo en urgentes; lo que falta es el porqué escrito.
 - **Propuesta:** justificar la exclusión (por ejemplo, que la carga de trabajo se absorbe
   con la fecha de comienzo) y aclarar en JTBD-4 a qué plazo se refiere.
+- **Decisión (25/11/2026):** JTBD-4 aclara que el plazo que hoy se ajusta en la hoja de
+  registro es el de cambios (lo cubre RF-20). El no-alcance justifica la exclusión: el
+  plazo de realización mide el trabajo estimado; la carga de trabajo se absorbe moviendo
+  la fecha de comienzo, y solo un encargo urgente lo acorta (RF-38).
+
+## Coherencia con el glosario 25/11/2026 (segunda)
+
+Hallazgo de la comprobación de coherencia hecha con `/product-definition:update-glossary`
+tras resolver H-21 a H-31.
+
+### H-32 — «Línea» se usa con dos sentidos [RESUELTO]
+
+- **Qué ocurre:** en el presupuesto simplificado, «línea» es la de cada entregable
+  (RF-28). En la estimación se usa además para una orden dentro de un entregable, lo que
+  puede confundir.
+- **Evidencia:** alcance, fila «Cambiar la tarifa de una orden en un encargo» («para
+  todas las líneas de esa orden en él»); RF-39 («Si se quita la última línea de esa orden
+  en el encargo»; aceptación: «Si se quitan todas sus líneas»); RF-42, aceptación («Si
+  era la última línea de esa orden en el encargo»).
+- **Propuesta:** hablar de la orden y de sus entregables: «y para esa orden en todos sus
+  entregables»; «Si se quita esa orden de todos los entregables del encargo»; «Si se
+  quita de todos sus entregables y se vuelve a añadir»; «Si ningún otro entregable del
+  encargo tenía esa orden».
+- **Decisión (25/11/2026):** aplicadas las cuatro frases propuestas en la fila del
+  alcance, RF-39 (texto y aceptación) y RF-42 (aceptación). «Línea» queda solo para las
+  del presupuesto simplificado.

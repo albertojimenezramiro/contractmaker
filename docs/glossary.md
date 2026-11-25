@@ -40,15 +40,15 @@ el contrato. Hoy es la mitad. Ejemplo: 224,09 € de 448,18 € en el encargo 20
 ### Catálogo
 
 Conjunto de listas fijas de las que el diseñador elige al preparar un encargo: los tipos
-de entregable, los tipos de documentación requerida y las órdenes de trabajo con sus
-tarifas, agrupadas en categorías. Se mantienen fuera de la herramienta, editando
-ficheros, y son comunes a todos los encargos.
+de entregable, con sus órdenes habituales; los tipos de documentación requerida; y las
+órdenes de trabajo con sus tarifas, agrupadas en categorías. Se mantienen fuera de la
+herramienta, editando ficheros, y son comunes a todos los encargos.
 
 **No confundir con:** lo que se elige para un [encargo](#encargo) concreto. Por ejemplo,
 cambiar la tarifa de una orden en un encargo no cambia el catálogo.
 **Relacionado:** [Tipo de entregable](#tipo-de-entregable),
 [Documentación requerida](#documentación-requerida),
-[Orden de trabajo](#orden-de-trabajo)
+[Orden de trabajo](#orden-de-trabajo), [Órdenes habituales](#órdenes-habituales)
 
 ### Categoría
 
@@ -155,18 +155,18 @@ en el presupuesto.
 
 ### Estado del encargo
 
-Situación de un encargo respecto a la oferta que se envía al cliente. Hay dos estados:
-«en preparación», mientras el diseñador lo prepara o lo corrige; y «enviado al
-cliente», cuando el diseñador ya ha enviado el contrato y el encargo queda como
-constancia de lo que se envió. El estado lo pone el diseñador, porque la herramienta no
-envía nada. Ejemplo: tras mandar por correo el PDF del 20260025, el diseñador lo marca
-como enviado al cliente. Si el cliente pide un cambio, lo vuelve a poner en preparación.
+Situación de un encargo respecto a su PDF. Hay dos estados: «en preparación», mientras el
+diseñador lo prepara o lo corrige; y «PDF generado», desde que genera el PDF hasta que lo
+vuelve a poner en preparación. En «PDF generado», el encargo queda tal como salió en ese
+PDF. Ejemplo: al generar el PDF del 20260025, el encargo pasa a «PDF generado». Si el
+cliente pide un cambio, el diseñador lo vuelve a poner en preparación, lo corrige y genera
+otro PDF.
 
-**No confundir con:** el envío en sí, que el diseñador hace fuera de la herramienta; el
-seguimiento de la oferta (si está firmada o cobrada), que no existe en el MVP;
-[oferta](#oferta): un encargo enviado al cliente tiene una oferta, pero el estado no
-dice si el cliente la ha firmado. **No usar:** *bloqueado* como nombre del estado; es lo
-que le pasa al encargo, no cómo se llama el estado.
+**No confundir con:** el envío al cliente, que el diseñador hace fuera de la herramienta:
+un encargo con PDF generado puede estar enviado o no; el seguimiento de la oferta (si está
+firmada o cobrada), que no existe en el MVP; [oferta](#oferta). **No usar:** *enviado al
+cliente* (era el nombre anterior; generar no es enviar), *bloqueado* como nombre del
+estado.
 **Relacionado:** [Encargo](#encargo), [Oferta](#oferta), [Contrato](#contrato)
 
 ### Estimación
@@ -207,9 +207,9 @@ Fecha que figura en la cabecera del contrato: el día en que se generó. Ejemplo
 01/02/2024 en el contrato 20240024.
 
 **No confundir con:** la [fecha de comienzo](#fecha-de-comienzo), que es el día
-propuesto para empezar el trabajo; el día en que se creó el [encargo](#encargo), que es el que da el año del número
-de contrato. **No usar:** *fecha de redacción* (salvo en el texto fijo del contrato, que
-conserva esa forma).
+propuesto para empezar el trabajo; el día en que se creó el [encargo](#encargo), que es
+el que da el año del número de contrato. **No usar:** *fecha de redacción* (salvo en el
+texto fijo del contrato, que conserva esa forma).
 **Relacionado:** [Contrato](#contrato), [Validez del presupuesto](#validez-del-presupuesto)
 
 ### Importe
@@ -259,6 +259,22 @@ puede estimar. **No usar:** *tarea*, *subtarea*, *orden padre* (en su lugar,
 **Relacionado:** [Categoría](#categoría), [Tarifa](#tarifa), [Estimación](#estimación),
 [Catálogo](#catálogo)
 
+### Órdenes habituales
+
+Órdenes de trabajo que suele llevar un tipo de entregable y que el catálogo asocia a ese
+tipo. Son el punto de partida para estimar cada entregable de ese tipo: el diseñador quita
+las que no necesita y añade otras. Ejemplo: las de una perspectiva van de la 140-100
+«Render – Dirección creativa» a la 140-111 «Render – Postproducción y generación de
+entregables».
+
+**No confundir con:** [categoría](#categoría), que agrupa órdenes por tipo de trabajo; las
+órdenes habituales de un tipo pueden ser solo parte de una categoría, o de varias; las
+órdenes de un entregable concreto, que son las que quedan después de quitar y añadir.
+**No usar:** *bloque* (salvo para el bloque de filas de la hoja de cálculo actual),
+*plantilla de órdenes*.
+**Relacionado:** [Tipo de entregable](#tipo-de-entregable),
+[Orden de trabajo](#orden-de-trabajo), [Categoría](#categoría), [Catálogo](#catálogo)
+
 ### Petición
 
 Lo que el cliente pide al diseñador antes de que exista el encargo: el trabajo que
@@ -275,8 +291,8 @@ a partir de la petición, con sus entregables, su estimación y su número de co
 
 Días laborables, contados desde la [fecha de comienzo](#fecha-de-comienzo), durante
 los cuales el cliente puede pedir cambios o revisiones sin coste, siempre que no
-contradigan la especificación del proyecto. En un encargo urgente no existe. Ejemplo: 10 días laborables en el encargo
-20240024.
+contradigan la especificación del proyecto. En un encargo urgente no existe. Ejemplo: 10
+días laborables en el encargo 20240024.
 
 **No confundir con:** [plazo de realización](#plazo-de-realización); el antiguo plazo de
 trabajo adicional, que ya no existe. **No usar:** *tiempo de cambios*, *tiempo para
@@ -340,14 +356,17 @@ del encargo, no el precio por hora. **No usar:** *coste de hora de trabajo*, *co
 Cada clase de producto que ofrece el negocio, tal como figura en el catálogo. Tiene un
 nombre corto, que es el que aparece en el presupuesto simplificado, y una descripción
 completa, con la resolución, el formato y el soporte de entrega, que es la que aparece en
-el contrato. Ejemplo: «Perspectiva peatonal interior», cuya descripción es «Perspectiva
+el contrato. También tiene una lista de [órdenes habituales](#órdenes-habituales), que
+son el punto de partida para estimar los entregables de ese tipo. Ejemplo: «Perspectiva
+peatonal interior», cuya descripción es «Perspectiva
 peatonal interior a una resolución de 2160 px de alto… mediante un fichero *.JPG». La
 misma perspectiva a otra resolución es otro tipo de entregable.
 
 **No confundir con:** [entregable](#entregable), que es un producto concreto de un
 encargo hecho a partir de un tipo. **No usar:** *producto*.
 **Relacionado:** [Entregable](#entregable), [Catálogo](#catálogo),
-[Presupuesto simplificado](#presupuesto-simplificado)
+[Presupuesto simplificado](#presupuesto-simplificado),
+[Órdenes habituales](#órdenes-habituales)
 
 ### Último pago
 
