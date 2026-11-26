@@ -1,0 +1,16 @@
+# E5 · Corregir una oferta ya generada
+
+**Resultado:** el encargo coincide siempre con su último PDF y se corrige sin rehacerlo.
+**Jobs:** JTBD-2, JTBD-4
+**Depende de:** E3
+**Terminada cuando:** al generar el PDF, el encargo queda en «PDF generado» y no se puede
+editar; el diseñador lo abre desde la lista, lo vuelve a poner en preparación, cambia
+unas horas y genera de nuevo, y el PDF se sustituye; si se cambia una tarifa en el
+catálogo, el encargo no varía. (recorrido: al generarlo, el encargo queda bloqueado; si
+hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de nuevo)
+
+| Origen | Elementos |
+|---|---|
+| Alcance | Editar un encargo y volver a generar el PDF (Must); Bloquear el encargo al generar el PDF y volver a ponerlo en preparación (Must); Conservar en cada encargo los valores del catálogo (Must) |
+| RF | RF-7, RF-31, RF-39, RF-40 |
+| RNF | — |
