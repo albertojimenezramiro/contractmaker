@@ -574,7 +574,8 @@ subtotal, redondeado como dice RF-17. Si no es urgente, no hay recargo.
 - **Traza:** Sirve a: JTBD-2, JTBD-3. Principio: Lo que se puede calcular, se calcula.
 - **Motivo:** la cláusula de urgencias de las condiciones generales dice que un servicio
   urgente implica un encarecimiento notable de la tarifa. En el sector, el recargo
-  habitual es un porcentaje del precio en plazo normal.
+  habitual es un porcentaje del precio en plazo normal. `[SUPUESTO]` El 50 % lo eligió
+  el diseñador como un valor razonable, sin una fuente del sector.
 
 ### RF-38 — Ajustar a mano el plazo de realización de un encargo urgente
 
@@ -821,10 +822,10 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 - **Métrica:** número de veces que hay que consultar documentación para completar el
   recorrido.
 - **Umbral:** 0.
-- **Condición:** tras un mes sin usarla, o la primera vez que se usa.
+- **Condición:** tras un mes sin preparar ofertas con ella, o la primera vez que se usa.
 - **Cómo se mide:** el diseñador completa sin abrir ninguna documentación la oferta de
-  M-1 que va tras un mes sin usar la herramienta. Si un evaluador la prueba en su papel,
-  también cuenta su primera vez.
+  M-1 que va tras un mes sin preparar ofertas con la herramienta. Si un evaluador la
+  prueba en su papel, también cuenta su primera vez.
 - **Aplica a:** todos.
 
 ### RNF-3 — Exactitud de los cálculos
@@ -963,7 +964,10 @@ del presupuesto que no son entregables (PA-6).
   20240024), como las habría hecho aquel cliente.
 - **Ventana temporal:** desde que el MVP esté terminado hasta marzo de 2027, con al
   menos 2 semanas entre una oferta y la siguiente, y al menos una oferta tras un mes sin
-  usar la herramienta `[SUPUESTO]`.
+  usar la herramienta `[SUPUESTO]`. «Sin usar la herramienta» es sin preparar ofertas
+  con ella: construirla, corregirla o probarla no cuenta como uso, porque no ejercita el
+  recorrido de preparar una oferta. En las mediciones se apunta la fecha de la oferta
+  anterior.
 - **Línea base:** antes de empezar a construir, el diseñador prepara con el proceso
   actual de LibreOffice una oferta a partir de una petición escrita por otra persona,
   documentada con detalle y versionada en el repositorio (PA-3). Se miden dos tiempos:
@@ -1015,8 +1019,10 @@ del presupuesto que no son entregables (PA-6).
 - **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
 - **Se podrá medir:** basta una lista de comprobación. RF-24 a RF-28 dicen qué tiene que
   cuadrar, pero cuenta cualquier retoque, aunque su motivo no esté previsto en ningún
-  requisito, salvo lo que deja fuera el no-alcance (una petición que los catálogos no
-  cubren, una nota que no cabe, una cláusula que no encaja).
+  requisito (una petición que los catálogos no cubren, una nota que no cabe, una
+  cláusula que no encaja), salvo lo que deja fuera el no-alcance. También cuenta como
+  retoque tener que editar un fichero del catálogo durante una oferta para cubrir lo
+  pedido, porque muestra que el catálogo no lo cubría.
 - **Si cae entre los umbrales:** con 1 de 4, corregir la causa y repetir con otra
   oferta.
 - **Si llega al abandono:** con 2 o más contratos retocados fuera, elegir no basta y
@@ -1084,8 +1090,12 @@ del presupuesto que no son entregables (PA-6).
   conoce sus pantallas: si eso hace que tarde menos o se equivoque menos de lo que lo
   haría otra persona, M-1 y M-2 sobrevaloran el resultado. Lo compensan en parte el
   espaciado de las ofertas, que las peticiones las escriban otras personas y RNF-2.
-- **4 ofertas espaciadas caben entre el fin del MVP y marzo de 2027:** si el MVP se
-  retrasa, se baja a 3, manteniendo una tras un mes sin usar la herramienta.
+- **4 ofertas espaciadas caben entre el fin del MVP y marzo de 2027:** hacen falta unas
+  8 semanas desde el fin del MVP. Si el MVP se retrasa, se baja a 3 (unas 6 semanas),
+  manteniendo una tras un mes sin preparar ofertas. Si ni siquiera caben 3, la revisión
+  de marzo se hace con las que haya, siempre que una sea tras un mes sin preparar
+  ofertas, y se decide con criterio además de con la cifra, diciendo con cuántas
+  ofertas se ha medido.
 - **Una cláusula que no aplica puede llevar a malentendidos con el cliente:** si es
   falso, JTBD-2 pierde peso frente a JTBD-1, y M-2 pierde importancia.
 

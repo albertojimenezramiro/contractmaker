@@ -89,7 +89,7 @@ actualizaciones del software con respecto a cuando se hizo la guía.
 | Campo | Valor |
 |---|---|
 | Fecha | |
-| Días desde el último uso de la herramienta | |
+| Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Tiempo total, sin pausas (min) | |
 | Consultas a documentación (RNF-2) | |
@@ -134,7 +134,7 @@ Respuestas de LFF el 25/11/2026:
 | Campo | Valor |
 |---|---|
 | Fecha | |
-| Días desde el último uso de la herramienta | |
+| Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Consultas a documentación (RNF-2) | |
 | Número de correcciones | |
@@ -177,7 +177,7 @@ Respuestas de LFF el 25/11/2026:
 | Campo | Valor |
 |---|---|
 | Fecha | |
-| Días desde el último uso de la herramienta | |
+| Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Consultas a documentación (RNF-2) | |
 | Número de correcciones | |
@@ -219,7 +219,7 @@ Respuestas de LFF el 26/11/2026:
 | Campo | Valor |
 |---|---|
 | Fecha | |
-| Días desde el último uso de la herramienta | |
+| Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Consultas a documentación (RNF-2) | |
 | Número de correcciones | |
@@ -237,7 +237,7 @@ Se rellena en la revisión de marzo de 2027.
 |---|---|---|---|
 | M-1: media con pausa de los 4 encargos con la herramienta | Objetivo ≤ 1/3 de la línea base con pausa; abandono ≥ 2/3 | | |
 | M-1: condición adicional, tiempo total del Encargo 1 | Con la herramienta ≤ con LibreOffice | | |
-| M-1: separación entre ofertas | ≥ 2 semanas, y al menos una tras un mes sin usar la herramienta | | |
+| M-1: separación entre ofertas | ≥ 2 semanas, y al menos una tras un mes sin preparar ofertas con la herramienta | | |
 | M-2: contratos con retoques fuera de la herramienta | Objetivo 0 de 4; abandono 2 o más de 4 | | |
 | RNF-2: consultas a documentación en la oferta tras un mes | 0 | | |
 
