@@ -10,6 +10,32 @@ es funcional. Si hace lo mismo pero peor, es no funcional.
 Muchas veces van en pareja: un RF con la capacidad y un RNF con la cualidad exigida. Si
 un requisito mezcla las dos cosas, sepáralo en dos.
 
+## Frontera con las métricas de éxito
+
+Un RNF y una métrica pueden hablar de la misma cantidad (un tiempo, por ejemplo) y aun
+así ser cosas distintas:
+
+| | RNF | Métrica de éxito |
+|---|---|---|
+| Qué dice | Qué es capaz de permitir el producto | Si el usuario consigue el progreso del job |
+| Cuándo y cómo | Antes de dar algo por terminado, en una prueba con condiciones preparadas | Después del lanzamiento, en uso real |
+| Contra qué | Un umbral fijo | Una línea base de antes del producto |
+| Si falla | Se arregla el producto | Se replantea la apuesta |
+
+Que intervenga el usuario no lo convierte en métrica: los RNF de usabilidad (cuánto
+tarda una persona en completar una tarea, si la completa sin ayuda) incluyen al usuario
+y son RNF, porque se miden en condiciones preparadas.
+
+Tres preguntas para decidir:
+
+1. ¿Se puede comprobar sin uso real, en una prueba preparada? Entonces es un RNF.
+2. Si falla, ¿se arregla el producto o se replantea la apuesta? Lo primero es un RNF.
+3. ¿Puede cumplirse a la perfección y el MVP fracasar igual? Un RNF tiene que poder;
+   si cumplirlo equivale a que el MVP ha funcionado, es una métrica.
+
+La relación entre ambos es de medio a fin: el RNF es condición para que la hipótesis de
+la métrica pueda cumplirse, pero no la garantiza.
+
 ## Alcance de un RNF
 
 - **Local:** afecta a una sola función. Puede quedarse como RNF o ir como criterio de

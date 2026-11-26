@@ -26,6 +26,25 @@ progreso de un job gracias al MVP. No mide el uso de una funcionalidad.
    permiso.
 4. **Decide qué se hace si cae entre los dos umbrales.**
 
+## Uso real, no banco de pruebas
+
+Una métrica de éxito se mide en el uso real, después del lanzamiento, en las condiciones
+en las que aparece el job: su disparador, su urgencia, el tiempo que pasa entre un uso y
+el siguiente. Si la medida prepara las condiciones (casos conocidos, datos decididos de
+antemano, el producto recién aprendido, nadie esperando), elimina justo el coste que el
+producto promete quitar, y lo que mide es si el producto *es capaz*, no si el usuario
+*consigue* el progreso. Eso es un requisito no funcional o un criterio de aceptación, y
+se queda en su sección.
+
+No se trata de experimento contra uso real: un piloto vale si reproduce las condiciones
+del job. Lo que no vale es quitarlas.
+
+**Si el suceso que se mide es poco frecuente** (pocas ofertas al año, una mudanza), no
+lo sustituyas por una simulación. Alarga la ventana, acepta pocos casos y decide con
+criterio además de con la cifra, o busca una señal del mismo job que ocurra más a
+menudo. Dilo en «Se podrá medir»: que una métrica tarde en dar datos es una
+restricción; que mida otra cosa es un error.
+
 Ejemplo:
 
 ```
@@ -53,6 +72,15 @@ Ejemplo:
 
 - **¿Mide un comportamiento, no el uso?** «Tareas creadas» o «usuarios activos» miden
   uso. La pregunta es qué dejó de pasar o empezó a pasar en la vida del usuario.
+- **¿Se mide en las condiciones del job?** Confronta cada condición de la medida
+  (población, ventana, datos, casos) con el disparador y el coste del job. Si alguna
+  condición del job desaparece en la medida, se está midiendo otra cosa.
+- **¿Qué se hace si cae entre los umbrales?** Si la respuesta es «se arregla el
+  producto», es un requisito no funcional, no una métrica. Una métrica que falla pone en
+  duda la apuesta.
+- **¿Repite un RNF o un criterio de aceptación?** Si la misma cantidad, con un umbral
+  parecido, se puede comprobar en una prueba antes de lanzar, ya es un RNF o la
+  aceptación de un RF. La métrica tiene que decir algo que esas pruebas no pueden decir.
 - **¿Sale de un job?** Cada métrica cita su `JTBD-n`, y los jobs principales de la
   propuesta de valor tienen al menos una.
 - **¿Tiene línea base?** Sin «antes» no hay comparación. Si no existe, la primera

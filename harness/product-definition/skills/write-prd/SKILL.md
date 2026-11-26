@@ -45,7 +45,15 @@ deriva hacia el diseño, anótalo como punto abierto y vuelve al producto.
 2. **PRD existente.** Si ya hay un PRD (por defecto `docs/prd/prd.md`), pregunta si se
    retoma, y en qué sección, o si se empieza de nuevo. Si además hay un fichero de
    hallazgos (por defecto `docs/prd/hallazgos-prd.md`) con hallazgos sin `[RESUELTO]`,
-   propón seguir por ellos.
+   propón seguir por ellos, de uno en uno y en el orden que elija la persona. Para cada
+   hallazgo:
+   1. Lee la guía de la sección afectada.
+   2. Propón la corrección, o varias opciones con la que recomiendas. Si el hallazgo no
+      procede, dilo con el motivo: descartarlo también es una decisión.
+   3. Cuando la persona la apruebe, aplícala en el PRD.
+   4. Revisa qué arrastra en otras secciones (jobs → requisitos → métricas, supuestos,
+      puntos abiertos, apéndice) y propón esos ajustes antes de seguir.
+   5. Marca el hallazgo `[RESUELTO]` y anota la decisión con la fecha de hoy.
 3. **Lo que ya existe.** Si hay un repositorio con código, revisa qué puede hacer ya
    un usuario y qué stack se usa. Es el punto de partida del problema y la base de las
    restricciones. Si no hay código, sáltate este paso.
@@ -114,6 +122,10 @@ Con todas las secciones aprobadas, revisa el PRD completo y presenta lo que encu
   ningún job, no habilita otro requisito ni sale de un principio es alcance colado o
   revela un job que falta. Un job sin requisitos no se va a resolver. Un job principal
   sin métrica no se va a poder evaluar.
+- **Métricas contra RNF y criterios de aceptación.** Cruza cada métrica con los RNF y
+  con la aceptación de los RF. Si una métrica mide lo mismo que uno de ellos, con un
+  umbral parecido, o se mide en condiciones preparadas en lugar de en uso real, es un
+  hallazgo: la métrica no está diciendo nada que una prueba no diga ya.
 - **Requisitos contra el no-alcance.** Ningún requisito puede necesitar algo excluido.
 - **Superficies que se dan por hechas.** Si un requisito supone que se puede abrir,
   ver o llegar a algo, otro requisito tiene que garantizarlo.
