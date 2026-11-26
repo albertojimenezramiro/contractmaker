@@ -2,7 +2,7 @@
 
 Registro de las mediciones que deciden si el MVP ha funcionado. Aquí se apuntan las
 peticiones de encargo, la línea base con el proceso actual de LibreOffice y las ofertas
-preparadas con la herramienta. De estos datos salen [M-1](prd.md#m-1--preparar-una-oferta-deja-de-costar-media-hora-larga)
+preparadas con la herramienta. De estos datos salen [M-1](prd.md#m-1--preparar-una-oferta-deja-de-costar-casi-una-hora)
 (tiempo de preparar una oferta), [M-2](prd.md#m-2--los-contratos-salen-sin-retoques)
 (contratos que salen sin retoques) y RNF-2 (uso sin instrucciones), y se resuelve PA-3
 (línea base real). Las peticiones las escriben otras personas, para que el diseñador no
@@ -69,15 +69,20 @@ Ninguna.
 
 | Campo | Valor |
 |---|---|
-| Fecha | |
-| Tiempo con pausa (min) | |
-| Tiempo total, sin pausas (min) | |
-| Número de correcciones | |
-| Retoques fuera del flujo (y motivo) | |
+| Fecha | 26/11/2026 |
+| Tiempo con pausa (min) | 53 |
+| Tiempo total, sin pausas (min) | 62 |
+| Número de correcciones | 3 |
+| Consultas a documentación | 5 |
+| Fallos de combinación de correspondencia (y tiempo aproximado) | no cogía el fichero de datos (5 minutos) |
+| Retoques fuera del flujo (y motivo) | los 3 de correcciones, tres fechas que salían como número entero en lugar de fecha |
 
-**En qué paso se va el tiempo:**
-
-<Notas.>
+**En qué paso se va el tiempo:** No hay un paso que absorba mucho más tiempo que otros,
+todos contribuyen. Los que más: el ajuste del objeto OLE con el presupuesto, la inserción
+de los textos con los entregables y la especificación de proyecto, el ajuste de las
+celdas que luego entran en la tabla de registros de clientes. También solucionar
+pequeñas diferencias entre la guía y el software de LibreOffice, fruto de
+actualizaciones del software con respecto a cuando se hizo la guía.
 
 ### Medición con la herramienta
 

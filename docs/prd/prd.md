@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 25/11/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 26/11/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -30,10 +30,15 @@ urgente, pero se envió con la cláusula de urgencias porque nadie la borró.
 
 **Coste.**
 
-- Preparar la oferta lleva **30–45 minutos**, sin contar el tiempo de poner las órdenes
-  de trabajo y las horas de cada entregable. Ese tiempo se va en seguir el
-  procedimiento, copiar y pegar, y corregir fallos de la combinación de
-  correspondencia. Es la estimación del diseñador, no se ha cronometrado.
+- Preparar la oferta lleva **53 minutos**, sin contar el tiempo de poner las órdenes
+  de trabajo y las horas de cada entregable (62 minutos en total). Es la línea base de
+  M-1, cronometrada el 26/11/2026 con una petición escrita por otra persona (PA-3). Ese
+  tiempo se reparte entre todos los pasos del procedimiento, sin que uno destaque: los
+  que más, ajustar el presupuesto insertado en el contrato, insertar los textos de los
+  entregables y de la especificación, y ajustar las celdas que pasan al registro de
+  clientes. En esa oferta hubo además que consultar la guía 5 veces, resolver un fallo
+  de la combinación de correspondencia (unos 5 minutos) y corregir 3 fechas que salían
+  como un número.
 - `[SUPUESTO]` Con el negocio en marcha, el volumen de encargos sería bastante mayor que
   el de los ejercicios de práctica (unos 4 al año). Ese tiempo se multiplicaría por cada
   encargo y se restaría del que queda para trabajar en los encargos ya contratados.
@@ -79,8 +84,10 @@ Hay también un borrador de alcance (`docs/prd/draft-scope.md`).
 
 - El proceso, el caso de García y los catálogos salen de los documentos del repo y
   están verificados.
-- El dolor, que la estimación sea real y el tiempo de 30–45 minutos los dice el
-  diseñador. El tiempo no se ha cronometrado.
+- El dolor y que la estimación sea real los dice el diseñador. El tiempo de preparar
+  una oferta está cronometrado en una oferta, la de la línea base de M-1, documentada
+  en `docs/prd/mediciones-metricas.md`; antes, el diseñador lo estimaba en 30–45
+  minutos.
 - El volumen de un negocio real y la consecuencia del error son supuestos.
 
 ## 2. Usuarios
@@ -133,8 +140,9 @@ Job principal: JTBD-1. JTBD-2 va muy de la mano.
   contratados, sin tener que pelearme con documentos ni recordar cómo se hacía.
 - **Hoy se resuelve:** con las plantillas de LibreOffice, siguiendo el documento de
   instrucciones.
-- **Coste:** 30–45 minutos por oferta, sin contar el tiempo de poner órdenes y horas,
-  más los fallos de la combinación de correspondencia que hay que corregir.
+- **Coste:** 53 minutos por oferta en la línea base, sin contar el tiempo de poner
+  órdenes y horas, incluidos los fallos de la combinación de correspondencia que hay
+  que corregir.
 
 ### JTBD-2 — Enviar un contrato que diga exactamente lo acordado
 
@@ -202,7 +210,7 @@ listo para enviar. Lo consigue sin seguir instrucciones, sin copiar fragmentos y
 borrar cláusulas a mano, a diferencia de las plantillas de LibreOffice.
 
 **Jobs en los que se centra:** JTBD-1 y JTBD-2. Son el job principal y su pareja
-inseparable, y concentran el coste de la sección 1: los 30–45 minutos de preparación y
+inseparable, y concentran el coste de la sección 1: los 53 minutos de preparación y
 los errores que llegan al cliente. JTBD-3 y JTBD-4 les dan soporte: si la estimación se
 hiciera fuera, habría que volver a copiar números a mano, y corregir una oferta forma
 parte del uso real.
@@ -801,7 +809,8 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   horas, para que la prueba se pueda repetir.
 - **Cómo se mide:** con cronómetro, rehaciendo el 20240024 en la herramienta.
 - **Aplica a:** RF-1 a RF-31.
-- **Motivo:** hoy cuesta 30–45 minutos (sección 1).
+- **Motivo:** hoy cuesta 53 minutos, medidos con la misma pausa (sección 1, línea base
+  de M-1).
 
 ### RNF-2 — Uso sin instrucciones
 
@@ -927,7 +936,7 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 apuesta en uso real, con clientes reales, queda sin validar hasta recuperar las entradas
 del presupuesto que no son entregables (PA-6).
 
-### M-1 — Preparar una oferta deja de costar media hora larga
+### M-1 — Preparar una oferta deja de costar casi una hora
 
 - **Mide:** JTBD-1
 - **Definición:** minutos desde que se crea el encargo hasta tener el PDF listo para
@@ -955,15 +964,15 @@ del presupuesto que no son entregables (PA-6).
 - **Línea base:** antes de empezar a construir, el diseñador prepara con el proceso
   actual de LibreOffice una oferta a partir de una petición escrita por otra persona,
   documentada con detalle y versionada en el repositorio (PA-3). Se miden dos tiempos:
-  con la pausa de la definición y total, sin pausas. Hasta entonces, la referencia es
-  30–45 minutos, una estimación sin cronometrar.
+  con la pausa de la definición y total, sin pausas. Medida el 26/11/2026: **53
+  minutos con pausa y 62 minutos en total** (`docs/prd/mediciones-metricas.md`).
 - **Condición adicional:** en la oferta que repite la petición de la línea base, el
   tiempo total con la herramienta no supera el tiempo total en LibreOffice. Si lo
   supera, M-1 no se da por cumplida aunque la media con pausa lo esté.
 - **Umbral objetivo:** media con pausa de las 4 ofertas igual o menor que 1/3 de la línea
-  base con pausa (con la referencia actual de 30 minutos, 10 minutos).
+  base con pausa, es decir, 17,7 minutos o menos.
 - **Umbral de abandono:** media con pausa igual o mayor que 2/3 de la línea base con
-  pausa, es decir, ahorrar menos de un tercio del tiempo (con 30 minutos, 20).
+  pausa, es decir, ahorrar menos de un tercio del tiempo: 35,3 minutos o más.
 - **Fuente:** cronómetro manual.
 - **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
 - **Se podrá medir:** hay que tener escritas las 4 peticiones antes de empezar y
@@ -982,7 +991,9 @@ del presupuesto que no son entregables (PA-6).
 - **Población:** los 4 contratos de M-1.
 - **Ventana temporal:** la misma que M-1.
 - **Línea base:** 1 de 2 contratos de referencia con error: la cláusula de urgencias en
-  el 20240024, que no era urgente. El 20230023 no tiene errores de este tipo.
+  el 20240024, que no era urgente. El 20230023 no tiene errores de este tipo. La oferta
+  de la línea base de M-1 también necesitó retoques: 3 fechas que salían como un
+  número.
 - **Umbral objetivo:** 0 de 4.
 - **Umbral de abandono:** 2 o más de 4.
 - **Fuente:** se revisa cada PDF contra los datos de su encargo.
@@ -1042,9 +1053,10 @@ del presupuesto que no son entregables (PA-6).
 - **Con el negocio en marcha, el volumen de encargos sería bastante mayor que el de los
   ejercicios:** si es falso, pierden peso el ahorro de tiempo en el problema (sección 1)
   y RNF-6, y cambia el motivo para dejar fuera el registro de clientes y las búsquedas.
-- **Preparar una oferta lleva hoy 30–45 minutos:** si es falso, cambia la línea base de
-  M-1 (sus umbrales son relativos a ella y se ajustan solos) y el umbral de RNF-1. Se
-  comprobará cronometrando antes de construir (PA-3).
+- **Preparar una oferta lleva hoy 30–45 minutos:** **comprobado (26/11/2026): es falso,
+  lleva más,** 53 minutos con la pausa de M-1 (PA-3). La línea base de M-1 pasa a ser la
+  medida, y sus umbrales se ajustan con ella. El umbral de RNF-1 (10 minutos) se
+  mantiene, porque sigue por debajo de un tercio de la línea base.
 - **Poner órdenes y horas lleva lo mismo en la herramienta que en la hoja de cálculo:**
   si es falso, la pausa del cronómetro de M-1 y RNF-1 deja fuera una diferencia real
   entre los dos flujos, a favor o en contra de la herramienta. Se comprueba con la
@@ -1074,8 +1086,11 @@ del presupuesto que no son entregables (PA-6).
   2027. Afecta a: M-1, M-2.
 - **PA-3** — Obtener la línea base real de M-1: pedir a otra persona una petición de
   encargo, documentarla con detalle y versionarla en el repositorio, y preparar con ella
-  una oferta en LibreOffice midiendo el tiempo con la pausa de M-1 y el total. Afecta a:
-  M-1, RNF-1, supuestos. Quién y cuándo: el diseñador, antes de empezar a construir.
+  una oferta en LibreOffice midiendo el tiempo con la pausa de M-1 y el total.
+  **Resuelto (26/11/2026):** 53 minutos con pausa y 62 minutos en total, con la
+  petición del Encargo 1 de `docs/prd/mediciones-metricas.md`; la hoja y el PDF
+  resultantes están en `docs/prd/mediciones/encargo-1/`. Afecta a: M-1, RNF-1,
+  supuestos.
 - **PA-4** — Definir en un glosario los términos del dominio. **Resuelto (20/11/2026):**
   definidos en `docs/glossary.md`, que manda sobre el significado de los términos.
   Afecta a: todos los RF.
