@@ -34,23 +34,33 @@ Leer la petición antes de crear el encargo no cuenta.
 
 ### Origen
 
-- **Escrita por:** <rol o iniciales>
-- **Recibida el:** <dd/mm/aaaa>
+- **Escrita por:** LFF
+- **Recibida el:** 25/11/2026
 - **Papel en la medición:** línea base. Se prepara ahora en LibreOffice y se repite con
   la herramienta cuando el MVP esté terminado.
-- **Permiso para publicar el texto:** <sí / no, anonimizado>
+- **Permiso para publicar el texto:** sí
 
 ### Petición literal
 
-> <Texto tal cual lo escribió la persona, sin editar.>
+> Quiero dos imágenes del salón de mi casa con la nueva decoración, para ver cómo va a quedar
+> y uno de vista superior, pero en 3D.
 
 ### Aclaraciones
 
-<Preguntas hechas después y sus respuestas, con fecha. Vacío si no hubo.>
+Respuestas de LFF el 25/11/2026:
+
+- Salón de 4,5 x 5,5 m; 2,65 m de altura.
+- ventanal de 3 m con 4 ventanas oscilobatientes, en aluminio verde oscuro.
+- paredes en pintura plástica color vainilla. suelo en tarima de madera marrón claro, tablas 1 x 0,15 m.
+- sofá específico, con chaisselong derecha, incluye modelado para que sea similar.
+- mueble de tv genérico, con almacenamiento. Almacenamiento superior colgado.
+- iluminación natural diurna. Focos.
+- radiador 1,5 m.
+- puerta lacada en blanco, con cristal y manivela.
 
 ### Documentación aportada
 
-<Planos, fotos u otros ficheros, guardados en `mediciones/encargo-1/`.>
+Ninguna.
 
 ### Medición con LibreOffice
 
@@ -89,18 +99,26 @@ Leer la petición antes de crear el encargo no cuenta.
 
 ### Origen
 
-- **Escrita por:** <rol o iniciales>
-- **Recibida el:** <dd/mm/aaaa>
+- **Escrita por:** LFF
+- **Recibida el:** 25/11/2026
 - **Papel en la medición:** solo con la herramienta.
-- **Permiso para publicar el texto:** <sí / no, anonimizado>
+- **Permiso para publicar el texto:** sí
 
 ### Petición literal
 
-> <Texto tal cual lo escribió la persona, sin editar.>
+> Dos imágenes del baño con la nueva mampara y el mueble de lavabo
 
 ### Aclaraciones
 
-<Preguntas hechas después y sus respuestas, con fecha. Vacío si no hubo.>
+Respuestas de LFF el 25/11/2026:
+
+- baño de 2,5 x 3,5 m, con lamas en techo a 2,2 m.
+- encimera carga mineral blanca.
+- mampara en dos piezas mitad y mitad, fija más deslizante, en negro.
+- iluminación artificial con foco.
+- inodoro en suelo.
+- radiador toallero.
+- puerta lacada en blanco.
 
 ### Documentación aportada
 
@@ -125,18 +143,25 @@ Leer la petición antes de crear el encargo no cuenta.
 
 ### Origen
 
-- **Escrita por:** <rol o iniciales>
-- **Recibida el:** <dd/mm/aaaa>
+- **Escrita por:** LFF
+- **Recibida el:** 25/11/2026
 - **Papel en la medición:** solo con la herramienta.
-- **Permiso para publicar el texto:** <sí / no, anonimizado>
+- **Permiso para publicar el texto:** sí
 
 ### Petición literal
 
-> <Texto tal cual lo escribió la persona, sin editar.>
+> dos imágenes de la cocina abierta con una isla como la que vimos en el catálogo de muebles de cocina.
 
 ### Aclaraciones
 
-<Preguntas hechas después y sus respuestas, con fecha. Vacío si no hubo.>
+Respuestas de LFF el 25/11/2026:
+
+- muebles en madera clara, hasta el techo.
+- 5 x 6 m con techo a 2,5 m
+- isla con encimera de piedra en blanco, tipo mármol
+- tablero mesa en madera clara + dos taburetes genéricos
+- iluminación diurna + artificial con focos
+- lámparas colgantes genéricas en mesa
 
 ### Documentación aportada
 
@@ -161,18 +186,24 @@ Leer la petición antes de crear el encargo no cuenta.
 
 ### Origen
 
-- **Escrita por:** <rol o iniciales>
-- **Recibida el:** <dd/mm/aaaa>
+- **Escrita por:** LFF
+- **Recibida el:** 26/11/2026
 - **Papel en la medición:** solo con la herramienta.
-- **Permiso para publicar el texto:** <sí / no, anonimizado>
+- **Permiso para publicar el texto:** sí
 
 ### Petición literal
 
-> <Texto tal cual lo escribió la persona, sin editar.>
+> imágenes del apartamento para el proyecto de home staging; una imagen por estancia: dos habitaciones + salón cocina + cuarto de baño
 
 ### Aclaraciones
 
-<Preguntas hechas después y sus respuestas, con fecha. Vacío si no hubo.>
+Respuestas de LFF el 26/11/2026:
+
+- apartamento 60 metros cuadrados.
+- muebles baratos tipo ikea, sencillos y prácticos.
+- iluminación nocturna + artificial con focos.
+- dormitorio pequeño con literas y mesa de estudio bajo la ventana.
+- paredes pintadas en blanco + techo en blanco + suelo de tarima oscura.
 
 ### Documentación aportada
 
