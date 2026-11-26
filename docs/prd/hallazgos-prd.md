@@ -114,6 +114,8 @@ hallazgo. Van de más a menos severo.
   del entregable permite que el cliente lo vea. El supuesto de §9 se amplía con la nota
   y con su comprobación: M-2, sobre ofertas no preparadas como prueba, cuenta como fallo
   un retoque fuera de la herramienta por este motivo.
+- **Sustituida en parte (26/11/2026) por la decisión de H-33:** M-2 ya no comprueba este
+  supuesto; no cuenta como retoque lo que el MVP deja fuera a propósito.
 
 ### H-12 — Los encargos de prueba gastan números de la serie real [RESUELTO]
 
@@ -564,3 +566,156 @@ tras resolver H-21 a H-31.
 - **Decisión (25/11/2026):** aplicadas las cuatro frases propuestas en la fila del
   alcance, RF-39 (texto y aceptación) y RF-42 (aceptación). «Línea» queda solo para las
   del presupuesto simplificado.
+
+## Revisión adversarial 26/11/2026
+
+Tercera revisión hecha por el subagente `prd-reviewer`, sin el contexto de la
+conversación, tras resolver PA-3 con la línea base real. Se verificaron todas las
+citas. Se descartó un hallazgo: que el número 20260025 ya esté usado por la oferta de la
+línea base, porque esa oferta es simulada (§8) y RF-2 ya acepta, como límite conocido,
+que con un directorio de datos vacío la serie vuelva a empezar en el 25. Van de más a
+menos severo.
+
+### H-33 — Lo que no es entregable puede llevar M-2 al abandono [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: crítica. Amplía H-11.
+- **Qué ocurre:** H-11 trató el mobiliario a medida como un caso ocasional, pero la
+  maqueta va en todas las ofertas. Si el diseñador necesita esas partidas por separado,
+  las 4 ofertas de M-1 cuentan como retocadas. El supuesto de §9 dice que eso significa
+  meter en el MVP las entradas que no son entregables, mientras que M-2 dice que es
+  abandono: el mismo hecho tiene dos consecuencias contradictorias.
+- **Evidencia:**
+  - El PDF de la línea base (`mediciones/encargo-1/`) tiene «130 Maqueta 3D 242,00 €» y
+    «150 Modelado sofá 176,00 €» en líneas propias: 418 € de un subtotal de 576,80 €, el
+    72 %.
+  - §9, supuesto: «Basta con cargar a un entregable las órdenes que no son entregables
+    […] Se comprueba con M-2: un retoque fuera de la herramienta por este motivo indica
+    que falla.»
+  - M-2: cuenta cualquier retoque; «Umbral de abandono: 2 o más de 4».
+  - RF-25: la nota del entregable aparece también en la cláusula de entregables, así que
+    aclarar ahí que incluye la maqueta la presenta como algo que se entrega.
+  - Las condiciones generales (fijas, RF-34): «Cualquier petición específica de
+    mobiliario u objetos implica su creación a medida, y deberá ser presupuestado de
+    forma adicional.»
+- **Escenario de fallo:** en marzo, o bien cargar la maqueta y el sofá a una perspectiva
+  no se cuenta como retoque y M-2 sale 0 de 4 sin haber puesto a prueba el supuesto, o
+  bien se cuenta y M-2 llega al abandono por un recorte decidido a propósito, no porque
+  falle JTBD-2.
+- **Propuesta:** decidir cómo cuentan estos retoques en las 4 ofertas. Una opción es
+  apuntarlos aparte, como fallo del supuesto, sin que cuenten para M-2 y con su propio
+  umbral. La otra, meter en el MVP una entrada mínima de presupuesto que no sea
+  entregable, con su línea en el contrato.
+- **Decisión (26/11/2026):** el contrato del MVP, con lo que no es entregable cargado a
+  un entregable, es válido tal como sale, y nadie lo retocaría por eso. M-2 no cuenta
+  como retoque añadir lo que el MVP deja fuera a propósito (no-alcance); sus retoques
+  son fallos del contrato, como fechas que salen como un número o una cláusula de
+  urgencias incoherente. El supuesto de §9 se acota a las ofertas simuladas y deja de
+  comprobarse con M-2; para clientes reales siguen haciendo falta esas entradas
+  (no-alcance, PA-6). Sustituye en parte la decisión de H-11.
+
+### H-34 — M-2 revisa el PDF contra el encargo, no contra lo pedido [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: alta.
+- **Qué ocurre:** la fuente de M-2 compara el PDF con los datos metidos en la
+  herramienta. Así solo detecta fallos del programa, que ya prueban las aceptaciones de
+  RF-24 a RF-28, y no contratos que no dicen lo acordado con el cliente.
+- **Evidencia:** M-2, «Fuente: se revisa cada PDF contra los datos de su encargo» y «RF-24
+  a RF-28 dicen qué tiene que cuadrar»; JTBD-2, «estar seguro de que el contrato refleja
+  este encargo […] y que no contiene nada que no aplique». H-8 cambió la población de
+  M-2, pero no su fuente.
+- **Escenario de fallo:** el diseñador olvida una vista que pedía el cliente o no marca
+  urgente un encargo que lo era. El PDF coincide con el encargo y M-2 cuenta 0. La
+  petición 1 pide «dos imágenes […] y uno de vista superior, pero en 3D», y el contrato
+  de la línea base solo tiene dos perspectivas: con esta fuente, una diferencia así no se
+  detecta.
+- **Propuesta:** revisar cada PDF contra la petición y sus aclaraciones
+  (`mediciones-metricas.md`), mejor si lo hace quien escribió la petición, y apuntar
+  cada discrepancia con su motivo.
+- **Decisión (26/11/2026):** la fuente de M-2 pasa a ser la revisión de cada PDF contra
+  los datos de su encargo y contra la petición con sus aclaraciones. Lo que se corrige
+  dentro de la herramienta (un dato mal metido, una vista olvidada) es una corrección y
+  cuenta en el tiempo de M-1; lo que solo se puede corregir fuera es un retoque de M-2.
+  Eso separa M-2 de las aceptaciones de RF-24 a RF-28: cuenta lo que la herramienta no
+  genera bien, por cualquier motivo, en ofertas nuevas. Revisa el diseñador. En la
+  línea base, la «vista superior en 3D» de la petición 1 es la maqueta 3D: no falta
+  ningún entregable.
+
+### H-35 — Repetir la petición de la línea base favorece a la herramienta [RESUELTO]
+
+- **Clasificación:** dudoso. Severidad: alta.
+- **Qué ocurre:** la condición adicional de M-1 compara el tiempo total de la misma
+  petición en los dos flujos, y es la única comprobación del supuesto «poner órdenes y
+  horas lleva lo mismo en la herramienta que en la hoja de cálculo». La segunda vez el
+  diseñador ya conoce el encargo y decidió sus entregables, así que estima más rápido.
+- **Evidencia:** M-1, población («sin entregables, órdenes ni horas decididas de
+  antemano») y condición adicional; §9, «Se comprueba con la condición adicional de
+  M-1». El Encargo 1 ya se estimó en LibreOffice el 26/11/2026, y las aclaraciones de
+  los 4 encargos están escritas desde ahora. El tramo pausado en la línea base es de 9
+  minutos (62 − 53).
+- **Escenario de fallo:** el aprendizaje reduce el tiempo total de la repetición, la
+  condición adicional se cumple y el supuesto se da por bueno aunque estimar en la
+  herramienta sea más lento.
+- **Por qué es dudoso:** hay defensas, pero no están en el PRD: pasan meses entre las dos
+  ofertas, `mediciones-metricas.md` pide no abrir la hoja ni el PDF de la línea base
+  antes de repetirla, y H-21 eligió la petición repetida a propósito.
+- **Propuesta:** cronometrar también el tiempo total en las 4 ofertas con la herramienta,
+  y escribir el sesgo como límite, o usar otra petición para la condición adicional.
+- **Decisión (26/11/2026):** se escribe el sesgo como límite en la condición adicional
+  de M-1, con sus defensas (meses entre las dos ofertas, sin consultar la hoja ni el PDF
+  de la línea base), y se tiene en cuenta si la condición se cumple por poco. No se
+  cronometra el tiempo total en las otras ofertas, porque no se puede comparar con la
+  línea base, ni se usa otra petición, porque obligaría a prepararla también en
+  LibreOffice (H-19, H-21).
+
+### H-36 — El umbral de abandono de M-1 no dispara ninguna decisión [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** entre umbrales hay una acción, pero al llegar al abandono el PRD no
+  dice qué se abandona.
+- **Evidencia:** M-1, «Umbral de abandono: media con pausa igual o mayor que 2/3» y «Si
+  cae entre los umbrales: apuntar en qué paso se va el tiempo, corregirlo y repetir la
+  medida con otra oferta»; §8, «La apuesta en uso real […] queda sin validar hasta
+  recuperar las entradas del presupuesto que no son entregables (PA-6)».
+- **Escenario de fallo:** en marzo M-1 llega al abandono y no hay una decisión escrita:
+  ni volver a LibreOffice ni dejar de invertir en PA-6.
+- **Propuesta:** escribir qué decisión dispara el umbral de abandono (por ejemplo, no
+  invertir en PA-6 y seguir con LibreOffice).
+- **Decisión (26/11/2026):** M-1 y M-2 añaden «Si llega al abandono». En M-1, la
+  herramienta no justifica seguir: no se aborda PA-6, las ofertas siguen en LibreOffice
+  y se documenta en qué pasos se va el tiempo. En M-2, elegir no basta y hace falta
+  redactar: cae el principio «se elige, no se redacta» y no se aborda PA-6 sin
+  replantear cómo se editan las cláusulas. El caso entre umbrales se queda como estaba.
+
+### H-37 — No queda claro qué PDF se sustituye si cambia el nombre del cliente [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: media. Caso que H-14 y H-25 no cubrieron.
+- **Qué ocurre:** el alcance habla de sustituir el PDF anterior del encargo, y RF-23 de
+  sobrescribir el fichero con el mismo nombre. Si el nombre cambia, los dos textos dan
+  resultados distintos.
+- **Evidencia:** alcance, fila «Editar un encargo y volver a generar el PDF»: «Cada
+  generación guarda el PDF en el directorio de salida y sustituye al anterior del mismo
+  encargo»; RF-23: «Si ya existe un PDF con ese nombre, se sobrescribe», con nombre
+  «<número> - <cliente>.pdf».
+- **Escenario de fallo:** el diseñador corrige el nombre del cliente y vuelve a generar.
+  Siguiendo RF-23, quedan en el directorio dos PDF con el mismo número, y es fácil
+  enviar el desfasado, que es lo que RF-40 quiere evitar.
+- **Propuesta:** decir en RF-23 si al generar se borra el PDF anterior del encargo aunque
+  tenga otro nombre, y añadir el caso a la aceptación.
+- **Decisión (26/11/2026):** al generar, si el PDF anterior del encargo tenía otro nombre
+  porque cambió el cliente, se borra, y en el directorio de salida queda solo el último
+  PDF de cada encargo. Se añade el caso a la aceptación de RF-23. Las copias que el
+  diseñador haya hecho fuera no se tocan.
+
+### H-38 — El apéndice no recoge que el plazo de realización es manual en los urgentes [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: baja.
+- **Qué ocurre:** una entrada del apéndice quedó desfasada tras RF-38 y H-31.
+- **Evidencia:** apéndice, «Nuevo no-alcance, cambiar a mano el plazo de realización:
+  sale siempre de las horas»; RF-38 permite el plazo manual en los urgentes, y el
+  no-alcance habla solo de los no urgentes.
+- **Escenario de fallo:** quien lea el apéndice entiende que el plazo de realización
+  nunca es manual. El cuerpo del PRD lo deja claro, así que el efecto es pequeño.
+- **Propuesta:** cambiar la entrada a «cambiar a mano el plazo de realización de un
+  encargo no urgente: sale siempre de las horas; la carga se absorbe con la fecha de
+  comienzo».
+- **Decisión (26/11/2026):** aplicada la entrada propuesta en el apéndice.

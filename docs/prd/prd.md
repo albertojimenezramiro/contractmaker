@@ -613,13 +613,16 @@ El sistema debe permitir generar el contrato del encargo como un fichero PDF, qu
 guardado automáticamente en el directorio de salida del equipo del diseñador con el
 nombre «<número> - <cliente>.pdf». Los caracteres del nombre del cliente que no valen en
 un nombre de fichero se sustituyen por «-». Si ya existe un PDF con ese nombre, se
-sobrescribe. Después, el diseñador puede copiarlo donde quiera, fuera de la herramienta.
+sobrescribe. Si el PDF anterior del encargo tenía otro nombre, porque cambió el
+cliente, se borra, para que en el directorio de salida quede solo el último PDF de cada
+encargo. Después, el diseñador puede copiarlo donde quiera, fuera de la herramienta.
 
 - **Aceptación:** con el encargo 20260025 del cliente «Interiorismos García», al generar
   el PDF queda en el directorio de salida el fichero «20260025 - Interiorismos
   García.pdf», accesible fuera de la herramienta. Si se genera otra vez, ese mismo
-  fichero se sustituye por el nuevo. Con el cliente «Pérez/Hijos», el fichero se llama
-  «20260025 - Pérez-Hijos.pdf».
+  fichero se sustituye por el nuevo. Si se cambia el cliente a «García Interiorismo» y
+  se genera otra vez, queda solo «20260025 - García Interiorismo.pdf». Con el cliente
+  «Pérez/Hijos», el fichero se llama «20260025 - Pérez-Hijos.pdf».
 - **Traza:** Sirve a: JTBD-1.
 
 ### RF-24 — Datos del encargo en el contrato
@@ -968,7 +971,10 @@ del presupuesto que no son entregables (PA-6).
   minutos con pausa y 62 minutos en total** (`docs/prd/mediciones-metricas.md`).
 - **Condición adicional:** en la oferta que repite la petición de la línea base, el
   tiempo total con la herramienta no supera el tiempo total en LibreOffice. Si lo
-  supera, M-1 no se da por cumplida aunque la media con pausa lo esté.
+  supera, M-1 no se da por cumplida aunque la media con pausa lo esté. La repetición se
+  hace meses después de la línea base y sin consultar su hoja ni su PDF, pero el
+  diseñador ya conoce la petición: el sesgo favorece a la herramienta, y se tiene en
+  cuenta si la condición se cumple por poco.
 - **Umbral objetivo:** media con pausa de las 4 ofertas igual o menor que 1/3 de la línea
   base con pausa, es decir, 17,7 minutos o menos.
 - **Umbral de abandono:** media con pausa igual o mayor que 2/3 de la línea base con
@@ -981,13 +987,19 @@ del presupuesto que no son entregables (PA-6).
   complejo que sea el encargo, y se puede comparar con la línea base.
 - **Si cae entre los umbrales:** apuntar en qué paso se va el tiempo, corregirlo y
   repetir la medida con otra oferta.
+- **Si llega al abandono:** la herramienta no ahorra tiempo suficiente para justificar
+  seguir con ella. No se aborda PA-6, las ofertas se siguen preparando en LibreOffice y
+  se documenta en qué pasos se va el tiempo.
 
 ### M-2 — Los contratos salen sin retoques
 
 - **Mide:** JTBD-2
 - **Definición:** contratos en los que hay que corregir algo fuera de la herramienta
   antes de enviarlos, por ejemplo una cláusula que no aplica, un dato que no coincide con
-  el encargo, o un entregable o documento que falta o sobra.
+  el encargo, o un entregable o documento que falta o sobra. No cuenta como retoque
+  añadir lo que el MVP deja fuera a propósito (no-alcance), como separar en su propia
+  línea la maqueta o el mobiliario cargados a un entregable: el contrato que cumple lo
+  pactado para el MVP es válido tal como sale.
 - **Población:** los 4 contratos de M-1.
 - **Ventana temporal:** la misma que M-1.
 - **Línea base:** 1 de 2 contratos de referencia con error: la cláusula de urgencias en
@@ -996,14 +1008,20 @@ del presupuesto que no son entregables (PA-6).
   número.
 - **Umbral objetivo:** 0 de 4.
 - **Umbral de abandono:** 2 o más de 4.
-- **Fuente:** se revisa cada PDF contra los datos de su encargo.
+- **Fuente:** se revisa cada PDF contra los datos de su encargo y contra la petición con
+  sus aclaraciones (`docs/prd/mediciones-metricas.md`). Lo que se corrige dentro de la
+  herramienta es una corrección y cuenta en el tiempo de M-1; lo que solo se puede
+  corregir fuera es un retoque de M-2.
 - **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
 - **Se podrá medir:** basta una lista de comprobación. RF-24 a RF-28 dicen qué tiene que
   cuadrar, pero cuenta cualquier retoque, aunque su motivo no esté previsto en ningún
-  requisito (una petición que los catálogos no cubren, una nota que no cabe, una
-  cláusula que no encaja).
+  requisito, salvo lo que deja fuera el no-alcance (una petición que los catálogos no
+  cubren, una nota que no cabe, una cláusula que no encaja).
 - **Si cae entre los umbrales:** con 1 de 4, corregir la causa y repetir con otra
   oferta.
+- **Si llega al abandono:** con 2 o más contratos retocados fuera, elegir no basta y
+  hace falta redactar. Cae el principio «se elige, no se redacta» y no se aborda PA-6
+  sin replantear antes cómo se editan las cláusulas.
 
 ## 9. Restricciones y supuestos
 
@@ -1039,11 +1057,12 @@ del presupuesto que no son entregables (PA-6).
 - **Los catálogos, editados por fichero, cubren las variantes que hagan falta**, por
   ejemplo entregables a otra resolución: si es falso, caen el principio «se elige, no se
   redacta», RF-25 y RF-34, y habría que permitir datos variables por entregable.
-- **Basta con cargar a un entregable las órdenes que no son entregables**, como la
-  maqueta o el mobiliario, indicándolo en la nota del entregable cuando haga falta que el
-  cliente lo vea: si es falso, cae el no-alcance de las entradas que no son entregables,
-  y habría que meterlas en el MVP. Se comprueba con M-2: un retoque fuera de la
-  herramienta por este motivo indica que falla.
+- **Para validar la apuesta con ofertas simuladas, basta con cargar a un entregable las
+  órdenes que no son entregables**, como la maqueta o el mobiliario, indicándolo en la
+  nota del entregable cuando haga falta que el cliente lo vea: si es falso, M-1 y M-2
+  miden ofertas que no se parecen a las reales. M-2 no lo comprueba, porque no cuenta
+  como retoque lo que el MVP deja fuera a propósito. Para clientes reales no basta, y
+  hay que recuperar antes esas entradas (no-alcance, PA-6).
 - **El texto de las condiciones casi nunca cambia de un encargo a otro:** si es falso,
   caen el principio «se elige, no se redacta» y RF-34.
 - **Valores fijos bastan para el MVP** (IVA del 21 %, anticipo del 50 %, recargo por
@@ -1099,8 +1118,9 @@ del presupuesto que no son entregables (PA-6).
   Afecta a: RNF-7, RF-4.
 - **PA-6** — Validar la apuesta con clientes reales. M-1 y M-2 solo usan ofertas
   simuladas, y el MVP no sirve para clientes reales hasta recuperar las entradas del
-  presupuesto que no son entregables. Depende de: recuperar esas entradas. Afecta a:
-  sección 8, no-alcance. Quién y cuándo: el diseñador, después del MVP, sin fecha.
+  presupuesto que no son entregables. Depende de: que M-1 y M-2 no lleguen al
+  abandono, y de recuperar esas entradas. Afecta a: sección 8, no-alcance. Quién y
+  cuándo: el diseñador, después del MVP, sin fecha.
 
 ## Apéndice: Diferencias con el borrador de alcance
 
@@ -1121,8 +1141,9 @@ del presupuesto que no son entregables (PA-6).
   (RF-28, RF-32).
 - **Nuevo no-alcance, plazo de trabajo adicional:** se quitó del proceso por exceso de
   burocracia.
-- **Nuevo no-alcance, cambiar a mano el plazo de realización:** sale siempre de las
-  horas.
+- **Nuevo no-alcance, cambiar a mano el plazo de realización de un encargo no
+  urgente:** sale siempre de las horas; la carga de trabajo se absorbe moviendo la fecha
+  de comienzo.
 - **Nuevo no-alcance, editar cláusulas y enviar la oferta desde la herramienta:** salen
   de los principios «se elige, no se redacta» y «el envío es cosa del diseñador».
 - **Cambia el motivo para dejar fuera el registro de clientes y las búsquedas:** ya no es
