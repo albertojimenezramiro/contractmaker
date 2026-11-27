@@ -1,0 +1,62 @@
+# Decisiones de arquitectura
+
+Fuentes: [PRD](../prd/prd.md), [backlog](../backlog/README.md).
+Actualizado: 27/11/2026.
+
+Este fichero dice qué hay que decidir, cuándo y qué está decidido. El porqué de cada
+decisión está en su ADR.
+
+## Factores (por prioridad)
+
+| Id | Factor | Origen |
+|---|---|---|
+| F-1 | Una sola persona desarrolla, con Claude Code, y el MVP tiene que estar medido antes de marzo de 2027 | Restricción del PRD (plazo, una sola persona), Equipo |
+| F-2 | Semilla de un producto real: que se pueda mantener y ampliar | Horizonte |
+| F-3 | El equipo domina Python (lo más reciente) y C++ con Qt/QML | Equipo |
+| F-4 | Ejecución en local con Docker, sin servicios externos; en marcha en 15 minutos o menos en un Linux limpio | Restricción del PRD, RNF-11 |
+| F-5 | Se evalúan el código, los tests y la documentación del repositorio, así que tiene que poder probarse bien | Restricción del PRD (proyecto final del máster) |
+| F-6 | Solo se puede acceder desde el equipo del diseñador | RNF-8 |
+| F-7 | Datos, PDF de salida y configuración propia en directorios del equipo; la configuración propia, fuera del repositorio | RF-23, RF-33, PA-1, restricción del PRD (datos reales del diseñador) |
+| F-8 | Cálculos exactos al céntimo, con redondeo del medio céntimo | RNF-3 |
+| F-9 | PDF firmado y con maquetación controlada: sin partir el presupuesto ni dejar títulos sueltos | RNF-4, RF-23 a RF-30 |
+| F-10 | Cada cambio se guarda solo y no se pierde nada confirmado si la herramienta se cierra de golpe | RNF-7, RF-4 |
+| F-11 | 1 segundo o menos para recalcular y 10 segundos o menos para generar el PDF | RNF-5 |
+| F-12 | Escala pequeña: un usuario y 500 encargos | RNF-6, PRD §2 |
+| F-13 | Pantalla de ordenador de 1366 × 768 o mayor; castellano, con formatos españoles | RNF-9, RNF-10 |
+| F-14 | Al usuario le da igual que se abra en el navegador o en una ventana propia | Usuario |
+| F-15 | La mantiene el propio diseñador, `[SUPUESTO]` sin coste de operación | Operación |
+
+## Mapa
+
+| Id | Decisión | Nivel | Estado | Depende de | Plazo | Condición que deben respetar las fundacionales |
+|---|---|---|---|---|---|---|
+| D-1 | Empaquetado y ejecución: imagen Docker construida desde el repositorio, en local y sin servicios externos | Fundacional | Dada → [ADR-0001](adr/0001-docker-local.md) | — | — | — |
+| D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Pendiente | D-1 | — | — |
+| D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Pendiente | D-2 | — | — |
+| D-4 | Lenguaje y framework | Fundacional | Pendiente | D-2, D-3 | — | — |
+| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Pendiente | D-4 | — | — |
+| D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo |
+| D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas |
+| D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Pendiente | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta |
+| D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta |
+| D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Pendiente | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, y la interfaz de forma automática |
+| D-11 | Cómo se genera el PDF del contrato a partir del texto de la plantilla, con la firma y sin partir el presupuesto ni dejar títulos sueltos | Acotada | Pendiente | D-1, D-4 | antes de E3 | que el lenguaje y el contenedor permitan generar PDF en local, sin servicios externos, con control de saltos de página e imágenes, en 10 segundos o menos |
+| D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Pendiente | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
+
+Notas del mapa:
+
+- D-2: el PRD deja el tipo de aplicación abierto a propósito. Solo exige que se use en
+  un ordenador (§2, «Dispositivo: solo ordenador»), que solo se acceda desde el equipo
+  del diseñador (RNF-8) y una pantalla de 1366 × 768 o mayor (RNF-9); al usuario le da
+  igual la forma (F-14). Tiene que encajar con D-1: usarla desde el contenedor sin
+  pasos manuales que rompan los 15 minutos (F-4) y poder cumplir F-6.
+- D-4: la persona propone como candidatos Streamlit, NiceGUI y C++ con Qt/QML; se
+  evalúan con `/arch-decisions:make-decision`. La prueba de concepto de D-11 se hace al
+  evaluar D-4, como parte de esa decisión.
+- D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
+  maquetación; por eso su prueba de concepto se adelanta a D-4.
+- Fuera del mapa: la autenticación (un solo usuario y acceso solo desde su equipo: lo
+  cubre D-7); el formato español de importes y fechas (decisión local de cada cambio);
+  las copias de seguridad (las hace el diseñador, PA-5). RNF-1 y RNF-2 pesan en el
+  diseño de la interfaz, no en la arquitectura. El texto de la plantilla del contrato y
+  el contenido de los catálogos son contenido: entran como datos en D-11 y D-8.
