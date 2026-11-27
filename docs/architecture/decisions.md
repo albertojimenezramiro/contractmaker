@@ -35,11 +35,11 @@ decisión está en su ADR.
 | D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Decidida → [ADR-0002](adr/0002-web-local.md) | D-1 | — | — |
 | D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Decidida → [ADR-0003](adr/0003-proceso-unico-capas.md) | D-2 | — | — |
 | D-4 | Lenguaje y framework | Fundacional | Decidida → [ADR-0004](adr/0004-python-nicegui.md) | D-2, D-3 | — | — |
-| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Pendiente | D-4 | — | — |
-| D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo |
+| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Decidida → [ADR-0005](adr/0005-sqlite-repositorio.md) | D-4 | — | — |
+| D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo, locales y no de red |
 | D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas, publicando solo en `127.0.0.1`, con Docker 28.0.0 o posterior |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Pendiente | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta |
-| D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta |
+| D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta y que la persistencia guarde los importes sin perder exactitud (como texto del decimal o en céntimos enteros) |
 | D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Pendiente | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, y la interfaz de forma automática |
 | D-11 | Cómo se genera el PDF del contrato a partir del texto de la plantilla, con la firma y sin partir el presupuesto ni dejar títulos sueltos | Acotada | Pendiente | D-1, D-4 | antes de E3 | que el lenguaje y el contenedor permitan generar PDF en local, sin servicios externos, con control de saltos de página e imágenes, en 10 segundos o menos |
 | D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Pendiente | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
@@ -64,6 +64,9 @@ Notas del mapa:
   verificación de ADR-0004.
 - D-5: la persona propone como candidatos SQLite y un ORM de Python. Con D-3
   (ADR-0003), el dominio no puede depender del mecanismo de persistencia.
+  Decidida (28/11/2026): SQLite con el módulo `sqlite3`, detrás de un repositorio; cada
+  cambio confirmado guarda el encargo entero en una transacción. La prueba de cierre
+  forzado y de la lista de 500 encargos queda para la iteración 0.
 - D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
   maquetación; por eso su prueba de concepto se adelanta a D-4. La persona propone como
   enfoque candidato componer el contrato como una página HTML con plantillas (Jinja2) y
