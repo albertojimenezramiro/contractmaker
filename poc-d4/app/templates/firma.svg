@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="90" viewBox="0 0 240 90">
+  <!-- Firma de ejemplo, no es la firma real de nadie. -->
+  <path d="M10 60 C 30 10, 50 10, 55 55 S 80 80, 95 35 S 120 20, 130 60 C 140 85, 160 30, 175 45 S 210 70, 230 30"
+        fill="none" stroke="#1a2a6c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M40 75 L 200 72" stroke="#1a2a6c" stroke-width="1.5"/>
+</svg>

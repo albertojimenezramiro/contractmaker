@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page {
+    size: A4; margin: 2.5cm 2.2cm;
+    @bottom-center { content: "Contrato " "{{ encargo.numero }}" " · página " counter(page) " de " counter(pages); font-family: "DejaVu Sans", sans-serif; font-size: 8pt; color: #666; }
+  }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; line-height: 1.45; text-align: justify; }
+  h1 { font-size: 15pt; text-align: center; margin-bottom: 0.2cm; }
+  h2 { font-size: 11pt; margin-top: 0.6cm; break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  p.entrada { break-after: avoid; }
+  .datos { text-align: center; margin-bottom: 0.8cm; }
+  #presupuesto { width: 100%; border-collapse: collapse; break-inside: avoid; margin: 0.3cm 0; font-size: 9pt; line-height: 1.3; }
+  #presupuesto td { padding: 2px 6px; border-bottom: 0.5pt solid #bbb; vertical-align: top; }
+  #presupuesto td.imp { text-align: right; white-space: nowrap; }
+  #presupuesto tr.suma td { font-weight: bold; border-top: 1pt solid #000; }
+  .firma { margin-top: 1.2cm; break-inside: avoid; }
+  .firma img { width: 5cm; }
+</style>
+</head>
+<body>
+<h1>CONTRATO DE PRESTACIÓN DE SERVICIOS DE INFOGRAFÍA 3D</h1>
+<p class="datos">Contrato n.º {{ encargo.numero }} · Cliente: {{ encargo.cliente }}</p>
+
+{# Texto de relleno con forma de contrato: la POC mide maquetación, no contenido. #}
+{% set relleno = "El presente apartado regula las condiciones por las que se rige la prestación del servicio entre las partes, que declaran conocer y aceptar en su integridad. Las partes se obligan a cumplir lo aquí pactado con la diligencia debida, y cualquier modificación deberá constar por escrito y ser aceptada por ambas. " %}
+
+{% for n in range(1, 4) %}
+<h2>CLÁUSULA {{ n }}. CONDICIONES GENERALES {{ n }}</h2>
+<p>{{ relleno * 3 }}</p>
+<p>{{ relleno * 2 }}</p>
+{% endfor %}
+
+<h2>CLÁUSULA 4. ENTREGABLES</h2>
+<ul>
+{% for e in encargo.entregables %}
+  <li>{{ e.nombre }}: descripción completa del tipo de entregable, con el nivel de detalle y el formato acordados.{% if notas.get(loop.index0) %} {{ notas[loop.index0] }}{% endif %}</li>
+{% endfor %}
+</ul>
+
+<h2 id="titulo-presupuesto">CLÁUSULA 5. PRESUPUESTO</h2>
+<p class="entrada">El importe del encargo, sin IVA salvo donde se indica, es el siguiente:</p>
+<table id="presupuesto">
+{% for e in encargo.entregables %}
+  <tr><td>{{ e.nombre }}{% if notas.get(loop.index0) %} — {{ notas[loop.index0] }}{% endif %}</td><td class="imp">{{ e.importe | eur }}</td></tr>
+{% endfor %}
+  <tr class="suma"><td>Subtotal</td><td class="imp">{{ t.subtotal | eur }}</td></tr>
+  <tr><td>IVA (21 %)</td><td class="imp">{{ t.iva | eur }}</td></tr>
+  <tr class="suma"><td>Total</td><td class="imp">{{ t.total | eur }}</td></tr>
+  <tr><td>Anticipo</td><td class="imp">{{ t.anticipo | eur }}</td></tr>
+  <tr><td>Último pago</td><td class="imp">{{ t.ultimo_pago | eur }}</td></tr>
+  <tr><td>Plazo de realización</td><td class="imp">{{ t.plazo_dias }} días laborables</td></tr>
+  <tr><td>Plazo de cambios</td><td class="imp">10 días laborables</td></tr>
+</table>
+
+{% for n in range(6, 13) %}
+<h2>CLÁUSULA {{ n }}. CONDICIONES PARTICULARES {{ n }}</h2>
+<p>{{ relleno * (n % 3 + 1) }}</p>
+<p>{{ relleno * 2 }}</p>
+{% endfor %}
+
+<div class="firma">
+  <p>En prueba de conformidad, firman el presente contrato.</p>
+  <p>El diseñador:</p>
+  <img src="firma.svg" alt="Firma">
+  <p>3DMagister</p>
+</div>
+</body>
+</html>
