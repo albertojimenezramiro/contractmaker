@@ -12,6 +12,7 @@ decisión está en su ADR.
 |---|---|---|
 | F-1 | Una sola persona desarrolla, con Claude Code, y el MVP tiene que estar medido antes de marzo de 2027 | Restricción del PRD (plazo, una sola persona), Equipo |
 | F-2 | Semilla de un producto real: que se pueda mantener y ampliar | Horizonte |
+| F-16 | Código en clases con responsabilidades separadas: interfaz por componentes reutilizables, dominio y persistencia aislados | Equipo |
 | F-3 | El equipo domina Python (lo más reciente) y C++ con Qt/QML | Equipo |
 | F-4 | Ejecución en local con Docker, sin servicios externos; en marcha en 15 minutos o menos en un Linux limpio | Restricción del PRD, RNF-11 |
 | F-5 | Se evalúan el código, los tests y la documentación del repositorio, así que tiene que poder probarse bien | Restricción del PRD (proyecto final del máster) |
@@ -32,7 +33,7 @@ decisión está en su ADR.
 |---|---|---|---|---|---|---|
 | D-1 | Empaquetado y ejecución: imagen Docker construida desde el repositorio, en local y sin servicios externos | Fundacional | Dada → [ADR-0001](adr/0001-docker-local.md) | — | — | — |
 | D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Decidida → [ADR-0002](adr/0002-web-local.md) | D-1 | — | — |
-| D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Pendiente | D-2 | — | — |
+| D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Decidida → [ADR-0003](adr/0003-proceso-unico-capas.md) | D-2 | — | — |
 | D-4 | Lenguaje y framework | Fundacional | Pendiente | D-2, D-3 | — | — |
 | D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Pendiente | D-4 | — | — |
 | D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo |
@@ -52,10 +53,18 @@ Notas del mapa:
   pasos manuales que rompan los 15 minutos (F-4) y poder cumplir F-6.
 - D-4: la persona propone como candidatos Streamlit, NiceGUI y C++ con Qt/QML; se
   evalúan con `/arch-decisions:make-decision`. Con D-2 (aplicación web local), la vía
-  C++ con Qt/QML de escritorio queda prácticamente fuera. La prueba de concepto de D-11 se hace al
-  evaluar D-4, como parte de esa decisión.
+  C++ con Qt/QML de escritorio queda prácticamente fuera. Con D-3 (ADR-0003), el
+  framework tiene que permitir: dirigir la interfaz desde el servidor en un solo
+  proceso, con eventos por campo y actualización parcial de lo que se ve; construir la
+  interfaz con clases de componentes reutilizables que se componen en vistas; y probar
+  la interfaz de forma automática. La prueba de concepto de D-11 se hace al evaluar D-4,
+  como parte de esa decisión.
+- D-5: la persona propone como candidatos SQLite y un ORM de Python. Con D-3
+  (ADR-0003), el dominio no puede depender del mecanismo de persistencia.
 - D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
-  maquetación; por eso su prueba de concepto se adelanta a D-4.
+  maquetación; por eso su prueba de concepto se adelanta a D-4. La persona propone como
+  enfoque candidato componer el contrato como una página HTML con plantillas (Jinja2) y
+  convertirla después a PDF.
 - Fuera del mapa: la autenticación (un solo usuario y acceso solo desde su equipo: lo
   cubre D-7); el formato español de importes y fechas (decisión local de cada cambio);
   las copias de seguridad (las hace el diseñador, PA-5). RNF-1 y RNF-2 pesan en el
