@@ -1,7 +1,7 @@
 # Decisiones de arquitectura
 
 Fuentes: [PRD](../prd/prd.md), [backlog](../backlog/README.md).
-Actualizado: 27/11/2026.
+Actualizado: 28/11/2026.
 
 Este fichero dice qué hay que decidir, cuándo y qué está decidido. El porqué de cada
 decisión está en su ADR.
@@ -34,7 +34,7 @@ decisión está en su ADR.
 | D-1 | Empaquetado y ejecución: imagen Docker construida desde el repositorio, en local y sin servicios externos | Fundacional | Dada → [ADR-0001](adr/0001-docker-local.md) | — | — | — |
 | D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Decidida → [ADR-0002](adr/0002-web-local.md) | D-1 | — | — |
 | D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Decidida → [ADR-0003](adr/0003-proceso-unico-capas.md) | D-2 | — | — |
-| D-4 | Lenguaje y framework | Fundacional | Pendiente | D-2, D-3 | — | — |
+| D-4 | Lenguaje y framework | Fundacional | Decidida → [ADR-0004](adr/0004-python-nicegui.md) | D-2, D-3 | — | — |
 | D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Pendiente | D-4 | — | — |
 | D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo |
 | D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas, publicando solo en `127.0.0.1`, con Docker 28.0.0 o posterior |
@@ -59,12 +59,26 @@ Notas del mapa:
   interfaz con clases de componentes reutilizables que se componen en vistas; y probar
   la interfaz de forma automática. La prueba de concepto de D-11 se hace al evaluar D-4,
   como parte de esa decisión.
+  Decidida (28/11/2026): Python 3.14 con NiceGUI. La prueba de concepto, en la rama
+  `poc/d4-nicegui` (sin fusionar), pasó sus tres preguntas; el resultado está en la
+  verificación de ADR-0004.
 - D-5: la persona propone como candidatos SQLite y un ORM de Python. Con D-3
   (ADR-0003), el dominio no puede depender del mecanismo de persistencia.
 - D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
   maquetación; por eso su prueba de concepto se adelanta a D-4. La persona propone como
   enfoque candidato componer el contrato como una página HTML con plantillas (Jinja2) y
-  convertirla después a PDF.
+  convertirla después a PDF. La prueba de concepto de D-4 (ADR-0004) lo comprobó con
+  Jinja2 y WeasyPrint 70.0 dentro del contenedor: de 0,3 a 0,6 s y sin defectos en las
+  20 variantes de RNF-4. Deja tres cosas para esta decisión:
+  - el título del presupuesto y su frase de entrada tienen que ir con la tabla, que no
+    se parte; con 10 entregables con notas de 200 caracteres hizo falta bajar la tabla
+    a 9 pt para que todo cupiera en una página. Es el límite de texto que aguanta el
+    presupuesto;
+  - la comprobación automática del presupuesto partido y del título separado de su
+    tabla funciona (se probó quitando las reglas de salto), pero la de títulos de
+    cláusula solos al final de página no se pudo probar: ninguna variante lo provocó.
+    Para ese defecto, la medida sigue siendo la revisión visual de RNF-4;
+  - esa comprobación usa una API interna de WeasyPrint.
 - Fuera del mapa: la autenticación (un solo usuario y acceso solo desde su equipo: lo
   cubre D-7); el formato español de importes y fechas (decisión local de cada cambio);
   las copias de seguridad (las hace el diseñador, PA-5). RNF-1 y RNF-2 pesan en el
