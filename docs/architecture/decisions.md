@@ -31,12 +31,12 @@ decisión está en su ADR.
 | Id | Decisión | Nivel | Estado | Depende de | Plazo | Condición que deben respetar las fundacionales |
 |---|---|---|---|---|---|---|
 | D-1 | Empaquetado y ejecución: imagen Docker construida desde el repositorio, en local y sin servicios externos | Fundacional | Dada → [ADR-0001](adr/0001-docker-local.md) | — | — | — |
-| D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Pendiente | D-1 | — | — |
+| D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Decidida → [ADR-0002](adr/0002-web-local.md) | D-1 | — | — |
 | D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Pendiente | D-2 | — | — |
 | D-4 | Lenguaje y framework | Fundacional | Pendiente | D-2, D-3 | — | — |
 | D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Pendiente | D-4 | — | — |
 | D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo |
-| D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas |
+| D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas, publicando solo en `127.0.0.1`, con Docker 28.0.0 o posterior |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Pendiente | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta |
 | D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta |
 | D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Pendiente | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, y la interfaz de forma automática |
@@ -51,7 +51,8 @@ Notas del mapa:
   igual la forma (F-14). Tiene que encajar con D-1: usarla desde el contenedor sin
   pasos manuales que rompan los 15 minutos (F-4) y poder cumplir F-6.
 - D-4: la persona propone como candidatos Streamlit, NiceGUI y C++ con Qt/QML; se
-  evalúan con `/arch-decisions:make-decision`. La prueba de concepto de D-11 se hace al
+  evalúan con `/arch-decisions:make-decision`. Con D-2 (aplicación web local), la vía
+  C++ con Qt/QML de escritorio queda prácticamente fuera. La prueba de concepto de D-11 se hace al
   evaluar D-4, como parte de esa decisión.
 - D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
   maquetación; por eso su prueba de concepto se adelanta a D-4.
