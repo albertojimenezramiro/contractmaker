@@ -719,3 +719,26 @@ menos severo.
   encargo no urgente: sale siempre de las horas; la carga se absorbe con la fecha de
   comienzo».
 - **Decisión (26/11/2026):** aplicada la entrada propuesta en el apéndice.
+
+## Revisión adversarial de la arquitectura 28/11/2026
+
+Hallazgo de la revisión de las decisiones de arquitectura (subagente
+`decisions-reviewer`) cuyo defecto está en el PRD. El resto están en
+`docs/architecture/hallazgos-decisiones.md`.
+
+### H-39 — RF-10 no limita la longitud de la nota
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** la nota de un entregable no tiene límite, pero RNF-4 solo garantiza la
+  maquetación con notas de hasta 200 caracteres, y la nota se muestra en el presupuesto.
+- **Evidencia:** RF-10, «El sistema debe permitir escribir una nota opcional en cada
+  entregable», sin límite; RNF-4, «Condición: encargos de 1 a 10 entregables, con notas
+  de hasta 200 caracteres»; RF-28, cada línea del presupuesto muestra el nombre corto
+  seguido de su nota. En la prueba de concepto de D-4, con 10 entregables y notas de 200
+  caracteres, hizo falta bajar la tabla a 9 pt para que el presupuesto cupiera con su
+  título en una página (nota de D-11 en `docs/architecture/decisions.md`).
+- **Escenario de fallo:** una nota de más de 200 caracteres, que nada impide escribir,
+  parte el presupuesto o lo saca de los márgenes. M-2 cuenta «una nota que no cabe» como
+  retoque.
+- **Propuesta:** que RF-10 limite la nota (por ejemplo, a 200 caracteres) y que el
+  límite se aplique al escribirla, o que RNF-4 diga qué pasa por encima del límite.
