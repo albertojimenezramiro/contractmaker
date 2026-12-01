@@ -12,7 +12,7 @@ en la que se tomaron las decisiones. Se verificaron todas las citas, y las capac
 técnicas en la imagen de la prueba de concepto de D-4 y en el sistema. No se descartó
 ningún hallazgo. Van de más a menos severo.
 
-### H-1 — Dos pestañas con el mismo encargo se pisan cambios y se saltan el bloqueo
+### H-1 — Dos pestañas con el mismo encargo se pisan cambios y se saltan el bloqueo [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: alta.
 - **Decisión afectada:** D-5 (y D-3).
@@ -32,6 +32,10 @@ ningún hallazgo. Van de más a menos severo.
 - **Propuesta:** que D-5 fije una regla de concurrencia: un número de versión que se
   comprueba al guardar, o una sola sesión a la vez. Que el dominio rechace cambios en un
   encargo con «PDF generado», no solo la vista. Incluirlo en la prueba de la iteración 0.
+- **Decisión (01/12/2026):** ADR-0006, que reemplaza a ADR-0005. Una sola instancia de
+  cada encargo en el proceso, que comparten todas las pestañas, y el dominio rechaza los
+  cambios en un encargo con «PDF generado». La versión optimista queda como disparador
+  si dos procesos pudieran usar el mismo fichero.
 
 ### H-2 — Que solo se acceda desde el equipo depende de una versión de Docker que nada impone
 
@@ -103,8 +107,10 @@ ningún hallazgo. Van de más a menos severo.
 - **Propuesta:** que D-11 (o D-5) fije la secuencia: escribir el PDF a un fichero
   temporal, sustituir el final de forma atómica, guardar el estado y borrar el anterior;
   y qué estado es válido si se interrumpe a mitad.
+- **Nota (01/12/2026):** se resuelve en D-11, porque la secuencia es de generar el PDF
+  (ADR-0006, «Sobre las decisiones aplazadas»).
 
-### H-5 — No hay una versión del esquema desde el principio
+### H-5 — No hay una versión del esquema desde el principio [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Decisión afectada:** D-5.
@@ -123,8 +129,12 @@ ningún hallazgo. Van de más a menos severo.
   esquema (por ejemplo, `PRAGMA user_version`) y que las migraciones se apliquen al
   arrancar; y que el esquema guarde las copias de RF-39 desde E1, aunque la historia
   esté en E5.
+- **Decisión (01/12/2026):** ADR-0006. Versión del esquema en `PRAGMA user_version`,
+  migraciones numeradas que se aplican al arrancar, copia con `Connection.backup()` antes
+  de migrar, no arrancar con una versión mayor, y copias del catálogo de RF-39 en el
+  esquema desde E1.
 
-### H-6 — El riesgo de la lista de 500 encargos está en la interfaz, no en la persistencia
+### H-6 — El riesgo de la lista de 500 encargos está en la interfaz, no en la persistencia [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Decisión afectada:** D-4 y D-5.
@@ -139,6 +149,10 @@ ningún hallazgo. Van de más a menos severo.
   ajuste real llega a la interfaz cuando ya está construida.
 - **Propuesta:** medir la lista de 500 encargos de extremo a extremo, con la vista real,
   en la iteración 0, y llevar el disparador también a ADR-0004.
+- **Decisión (01/12/2026):** ADR-0006. La lista de 500 encargos se mide de extremo a
+  extremo en la iteración 0; si supera los 2 segundos, primero se mide dónde se va el
+  tiempo: si es la consulta se revisa D-5, y si es dibujar la lista, la vista
+  (ADR-0004). No hace falta reemplazar ADR-0004.
 
 ### H-7 — La prueba del PDF no cubre todo lo que pide RNF-4
 

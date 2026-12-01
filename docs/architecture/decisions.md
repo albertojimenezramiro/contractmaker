@@ -1,7 +1,7 @@
 # Decisiones de arquitectura
 
 Fuentes: [PRD](../prd/prd.md), [backlog](../backlog/README.md).
-Actualizado: 28/11/2026.
+Actualizado: 01/12/2026.
 
 Este fichero dice qué hay que decidir, cuándo y qué está decidido. El porqué de cada
 decisión está en su ADR.
@@ -35,7 +35,7 @@ decisión está en su ADR.
 | D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Decidida → [ADR-0002](adr/0002-web-local.md) | D-1 | — | — |
 | D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Decidida → [ADR-0003](adr/0003-proceso-unico-capas.md) | D-2 | — | — |
 | D-4 | Lenguaje y framework | Fundacional | Decidida → [ADR-0004](adr/0004-python-nicegui.md) | D-2, D-3 | — | — |
-| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Decidida → [ADR-0005](adr/0005-sqlite-repositorio.md) | D-4 | — | — |
+| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Decidida → [ADR-0006](adr/0006-sqlite-instancia-unica-esquema-versionado.md) | D-4 | — | — |
 | D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo, locales y no de red |
 | D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas, publicando solo en `127.0.0.1`, con Docker 28.0.0 o posterior |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Pendiente | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta |
@@ -67,6 +67,10 @@ Notas del mapa:
   Decidida (28/11/2026): SQLite con el módulo `sqlite3`, detrás de un repositorio; cada
   cambio confirmado guarda el encargo entero en una transacción. La prueba de cierre
   forzado y de la lista de 500 encargos queda para la iteración 0.
+  Revisada (01/12/2026) tras la revisión adversarial: ADR-0006 reemplaza a ADR-0005 y
+  añade una sola instancia de cada encargo en el proceso, el bloqueo de RF-40 en el
+  dominio, el esquema versionado con copia antes de migrar y las copias del catálogo
+  desde E1 (H-1, H-5, H-6).
 - D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
   maquetación; por eso su prueba de concepto se adelanta a D-4. La persona propone como
   enfoque candidato componer el contrato como una página HTML con plantillas (Jinja2) y

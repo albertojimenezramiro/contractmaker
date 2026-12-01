@@ -1,6 +1,6 @@
 # ADR-0005 · SQLite con el módulo `sqlite3`, detrás de un repositorio
 
-**Fecha:** 28/11/2026 · **Estado:** Aceptado · **Decisión:** D-5 · **Nivel:** Fundacional
+**Fecha:** 28/11/2026 · **Estado:** Reemplazado por ADR-0006 · **Decisión:** D-5 · **Nivel:** Fundacional
 
 ## Contexto
 
