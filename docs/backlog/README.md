@@ -27,7 +27,7 @@ Se aplican a todas las épicas:
 
 - **RNF-1** — Tiempo de preparación de una oferta
 - **RNF-2** — Uso sin instrucciones
-- **RNF-8** — Acceso solo del diseñador
+- **RNF-8** — Sin acceso desde internet
 - **RNF-9** — Pantalla de ordenador
 - **RNF-10** — Idioma y formatos
 - **RNF-11** — Puesta en marcha

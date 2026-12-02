@@ -726,7 +726,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 `decisions-reviewer`) cuyo defecto está en el PRD. El resto están en
 `docs/architecture/hallazgos-decisiones.md`.
 
-### H-39 — RF-10 no limita la longitud de la nota
+### H-39 — RF-10 no limita la longitud de la nota [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Qué ocurre:** la nota de un entregable no tiene límite, pero RNF-4 solo garantiza la
@@ -742,3 +742,52 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   retoque.
 - **Propuesta:** que RF-10 limite la nota (por ejemplo, a 200 caracteres) y que el
   límite se aplique al escribirla, o que RNF-4 diga qué pasa por encima del límite.
+- **Decisión (02/12/2026):** RF-10 limita la nota a 140 caracteres al escribirla, con el
+  motivo en el requisito; la condición de RNF-4 baja a notas de hasta 140 caracteres. El
+  límite lo elige el diseñador, con margen frente a los 200 de la prueba de concepto. Si
+  se queda corto, M-2 lo detecta como retoque.
+
+### H-40 — RNF-8 pide más de lo que necesita el MVP [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: media. Surge al decidir D-7 (H-2 de
+  `docs/architecture/hallazgos-decisiones.md`).
+- **Qué ocurre:** RNF-8 exige que nadie pueda abrir la herramienta desde otro equipo de
+  la misma red, cuando lo que el diseñador quería evitar es una web pública.
+- **Evidencia:** RNF-8, «Métrica: intentos de acceso de otras personas que consiguen ver
+  o cambiar encargos», «Umbral: 0» y «Cómo se mide: […] intentar abrirla desde otro
+  equipo de la misma red»; §2, «Personas externas: no hay acceso público». El diseñador
+  (02/12/2026): se refería a no tener una web pública. Comprobado en la documentación
+  de Docker (01/12/2026 y 02/12/2026): antes de la 28.0.0, los equipos del mismo segmento
+  de red pueden llegar a un puerto publicado en `127.0.0.1`, y un puerto publicado por
+  Docker se salta el firewall del equipo (ufw), así que un firewall no sirve para
+  cumplir el requisito actual.
+- **Escenario de fallo:** cumplir RNF-8 tal como está obliga a comprobar la versión de
+  Docker al arrancar, filtrar las cabeceras `Host` y `Origin` en la aplicación y probar
+  desde otro equipo, para un MVP con ofertas simuladas, datos ficticios y un solo
+  usuario.
+- **Propuesta:** reformular RNF-8:
+  - **Título:** «Sin acceso desde fuera del equipo».
+  - **Atributo:** privacidad.
+  - **Métrica:** accesos a la herramienta desde internet.
+  - **Umbral:** 0.
+  - **Condición:** la herramienta arrancada de la forma documentada, que publica el
+    puerto solo en el propio equipo (`127.0.0.1`).
+  - **Cómo se mide:** comprobar que el puerto publicado escucha solo en `127.0.0.1` (por
+    ejemplo, con `docker port`).
+  - **Se acepta:** con versiones de Docker anteriores a la 28, equipos de la misma red
+    local podrían llegar a la herramienta.
+  - **Motivo:** en el MVP las ofertas son simuladas y hay un solo usuario; lo que se
+    evita es una web pública.
+  - Opcional: atarlo a PA-6, de modo que RNF-8 se revise antes de usar la herramienta
+    con clientes reales.
+
+  Al aplicarlo, actualizar el título de RNF-8 en `docs/backlog/README.md`. Fuera del PRD,
+  F-6 y la condición de D-7 del mapa se actualizan al decidir D-7.
+- **Decisión (02/12/2026):** RNF-8 pasa a «Sin acceso desde internet»: 0 intentos de
+  abrirla desde fuera de la red local que lo consigan; no se exige impedir el acceso
+  desde la misma red local; se mide desde un dispositivo fuera de la red local, por
+  ejemplo un móvil con datos; el motivo lo ata a PA-6, cuyo «Afecta a» incluye RNF-8.
+  La redacción difiere de la propuesta: se quitaron `127.0.0.1`, `docker port` y la
+  versión de Docker, que son diseño técnico y no van en un RNF; el riesgo de Docker
+  anterior a la 28 se recoge como aceptado al decidir D-7. Título actualizado en
+  `docs/backlog/README.md`.

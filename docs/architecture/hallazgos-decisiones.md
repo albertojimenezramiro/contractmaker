@@ -69,6 +69,9 @@ ningún hallazgo. Van de más a menos severo.
   la versión de Docker y no arranque por debajo de la 28; que se valide la cabecera
   `Host` (y el origen del WebSocket); que RNF-8 se pruebe desde otro equipo; y que el
   mapa reconozca que publicar en `127.0.0.1` ya lo decidió ADR-0002.
+- **Nota (02/12/2026):** depende de revisar RNF-8 en el PRD (H-40 de
+  `docs/prd/hallazgos-prd.md`): el diseñador propone relajarlo a «sin acceso desde
+  internet». D-7 se decide después, con el requisito ya cambiado.
 
 ### H-3 — El contenedor no hereda la zona horaria ni el usuario del equipo
 

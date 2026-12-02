@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 26/11/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 02/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -414,11 +414,15 @@ las que no se necesiten. Una orden sin horas cuenta como 0 horas.
 
 ### RF-10 — Nota libre por entregable
 
-El sistema debe permitir escribir una nota opcional en cada entregable.
+El sistema debe permitir escribir una nota opcional de hasta 140 caracteres en cada
+entregable.
 
 - **Aceptación:** dos entregables del mismo tipo pueden tener notas distintas, y cada una
-  se conserva en el suyo.
+  se conserva en el suyo. Una nota de 140 caracteres se acepta entera; no se puede
+  escribir un carácter más.
 - **Traza:** Sirve a: JTBD-2.
+- **Motivo:** la nota es breve y aparece en cada línea del presupuesto, que tiene que
+  caber en una página (RNF-4). El límite lo elige el diseñador.
 
 ### RF-11 — Quitar un entregable
 
@@ -847,7 +851,7 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   páginas, texto fuera de los márgenes, o un título de cláusula solo al final de una
   página.
 - **Umbral:** 0.
-- **Condición:** encargos de 1 a 10 entregables, con notas de hasta 200 caracteres.
+- **Condición:** encargos de 1 a 10 entregables, con notas de hasta 140 caracteres.
 - **Cómo se mide:** revisión visual de PDF generados con esas combinaciones.
 - **Aplica a:** RF-23 a RF-30.
 - **Motivo:** hoy hay que recolocar a mano el presupuesto incrustado.
@@ -890,17 +894,19 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   abrir.
 - **Aplica a:** RF-4.
 
-### RNF-8 — Acceso solo del diseñador
+### RNF-8 — Sin acceso desde internet
 
 - **Atributo:** privacidad.
-- **Métrica:** intentos de acceso de otras personas que consiguen ver o cambiar
-  encargos.
+- **Métrica:** intentos de abrir la herramienta desde fuera de la red local del
+  diseñador que lo consiguen.
 - **Umbral:** 0.
 - **Condición:** la herramienta arrancada de la forma documentada en el equipo del
-  diseñador, y cualquier intento de abrirla desde otro equipo.
-- **Cómo se mide:** con la herramienta arrancada, intentar abrirla desde otro equipo de
-  la misma red.
+  diseñador. No se exige impedir el acceso desde otros equipos de la misma red local.
+- **Cómo se mide:** con la herramienta arrancada, intentar abrirla desde un dispositivo
+  fuera de la red local, por ejemplo un móvil con datos móviles.
 - **Aplica a:** todos.
+- **Motivo:** lo que se evita es una web pública. En el MVP las ofertas son simuladas y
+  hay un solo usuario. Antes de usarla con clientes reales hay que revisarlo (PA-6).
 
 ### RNF-9 — Pantalla de ordenador
 
@@ -1129,8 +1135,8 @@ del presupuesto que no son entregables (PA-6).
 - **PA-6** — Validar la apuesta con clientes reales. M-1 y M-2 solo usan ofertas
   simuladas, y el MVP no sirve para clientes reales hasta recuperar las entradas del
   presupuesto que no son entregables. Depende de: que M-1 y M-2 no lleguen al
-  abandono, y de recuperar esas entradas. Afecta a: sección 8, no-alcance. Quién y
-  cuándo: el diseñador, después del MVP, sin fecha.
+  abandono, y de recuperar esas entradas. Afecta a: sección 8, no-alcance, RNF-8. Quién
+  y cuándo: el diseñador, después del MVP, sin fecha.
 
 ## Apéndice: Diferencias con el borrador de alcance
 

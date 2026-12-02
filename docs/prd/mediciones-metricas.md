@@ -72,10 +72,10 @@ Ninguna.
 | Fecha | 26/11/2026 |
 | Tiempo con pausa (min) | 53 |
 | Tiempo total, sin pausas (min) | 62 |
-| Número de correcciones | 3 |
+| Número de correcciones | 0 |
 | Consultas a documentación | 5 |
 | Fallos de combinación de correspondencia (y tiempo aproximado) | no cogía el fichero de datos (5 minutos) |
-| Retoques fuera del flujo (y motivo) | los 3 de correcciones, tres fechas que salían como número entero en lugar de fecha |
+| Retoques fuera del flujo (y motivo) | 3: tres fechas que salían como número entero en lugar de fecha, editadas a mano en el documento combinado |
 
 **En qué paso se va el tiempo:** No hay un paso que absorba mucho más tiempo que otros,
 todos contribuyen. Los que más: el ajuste del objeto OLE con el presupuesto, la inserción
