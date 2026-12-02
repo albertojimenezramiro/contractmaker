@@ -1,7 +1,7 @@
 # Decisiones de arquitectura
 
 Fuentes: [PRD](../prd/prd.md), [backlog](../backlog/README.md).
-Actualizado: 01/12/2026.
+Actualizado: 02/12/2026.
 
 Este fichero dice qué hay que decidir, cuándo y qué está decidido. El porqué de cada
 decisión está en su ADR.
@@ -16,7 +16,7 @@ decisión está en su ADR.
 | F-3 | El equipo domina Python (lo más reciente) y C++ con Qt/QML | Equipo |
 | F-4 | Ejecución en local con Docker, sin servicios externos; en marcha en 15 minutos o menos en un Linux limpio | Restricción del PRD, RNF-11 |
 | F-5 | Se evalúan el código, los tests y la documentación del repositorio, así que tiene que poder probarse bien | Restricción del PRD (proyecto final del máster) |
-| F-6 | Solo se puede acceder desde el equipo del diseñador | RNF-8 |
+| F-6 | Sin acceso desde internet; se acepta el acceso desde la red local | RNF-8 |
 | F-7 | Datos, PDF de salida y configuración propia en directorios del equipo; la configuración propia, fuera del repositorio | RF-23, RF-33, PA-1, restricción del PRD (datos reales del diseñador) |
 | F-8 | Cálculos exactos al céntimo, con redondeo del medio céntimo | RNF-3 |
 | F-9 | PDF firmado y con maquetación controlada: sin partir el presupuesto ni dejar títulos sueltos | RNF-4, RF-23 a RF-30 |
@@ -37,7 +37,7 @@ decisión está en su ADR.
 | D-4 | Lenguaje y framework | Fundacional | Decidida → [ADR-0004](adr/0004-python-nicegui.md) | D-2, D-3 | — | — |
 | D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Decidida → [ADR-0006](adr/0006-sqlite-instancia-unica-esquema-versionado.md) | D-4 | — | — |
 | D-6 | Cómo se indican al arrancar los directorios del equipo (datos, salida de los PDF y configuración propia) | Transversal | Pendiente | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo, locales y no de red |
-| D-7 | Cómo se impide el acceso desde otros equipos | Transversal | Pendiente | D-2, D-6 | antes de E1 | que el tipo de aplicación permita limitar el acceso al propio equipo sin cuentas ni contraseñas, publicando solo en `127.0.0.1`, con Docker 28.0.0 o posterior |
+| D-7 | Cómo se impide el acceso desde internet | Transversal | Decidida → [ADR-0007](adr/0007-sin-acceso-desde-internet.md) | D-2, D-6 | antes de E1 | que el arranque documentado publique el puerto solo en `127.0.0.1` (ADR-0002), sin cuentas ni contraseñas |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Pendiente | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta |
 | D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta y que la persistencia guarde los importes sin perder exactitud (como texto del decimal o en céntimos enteros) |
 | D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Pendiente | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, y la interfaz de forma automática |
@@ -48,7 +48,7 @@ Notas del mapa:
 
 - D-2: el PRD deja el tipo de aplicación abierto a propósito. Solo exige que se use en
   un ordenador (§2, «Dispositivo: solo ordenador»), que solo se acceda desde el equipo
-  del diseñador (RNF-8) y una pantalla de 1366 × 768 o mayor (RNF-9); al usuario le da
+  del diseñador (RNF-8, relajado el 02/12/2026 a «sin acceso desde internet») y una pantalla de 1366 × 768 o mayor (RNF-9); al usuario le da
   igual la forma (F-14). Tiene que encajar con D-1: usarla desde el contenedor sin
   pasos manuales que rompan los 15 minutos (F-4) y poder cumplir F-6.
 - D-4: la persona propone como candidatos Streamlit, NiceGUI y C++ con Qt/QML; se
@@ -86,7 +86,7 @@ Notas del mapa:
     cláusula solos al final de página no se pudo probar: ninguna variante lo provocó.
     Para ese defecto, la medida sigue siendo la revisión visual de RNF-4;
   - esa comprobación usa una API interna de WeasyPrint.
-- Fuera del mapa: la autenticación (un solo usuario y acceso solo desde su equipo: lo
+- Fuera del mapa: la autenticación (un solo usuario y sin acceso desde internet: lo
   cubre D-7); el formato español de importes y fechas (decisión local de cada cambio);
   las copias de seguridad (las hace el diseñador, PA-5). RNF-1 y RNF-2 pesan en el
   diseño de la interfaz, no en la arquitectura. El texto de la plantilla del contrato y

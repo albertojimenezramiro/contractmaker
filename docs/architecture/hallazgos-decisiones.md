@@ -37,7 +37,7 @@ ningún hallazgo. Van de más a menos severo.
   cambios en un encargo con «PDF generado». La versión optimista queda como disparador
   si dos procesos pudieran usar el mismo fichero.
 
-### H-2 — Que solo se acceda desde el equipo depende de una versión de Docker que nada impone
+### H-2 — Que solo se acceda desde el equipo depende de una versión de Docker que nada impone [RESUELTO]
 
 - **Clasificación:** confirmado (la parte de Docker y de la prueba); dudoso (la parte del
   navegador). Severidad: alta.
@@ -72,6 +72,12 @@ ningún hallazgo. Van de más a menos severo.
 - **Nota (02/12/2026):** depende de revisar RNF-8 en el PRD (H-40 de
   `docs/prd/hallazgos-prd.md`): el diseñador propone relajarlo a «sin acceso desde
   internet». D-7 se decide después, con el requisito ya cambiado.
+- **Decisión (02/12/2026):** RNF-8 se relajó a «Sin acceso desde internet» (H-40 del
+  PRD) y D-7 se decidió en ADR-0007: puerto publicado solo en `127.0.0.1` y filtro de la
+  cabecera `Host` en la aplicación. No se impone versión de Docker: el acceso desde la
+  red local con Docker anterior a la 28 queda aceptado. No se filtra `Origin`, y la
+  prueba de RNF-8 se hace desde un dispositivo fuera de la red local. El mapa reconoce en
+  la condición de D-7 que publicar en `127.0.0.1` lo fijó ADR-0002.
 
 ### H-3 — El contenedor no hereda la zona horaria ni el usuario del equipo
 
