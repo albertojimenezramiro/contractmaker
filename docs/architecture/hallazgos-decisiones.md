@@ -79,7 +79,7 @@ ningún hallazgo. Van de más a menos severo.
   prueba de RNF-8 se hace desde un dispositivo fuera de la red local. El mapa reconoce en
   la condición de D-7 que publicar en `127.0.0.1` lo fijó ADR-0002.
 
-### H-3 — El contenedor no hereda la zona horaria ni el usuario del equipo
+### H-3 — El contenedor no hereda la zona horaria ni el usuario del equipo [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Decisión afectada:** D-6 (y D-1).
@@ -100,6 +100,11 @@ ningún hallazgo. Van de más a menos severo.
 - **Propuesta:** ampliar D-6 a «qué toma el contenedor del equipo al arrancar»:
   directorios, zona horaria y usuario. Su condición exige fechas en la hora local del
   diseñador y ficheros escritos con el usuario del equipo.
+- **Decisión (02/12/2026):** ADR-0008. D-6 pasa a «qué toma el contenedor del equipo al
+  arrancar». Un script de arranque crea y monta los directorios (por defecto dentro del
+  clon, ignorados por git), arranca con `--user` del usuario del equipo y publica en
+  `127.0.0.1`; la imagen fija `TZ=Europe/Madrid`, con el supuesto de que el diseñador
+  trabaja con la hora de la España peninsular.
 
 ### H-4 — Generar el PDF y bloquear el encargo son dos escrituras sin un orden decidido
 
