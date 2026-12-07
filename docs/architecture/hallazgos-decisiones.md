@@ -211,3 +211,153 @@ ningún hallazgo. Van de más a menos severo.
   interfaz con `User` cubren la interpretación, y en la iteración 0 se comprueba una vez
   a mano con un navegador en inglés. El «fuera del mapa» deja el formato español solo
   para la salida.
+
+## Revisión adversarial de la arquitectura 07/12/2026
+
+Revisión hecha por el subagente `decisions-reviewer`, sin el contexto de la conversación
+en la que se tomaron las decisiones, sobre el mapa, los ADR 0001 a 0011, el PRD, el
+backlog y el C4. Se verificaron todas las citas; la cabecera `Host` del fixture `User`,
+en el código de NiceGUI 4.1.0. No se descartó ningún hallazgo. Van de más a menos
+severo.
+
+### H-9 — D-9 se decide después de la primera épica que guarda tarifas e importes [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: alta.
+- **Decisión afectada:** D-9 (y D-5, D-8, que ya la presuponen).
+- **Qué ocurre:** el plazo de D-9 es «antes de E2», pero E1 ya guarda tarifas y muestra
+  importes, y el esquema versionado existe desde la iteración 0.
+- **Evidencia:** mapa, «D-9 | Cómo se representan los importes y se redondean | […] |
+  antes de E2»; E1 incluye «RF-1, RF-2, RF-4, RF-5, RF-6, RF-9, RF-10, RF-11, RF-12,
+  RF-32» (`docs/backlog/E1-crear-encargo/README.md`); RF-5, la lista con el «importe
+  total»; RF-32, «las 29 órdenes de trabajo, cada una con un código único, descripción y
+  tarifa»; ADR-0006, «Copias del catálogo desde E1 (H-5): el esquema guarda desde el
+  principio […] la descripción y la tarifa fijadas de cada orden en el encargo»;
+  ADR-0009 ya fija parte de D-9: tarifas como `Decimal` y «como mucho 2 decimales».
+- **Escenario de fallo:** en E1 se crean las columnas de la tarifa fijada y del total, y
+  el cargador del catálogo produce objetos del dominio con importes, sin D-9. El tipo se
+  elige sobre la marcha (en SQLite, `REAL` o `NUMERIC`, que ADR-0006 reconoce que puede
+  convertir valores). Si D-9 decide después céntimos enteros o texto, hay que migrar el
+  esquema de E1 y cambiar el cargador y el dominio.
+- **Propuesta:** adelantar D-9 a «antes de E1» (iteración 0), y decidirla junto con H-10.
+- **Decisión (07/12/2026):** ADR-0012. D-9 pasa a «antes de E1»; horas, tarifas e
+  importes en `Decimal` y guardados como texto en SQLite.
+
+### H-10 — Las horas no tienen una representación exacta decidida [RESUELTO]
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Decisión afectada:** D-9 (y D-5).
+- **Qué ocurre:** D-9 y la regla de exactitud de ADR-0006 solo hablan de importes; las
+  horas, que deciden importes y plazos, quedan fuera.
+- **Evidencia:** mapa, condición de D-9, «que la persistencia guarde los importes sin
+  perder exactitud (como texto del decimal o en céntimos enteros)»; ADR-0006, «las
+  órdenes de cada entregable con sus horas» y «los importes se guardan como texto del
+  decimal o en céntimos enteros»; RF-14, «un número de horas que admite hasta 2
+  decimales»; RF-18, «33,2 h dan 5 días laborables y 32 h dan 4»; RF-15, «0,33 horas a
+  22,50 €/h dan 7,43 € (7,425)».
+- **Escenario de fallo:** si las horas se guardan o se suman en coma flotante, una suma
+  que debería dar 32 h queda en 32,000000000000004 h, se redondea hacia arriba a 5 días
+  en lugar de 4 y el plazo de cambios pasa de 8 a 10 días; los casos de medio céntimo
+  dependen del error de representación. RNF-3 exige 0 diferencias en días y en céntimos.
+- **Propuesta:** ampliar D-9 y su condición a toda cantidad que entra en un cálculo
+  (horas, tarifas e importes): se representa, se suma y se guarda de forma exacta.
+- **Decisión (07/12/2026):** ADR-0012. D-9 y su condición se amplían a horas, tarifas e
+  importes: `Decimal` en el dominio, redondeo solo en un módulo de cálculo, trampa
+  `FloatOperation` contra los `float` y columnas `TEXT` en SQLite.
+
+### H-11 — El filtro de `Host` rompe los tests de interfaz con `User`
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Decisión afectada:** D-7 (ADR-0007) frente a D-10 (ADR-0010).
+- **Qué ocurre:** la aplicación solo acepta `127.0.0.1` y `localhost` en `Host`, y el
+  fixture `User` de NiceGUI manda otro nombre.
+- **Evidencia:** ADR-0007, «la aplicación rechaza las peticiones cuya cabecera `Host` no
+  sea `127.0.0.1` ni `localhost`»; su verificación se hizo con peticiones directas, no
+  con los tests de la prueba de concepto, que son anteriores (27/11/2026 frente a
+  01/12/2026); ADR-0010, «`tests/interfaz`: con el fixture `User`». Comprobado en
+  NiceGUI 4.1.0: `nicegui/testing/user_plugin.py`, línea 36, crea el cliente con
+  `base_url='http://test'`, así que manda `Host: test`.
+- **Escenario de fallo:** con el filtro activo, cada test de interfaz recibe un 400.
+  Desactivar el filtro en los tests hace que el test del filtro deje de probar la
+  configuración real.
+- **Propuesta:** decidir cómo se configura el filtro en los tests sin dejar de probar la
+  configuración real (por ejemplo, una lista de nombres admitidos que solo el entorno de
+  test amplía con `test`, y un test del filtro con la configuración de producción), y
+  verificarlo en la iteración 0.
+
+### H-12 — No está decidido de dónde sale el importe total de la lista de encargos
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Decisión afectada:** D-5 (ADR-0006), con ADR-0003.
+- **Qué ocurre:** ADR-0006 dice que el resumen de la lista sale de una consulta, pero el
+  total depende de reglas que, según ADR-0003, son del dominio.
+- **Evidencia:** ADR-0006, «listar el resumen de RF-5» y «F-12, el resumen de la lista
+  sale de una consulta»; ADR-0003, «Dominio: cálculos, plazos, numeración y montaje del
+  contrato. No depende de la interfaz ni de la persistencia»; RF-5, «importe total» en
+  cada fila; RNF-6, «2 segundos o menos» con 500 encargos.
+- **Escenario de fallo:** el total depende del redondeo de cada orden, el recargo, el
+  IVA y la urgencia (RF-15, RF-17, RF-37). Hay tres vías y ninguna está escrita: SQL
+  repite las reglas fuera del dominio y puede no coincidir al céntimo con el desglose y
+  el PDF; se guarda un total ya calculado, que hay que mantener al día y recalcular en
+  las migraciones; o se cargan los 500 encargos enteros en el dominio, sin medir contra
+  RNF-6. Elegir mal en E1 obliga a rehacer el repositorio o la lista.
+- **Propuesta:** que D-5 diga que el total lo calcula siempre el dominio (al guardar,
+  persistido como dato derivado, o al listar) y que la medición de RNF-6 de la iteración
+  0 cubra esa vía.
+
+### H-13 — Las comprobaciones de los ADR dependen de una iteración 0 que no está en el backlog
+
+- **Clasificación:** confirmado: la iteración 0 se dio por hecha en la conversación,
+  pero no está escrita. Severidad: media.
+- **Decisión afectada:** el mapa y el backlog (D-5, D-6, D-7, D-10, D-12).
+- **Qué ocurre:** varios ADR remiten a la iteración 0 para verificar lo que no se pudo
+  comprobar sobre el papel, y el orden de entrega del backlog empieza en E1.
+- **Evidencia:** ADR-0006, «En la iteración 0, el esqueleto andante, se comprueba que un
+  cierre forzado conserva todos los cambios confirmados, que dos pestañas con el mismo
+  encargo no se pisan, […] y cuánto tarda la lista de 500 encargos de extremo a
+  extremo»; ADR-0007, la prueba de RNF-8 desde un móvil con datos; ADR-0008, NiceGUI con
+  un usuario sin permisos; ADR-0010, el navegador en inglés y `locale` en `ui.date`;
+  ADR-0011, el tiempo de construcción en GitHub; `docs/backlog/README.md`, «| 1 | E1 ·
+  Crear un encargo y elegir lo que incluye | — |», sin iteración 0.
+- **Escenario de fallo:** varias de esas pruebas son disparadores de decisiones
+  fundacionales (la lista de 500 encargos, la instancia única, la durabilidad). Sin un
+  hueco en la planificación se hacen tarde o no se hacen, y un fallo descubierto con E1
+  a medias obliga a rehacer la persistencia o la vista con el plazo encima.
+- **Propuesta:** añadir la iteración 0 al orden de entrega del backlog, con la lista de
+  comprobaciones de los ADR como criterio de terminado.
+
+### H-14 — ADR-0002 sigue exigiendo Docker 28 y no dice que ADR-0007 lo cambió
+
+- **Clasificación:** confirmado. Severidad: media-baja.
+- **Decisión afectada:** D-2 (ADR-0002) y D-7 (ADR-0007).
+- **Qué ocurre:** ADR-0002 sigue «Aceptado» sin ninguna nota, y exige una versión de
+  Docker que ADR-0007 dejó de imponer.
+- **Evidencia:** ADR-0002, «exige Docker 28.0.0 o posterior, que el README tendrá que
+  indicar», su contexto con el RNF-8 anterior y su disparador, «que otro equipo de la
+  red consiga abrir la herramienta»; ADR-0007, «No se impone versión de Docker» y
+  «Sobre ADR-0002: su mecanismo sigue valiendo y no se reemplaza».
+- **Escenario de fallo:** quien escriba el README a partir de ADR-0002 exige Docker 28 o
+  posterior, y un evaluador con el Docker de su distribución tiene que instalar el
+  oficial, lo que alarga RNF-11; el disparador de ADR-0002 saltaría con un
+  comportamiento que RNF-8 ya acepta.
+- **Propuesta:** como los ADR aceptados solo cambian de estado, poner en ADR-0002 el
+  estado «Aceptado; modificado por ADR-0007 (versión de Docker y disparador)» y anotarlo
+  en el mapa, o reemplazarlo formalmente.
+
+### H-15 — La condición «locales y no de red» de D-6 no se aplica en el script
+
+- **Clasificación:** confirmado. Severidad: media-baja.
+- **Decisión afectada:** D-6 (ADR-0008).
+- **Qué ocurre:** ADR-0008 permite mover el directorio de datos y no dice cómo se respeta
+  que sea local.
+- **Evidencia:** mapa, condición de D-6, «directorios montados desde el equipo, locales
+  y no de red»; ADR-0006, «SQLite no es fiable sobre sistemas de ficheros de red»;
+  ADR-0008, «Se pueden cambiar con variables de entorno o argumentos, por ejemplo para
+  guardar los datos reales fuera del clon», sin nada en la decisión ni en las
+  consecuencias sobre esa condición.
+- **Escenario de fallo:** el diseñador apunta el directorio de datos a un recurso de red
+  o a una carpeta sincronizada para tener sus datos reales fuera del clon; pierde la
+  durabilidad de RNF-7, puede corromper la base de datos y perder los encargos medidos
+  para M-1.
+- **Propuesta:** como mínimo, que el README lo advierta junto a la opción de cambiar el
+  directorio; como mucho, que el script avise si el directorio está en un sistema de
+  ficheros de red.
