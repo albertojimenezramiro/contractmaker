@@ -42,7 +42,7 @@ decisión está en su ADR.
 | D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta y que la persistencia guarde los importes sin perder exactitud (como texto del decimal o en céntimos enteros) |
 | D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Decidida → [ADR-0010](adr/0010-tests-en-tres-niveles-sin-navegador.md) | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, la carga de la configuración sin arrancar la aplicación, y la interfaz de forma automática |
 | D-11 | Cómo se genera el PDF del contrato a partir del texto de la plantilla, con la firma y sin partir el presupuesto ni dejar títulos sueltos | Acotada | Pendiente | D-1, D-4 | antes de E3 | que el lenguaje y el contenedor permitan generar PDF en local, sin servicios externos, con control de saltos de página e imágenes, en 10 segundos o menos |
-| D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Pendiente | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
+| D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Decidida → [ADR-0011](adr/0011-integracion-continua-github-actions.md) | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
 
 Notas del mapa:
 
