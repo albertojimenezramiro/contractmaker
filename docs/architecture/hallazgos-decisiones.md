@@ -313,7 +313,7 @@ severo.
   caso. Si la medición de RNF-6 de la iteración 0 muestra que cargar y calcular se come
   el margen, se pasa a guardar el total como dato derivado.
 
-### H-13 — Las comprobaciones de los ADR dependen de una iteración 0 que no está en el backlog
+### H-13 — Las comprobaciones de los ADR dependen de una iteración 0 que no está en el backlog [RESUELTO]
 
 - **Clasificación:** confirmado: la iteración 0 se dio por hecha en la conversación,
   pero no está escrita. Severidad: media.
@@ -333,6 +333,11 @@ severo.
   a medias obliga a rehacer la persistencia o la vista con el plazo encima.
 - **Propuesta:** añadir la iteración 0 al orden de entrega del backlog, con la lista de
   comprobaciones de los ADR como criterio de terminado.
+- **Decisión (07/12/2026):** el backlog añade I0, «Esqueleto andante (habilitador)», en
+  el puesto 0 del orden de entrega, y E1 pasa a depender de I0. No es una épica: no tiene
+  historias de usuario y se divide directamente en tickets técnicos, que pasan a
+  OpenSpec. Su criterio de terminado es la lista de comprobaciones de los ADR
+  (`docs/backlog/I0-esqueleto-andante/README.md`).
 
 ### H-14 — ADR-0002 sigue exigiendo Docker 28 y no dice que ADR-0007 lo cambió [RESUELTO]
 

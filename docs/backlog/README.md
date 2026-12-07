@@ -8,12 +8,17 @@ PRD.
 
 | Orden | Épica | Depende de | Pasos del recorrido |
 |---|---|---|---|
-| 1 | [E1 · Crear un encargo y elegir lo que incluye](E1-crear-encargo/README.md) | — | Creo un encargo; elijo los entregables y la documentación |
+| 0 | [I0 · Esqueleto andante (habilitador)](I0-esqueleto-andante/README.md) | — | Ninguno: prepara la estructura y valida las decisiones de arquitectura |
+| 1 | [E1 · Crear un encargo y elegir lo que incluye](E1-crear-encargo/README.md) | I0 | Creo un encargo; elijo los entregables y la documentación |
 | 2 | [E2 · Estimar el precio y el plazo de cada entregable](E2-estimar-precio-y-plazo/README.md) | E1 | Estimo cada entregable; reviso el desglose y los totales |
 | 3 | [E3 · Generar el contrato en PDF firmado](E3-generar-contrato-pdf/README.md) | E2 | Genero el contrato en PDF, firmado y listo para enviar |
 | 4 | [E5 · Corregir una oferta ya generada](E5-corregir-oferta/README.md) | E3 | El encargo queda bloqueado; lo vuelvo a poner en preparación, lo corrijo y lo genero de nuevo |
 | 5 | [E4 · Preparar ofertas urgentes](E4-ofertas-urgentes/README.md) | E3 | Marco si es urgente |
 | 6 | [E6 · Ajustar lo negociado con el cliente](E6-ajustar-lo-negociado/README.md) | E4 | Estimo; reviso el desglose; lo corrijo |
+
+I0 es un habilitador, no una épica: no tiene historias de usuario y se divide
+directamente en tickets técnicos. Es el primer cambio de OpenSpec, que monta el stack
+decidido de punta a punta y comprueba lo que los ADR dejaron sin verificar.
 
 Las épicas de los primeros puestos forman juntas una vertical que ya se puede usar: E1,
 E2 y E3 permiten preparar de principio a fin una oferta no urgente y obtener su PDF

@@ -3,7 +3,7 @@
 **Resultado:** el diseñador da de alta el encargo y elige qué se entrega y qué
 documentación debe aportar el cliente.
 **Jobs:** JTBD-1, JTBD-2
-**Depende de:** ninguna
+**Depende de:** I0
 **Terminada cuando:** el diseñador crea un encargo con cliente, proyecto y fecha de
 comienzo, y recibe su número de contrato; le añade dos entregables del catálogo con una
 nota cada uno y elige la documentación; al cerrar y volver a abrir la herramienta, el
