@@ -288,7 +288,7 @@ severo.
   real, sin ajustes en producción; un test aparte comprueba el 400 con un `Host` ajeno.
   Comprobado en NiceGUI 4.1.0.
 
-### H-12 — No está decidido de dónde sale el importe total de la lista de encargos
+### H-12 — No está decidido de dónde sale el importe total de la lista de encargos [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Decisión afectada:** D-5 (ADR-0006), con ADR-0003.
@@ -307,6 +307,11 @@ severo.
 - **Propuesta:** que D-5 diga que el total lo calcula siempre el dominio (al guardar,
   persistido como dato derivado, o al listar) y que la medición de RNF-6 de la iteración
   0 cubra esa vía.
+- **Decisión (07/12/2026):** ADR-0014, que reemplaza a ADR-0006. El total de la lista lo
+  calcula el dominio al listar, con el mismo módulo de cálculo que el desglose y el PDF;
+  no se guardan importes calculados. Medido: unos 130 ms para 500 encargos en el peor
+  caso. Si la medición de RNF-6 de la iteración 0 muestra que cargar y calcular se come
+  el margen, se pasa a guardar el total como dato derivado.
 
 ### H-13 — Las comprobaciones de los ADR dependen de una iteración 0 que no está en el backlog
 

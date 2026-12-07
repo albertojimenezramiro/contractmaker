@@ -35,7 +35,7 @@ decisión está en su ADR.
 | D-2 | Tipo de aplicación: se abre en el navegador del equipo o en una ventana propia | Fundacional | Decidida → [ADR-0002](adr/0002-web-local.md), modificada por [ADR-0013](adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md) | D-1 | — | — |
 | D-3 | Forma de la arquitectura: cómo se separan la interfaz, la lógica del dominio (cálculos y contrato) y el guardado, y en cuántos procesos | Fundacional | Decidida → [ADR-0003](adr/0003-proceso-unico-capas.md) | D-2 | — | — |
 | D-4 | Lenguaje y framework | Fundacional | Decidida → [ADR-0004](adr/0004-python-nicegui.md) | D-2, D-3 | — | — |
-| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Decidida → [ADR-0006](adr/0006-sqlite-instancia-unica-esquema-versionado.md) | D-4 | — | — |
+| D-5 | Persistencia: qué se guarda (encargos, con la copia de los valores del catálogo), dónde y cómo se guarda cada cambio | Fundacional | Decidida → [ADR-0014](adr/0014-sqlite-repositorio-totales-en-el-dominio.md) | D-4 | — | — |
 | D-6 | Qué toma el contenedor del equipo al arrancar: directorios (datos, salida de los PDF y configuración propia), usuario y zona horaria | Transversal | Decidida → [ADR-0008](adr/0008-script-de-arranque.md) | D-1, D-5 | antes de E1 | que la herramienta lea y escriba en directorios montados desde el equipo, locales y no de red |
 | D-7 | Cómo se impide el acceso desde internet | Transversal | Decidida → [ADR-0013](adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md) | D-2, D-6 | antes de E1 | que el arranque documentado publique el puerto solo en `127.0.0.1` (ADR-0002), sin cuentas ni contraseñas |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Decidida → [ADR-0009](adr/0009-configuracion-en-toml.md) | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta, de un directorio propio montado en solo lectura o, si no se indica, de los de ejemplo de la imagen |
@@ -71,6 +71,9 @@ Notas del mapa:
   añade una sola instancia de cada encargo en el proceso, el bloqueo de RF-40 en el
   dominio, el esquema versionado con copia antes de migrar y las copias del catálogo
   desde E1 (H-1, H-5, H-6).
+  Revisada (07/12/2026) tras la segunda revisión adversarial: ADR-0014 reemplaza a
+  ADR-0006 y añade que el importe total de la lista lo calcula el dominio al listar, y
+  que horas y tarifas se guardan como texto (ADR-0012) (H-12).
 - D-11: generar el PDF es el final del recorrido y RNF-4 es exigente con la
   maquetación; por eso su prueba de concepto se adelanta a D-4. La persona propone como
   enfoque candidato componer el contrato como una página HTML con plantillas (Jinja2) y

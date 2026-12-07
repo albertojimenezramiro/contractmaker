@@ -1,6 +1,6 @@
 # ADR-0006 · SQLite con repositorio, instancia única de cada encargo y esquema versionado
 
-**Fecha:** 01/12/2026 · **Estado:** Aceptado · **Decisión:** D-5 · **Nivel:** Fundacional
+**Fecha:** 01/12/2026 · **Estado:** Reemplazado por ADR-0014 · **Decisión:** D-5 · **Nivel:** Fundacional
 **Reemplaza a:** ADR-0005
 
 ## Contexto
