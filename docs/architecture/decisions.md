@@ -40,7 +40,7 @@ decisión está en su ADR.
 | D-7 | Cómo se impide el acceso desde internet | Transversal | Decidida → [ADR-0007](adr/0007-sin-acceso-desde-internet.md) | D-2, D-6 | antes de E1 | que el arranque documentado publique el puerto solo en `127.0.0.1` (ADR-0002), sin cuentas ni contraseñas |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Decidida → [ADR-0009](adr/0009-configuracion-en-toml.md) | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta, de un directorio propio montado en solo lectura o, si no se indica, de los de ejemplo de la imagen |
 | D-9 | Cómo se representan los importes y se redondean | Transversal | Pendiente | D-4 | antes de E2 | que el lenguaje permita aritmética decimal exacta y que la persistencia guarde los importes sin perder exactitud (como texto del decimal o en céntimos enteros) |
-| D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Pendiente | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, la carga de la configuración sin arrancar la aplicación, y la interfaz de forma automática |
+| D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Decidida → [ADR-0010](adr/0010-tests-en-tres-niveles-sin-navegador.md) | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, la carga de la configuración sin arrancar la aplicación, y la interfaz de forma automática |
 | D-11 | Cómo se genera el PDF del contrato a partir del texto de la plantilla, con la firma y sin partir el presupuesto ni dejar títulos sueltos | Acotada | Pendiente | D-1, D-4 | antes de E3 | que el lenguaje y el contenedor permitan generar PDF en local, sin servicios externos, con control de saltos de página e imágenes, en 10 segundos o menos |
 | D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Pendiente | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
 
@@ -87,7 +87,8 @@ Notas del mapa:
     Para ese defecto, la medida sigue siendo la revisión visual de RNF-4;
   - esa comprobación usa una API interna de WeasyPrint.
 - Fuera del mapa: la autenticación (un solo usuario y sin acceso desde internet: lo
-  cubre D-7); el formato español de importes y fechas (decisión local de cada cambio);
+  cubre D-7); el formato español de importes y fechas al mostrarlos (decisión local de
+  cada cambio; al escribirlos, lo cubre ADR-0010);
   las copias de seguridad (las hace el diseñador, PA-5). RNF-1 y RNF-2 pesan en el
   diseño de la interfaz, no en la arquitectura. El texto de la plantilla del contrato y
   el contenido de los catálogos son contenido: entran como datos en D-11 y D-8.

@@ -188,7 +188,7 @@ ningún hallazgo. Van de más a menos severo.
   librería mientras la comprobación dependa de una API interna. El límite de la nota va
   al PRD (H-39 de `docs/prd/hallazgos-prd.md`).
 
-### H-8 — Los formatos españoles al escribir datos no los atiende ninguna decisión
+### H-8 — Los formatos españoles al escribir datos no los atiende ninguna decisión [RESUELTO]
 
 - **Clasificación:** dudoso: la POC usó un campo de texto con su propio análisis de
   «0,2», que no depende del idioma del navegador, así que puede resolverse en los
@@ -205,3 +205,9 @@ ningún hallazgo. Van de más a menos severo.
   condicionarla en D-4 o D-10, con una prueba de decimales y fechas en un navegador que
   no esté en castellano. No comprobado: si el selector de fecha de NiceGUI (Quasar) se
   puede fijar en castellano.
+- **Decisión (07/12/2026):** ADR-0010. Regla de diseño: ningún campo depende del idioma
+  del navegador; los números se escriben como texto que la aplicación interpreta a la
+  española y la fecha como `dd/mm/aaaa`, con el calendario en castellano. Los tests de
+  interfaz con `User` cubren la interpretación, y en la iteración 0 se comprueba una vez
+  a mano con un navegador en inglés. El «fuera del mapa» deja el formato español solo
+  para la salida.
