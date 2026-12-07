@@ -1,0 +1,7 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "arch-decisions",
+  "version": "0.1.0",
+  "description": "Skills para preparar, tomar y revisar las decisiones de arquitectura y stack de un producto a partir de su PRD, documentadas en ADR",
+  "author": { "name": "Alberto J." }
+}
