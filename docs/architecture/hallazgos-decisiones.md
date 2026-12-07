@@ -264,7 +264,7 @@ severo.
   importes: `Decimal` en el dominio, redondeo solo en un módulo de cálculo, trampa
   `FloatOperation` contra los `float` y columnas `TEXT` en SQLite.
 
-### H-11 — El filtro de `Host` rompe los tests de interfaz con `User`
+### H-11 — El filtro de `Host` rompe los tests de interfaz con `User` [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Decisión afectada:** D-7 (ADR-0007) frente a D-10 (ADR-0010).
@@ -283,6 +283,10 @@ severo.
   configuración real (por ejemplo, una lista de nombres admitidos que solo el entorno de
   test amplía con `test`, y un test del filtro con la configuración de producción), y
   verificarlo en la iteración 0.
+- **Decisión (07/12/2026):** ADR-0013, que reemplaza a ADR-0007. Los tests de interfaz
+  sustituyen el fixture `user` para presentarse como `localhost` y pasan por el filtro
+  real, sin ajustes en producción; un test aparte comprueba el 400 con un `Host` ajeno.
+  Comprobado en NiceGUI 4.1.0.
 
 ### H-12 — No está decidido de dónde sale el importe total de la lista de encargos
 
@@ -325,7 +329,7 @@ severo.
 - **Propuesta:** añadir la iteración 0 al orden de entrega del backlog, con la lista de
   comprobaciones de los ADR como criterio de terminado.
 
-### H-14 — ADR-0002 sigue exigiendo Docker 28 y no dice que ADR-0007 lo cambió
+### H-14 — ADR-0002 sigue exigiendo Docker 28 y no dice que ADR-0007 lo cambió [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media-baja.
 - **Decisión afectada:** D-2 (ADR-0002) y D-7 (ADR-0007).
@@ -342,6 +346,9 @@ severo.
 - **Propuesta:** como los ADR aceptados solo cambian de estado, poner en ADR-0002 el
   estado «Aceptado; modificado por ADR-0007 (versión de Docker y disparador)» y anotarlo
   en el mapa, o reemplazarlo formalmente.
+- **Decisión (07/12/2026):** ADR-0013 dice qué deja de valer en ADR-0002 (Docker 28 y su
+  disparador); ADR-0002 pasa a «Aceptado; modificado por ADR-0013 (versión de Docker y
+  disparador)» y el mapa lo indica en D-2.
 
 ### H-15 — La condición «locales y no de red» de D-6 no se aplica en el script
 

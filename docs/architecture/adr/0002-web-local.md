@@ -1,6 +1,6 @@
 # ADR-0002 · Aplicación web local, abierta en el navegador del equipo
 
-**Fecha:** 27/11/2026 · **Estado:** Aceptado · **Decisión:** D-2 · **Nivel:** Fundacional
+**Fecha:** 27/11/2026 · **Estado:** Aceptado; modificado por ADR-0013 (versión de Docker y disparador) · **Decisión:** D-2 · **Nivel:** Fundacional
 
 ## Contexto
 

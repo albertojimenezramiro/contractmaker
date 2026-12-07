@@ -1,6 +1,6 @@
 # ADR-0007 · Sin acceso desde internet: puerto en `127.0.0.1` y filtro de `Host`
 
-**Fecha:** 02/12/2026 · **Estado:** Aceptado · **Decisión:** D-7 · **Nivel:** Transversal
+**Fecha:** 02/12/2026 · **Estado:** Reemplazado por ADR-0013 · **Decisión:** D-7 · **Nivel:** Transversal
 
 ## Contexto
 
