@@ -1,6 +1,6 @@
 # ADR-0008 · Script de arranque: directorios, usuario y zona horaria
 
-**Fecha:** 02/12/2026 · **Estado:** Aceptado · **Decisión:** D-6 · **Nivel:** Transversal
+**Fecha:** 02/12/2026 · **Estado:** Reemplazado por ADR-0015 · **Decisión:** D-6 · **Nivel:** Transversal
 
 ## Contexto
 

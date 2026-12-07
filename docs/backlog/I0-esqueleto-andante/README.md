@@ -17,7 +17,7 @@ del ADR que la pide antes de empezar E1.
 
 | Pieza | ADR |
 |---|---|
-| `Dockerfile` en dos etapas (producción y test); script de arranque con los directorios, `--user`, el puerto en `127.0.0.1` y `TZ=Europe/Madrid` | ADR-0001, ADR-0008, ADR-0011 |
+| `Dockerfile` en dos etapas (producción y test); script de arranque con los directorios, `--user`, el puerto en `127.0.0.1` y `TZ=Europe/Madrid` | ADR-0001, ADR-0011, ADR-0015 |
 | Aplicación NiceGUI con interfaz, dominio y persistencia separados, y el filtro de `Host` | ADR-0003, ADR-0004, ADR-0013 |
 | Carga y validación de la configuración TOML de ejemplo, con respaldo por bloques | ADR-0009 |
 | Repositorio SQLite con el esquema versión 1, migraciones numeradas con copia previa, instancia única de cada encargo y repositorio en memoria para los tests | ADR-0014 |
@@ -36,8 +36,9 @@ del ADR que la pide antes de empezar E1.
 | La lista de 500 encargos tarda 2 s o menos de extremo a extremo, midiendo dónde se va el tiempo | ADR-0014, ADR-0012 | RNF-6 |
 | Desde un móvil con datos no se puede abrir la herramienta | ADR-0013 | RNF-8 |
 | Los tests de interfaz pasan por el filtro de `Host` real, y un `Host` ajeno recibe 400 | ADR-0013 | RNF-8 |
-| NiceGUI funciona con un usuario sin permisos sobre el directorio de la aplicación, y la base de datos y los PDF quedan del usuario del equipo | ADR-0008 | — |
-| Un PDF generado de madrugada lleva la fecha de España | ADR-0008 | — |
+| NiceGUI funciona con un usuario sin permisos sobre el directorio de la aplicación, y la base de datos y los PDF quedan del usuario del equipo | ADR-0015 | — |
+| Un PDF generado de madrugada lleva la fecha de España | ADR-0015 | — |
+| El script avisa si el directorio de datos está en una carpeta de red (por ejemplo, una montada desde el gestor de archivos) y arranca igualmente | ADR-0015 | RNF-7 |
 | Los mensajes de validación de la configuración y el respaldo por bloques | ADR-0009 | — |
 | Con un navegador en inglés se escriben «0,2» y «dd/mm/aaaa», y el calendario sale en castellano | ADR-0010 | RNF-10 |
 | La integración continua pasa en GitHub, y cuánto tarda la construcción | ADR-0011 | — |
@@ -56,5 +57,5 @@ Una propuesta de partida, que se puede reorganizar al crear los tickets:
 | Origen | Elementos |
 |---|---|
 | Hallazgos | H-13 de `docs/architecture/hallazgos-decisiones.md` |
-| ADR | ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014 |
+| ADR | ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015 |
 | RNF | RNF-6, RNF-7, RNF-8, RNF-10 |

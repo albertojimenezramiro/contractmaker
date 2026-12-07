@@ -360,7 +360,7 @@ severo.
   disparador); ADR-0002 pasa a «Aceptado; modificado por ADR-0013 (versión de Docker y
   disparador)» y el mapa lo indica en D-2.
 
-### H-15 — La condición «locales y no de red» de D-6 no se aplica en el script
+### H-15 — La condición «locales y no de red» de D-6 no se aplica en el script [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media-baja.
 - **Decisión afectada:** D-6 (ADR-0008).
@@ -378,3 +378,7 @@ severo.
 - **Propuesta:** como mínimo, que el README lo advierta junto a la opción de cambiar el
   directorio; como mucho, que el script avise si el directorio está en un sistema de
   ficheros de red.
+- **Decisión (07/12/2026):** ADR-0015, que reemplaza a ADR-0008. El script mira con
+  `findmnt` el tipo del sistema de ficheros del directorio de datos y, si es de red o
+  FUSE (`nfs*`, `cifs`, `smb*`, `fuse.*`), avisa y arranca igualmente; el README advierte
+  además de las carpetas sincronizadas, que no se pueden detectar.
