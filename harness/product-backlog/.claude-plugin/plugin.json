@@ -1,0 +1,9 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "product-backlog",
+  "version": "0.1.0",
+  "description": "Skills para planificar la entrega de un producto a partir de su PRD: épicas y, después, historias de usuario",
+  "author": {
+    "name": "Alberto J."
+  }
+}
