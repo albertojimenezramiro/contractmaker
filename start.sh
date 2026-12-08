@@ -15,6 +15,21 @@ mkdir -p "$data_dir" "$output_dir"
 data_dir=$(cd "$data_dir" && pwd)
 output_dir=$(cd "$output_dir" && pwd)
 
+# SQLite is not reliable on network file systems: warn, but start anyway (ADR-0015).
+# Synced folders (Dropbox, OneDrive, Syncthing) are on a local disk and cannot be detected; the README warns about them.
+if command -v findmnt >/dev/null 2>&1; then
+    data_fstype=$(findmnt --noheadings --output FSTYPE --target "$data_dir" 2>/dev/null || true)
+    case "$data_fstype" in
+        nfs* | cifs | smb* | fuse.*)
+            cat >&2 <<WARNING
+AVISO: el directorio de datos ($data_dir) está en un sistema de ficheros de red ($data_fstype).
+La base de datos puede corromperse y perder cambios. Usa un directorio en un disco local
+(CONTRACTMAKER_DATA_DIR). ContractMaker arranca igualmente.
+WARNING
+            ;;
+    esac
+fi
+
 docker build --tag contractmaker "$script_dir"
 
 tty_flags=""

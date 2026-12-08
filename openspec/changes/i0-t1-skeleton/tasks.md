@@ -52,7 +52,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
   muestra solo `127.0.0.1:8080`; los directorios por defecto y uno indicado por variable
   se crean y son del usuario; un fichero creado con
   `docker exec contractmaker touch /data/probe` es del usuario y del grupo del equipo.
-- [ ] 3.3 Añadir a `start.sh` el aviso si el directorio de datos está en red (`findmnt`,
+- [x] 3.3 Añadir a `start.sh` el aviso si el directorio de datos está en red (`findmnt`,
   tipos `nfs*`, `cifs`, `smb*` y `fuse.*`), que arranca igualmente. Se verifica a mano y
   se anota en el ticket: con un `findmnt` simulado que devuelve `nfs4` aparece el aviso y
   arranca; con una carpeta montada desde el gestor de archivos (`fuse.gvfsd-fuse`)

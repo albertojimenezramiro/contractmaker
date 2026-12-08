@@ -37,3 +37,7 @@ NiceGUI mínima con interfaz, dominio y persistencia separados y el filtro de `H
 | `datos/` y `salida/` no existían | el script los crea, del usuario del equipo | 08/12/2026 |
 | `CONTRACTMAKER_DATA_DIR` y `CONTRACTMAKER_OUTPUT_DIR` apuntando a directorios inexistentes fuera del clon | se crean, son del usuario y son los que se montan en `/data` y `/output` | 08/12/2026 |
 | `docker exec contractmaker touch /data/probe` y `/output/p.pdf` | los ficheros quedan con el uid y el gid del equipo (1000:1000) | 08/12/2026 |
+| Directorio de datos en un disco local (`ext4`) | arranca sin aviso | 08/12/2026 |
+| `findmnt` simulado que devuelve `nfs4` | aviso en castellano y arranca (200) | 08/12/2026 |
+| Directorio de datos en la carpeta del gestor de archivos (`/run/user/1000/gvfs`, `fuse.gvfsd-fuse`) | aviso, y después `docker run` falla: el demonio de Docker, que es root, no puede montar una carpeta FUSE de usuario sin `allow_other` | 08/12/2026 |
+| `PATH` sin `findmnt` | arranca sin aviso | 08/12/2026 |
