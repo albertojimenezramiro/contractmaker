@@ -30,6 +30,7 @@ Los campos opcionales que queden vacíos se omiten.
 ## Términos
 
 ### Anticipo
+**En código:** `deposit`
 
 Parte del importe total que el cliente paga antes de que empiece el trabajo, al firmar
 el contrato. Hoy es la mitad. Ejemplo: 224,09 € de 448,18 € en el encargo 20240024.
@@ -38,6 +39,7 @@ el contrato. Hoy es la mitad. Ejemplo: 224,09 € de 448,18 € en el encargo 20
 **Relacionado:** [Último pago](#último-pago), [Importe](#importe)
 
 ### Catálogo
+**En código:** `Catalog`
 
 Conjunto de listas fijas de las que el diseñador elige al preparar un encargo: los tipos
 de entregable, con sus órdenes habituales; los tipos de documentación requerida; y las
@@ -51,6 +53,7 @@ cambiar la tarifa de una orden en un encargo no cambia el catálogo.
 [Orden de trabajo](#orden-de-trabajo), [Órdenes habituales](#órdenes-habituales)
 
 ### Categoría
+**En código:** `Category`
 
 Agrupación de órdenes de trabajo del mismo tipo de trabajo, con un código de tres
 cifras. Ejemplo: 140 «Imagen estática, render», que agrupa de la 140-100 a la 140-111. No
@@ -63,6 +66,7 @@ correspondan a la categoría 140. **No usar:** *orden padre*, *orden de trabajo 
 **Relacionado:** [Orden de trabajo](#orden-de-trabajo), [Catálogo](#catálogo)
 
 ### Cliente
+**En código:** `client_name` (en el MVP es solo un nombre, sin clase)
 
 Persona o empresa que pide un encargo y paga el servicio. En el MVP es solo un nombre que
 se escribe en cada encargo, no una ficha que se reutiliza. Ejemplos: «Óscar Armendía
@@ -73,6 +77,7 @@ cliente nunca la usa: solo recibe el contrato. **No usar:** *usuario* (para el c
 **Relacionado:** [Encargo](#encargo), [Diseñador](#diseñador)
 
 ### Contrato
+**En código:** `Contract`
 
 Documento PDF que se genera a partir de un encargo y que recibe el cliente. Se compone
 de las condiciones particulares, con los datos del encargo; el presupuesto simplificado;
@@ -86,6 +91,7 @@ del contrato.
 [Presupuesto simplificado](#presupuesto-simplificado)
 
 ### Desglose de la estimación
+**En código:** `EstimateBreakdown`
 
 Vista detallada de la estimación que el diseñador consulta en la herramienta. Muestra,
 por cada entregable, sus órdenes de trabajo con horas, tarifa e importe, y para el
@@ -97,6 +103,7 @@ que ve el cliente. **No usar:** *presupuesto privado*.
 [Presupuesto simplificado](#presupuesto-simplificado)
 
 ### Diseñador
+**En código:** `Designer` (`name`, `email`, `iban`, `signature`)
 
 Persona que vende los servicios de 3DMagister, prepara las ofertas y firma los
 contratos. Es el único usuario de la herramienta. En el contrato aparece con sus datos
@@ -108,6 +115,7 @@ diseñador.
 **Relacionado:** [Cliente](#cliente), [Contrato](#contrato)
 
 ### Documentación requerida
+**En código:** `RequiredDocument`, `required_documents`
 
 Información que el cliente tiene que aportar antes de que empiece el trabajo para que el
 encargo quede definido: planos, esquemas acotados, detalles de materiales… Cada elemento
@@ -123,6 +131,7 @@ documentos).
 **Relacionado:** [Encargo](#encargo), [Catálogo](#catálogo)
 
 ### Encargo
+**En código:** `Job`, `jobs`; el proyecto es `project_name` y el número de contrato, `contract_number`
 
 Trabajo concreto que un cliente pide al diseñador y que se registra para preparar su
 oferta. Incluye los datos del cliente y del proyecto, los entregables, la documentación
@@ -138,6 +147,7 @@ contrato que lo identifica. Ejemplo: el encargo 20240024 de Interiorismos Garcí
 [Petición](#petición)
 
 ### Entregable
+**En código:** `Deliverable`, `deliverables`
 
 Cada uno de los productos concretos de un encargo que el diseñador entregará al cliente
 al terminar el servicio. Hoy son imágenes renderizadas. Cada entregable es de un tipo de
@@ -154,6 +164,7 @@ en el presupuesto.
 [Encargo](#encargo), [Estimación](#estimación)
 
 ### Estado del encargo
+**En código:** `JobStatus`: «en preparación» es `draft` y «PDF generado» es `pdf_generated`
 
 Situación de un encargo respecto a su PDF. Hay dos estados: «en preparación», mientras el
 diseñador lo prepara o lo corrige; y «PDF generado», desde que genera el PDF hasta que lo
@@ -170,6 +181,7 @@ estado.
 **Relacionado:** [Encargo](#encargo), [Oferta](#oferta), [Contrato](#contrato)
 
 ### Estimación
+**En código:** `Estimate`; cada orden de trabajo de un entregable con sus horas es `EstimateLine`, `estimate_lines`
 
 Previsión de las horas que el diseñador dedicará a cada orden de trabajo de cada
 entregable de un encargo. De ella salen los importes y el plazo de realización. Ejemplo:
@@ -185,6 +197,7 @@ estimación con sus importes. **No usar:** *cotización*.
 [Plazo de realización](#plazo-de-realización)
 
 ### Fecha de comienzo
+**En código:** `start_date`
 
 Día que el diseñador propone para empezar el trabajo de un encargo, según su
 disponibilidad y su carga de trabajo. Desde ese día cuentan el plazo de realización y el
@@ -202,6 +215,7 @@ llama la columna del registro de contratos).
 [Encargo](#encargo)
 
 ### Fecha del contrato
+**En código:** `contract_date`
 
 Fecha que figura en la cabecera del contrato: el día en que se generó. Ejemplo:
 01/02/2024 en el contrato 20240024.
@@ -213,6 +227,7 @@ texto fijo del contrato, que conserva esa forma).
 **Relacionado:** [Contrato](#contrato), [Validez del presupuesto](#validez-del-presupuesto)
 
 ### Importe
+**En código:** `amount`; el subtotal es `subtotal`, el IVA `vat` y el importe total `total`
 
 Cantidad de dinero sin IVA: la de una orden de trabajo (tarifa por horas), la de un
 entregable (la suma de sus órdenes) o la del encargo (el subtotal). Cuando hace falta la
@@ -225,6 +240,7 @@ subtotal antes de calcular el IVA.
 **Relacionado:** [Tarifa](#tarifa), [Presupuesto simplificado](#presupuesto-simplificado)
 
 ### Nota
+**En código:** `note`
 
 Texto libre y breve que el diseñador añade a un entregable para distinguirlo de otros del
 mismo tipo, normalmente diciendo qué muestra la imagen. Ejemplo: «Vista de zona
@@ -246,6 +262,7 @@ no.
 [Estado del encargo](#estado-del-encargo)
 
 ### Orden de trabajo
+**En código:** `WorkOrder`, `code`
 
 Tipo de tarea que el diseñador realiza en un encargo y por la que cobra según las horas
 dedicadas. Tiene un código y una tarifa por hora, y pertenece a una categoría. Ejemplo:
@@ -260,6 +277,7 @@ puede estimar. **No usar:** *tarea*, *subtarea*, *orden padre* (en su lugar,
 [Catálogo](#catálogo)
 
 ### Órdenes habituales
+**En código:** `default_work_orders`
 
 Órdenes de trabajo que suele llevar un tipo de entregable y que el catálogo asocia a ese
 tipo. Son el punto de partida para estimar cada entregable de ese tipo: el diseñador quita
@@ -288,6 +306,7 @@ a partir de la petición, con sus entregables, su estimación y su número de co
 **Relacionado:** [Encargo](#encargo), [Cliente](#cliente)
 
 ### Plazo de cambios
+**En código:** `revision_days`
 
 Días laborables, contados desde la [fecha de comienzo](#fecha-de-comienzo), durante
 los cuales el cliente puede pedir cambios o revisiones sin coste, siempre que no
@@ -300,6 +319,7 @@ cambios* (salvo en el texto fijo del contrato, que conserva esa forma).
 **Relacionado:** [Plazo de realización](#plazo-de-realización), [Urgente](#urgente)
 
 ### Plazo de realización
+**En código:** `turnaround_days`
 
 Días laborables que el diseñador necesita para hacer el trabajo de un encargo, contados
 desde la [fecha de comienzo](#fecha-de-comienzo). Normalmente sale de la estimación; en
@@ -313,6 +333,7 @@ del contrato, que conserva esa forma), *duración*.
 [Urgente](#urgente)
 
 ### Presupuesto simplificado
+**En código:** `QuoteSummary`
 
 Parte del contrato que muestra el precio al cliente: una línea por entregable, con el
 nombre corto de su tipo seguido de la nota, y el importe; el subtotal, el recargo por
@@ -326,6 +347,7 @@ todo el detalle y solo lo ve el diseñador. **No usar:** *presupuesto público*.
 [Desglose de la estimación](#desglose-de-la-estimación)
 
 ### Recargo por urgencia
+**En código:** `rush_surcharge`
 
 Cantidad que se añade al precio de un encargo urgente para compensar el esfuerzo de
 entregarlo antes: dedicarle más horas al día o retrasar otros encargos. Es un porcentaje
@@ -351,6 +373,7 @@ volviendo a generarlo, que no es un retoque.
 **Relacionado:** [Contrato](#contrato), [Catálogo](#catálogo)
 
 ### Tarifa
+**En código:** `rate`
 
 Precio por hora de una orden de trabajo, sin IVA. El catálogo fija la tarifa de cada
 orden, y en un encargo concreto se puede negociar otra. Ejemplo: 22 €/h en la mayoría de
@@ -363,6 +386,7 @@ del encargo, no el precio por hora. **No usar:** *coste de hora de trabajo*, *co
 [Catálogo](#catálogo)
 
 ### Tipo de entregable
+**En código:** `DeliverableType` (`short_name`, `description`)
 
 Cada clase de producto que ofrece el negocio, tal como figura en el catálogo. Tiene un
 nombre corto, que es el que aparece en el presupuesto simplificado, y una descripción
@@ -380,6 +404,7 @@ encargo hecho a partir de un tipo. **No usar:** *producto*.
 [Órdenes habituales](#órdenes-habituales)
 
 ### Último pago
+**En código:** `final_payment`
 
 Resto del importe total, que el cliente paga al terminar el servicio y antes de recibir
 los entregables. Ejemplo: 224,09 € en el encargo 20240024.
@@ -389,6 +414,7 @@ abonar contra entrega*.
 **Relacionado:** [Anticipo](#anticipo), [Importe](#importe)
 
 ### Urgente
+**En código:** `is_rush`
 
 Se dice de un encargo que el cliente necesita en menos tiempo del que propone el
 diseñador, o que debe empezar antes de la fecha que el diseñador propone. A cambio, el
@@ -402,6 +428,7 @@ plazo del que propone el diseñador, no que el plazo sea breve.
 [Recargo por urgencia](#recargo-por-urgencia)
 
 ### Validez del presupuesto
+**En código:** `valid_until`
 
 Fecha hasta la que se mantiene el precio ofrecido. Pasada esa fecha sin aceptar el
 contrato, hay que presupuestar de nuevo. Ejemplo: hasta el 02/03/2024 en el encargo

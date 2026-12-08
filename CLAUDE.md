@@ -1,0 +1,81 @@
+# ContractMaker
+
+Herramienta local para que un estudio de renders arquitectónicos (3DMagister, marca
+ficticia) prepare ofertas: estima los entregables por órdenes de trabajo, calcula
+importes, IVA, pagos y plazos, y genera el contrato en PDF firmado. Proyecto final del
+máster IA4Devs.
+
+## Dónde está cada cosa
+
+- Producto: `docs/prd/prd.md` (manda en qué hace el producto), `docs/glossary.md`
+  (manda en qué significa cada término).
+- Arquitectura: `docs/architecture/decisions.md` (mapa de decisiones) y sus ADR en
+  `docs/architecture/adr/`; hallazgos en `docs/architecture/hallazgos-decisiones.md`.
+- Entrega: `docs/backlog/README.md` (orden de entrega). I0 es un habilitador; E1 a E6
+  son épicas.
+- Arnés: `harness/` es una copia de consulta de los plugins; no se carga.
+
+## Reglas de documentación
+
+- Toda la documentación va en castellano; el código, en inglés (ver «Estilo de código»).
+- `docs/vision.md` y `docs/prd/draft-scope.md` no se editan nunca.
+- Los ids (`RF-n`, `RNF-n`, `H-n`, `D-n`, `ADR-n`…) son estables: no se renumeran ni se
+  reutilizan.
+- Los ADR aceptados no se editan, salvo su estado; si algo cambia, se escribe uno nuevo
+  que lo reemplaza.
+- No se escribe en un documento nada que no haya aprobado el usuario.
+- Nunca entran en el repositorio la firma, el IBAN ni el email personal reales del
+  diseñador; solo los de ejemplo.
+
+## Stack y convenciones
+
+Cada punto remite a su ADR; si hay duda, manda el ADR.
+
+- Python 3.14 con NiceGUI, en un solo proceso con interfaz, dominio y persistencia
+  separados; el dominio no depende de la interfaz ni de la persistencia (ADR-0003,
+  ADR-0004).
+- El código va en inglés; la traducción de cada término del dominio está en el
+  glosario («En código»). No se traduce sobre la marcha.
+- Horas, tarifas e importes son `Decimal`, nunca `float`; solo el módulo de cálculo del
+  dominio redondea (ADR-0012).
+- SQLite con `sqlite3` detrás de un repositorio; los totales los calcula el dominio
+  (ADR-0014).
+- Configuración en TOML (ADR-0009). Arranque con el script de arranque (ADR-0015).
+- Tests con pytest en tres niveles (`tests/domain`, `tests/integration`,
+  `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba
+  (ADR-0010). Lint y formato con Ruff (ADR-0011).
+
+## Estilo de código
+
+- **Idioma:** todo lo que va en ficheros de código está en inglés: identificadores,
+  comentarios, docstrings, mensajes de log y la configuración del desarrollador
+  (`pyproject.toml`, el workflow, el `Dockerfile`). El castellano queda para la
+  documentación de `docs/`, para los textos que ve el usuario en la interfaz y en el PDF
+  (RNF-10) y para los ficheros que edita el diseñador (sus datos y los catálogos, con
+  sus nombres y claves, como `catalogos.toml` o `tarifa`; ADR-0009), que son contenido
+  del producto.
+- **Tests:** también en inglés. Los ids de la documentación (`RF-15`, `RNF-2`) se citan
+  tal cual, y un nombre que viene de la documentación o de los datos se cita en
+  castellano entre comillas, por ejemplo `"Perspectiva peatonal interior"`.
+- **Nombres:** PEP 8. Módulos, funciones, métodos y variables en `snake_case`; clases en
+  `PascalCase`; constantes en `UPPER_CASE`.
+- **Tipos:** anotaciones en todas las funciones y métodos, públicos y privados,
+  parámetros y valor de retorno.
+- **Formato:** lo decide `ruff format`; no se discute ni se ajusta a mano.
+- **Reglas de Ruff:** además de las de por defecto, `I` (orden de imports), `B` (fallos
+  frecuentes), `UP` (sintaxis moderna), `N` (nombres PEP 8), `ANN` (anotaciones de
+  tipo), `SIM` (simplificaciones), `C4` (comprensiones), `PT` (estilo de pytest) y
+  `RUF` (reglas propias de Ruff), con `allowed-confusables = ["–", "×"]` porque los
+  textos del catálogo los usan. La configuración va en `pyproject.toml` (I0).
+
+## Flujo de trabajo
+
+- Ramas cortas desde `main`, que vuelven por pull request con la integración continua
+  en verde.
+- Commits solo cuando el usuario los pida; el push lo hace el usuario.
+- Las épicas se dividen en historias, las historias en tickets y cada ticket es un
+  cambio de OpenSpec. I0 no tiene historias: se divide directamente en tickets.
+
+## Pendiente
+
+Los comandos para arrancar, pasar los tests y el lint se añaden al terminar I0.

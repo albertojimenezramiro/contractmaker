@@ -273,7 +273,7 @@ severo.
 - **Evidencia:** ADR-0007, «la aplicación rechaza las peticiones cuya cabecera `Host` no
   sea `127.0.0.1` ni `localhost`»; su verificación se hizo con peticiones directas, no
   con los tests de la prueba de concepto, que son anteriores (27/11/2026 frente a
-  01/12/2026); ADR-0010, «`tests/interfaz`: con el fixture `User`». Comprobado en
+  01/12/2026); ADR-0010, «`tests/ui`: con el fixture `User`». Comprobado en
   NiceGUI 4.1.0: `nicegui/testing/user_plugin.py`, línea 36, crea el cliente con
   `base_url='http://test'`, así que manda `Host: test`.
 - **Escenario de fallo:** con el filtro activo, cada test de interfaz recibe un 400.

@@ -88,16 +88,16 @@ del contenedor.
 
 **Niveles:**
 
-- `tests/dominio`: sin entrada ni salida. Los cálculos (RF-15 a RF-22), con RNF-3
+- `tests/domain`: sin entrada ni salida. Los cálculos (RF-15 a RF-22), con RNF-3
   probado contra los contratos de referencia 20240024 y 20230023 (totales, IVA, pagos y
   plazos, al céntimo y al día); el bloqueo de RF-40; las copias del catálogo de RF-39;
   las condiciones para generar el PDF (RF-23).
-- `tests/integracion`: con ficheros en un directorio temporal. Los mismos tests contra
+- `tests/integration`: con ficheros en un directorio temporal. Los mismos tests contra
   el repositorio de SQLite y el de memoria (ADR-0006); la migración con copia previa; la
   durabilidad, con un proceso hijo que guarda y se mata con `SIGKILL` (RNF-7); la carga
   de la configuración (ADR-0009); la generación del PDF con la comprobación automática de
   maquetación que decida D-11; el filtro de `Host` (ADR-0007).
-- `tests/interfaz`: con el fixture `User`, componentes y vistas, incluido cómo se
+- `tests/ui`: con el fixture `User`, componentes y vistas, incluido cómo se
   interpretan los números y las fechas escritos.
 
 **Formatos al escribir datos (H-8).** Regla de diseño: ningún campo depende del idioma
@@ -133,7 +133,7 @@ mantenimiento, por ejemplo sin especificaciones de OpenSpec.
   - D-12: queda abierta; su condición se cumple con un solo comando dentro del
     contenedor, sin navegador. El lint y la cobertura se deciden allí.
   - D-11: queda abierta; su comprobación automática de maquetación entra en
-    `tests/integracion`.
+    `tests/integration`.
   - D-9: queda abierta; los tests de RNF-3 valen para cualquier representación exacta.
 
 ## Qué haría cambiar la decisión

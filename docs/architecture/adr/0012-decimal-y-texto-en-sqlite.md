@@ -71,10 +71,10 @@ mantener, y guardar el texto del decimal cumple la condición del mapa sin conve
 
 - **`Decimal` a secas**, sin tipos propios para horas, tarifas o importes.
 - **Un solo módulo de cálculo en el dominio** con la función de redondear al céntimo y
-  las constantes `IVA = Decimal("0.21")`, `RECARGO = Decimal("0.50")` y
-  `ANTICIPO = Decimal("0.50")`. Nadie más redondea. Se redondea solo donde lo dice el
-  PRD: el importe de cada orden, el recargo, el IVA y el anticipo; el último pago es la
-  resta, sin redondeo.
+  las constantes `VAT_RATE = Decimal("0.21")`, `RUSH_SURCHARGE_RATE = Decimal("0.50")`
+  y `DEPOSIT_RATE = Decimal("0.50")`. Nadie más redondea. Se redondea solo donde lo
+  dice el PRD: el importe de cada orden, el recargo, el IVA y el anticipo; el último
+  pago es la resta, sin redondeo.
 - **Plazo:** `(horas / 8).to_integral_value(ROUND_CEILING)`; una cantidad con 2
   decimales entre 8 da siempre un decimal exacto.
 - **Validación en la entrada:** horas y tarifas no negativas y con 2 decimales como
