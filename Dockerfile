@@ -3,6 +3,7 @@ FROM python:3.14-slim AS base
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY main.py .
 COPY contractmaker/ contractmaker/
 
 # Test: adds the test and lint tools, the tool configuration and the tests.
@@ -11,3 +12,8 @@ COPY requirements-test.txt .
 RUN pip install --no-cache-dir -r requirements-test.txt
 COPY pyproject.toml .
 COPY tests/ tests/
+
+# Production: the default target, used by start.sh. Last so that a plain `docker build` builds it.
+FROM base AS production
+EXPOSE 8080
+CMD ["python", "main.py"]

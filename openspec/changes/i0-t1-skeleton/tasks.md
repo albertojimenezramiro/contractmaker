@@ -19,7 +19,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
 
 ## 2. Aplicación mínima
 
-- [ ] 2.1 Añadir `contractmaker/app.py`, `contractmaker/ui/home_page.py` (`HomePage`,
+- [x] 2.1 Añadir `contractmaker/app.py`, `contractmaker/ui/home_page.py` (`HomePage`,
   con el título «ContractMaker» y un texto en castellano), `main.py`, `main_file` en
   `pyproject.toml`, la etapa `production` al final del `Dockerfile` y
   `tests/ui/conftest.py` con el fixture `user` sustituido para usar
