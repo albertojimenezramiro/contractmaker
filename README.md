@@ -55,6 +55,23 @@ responde. Lo mismo se ejecuta en GitHub Actions en cada push y cada pull request
 
 Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/domain`.
 
+## Entorno del editor (opcional)
+
+Las comprobaciones de verdad son las de `./tests.sh`, dentro de Docker. Para que VS Code
+reconozca las librerías, autocomplete y compruebe los tipos mientras se escribe, hace
+falta un entorno local con Python 3.14 y las mismas dependencias. Se crea con
+[`uv`](https://docs.astral.sh/uv/), que instala Python 3.14 sin tocar el del sistema:
+
+```sh
+uv venv --python 3.14 .venv
+uv pip install --python .venv -r requirements-test.txt
+```
+
+Al abrir el repositorio, VS Code usa ese intérprete (`.vscode/settings.json`) y propone
+instalar las extensiones recomendadas: Python, Pylance, que comprueba los tipos en modo
+`standard`, y Ruff, que da formato y ordena los imports al guardar. Si cambian los
+`requirements*.txt`, se repite el segundo comando.
+
 ## Documentación
 
 - Producto: `docs/prd/prd.md` y el glosario, `docs/glossary.md`.
