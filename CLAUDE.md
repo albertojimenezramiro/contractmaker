@@ -72,9 +72,27 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
 
 - Ramas cortas desde `main`, que vuelven por pull request con la integración continua
   en verde.
-- Commits solo cuando el usuario los pida; el push lo hace el usuario.
+- Commits solo cuando el usuario los pida; el push lo hace el usuario. Excepción: al
+  implementar un cambio de OpenSpec, el agente hace un commit al terminar cada tarea
+  de `tasks.md`, solo si `tests.sh` pasa (antes de que exista, si lo que hay arranca).
+- Commits pequeños y atómicos: cada uno deja el proyecto funcionando y no necesita el
+  siguiente. Los pull requests se fusionan sin aplastar los commits (*merge commit* o
+  *rebase and merge*, nunca *squash and merge*).
+- **Ramas:** `<tipo>/<descripción>` en inglés, en minúsculas y con guiones. Tipos:
+  `i0/`, `e1/`, `e2/`… para el trabajo de un ticket del backlog, con el ticket al
+  principio (`i0/t1-skeleton`); `harness/` para el arnés y las herramientas;
+  `docs/` para la documentación de producto o de arquitectura; `fix/` para una
+  corrección suelta.
+- **Commits:** Conventional Commits en inglés, `<type>(<scope>): <description>`. Tipos:
+  `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci` y `chore`. El ámbito, si lo
+  hay, es el id del ticket: `feat(I0-T1): add startup script with network dir warning`.
 - Las épicas se dividen en historias, las historias en tickets y cada ticket es un
   cambio de OpenSpec. I0 no tiene historias: se divide directamente en tickets.
+- OpenSpec 2.3 con las skills instaladas en el proyecto (`.agents/skills/`, enlazadas
+  desde `.claude/skills/`); se actualizan con `openspec update`. Los artefactos van en
+  castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
+  términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
+  (`openspec/config.yaml`).
 
 ## Pendiente
 
