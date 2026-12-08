@@ -5,6 +5,9 @@
 datos/
 salida/
 
+# Local editor environment (README, «Entorno del editor»)
+.venv/
+
 # Python and tool caches
 __pycache__/
 .pytest_cache/
