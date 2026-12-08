@@ -25,7 +25,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
   `tests/ui/conftest.py` con el fixture `user` sustituido para usar
   `http://localhost`. Se escribe antes `tests/ui/test_home_page.py`, que abre `/` y ve el
   título. Se verifica con: `./tests.sh` en verde con el test de interfaz pasando.
-- [ ] 2.2 Añadir el filtro de `Host` en `contractmaker/app.py` (`TrustedHostMiddleware`,
+- [x] 2.2 Añadir el filtro de `Host` en `contractmaker/app.py` (`TrustedHostMiddleware`,
   `localhost` y `127.0.0.1`, lista fija). Se escribe antes
   `tests/integration/test_host_filter.py` (ADR-0013, RNF-8): `Host: attacker.example`
   da 400 y `Host: 127.0.0.1:8080`, 200. Se verifica con: el test falla sin el filtro,
