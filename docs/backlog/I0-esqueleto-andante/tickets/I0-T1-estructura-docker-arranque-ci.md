@@ -3,8 +3,7 @@
 **Estado:** hecho
 **Origen:** [I0 · Esqueleto andante](../README.md)
 **Depende de:** —
-**Cambio de OpenSpec:** `openspec/changes/i0-t1-skeleton` (al archivarse, en
-`openspec/changes/archive/`)
+**Cambio de OpenSpec:** `openspec/changes/archive/2026-12-08-i0-t1-skeleton`
 
 ## Qué
 
