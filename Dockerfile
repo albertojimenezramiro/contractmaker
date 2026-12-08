@@ -2,6 +2,11 @@
 FROM python:3.14-slim AS base
 # Spain's time on every computer: contract dates and numbers use it (ADR-0015).
 ENV TZ=Europe/Madrid
+# start.sh runs the container as the computer's user, who cannot write in the image:
+# anything Python or NiceGUI writes goes to /tmp or to the mounted directories (ADR-0015).
+ENV HOME=/tmp \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

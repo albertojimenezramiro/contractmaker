@@ -37,7 +37,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
 
 ## 3. Imagen de producción y arranque
 
-- [ ] 3.1 Añadir a `tests.sh` la prueba de humo de la imagen de producción: arranca con
+- [x] 3.1 Añadir a `tests.sh` la prueba de humo de la imagen de producción: arranca con
   `--user 54321:54321` y un puerto libre en `127.0.0.1`, espera a que `Host: localhost`
   dé 200, comprueba que `Host: attacker.example` da 400 y borra el contenedor con un
   `trap`. Fijar `HOME=/tmp`, `PYTHONDONTWRITEBYTECODE=1` y `PYTHONUNBUFFERED=1` en
