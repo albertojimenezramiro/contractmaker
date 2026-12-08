@@ -35,4 +35,14 @@ if [ "$foreign_status" != 400 ]; then
     echo "Smoke test failed: Host: attacker.example got $foreign_status instead of 400" >&2
     exit 1
 fi
-echo "Smoke test passed: 200 for localhost, 400 for a foreign Host, as user 54321:54321."
+
+# The filter must also cover the WebSocket that NiceGUI uses for socket.io (ADR-0013).
+websocket_status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 \
+    --header "Host: attacker.example" --header "Connection: Upgrade" --header "Upgrade: websocket" \
+    --header "Sec-WebSocket-Version: 13" --header "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+    "http://127.0.0.1:$port/_nicegui_ws/socket.io/?EIO=4&transport=websocket" || true)
+if [ "$websocket_status" != 400 ]; then
+    echo "Smoke test failed: a WebSocket upgrade with Host: attacker.example got $websocket_status instead of 400" >&2
+    exit 1
+fi
+echo "Smoke test passed: 200 for localhost, 400 for a foreign Host (HTTP and WebSocket), as user 54321:54321."
