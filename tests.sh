@@ -1,0 +1,48 @@
+#!/bin/sh
+# Runs every check, the same locally and in CI:
+# 1. inside the test container: Ruff lint, Ruff format check and the three test levels with a coverage report;
+# 2. a smoke test of the production image, run as an arbitrary user (ADR-0013, ADR-0015).
+# Extra arguments go to pytest, for example: ./tests.sh tests/domain
+set -eu
+cd "$(dirname "$0")"
+
+docker build --quiet --target test --tag contractmaker:test . >/dev/null
+docker run --rm contractmaker:test sh -c 'ruff check . && ruff format --check . && pytest "$@"' pytest "$@"
+
+echo "Smoke test of the production image..."
+docker build --quiet --tag contractmaker . >/dev/null
+container=$(docker run --detach --user 54321:54321 --publish 127.0.0.1::8080 contractmaker)
+trap 'docker rm --force "$container" >/dev/null' EXIT
+port=$(docker port "$container" 8080/tcp | head -n 1 | cut -d: -f2)
+
+status_for_host() {
+    curl --silent --output /dev/null --write-out '%{http_code}' --header "Host: $1" "http://127.0.0.1:$port/" || true
+}
+
+attempt=0
+until [ "$(status_for_host localhost)" = 200 ]; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 30 ]; then
+        echo "Smoke test failed: the home page did not answer 200 to Host: localhost within 30 s" >&2
+        docker logs "$container" >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+foreign_status=$(status_for_host attacker.example)
+if [ "$foreign_status" != 400 ]; then
+    echo "Smoke test failed: Host: attacker.example got $foreign_status instead of 400" >&2
+    exit 1
+fi
+
+# The filter must also cover the WebSocket that NiceGUI uses for socket.io (ADR-0013).
+websocket_status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 \
+    --header "Host: attacker.example" --header "Connection: Upgrade" --header "Upgrade: websocket" \
+    --header "Sec-WebSocket-Version: 13" --header "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+    "http://127.0.0.1:$port/_nicegui_ws/socket.io/?EIO=4&transport=websocket" || true)
+if [ "$websocket_status" != 400 ]; then
+    echo "Smoke test failed: a WebSocket upgrade with Host: attacker.example got $websocket_status instead of 400" >&2
+    exit 1
+fi
+echo "Smoke test passed: 200 for localhost, 400 for a foreign Host (HTTP and WebSocket), as user 54321:54321."

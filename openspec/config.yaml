@@ -12,6 +12,10 @@ context: |
   Code identifiers follow the "En código" field of docs/glossary.md.
 
 rules:
+  specs:
+    - In scenarios, WHEN is always an action or an event, never a state. Any state the
+      outcome depends on goes in GIVEN, even if that means adding a GIVEN step. Omit
+      GIVEN only when the normal state of the system is enough.
   tasks:
     - Each task is sized for one small, atomic commit that leaves the project working
       (tests.sh passes) and does not need the next task to work.

@@ -42,8 +42,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   (ADR-0014).
 - Configuración en TOML (ADR-0009). Arranque con el script de arranque (ADR-0015).
 - Tests con pytest en tres niveles (`tests/domain`, `tests/integration`,
-  `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba
-  (ADR-0010). Lint y formato con Ruff (ADR-0011).
+  `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba, o el
+  ADR si es un test técnico que no prueba ningún RF (ADR-0010). Lint y formato con Ruff
+  (ADR-0011).
 
 ## Estilo de código
 
@@ -61,7 +62,8 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `PascalCase`; constantes en `UPPER_CASE`.
 - **Tipos:** anotaciones en todas las funciones y métodos, públicos y privados,
   parámetros y valor de retorno.
-- **Formato:** lo decide `ruff format`; no se discute ni se ajusta a mano.
+- **Formato:** lo decide `ruff format`, con líneas de hasta 120 caracteres
+  (`line-length = 120`); no se discute ni se ajusta a mano.
 - **Reglas de Ruff:** además de las de por defecto, `I` (orden de imports), `B` (fallos
   frecuentes), `UP` (sintaxis moderna), `N` (nombres PEP 8), `ANN` (anotaciones de
   tipo), `SIM` (simplificaciones), `C4` (comprensiones), `PT` (estilo de pytest) y
@@ -94,6 +96,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
 
-## Pendiente
+## Comandos
 
-Los comandos para arrancar, pasar los tests y el lint se añaden al terminar I0.
+- Arrancar: `./start.sh` (en `http://localhost:8080`; los directorios de datos y de
+  salida se cambian con `CONTRACTMAKER_DATA_DIR` y `CONTRACTMAKER_OUTPUT_DIR`).
+- Lint, formato, tests y prueba de humo, dentro de Docker: `./tests.sh`. Los argumentos
+  pasan a pytest, por ejemplo `./tests.sh tests/domain`.

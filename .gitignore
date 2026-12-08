@@ -1,2 +1,15 @@
 # Ficheros de bloqueo de LibreOffice
 .~lock.*#
+
+# Designer data and generated PDFs (start.sh defaults)
+datos/
+salida/
+
+# Python and tool caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Personal Claude Code settings
+.claude/settings.local.json
