@@ -76,10 +76,15 @@ Si el sistema de ficheros del directorio de datos es de red o FUSE (`nfs*`, `cif
 puede corromperse y perder cambios, y MUST arrancar igualmente. Si no puede averiguar el
 tipo, MUST arrancar sin aviso.
 
-#### Scenario: Directorio de datos en una carpeta de red
-- **GIVEN** `CONTRACTMAKER_DATA_DIR` apunta a una carpeta montada desde el gestor de archivos (`fuse.gvfsd-fuse`)
+#### Scenario: Directorio de datos en NFS o SMB
+- **GIVEN** el directorio de datos está en un sistema de ficheros `nfs*`, `cifs` o `smb*`
 - **WHEN** se ejecuta el script de arranque
 - **THEN** se muestra el aviso y la aplicación arranca
+
+#### Scenario: Directorio de datos en una carpeta montada desde el gestor de archivos
+- **GIVEN** `CONTRACTMAKER_DATA_DIR` apunta a una carpeta montada desde el gestor de archivos (`fuse.gvfsd-fuse`)
+- **WHEN** se ejecuta el script de arranque
+- **THEN** se muestra el aviso antes de intentar arrancar el contenedor, aunque Docker no pueda montar esa carpeta
 
 #### Scenario: Directorio de datos en un disco local
 - **GIVEN** el directorio de datos está en un disco local (`ext4`)

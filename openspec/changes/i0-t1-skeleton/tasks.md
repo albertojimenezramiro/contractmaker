@@ -54,9 +54,11 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
   `docker exec contractmaker touch /data/probe` es del usuario y del grupo del equipo.
 - [ ] 3.3 Añadir a `start.sh` el aviso si el directorio de datos está en red (`findmnt`,
   tipos `nfs*`, `cifs`, `smb*` y `fuse.*`), que arranca igualmente. Se verifica a mano y
-  se anota en el ticket: con una carpeta montada desde el gestor de archivos
-  (`fuse.gvfsd-fuse`) aparece el aviso y arranca; con un disco local no aparece; con un
-  `PATH` sin `findmnt`, arranca sin aviso.
+  se anota en el ticket: con un `findmnt` simulado que devuelve `nfs4` aparece el aviso y
+  arranca; con una carpeta montada desde el gestor de archivos (`fuse.gvfsd-fuse`)
+  aparece el aviso antes del error de Docker, que no puede montar carpetas FUSE de
+  usuario; con un disco local no aparece; con un `PATH` sin `findmnt`, arranca sin
+  aviso.
 - [ ] 3.4 Escribir `README.md` en castellano: requisitos (Linux con Docker), arrancar con
   `./start.sh`, cambiar los directorios con las variables, la advertencia de que el
   directorio de datos debe estar en un disco local, ni en red ni en una carpeta

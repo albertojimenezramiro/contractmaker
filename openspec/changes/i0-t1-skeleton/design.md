@@ -166,9 +166,13 @@ es gratis en un repositorio público y así se ve el resultado en los dos sitios
 
 - **[`User.http_client` no está documentado]** → Si NiceGUI lo cambia, todos los tests
   de interfaz fallan a la vez con un error claro; ADR-0013 dice qué hacer entonces.
+- **[Docker no puede montar carpetas FUSE de usuario]** (gvfs, normalmente SSHFS): el
+  demonio, que es root, no tiene acceso a ellas sin `allow_other`. Con esas carpetas el
+  aviso aparece y después falla `docker run`; se acepta, porque el aviso explica el
+  motivo. NFS y SMB, montados por el núcleo, sí se montan y arrancan con el aviso.
 - **[El script de arranque no tiene tests automáticos]** → Sus escenarios se comprueban a
   mano en una tarea propia: el aviso con una carpeta montada desde el gestor de archivos
-  (`fuse.gvfsd-fuse`, como en la verificación de ADR-0015), sin aviso en un disco local,
+  (`fuse.gvfsd-fuse`) y con un `findmnt` simulado que devuelve `nfs4`, sin aviso en un disco local,
   y sin `findmnt` quitándolo del `PATH`. El resultado se anota en el ticket.
 - **[NiceGUI podría escribir en algún sitio no previsto con un usuario arbitrario]** → La
   prueba de humo arranca con un usuario inexistente en cada ejecución de `tests.sh`.
