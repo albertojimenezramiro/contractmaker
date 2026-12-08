@@ -53,7 +53,7 @@ de forma automática; D-11 — que siga abierta.
 
 #### A. Que los tests se presenten como `localhost`
 
-El fixture `user` se sustituye en `tests/interfaz/conftest.py` por uno que pide el
+El fixture `user` se sustituye en `tests/ui/conftest.py` por uno que pide el
 original y cambia la dirección de su cliente a `http://localhost`; igual con
 `create_user`, si se usa.
 
@@ -85,7 +85,7 @@ conocidos, y los tests prueban exactamente la configuración de producción.
 - **Filtro:** la aplicación rechaza las peticiones cuya cabecera `Host` no sea
   `127.0.0.1` ni `localhost` (`TrustedHostMiddleware` de Starlette). La lista es fija en
   el código, sin ajuste por configuración.
-- **Tests:** `tests/interfaz/conftest.py` sustituye el fixture `user` (y `create_user`,
+- **Tests:** `tests/ui/conftest.py` sustituye el fixture `user` (y `create_user`,
   si se usa) para que su cliente use `http://localhost`. Un test aparte comprueba que una
   petición con un `Host` ajeno recibe un 400.
 - **Sin imponer versión de Docker,** sin filtrar la cabecera `Origin` y sin probar desde
