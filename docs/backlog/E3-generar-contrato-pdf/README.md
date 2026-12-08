@@ -15,3 +15,7 @@ qué falta. (recorrido: genero el contrato en PDF, firmado y listo para enviar)
 | Alcance | Generar el contrato en PDF (Must); Firma en el PDF (Must) |
 | RF | RF-22, RF-23, RF-24, RF-25, RF-26, RF-28, RF-29, RF-30, RF-33, RF-34, RF-36 |
 | RNF | RNF-4; RNF-5 (generar) |
+
+**Comprobación técnica que viene de I0:** un PDF generado de madrugada (entre las 00:00 y
+las 02:00, hora de España) lleva la fecha de España y queda del usuario del equipo
+(ADR-0015). I0 no genera PDF porque cómo se genera lo decide D-11.

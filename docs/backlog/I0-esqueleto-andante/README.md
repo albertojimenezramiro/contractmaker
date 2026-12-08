@@ -2,7 +2,7 @@
 
 **Habilitador técnico:** no es una épica ni aporta funcionalidad al diseñador. No tiene
 historias de usuario: se divide directamente en tickets técnicos, que pasan a OpenSpec
-como los de las épicas. Es el primer cambio de OpenSpec.
+como los de las épicas. Se implementa con los primeros cambios de OpenSpec.
 
 **Resultado:** la herramienta arranca con el script de arranque, guarda y lista algo de
 verdad, y los tests, el lint y la integración continua pasan. Las decisiones de
@@ -36,8 +36,8 @@ del ADR que la pide antes de empezar E1.
 | La lista de 500 encargos tarda 2 s o menos de extremo a extremo, midiendo dónde se va el tiempo | ADR-0014, ADR-0012 | RNF-6 |
 | Desde un móvil con datos no se puede abrir la herramienta | ADR-0013 | RNF-8 |
 | Los tests de interfaz pasan por el filtro de `Host` real, y un `Host` ajeno recibe 400 | ADR-0013 | RNF-8 |
-| NiceGUI funciona con un usuario sin permisos sobre el directorio de la aplicación, y la base de datos y los PDF quedan del usuario del equipo | ADR-0015 | — |
-| Un PDF generado de madrugada lleva la fecha de España | ADR-0015 | — |
+| NiceGUI funciona con un usuario sin permisos sobre el directorio de la aplicación, y la base de datos queda del usuario del equipo | ADR-0015 | — |
+| La fecha del contrato calculada de madrugada (00:30, hora de Madrid) es la de España | ADR-0015 | — |
 | El script avisa si el directorio de datos está en una carpeta de red (por ejemplo, una montada desde el gestor de archivos) y arranca igualmente | ADR-0015 | RNF-7 |
 | Los mensajes de validación de la configuración y el respaldo por bloques | ADR-0009 | — |
 | Con un navegador en inglés se escriben «0,2» y «dd/mm/aaaa», y el calendario sale en castellano | ADR-0010 | RNF-10 |
@@ -46,13 +46,20 @@ del ADR que la pide antes de empezar E1.
 Las comprobaciones manuales (el móvil, el navegador en inglés y el tiempo de la lista)
 se anotan en la hoja de mediciones (ADR-0010).
 
-## Tickets sugeridos
+Cómo se genera el PDF lo decide D-11, todavía pendiente, así que I0 no genera PDF. La
+comprobación de que un PDF generado de madrugada lleva la fecha de España y queda del
+usuario del equipo pasa a E3.
 
-Una propuesta de partida, que se puede reorganizar al crear los tickets:
+## Tickets
 
-1. Estructura, Docker, script de arranque, Ruff e integración continua.
-2. Configuración, persistencia, cálculo y la pantalla mínima, con sus tests.
-3. Comprobaciones manuales y mediciones.
+| Ticket | Depende de |
+|---|---|
+| [I0-T1 · Estructura, Docker, arranque e integración continua](tickets/I0-T1-estructura-docker-arranque-ci.md) | — |
+| [I0-T2 · Configuración, persistencia, cálculo y pantalla mínima](tickets/I0-T2-configuracion-persistencia-calculo-pantalla.md) | I0-T1 |
+| [I0-T3 · Comprobaciones manuales y mediciones](tickets/I0-T3-comprobaciones-manuales-mediciones.md) | I0-T2 |
+
+Cada ticket es un fichero con su estado, su origen, el cambio de OpenSpec que lo
+implementa y sus criterios de terminado.
 
 | Origen | Elementos |
 |---|---|
