@@ -42,8 +42,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   (ADR-0014).
 - Configuración en TOML (ADR-0009). Arranque con el script de arranque (ADR-0015).
 - Tests con pytest en tres niveles (`tests/domain`, `tests/integration`,
-  `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba
-  (ADR-0010). Lint y formato con Ruff (ADR-0011).
+  `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba, o el
+  ADR si es un test técnico que no prueba ningún RF (ADR-0010). Lint y formato con Ruff
+  (ADR-0011).
 
 ## Estilo de código
 
