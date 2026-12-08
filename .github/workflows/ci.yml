@@ -1,0 +1,18 @@
+# Runs the same checks as locally (tests.sh) on every push and pull request (ADR-0011).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint, tests and smoke test
+        run: ./tests.sh
