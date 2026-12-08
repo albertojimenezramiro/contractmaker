@@ -68,7 +68,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
 
 ## 4. Integración continua
 
-- [ ] 4.1 Añadir `.github/workflows/ci.yml` (en cada push y cada pull request,
+- [x] 4.1 Añadir `.github/workflows/ci.yml` (en cada push y cada pull request,
   `ubuntu-latest`, `actions/checkout@v7`, `./tests.sh`). Se verifica cuando el usuario
   hace push: el workflow pasa en GitHub, y su duración y la de la construcción de las
   imágenes se anotan en el ticket.

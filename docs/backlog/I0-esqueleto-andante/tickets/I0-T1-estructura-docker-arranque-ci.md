@@ -41,3 +41,4 @@ NiceGUI mínima con interfaz, dominio y persistencia separados y el filtro de `H
 | `findmnt` simulado que devuelve `nfs4` | aviso en castellano y arranca (200) | 08/12/2026 |
 | Directorio de datos en la carpeta del gestor de archivos (`/run/user/1000/gvfs`, `fuse.gvfsd-fuse`) | aviso, y después `docker run` falla: el demonio de Docker, que es root, no puede montar una carpeta FUSE de usuario sin `allow_other` | 08/12/2026 |
 | `PATH` sin `findmnt` | arranca sin aviso | 08/12/2026 |
+| Integración continua en GitHub, primera ejecución ([48099128936](https://github.com/albertojimenezramiro/contractmaker/actions/runs/48099128936)) | pasa: Ruff, 11 tests y prueba de humo; el trabajo tarda 38 s, de ellos unos 30 s en construir la imagen de test (sin WeasyPrint, que llegará con D-11) | 08/12/2026 |
