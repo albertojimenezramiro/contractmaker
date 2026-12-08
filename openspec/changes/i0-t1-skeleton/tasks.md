@@ -30,7 +30,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
   `tests/integration/test_host_filter.py` (ADR-0013, RNF-8): `Host: attacker.example`
   da 400 y `Host: 127.0.0.1:8080`, 200. Se verifica con: el test falla sin el filtro,
   pasa con él, y `tests/ui/test_home_page.py` sigue pasando con el filtro activo.
-- [ ] 2.3 Fijar `TZ=Europe/Madrid` en la etapa `base` del `Dockerfile`. Se escribe antes
+- [x] 2.3 Fijar `TZ=Europe/Madrid` en la etapa `base` del `Dockerfile`. Se escribe antes
   `tests/integration/test_timezone.py` (ADR-0015, RF-29): la hora local coincide con la
   de `ZoneInfo("Europe/Madrid")`. Se verifica con: el test falla sin la variable y pasa
   con ella; `./tests.sh` en verde.

@@ -1,5 +1,7 @@
 # Base: runtime dependencies and application code, shared by every stage.
 FROM python:3.14-slim AS base
+# Spain's time on every computer: contract dates and numbers use it (ADR-0015).
+ENV TZ=Europe/Madrid
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
