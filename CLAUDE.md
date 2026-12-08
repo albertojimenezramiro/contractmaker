@@ -61,7 +61,8 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `PascalCase`; constantes en `UPPER_CASE`.
 - **Tipos:** anotaciones en todas las funciones y métodos, públicos y privados,
   parámetros y valor de retorno.
-- **Formato:** lo decide `ruff format`; no se discute ni se ajusta a mano.
+- **Formato:** lo decide `ruff format`, con líneas de hasta 120 caracteres
+  (`line-length = 120`); no se discute ni se ajusta a mano.
 - **Reglas de Ruff:** además de las de por defecto, `I` (orden de imports), `B` (fallos
   frecuentes), `UP` (sintaxis moderna), `N` (nombres PEP 8), `ANN` (anotaciones de
   tipo), `SIM` (simplificaciones), `C4` (comprensiones), `PT` (estilo de pytest) y
