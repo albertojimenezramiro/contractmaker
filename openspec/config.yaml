@@ -11,6 +11,21 @@ context: |
   what must be implemented.
   Code identifiers follow the "En código" field of docs/glossary.md.
 
+rules:
+  tasks:
+    - Each task is sized for one small, atomic commit that leaves the project working
+      (tests.sh passes) and does not need the next task to work.
+    - Each task includes its tests together with the code (TDD), not in a later task.
+    - Order tasks so that tests.sh exists as early as possible.
+
+operations:
+  apply:
+    guidance:
+      - After finishing each task, run tests.sh; if it passes, make one commit for that
+        task with a Conventional Commits message in English, scoped with the ticket id
+        (for example feat(I0-T1) followed by the description). Never push.
+      - If tests.sh fails, fix it before moving on; do not commit a red state.
+
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
 # Example:

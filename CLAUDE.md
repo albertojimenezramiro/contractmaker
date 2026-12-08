@@ -72,7 +72,12 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
 
 - Ramas cortas desde `main`, que vuelven por pull request con la integración continua
   en verde.
-- Commits solo cuando el usuario los pida; el push lo hace el usuario.
+- Commits solo cuando el usuario los pida; el push lo hace el usuario. Excepción: al
+  implementar un cambio de OpenSpec, el agente hace un commit al terminar cada tarea
+  de `tasks.md`, solo si `tests.sh` pasa (antes de que exista, si lo que hay arranca).
+- Commits pequeños y atómicos: cada uno deja el proyecto funcionando y no necesita el
+  siguiente. Los pull requests se fusionan sin aplastar los commits (*merge commit* o
+  *rebase and merge*, nunca *squash and merge*).
 - **Ramas:** `<tipo>/<descripción>` en inglés, en minúsculas y con guiones. Tipos:
   `i0/`, `e1/`, `e2/`… para el trabajo de un ticket del backlog, con el ticket al
   principio (`i0/t1-skeleton`); `harness/` para el arnés y las herramientas;
