@@ -27,3 +27,13 @@ NiceGUI mínima con interfaz, dominio y persistencia separados y el filtro de `H
   400 (ADR-0013).
 - [ ] La integración continua pasa en GitHub, y se anota cuánto tarda la construcción
   (ADR-0011).
+
+## Verificación manual
+
+| Qué se comprobó | Resultado | Fecha |
+|---|---|---|
+| `./start.sh` sin argumentos construye la imagen y la página responde en `http://localhost:8080` | 200 | 08/12/2026 |
+| `docker port contractmaker` | solo `8080/tcp -> 127.0.0.1:8080` | 08/12/2026 |
+| `datos/` y `salida/` no existían | el script los crea, del usuario del equipo | 08/12/2026 |
+| `CONTRACTMAKER_DATA_DIR` y `CONTRACTMAKER_OUTPUT_DIR` apuntando a directorios inexistentes fuera del clon | se crean, son del usuario y son los que se montan en `/data` y `/output` | 08/12/2026 |
+| `docker exec contractmaker touch /data/probe` y `/output/p.pdf` | los ficheros quedan con el uid y el gid del equipo (1000:1000) | 08/12/2026 |

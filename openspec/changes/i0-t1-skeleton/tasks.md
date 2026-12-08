@@ -44,7 +44,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
   `base`. Se verifica con: `./tests.sh` en verde; después no queda ningún contenedor
   (`docker ps -a`); y `docker run --rm contractmaker pip list` no muestra pytest,
   pytest-asyncio, pytest-cov ni Ruff.
-- [ ] 3.2 Añadir `start.sh`: construye la imagen, crea los directorios de datos y de
+- [x] 3.2 Añadir `start.sh`: construye la imagen, crea los directorios de datos y de
   salida (por defecto `datos/` y `salida/`, o los de `CONTRACTMAKER_DATA_DIR` y
   `CONTRACTMAKER_OUTPUT_DIR`), arranca con `--user "$(id -u):$(id -g)"`, el puerto en
   `127.0.0.1:8080` y los montajes en `/data` y `/output`. Se verifica a mano y se anota
