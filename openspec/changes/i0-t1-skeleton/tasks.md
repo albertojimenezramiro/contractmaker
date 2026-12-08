@@ -5,7 +5,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
 
 ## 1. Comprobaciones desde el primer commit
 
-- [ ] 1.1 Crear el esqueleto que hace funcionar `tests.sh`: `requirements.txt`,
+- [x] 1.1 Crear el esqueleto que hace funcionar `tests.sh`: `requirements.txt`,
   `requirements-test.txt`, `pyproject.toml` (Ruff y pytest, sin `main_file` todavía),
   `Dockerfile` con las etapas `base` y `test`, `.dockerignore`, las entradas nuevas de
   `.gitignore` (`datos/`, `salida/`, cachés de Python, `.coverage`,
