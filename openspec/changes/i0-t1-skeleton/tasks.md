@@ -59,7 +59,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
   aparece el aviso antes del error de Docker, que no puede montar carpetas FUSE de
   usuario; con un disco local no aparece; con un `PATH` sin `findmnt`, arranca sin
   aviso.
-- [ ] 3.4 Escribir `README.md` en castellano: requisitos (Linux con Docker), arrancar con
+- [x] 3.4 Escribir `README.md` en castellano: requisitos (Linux con Docker), arrancar con
   `./start.sh`, cambiar los directorios con las variables, la advertencia de que el
   directorio de datos debe estar en un disco local, ni en red ni en una carpeta
   sincronizada (ADR-0015), y pasar las comprobaciones con `./tests.sh`. Se verifica
