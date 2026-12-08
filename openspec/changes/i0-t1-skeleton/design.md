@@ -160,7 +160,9 @@ es gratis en un repositorio público y así se ve el resultado en los dos sitios
   y `allowed-confusables = ["–", "×"]`, como dice el `CLAUDE.md`.
 - pytest: `asyncio_mode = "auto"`, `asyncio_default_fixture_loop_scope = "function"`,
   `main_file = "main.py"`, `testpaths = ["tests"]`, `pythonpath = ["."]` y
-  `addopts = "-p nicegui.testing.user_plugin --cov=contractmaker --cov-report=term-missing"`.
+  `addopts = "-p nicegui.testing.user_plugin --import-mode=importlib --cov=contractmaker --cov-report=term-missing"`.
+  `--import-mode=importlib` permite tests con el mismo nombre de fichero en distintos
+  niveles sin poner `__init__.py` en las carpetas de tests.
 
 ## Risks / Trade-offs
 
