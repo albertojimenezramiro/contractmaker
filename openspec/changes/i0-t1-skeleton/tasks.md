@@ -75,7 +75,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T1`) que d
 
 ## 5. Cierre del ticket
 
-- [ ] 5.1 Completar la sección «Pendiente» del `CLAUDE.md` con los comandos de arrancar
+- [x] 5.1 Completar la sección «Pendiente» del `CLAUDE.md` con los comandos de arrancar
   (`./start.sh`) y de pasar los tests y el lint (`./tests.sh`), y actualizar el ticket
   I0-T1: cada criterio de «Terminado cuando» marcado con su evidencia, el cambio de
   OpenSpec `openspec/changes/i0-t1-skeleton` y el estado «hecho». Se verifica con: cada

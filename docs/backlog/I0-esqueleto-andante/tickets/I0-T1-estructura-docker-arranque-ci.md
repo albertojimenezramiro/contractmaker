@@ -1,9 +1,10 @@
 # I0-T1 · Estructura, Docker, arranque e integración continua
 
-**Estado:** pendiente
+**Estado:** hecho
 **Origen:** [I0 · Esqueleto andante](../README.md)
 **Depende de:** —
-**Cambio de OpenSpec:** —
+**Cambio de OpenSpec:** `openspec/changes/i0-t1-skeleton` (al archivarse, en
+`openspec/changes/archive/`)
 
 ## Qué
 
@@ -14,19 +15,22 @@ NiceGUI mínima con interfaz, dominio y persistencia separados y el filtro de `H
 
 ## Terminado cuando
 
-- [ ] El script de arranque construye la imagen y arranca la aplicación con `--user`, el
+- [x] El script de arranque construye la imagen y arranca la aplicación con `--user`, el
   puerto en `127.0.0.1` y `TZ=Europe/Madrid`, y crea los directorios de datos y de
-  salida si no existen (ADR-0015).
-- [ ] El script avisa si el directorio de datos está en una carpeta de red y arranca
-  igualmente (ADR-0015).
-- [ ] NiceGUI funciona con un usuario sin permisos sobre el directorio de la aplicación
-  (ADR-0015).
-- [ ] `tests.sh` pasa Ruff (`ruff check` y `ruff format --check`) y los tests dentro del
+  salida si no existen (ADR-0015). *Verificación manual, abajo; la zona horaria, con
+  `tests/integration/test_timezone.py`.*
+- [x] El script avisa si el directorio de datos está en una carpeta de red y arranca
+  igualmente (ADR-0015). *Verificación manual, abajo. Con una carpeta FUSE de usuario
+  (gvfs) avisa, pero Docker no puede montarla y no arranca.*
+- [x] NiceGUI funciona con un usuario sin permisos sobre el directorio de la aplicación
+  (ADR-0015). *Prueba de humo de `tests.sh`, con el usuario 54321:54321.*
+- [x] `tests.sh` pasa Ruff (`ruff check` y `ruff format --check`) y los tests dentro del
   contenedor (ADR-0010, ADR-0011).
-- [ ] Los tests de interfaz pasan por el filtro de `Host` real, y un `Host` ajeno recibe
-  400 (ADR-0013).
-- [ ] La integración continua pasa en GitHub, y se anota cuánto tarda la construcción
-  (ADR-0011).
+- [x] Los tests de interfaz pasan por el filtro de `Host` real, y un `Host` ajeno recibe
+  400 (ADR-0013). *`tests/ui/conftest.py`, `tests/integration/test_host_filter.py` y
+  la prueba de humo.*
+- [x] La integración continua pasa en GitHub, y se anota cuánto tarda la construcción
+  (ADR-0011). *Verificación manual, abajo.*
 
 ## Verificación manual
 

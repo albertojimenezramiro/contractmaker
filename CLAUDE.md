@@ -95,6 +95,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
 
-## Pendiente
+## Comandos
 
-Los comandos para arrancar, pasar los tests y el lint se añaden al terminar I0.
+- Arrancar: `./start.sh` (en `http://localhost:8080`; los directorios de datos y de
+  salida se cambian con `CONTRACTMAKER_DATA_DIR` y `CONTRACTMAKER_OUTPUT_DIR`).
+- Lint, formato, tests y prueba de humo, dentro de Docker: `./tests.sh`. Los argumentos
+  pasan a pytest, por ejemplo `./tests.sh tests/domain`.
