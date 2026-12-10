@@ -12,6 +12,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY main.py .
 COPY contractmaker/ contractmaker/
+COPY config-sample/ config-sample/
 
 # Test: adds the test and lint tools, the tool configuration and the tests.
 FROM base AS test

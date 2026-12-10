@@ -51,7 +51,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 
 ## 3. Configuración
 
-- [ ] 3.1 Añadir `contractmaker/domain/catalog.py` y `contractmaker/domain/designer.py`,
+- [x] 3.1 Añadir `contractmaker/domain/catalog.py` y `contractmaker/domain/designer.py`,
   el directorio `config-sample/` (`disenador.toml` ficticio, `firma.png` ficticia generada
   con la biblioteca estándar y `catalogos.toml` con la categoría 140 real, el tipo
   «Perspectiva peatonal interior» y dos tipos de documentación: los dos primeros de la

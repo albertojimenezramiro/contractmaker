@@ -1,0 +1,81 @@
+# Catálogo de ejemplo de 3DMagister: es el que se usa si no se indica otro.
+# Para cambiarlo, copia este fichero a tu directorio de configuración y edita la copia.
+# Los decimales se escriben con punto: 22.50, no 22,50.
+
+[[categoria]]
+codigo = "140"
+nombre = "Imagen estática, render"
+
+[[categoria.orden]]
+codigo = "140-100"
+descripcion = "Render - Dirección creativa"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-101"
+descripcion = "Render – Opciones de perspectiva"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-102"
+descripcion = "Render – Creación y configuración de escena"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-103"
+descripcion = "Render – Configuración de iluminación"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-104"
+descripcion = "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-105"
+descripcion = "Render – Búsqueda y ubicación de complementos de decoración interior"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-106"
+descripcion = "Render – Complementos de ambientación exterior"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-107"
+descripcion = "Render – Adquisición de mapas o texturas"
+tarifa = 0.00
+
+[[categoria.orden]]
+codigo = "140-108"
+descripcion = "Render – Configuración de materiales"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-109"
+descripcion = "Render – Configuración de efectos"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "140-110"
+descripcion = "Render – Renderizado"
+tarifa = 7.00
+
+[[categoria.orden]]
+codigo = "140-111"
+descripcion = "Render – Postproducción y generación de entregables"
+tarifa = 22.00
+
+[[entregable]]
+nombre_corto = "Perspectiva peatonal interior"
+descripcion = "Perspectiva peatonal interior a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[documentacion]]
+descripcion = "Plano arquitectónico ortogonal de planta a escala conocida con todos los elementos constructivos del espacio a representar, preferentemente. En su defecto, esquema de planta con todas las acotaciones y medidas necesarias para representar el espacio"
+
+[[documentacion]]
+descripcion = "Plano arquitectónico ortogonal de alzado a escala conocida con todos los elementos constructivos del espacio a representar, preferentemente. En su defecto, esquema de alzado con todas las acotaciones y medidas necesarias para representar el espacio"
