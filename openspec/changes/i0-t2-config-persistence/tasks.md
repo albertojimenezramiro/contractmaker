@@ -12,7 +12,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   `FloatOperation`, las validaciones de 0,25, 0,125 y -1, los números 20260025, 20260026
   y 20270027, las fechas de la madrugada en invierno y en verano, y que un `datetime` sin
   zona se rechaza (ADR-0012, RF-2, RF-29). Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Añadir `contractmaker/domain/job.py` (`Job`, `JobStatus`, `JobLockedError`) con
+- [x] 1.2 Añadir `contractmaker/domain/job.py` (`Job`, `JobStatus`, `JobLockedError`) con
   `tests/domain/test_job.py`: un encargo nuevo está en `DRAFT`; con `PDF_GENERATED`,
   cambiar el cliente o el proyecto lanza `JobLockedError` y no cambia nada; tras
   `reopen()` el cambio se acepta (RF-40). Se verifica con `./tests.sh` en verde.
