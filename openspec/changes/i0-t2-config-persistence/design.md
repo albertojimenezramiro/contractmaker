@@ -70,9 +70,11 @@ config-sample/            # disenador.toml, firma.png, catalogos.toml
 - `work_order_amount(hours, rate)`: el importe de una orden, que permite probar el
   redondeo con los ejemplos de 0,03 h × 22,50 € y de 0,02 h × 33,25 € (este distingue
   `ROUND_HALF_UP` del redondeo al par).
-- `validate_quantity(value)`: no negativa y con 2 decimales como mucho
-  (`value.as_tuple().exponent >= -2` tras `normalize()`); lanza `InvalidQuantityError`
-  con el motivo en castellano. La usan la configuración ahora y la interfaz en E1.
+- `validate_quantity(value)`: no negativa y con 2 decimales como mucho; lanza
+  `InvalidQuantityError` con el motivo en castellano. Compara el valor con su redondeo
+  al céntimo, sin `normalize()`, que redondea antes a la precisión del contexto y
+  ocultaría decimales. Una cantidad tan grande que no se puede redondear al céntimo
+  también se rechaza. La usan la configuración ahora y la interfaz en E1.
 - `next_contract_number(last, year)`: `year * 10000 + (last % 10000 + 1)`, o el
   correlativo 25 si no hay último. Recibe el último número del repositorio; el dominio
   compone y el repositorio no calcula.
@@ -106,6 +108,11 @@ config-sample/            # disenador.toml, firma.png, catalogos.toml
   persistencia.
 - **Los mismos tests** contra las dos implementaciones, con un fixture parametrizado
   (ADR-0010).
+- `add` lanza `DuplicateJobError`, un error del dominio, si el número ya existe, en las
+  dos implementaciones.
+- `last_contract_number()` devuelve el número con el correlativo más alto, no el número
+  más alto. Solo se distinguen si el reloj del equipo retrocede, y así no se repite un
+  número.
 
 ### SQLite (`persistence/sqlite_repository.py`)
 
@@ -146,6 +153,8 @@ config-sample/            # disenador.toml, firma.png, catalogos.toml
   fijen el año.
 - Todo ocurre en el hilo del bucle de eventos de NiceGUI, así que dos pestañas que crean
   a la vez se ejecutan una detrás de otra y no repiten número.
+- `list_jobs()` registra como abiertos los encargos que lee, para que quien parta de la
+  lista trabaje sobre la misma instancia.
 
 ### Configuración (`configuration/loader.py`)
 
@@ -161,6 +170,9 @@ config-sample/            # disenador.toml, firma.png, catalogos.toml
 - **Validaciones de contenido:** se reúnen todas las de un fichero antes de fallar, para
   corregirlas de una vez. Indican el elemento afectado; `tomllib` no da la línea de cada
   valor, así que estos mensajes no la llevan (ADR-0009: «en qué línea, si la hay»).
+- Un fichero propio que es un enlace simbólico roto cuenta como presente: la herramienta
+  no arranca, en lugar de usar en silencio los datos de ejemplo.
+- Los mensajes de error no incluyen el detalle en inglés de `tomllib` ni del sistema.
 
 ### Arranque (`main.py` y `app.py`)
 
