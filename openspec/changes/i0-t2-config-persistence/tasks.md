@@ -107,7 +107,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 
 ## 6. Cierre del ticket
 
-- [ ] 6.1 Actualizar el ticket I0-T2: cada criterio de «Terminado cuando» marcado con su
+- [x] 6.1 Actualizar el ticket I0-T2: cada criterio de «Terminado cuando» marcado con su
   evidencia, el cambio de OpenSpec y el estado «hecho». Las comprobaciones a mano (las de
   las tareas 5.x) van en una tabla «Verificación manual» con el formato de la de I0-T1
   (qué se comprobó, resultado, fecha). Se verifica con: cada criterio tiene una tarea
