@@ -77,7 +77,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 
 ## 4. Aplicación
 
-- [ ] 4.1 Cambiar `main.py` y `contractmaker/app.py` para cargar la configuración al
+- [x] 4.1 Cambiar `main.py` y `contractmaker/app.py` para cargar la configuración al
   arrancar, abrir `SqliteJobRepository` en `CONTRACTMAKER_DATA_DIR` o, sin él, en un
   directorio temporal con el aviso de demostración en `HomePage`, y crear `OpenJobs`.
   Copiar `config-sample/` en la etapa `base` del `Dockerfile`. Añadir

@@ -3,6 +3,7 @@
 The file names, the keys and the error messages are in Spanish: the designer reads and edits them.
 """
 
+import logging
 import re
 import tomllib
 from collections.abc import Iterable
@@ -18,6 +19,8 @@ from contractmaker.domain.designer import Designer
 DESIGNER_FILE = "disenador.toml"
 SIGNATURE_FILE = "firma.png"
 CATALOG_FILE = "catalogos.toml"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -62,6 +65,8 @@ def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration
             f"No hay {SIGNATURE_FILE} junto a {designer_dir / DESIGNER_FILE}: "
             "no se podrá generar el PDF hasta que la añadas."
         )
+    logger.info("Designer data of %s from %s", designer.name, designer_dir / DESIGNER_FILE)
+    logger.info("Catalog from %s", catalog_dir / CATALOG_FILE)
     return Configuration(designer, catalog, tuple(warnings))
 
 

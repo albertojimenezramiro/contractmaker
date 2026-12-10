@@ -1,10 +1,56 @@
-"""Entry point: builds the application and starts the NiceGUI server."""
+"""Entry point: reads the configuration and the data, builds the application and starts the NiceGUI server."""
 
-from nicegui import ui
+import logging
+import os
+import sys
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from nicegui import app, ui
 
 from contractmaker.app import setup
+from contractmaker.configuration.loader import Configuration, ConfigurationError, load_configuration
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.migrations import SchemaTooNewError
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-setup()
+EXAMPLE_CONFIG_DIR = Path(__file__).resolve().parent / "config-sample"
+CANNOT_START = "ContractMaker no puede arrancar."
+
+
+def _load_configuration() -> Configuration:
+    own_dir = os.environ.get("CONTRACTMAKER_CONFIG_DIR")
+    try:
+        configuration = load_configuration(Path(own_dir) if own_dir else None, EXAMPLE_CONFIG_DIR)
+    except ConfigurationError as error:
+        # sys.exit with a text writes it to stderr and ends with code 1.
+        sys.exit("\n".join([f"{CANNOT_START} Revisa la configuración:", *(f"- {each}" for each in error.errors)]))
+    for warning in configuration.warnings:
+        print(f"AVISO: {warning}", file=sys.stderr)
+    return configuration
+
+
+def _open_repository(data_dir: str | None) -> SqliteJobRepository:
+    """The database in the data directory or, in demo mode, in a temporary one that dies with the container."""
+    directory = Path(data_dir) if data_dir else Path(tempfile.mkdtemp(prefix="contractmaker-demo-"))
+    try:
+        return SqliteJobRepository(directory)
+    except SchemaTooNewError as error:
+        sys.exit(f"{CANNOT_START} {error}")
+
+
+def build() -> None:
+    """Build the application from the environment variables, before the server starts."""
+    configuration = _load_configuration()
+    data_dir = os.environ.get("CONTRACTMAKER_DATA_DIR")
+    repository = _open_repository(data_dir)
+    app.on_shutdown(repository.close)
+    setup(configuration, OpenJobs(repository, clock=lambda: datetime.now(UTC)), demo_mode=not data_dir)
+
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+build()
 
 if __name__ in {"__main__", "__mp_main__"}:
     # Listens on every interface inside the container; start.sh publishes the port on 127.0.0.1 only.
