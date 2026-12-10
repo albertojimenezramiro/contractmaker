@@ -36,10 +36,15 @@ class SqliteJobRepository:
     """
 
     def __init__(self, data_dir: Path) -> None:
-        self._connection = sqlite3.connect(data_dir / DATABASE_NAME, autocommit=True)
-        self._connection.execute("PRAGMA journal_mode=DELETE")
-        self._connection.execute("PRAGMA synchronous=FULL")
-        migrate(self._connection)
+        database_path = data_dir / DATABASE_NAME
+        self._connection = sqlite3.connect(database_path, autocommit=True)
+        try:
+            self._connection.execute("PRAGMA journal_mode=DELETE")
+            self._connection.execute("PRAGMA synchronous=FULL")
+            migrate(self._connection, database_path)
+        except BaseException:
+            self._connection.close()
+            raise
 
     def close(self) -> None:
         self._connection.close()

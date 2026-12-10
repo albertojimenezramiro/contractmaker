@@ -2,9 +2,15 @@
 
 import sqlite3
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from datetime import datetime
+from pathlib import Path
 
 Migration = Callable[[sqlite3.Connection], None]
+
+
+class SchemaTooNewError(Exception):
+    """The database was written by a later version of the tool. The message is in Spanish: the designer reads it."""
 
 
 def _create_jobs(connection: sqlite3.Connection) -> None:
@@ -36,9 +42,27 @@ def transaction(connection: sqlite3.Connection) -> Iterator[None]:
     connection.execute("COMMIT")
 
 
-def migrate(connection: sqlite3.Connection, migrations: Sequence[Migration] = MIGRATIONS) -> None:
-    """Apply the pending migrations in order, each one with its new version in a single transaction."""
+def _back_up(connection: sqlite3.Connection, database_path: Path, version: int) -> None:
+    """Copy the database next to itself, with its version and the moment in the name."""
+    moment = datetime.now().strftime("%Y%m%d-%H%M%S")
+    copy_path = database_path.with_name(f"{database_path.stem}-v{version}-{moment}{database_path.suffix}")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        connection.backup(copy)
+
+
+def migrate(connection: sqlite3.Connection, database_path: Path, migrations: Sequence[Migration] = MIGRATIONS) -> None:
+    """Apply the pending migrations in order, each one with its new version in a single transaction.
+
+    A database that already has a schema is copied before the first one.
+    """
     version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if version > len(migrations):
+        raise SchemaTooNewError(
+            f"La base de datos {database_path} es de una versión posterior de ContractMaker (esquema {version}; "
+            f"esta versión conoce hasta el {len(migrations)}). Usa la versión de la herramienta que la creó."
+        )
+    if 0 < version < len(migrations):
+        _back_up(connection, database_path, version)
     for target, migration in enumerate(migrations[version:], start=version + 1):
         with transaction(connection):
             migration(connection)

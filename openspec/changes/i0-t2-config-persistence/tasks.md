@@ -31,7 +31,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   `test_job_repository.py`, con un test de que los datos siguen ahí al abrir una conexión
   nueva (RF-4). Se verifica con: los tests comunes pasan con las dos implementaciones y
   `./tests.sh` está en verde.
-- [ ] 2.3 Completar `migrate()` con la copia previa y el rechazo de versiones posteriores,
+- [x] 2.3 Completar `migrate()` con la copia previa y el rechazo de versiones posteriores,
   con `tests/integration/test_migrations.py`: una base nueva queda en la versión 1 sin
   copia; con una migración 2 de prueba, queda la copia en versión 1, la base pasa a la 2 y
   conserva los encargos; una base en versión 99 lanza `SchemaTooNewError` (ADR-0014). Se
