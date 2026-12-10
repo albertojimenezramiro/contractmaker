@@ -1,14 +1,17 @@
 """Loads the designer's data and the catalog from their TOML files (ADR-0009).
 
-The file names and keys are in Spanish: the designer edits them.
+The file names, the keys and the error messages are in Spanish: the designer reads and edits them.
 """
 
+import re
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from contractmaker.domain.calculation import InvalidQuantityError, validate_quantity
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocument, WorkOrder
 from contractmaker.domain.designer import Designer
 
@@ -25,40 +28,172 @@ class Configuration:
     warnings: tuple[str, ...]
 
 
+class ConfigurationError(Exception):
+    """The tool cannot start with these files. Each error says the file, the line if known and what is wrong."""
+
+    def __init__(self, errors: Iterable[str]) -> None:
+        self.errors = tuple(errors)
+        super().__init__("\n".join(self.errors))
+
+
 def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration:
-    """Load the configuration to work with."""
-    designer = _read_designer(example_dir)
-    catalog = _read_catalog(example_dir / CATALOG_FILE)
+    """Load and validate the configuration. Raises ConfigurationError with the errors of every file."""
+    errors: list[str] = []
+    try:
+        designer = _read_designer(example_dir)
+    except ConfigurationError as error:
+        errors.extend(error.errors)
+    try:
+        catalog = _read_catalog(example_dir / CATALOG_FILE)
+    except ConfigurationError as error:
+        errors.extend(error.errors)
+    if errors:
+        raise ConfigurationError(errors)
     return Configuration(designer, catalog, warnings=())
 
 
-def _read_toml(path: Path) -> dict[str, Any]:
-    with path.open("rb") as file:
-        return tomllib.load(file, parse_float=Decimal)
+class _TomlFile:
+    """One configuration file being validated: it gathers all its errors to report them together.
+
+    The reading methods return an empty value when they report an error. `where` names the element the
+    value belongs to, ending in ": ", because tomllib does not give the line of each value.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._errors: list[str] = []
+        self.content = self._parse()
+
+    def _parse(self) -> dict[str, Any]:
+        try:
+            # utf-8-sig: some editors put a byte order mark at the start.
+            text = self.path.read_text(encoding="utf-8-sig")
+            return tomllib.loads(text, parse_float=Decimal)
+        except OSError as error:
+            raise ConfigurationError([f"{self.path}: no se puede leer ({error.strerror})"]) from error
+        except UnicodeDecodeError as error:
+            raise ConfigurationError([f"{self.path}: el fichero no está guardado en UTF-8"]) from error
+        except tomllib.TOMLDecodeError as error:
+            raise ConfigurationError([self._syntax_error(text, error)]) from error
+
+    def _syntax_error(self, text: str, error: tomllib.TOMLDecodeError) -> str:
+        message = f"{self.path}, línea {error.lineno}, columna {error.colno}: error de sintaxis ({error.msg})"
+        lines = text.split("\n")
+        line = lines[error.lineno - 1] if error.lineno <= len(lines) else ""
+        if comma := re.search(r"(\d+),(\d+)", line):
+            whole, decimals = comma.groups()
+            message += f"; los decimales se escriben con punto: {whole}.{decimals}, no {whole},{decimals}"
+        return message
+
+    def report(self, message: str) -> None:
+        self._errors.append(f"{self.path}: {message}")
+
+    def check(self) -> None:
+        """Raise the errors reported so far, if any."""
+        if self._errors:
+            raise ConfigurationError(self._errors)
+
+    def tables(self, table: dict[str, Any], key: str, header: str, where: str = "") -> list[dict[str, Any]]:
+        value = table.get(key)
+        if isinstance(value, list) and value and all(isinstance(item, dict) for item in value):
+            return value
+        self.report(f"{where}falta [[{header}]]")
+        return []
+
+    def text(self, table: dict[str, Any], key: str, where: str = "") -> str:
+        value = table.get(key)
+        if value is None:
+            self.report(f"{where}falta «{key}»")
+        elif not isinstance(value, str):
+            self.report(f"{where}«{key}» tiene que ser un texto entre comillas")
+        elif not value.strip():
+            self.report(f"{where}«{key}» está vacío")
+        else:
+            return value
+        return ""
+
+    def texts(self, table: dict[str, Any], key: str, where: str) -> tuple[str, ...]:
+        value = table.get(key)
+        if value is None:
+            self.report(f"{where}falta «{key}»")
+        elif not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            self.report(f"{where}«{key}» tiene que ser una lista de códigos entre comillas")
+        else:
+            return tuple(value)
+        return ()
+
+    def rate(self, table: dict[str, Any], where: str) -> Decimal:
+        value = table.get("tarifa")
+        if value is None:
+            self.report(f"{where}falta «tarifa»")
+        elif isinstance(value, bool) or not isinstance(value, int | Decimal):
+            self.report(f"{where}«tarifa» tiene que ser un número, sin comillas")
+        else:
+            rate = Decimal(value)
+            try:
+                validate_quantity(rate)
+            except InvalidQuantityError as error:
+                self.report(f"{where}la tarifa {rate} {error}")
+            return rate
+        return Decimal(0)
 
 
 def _read_designer(directory: Path) -> Designer:
-    data = _read_toml(directory / DESIGNER_FILE)
-    signature = (directory / SIGNATURE_FILE).read_bytes()
-    return Designer(data["nombre"], data["email"], data["iban"], signature)
+    file = _TomlFile(directory / DESIGNER_FILE)
+    name, email, iban = (file.text(file.content, key) for key in ("nombre", "email", "iban"))
+    file.check()
+    return Designer(name, email, iban, (directory / SIGNATURE_FILE).read_bytes())
 
 
 def _read_catalog(path: Path) -> Catalog:
-    data = _read_toml(path)
-    categories = tuple(
-        Category(
-            category["codigo"],
-            category["nombre"],
-            tuple(
-                WorkOrder(order["codigo"], order["descripcion"], Decimal(order["tarifa"]))
-                for order in category["orden"]
-            ),
-        )
-        for category in data["categoria"]
+    file = _TomlFile(path)
+    codes: set[str] = set()
+    categories = _read_categories(file, codes)
+    deliverable_types = _read_deliverable_types(file, codes)
+    required_documents = tuple(
+        RequiredDocument(file.text(table, "descripcion", f"tipo de documentación n.º {position}: "))
+        for position, table in enumerate(file.tables(file.content, "documentacion", "documentacion"), start=1)
     )
-    deliverable_types = tuple(
-        DeliverableType(item["nombre_corto"], item["descripcion"], tuple(item["ordenes_habituales"]))
-        for item in data["entregable"]
-    )
-    required_documents = tuple(RequiredDocument(item["descripcion"]) for item in data["documentacion"])
+    file.check()
     return Catalog(categories, deliverable_types, required_documents)
+
+
+def _read_categories(file: _TomlFile, codes: set[str]) -> tuple[Category, ...]:
+    """Read the categories and add the code of each of their work orders to `codes`."""
+    categories = []
+    for position, table in enumerate(file.tables(file.content, "categoria", "categoria"), start=1):
+        code = file.text(table, "codigo", f"categoría n.º {position}: ")
+        label = code or f"n.º {position}"
+        name = file.text(table, "nombre", f"categoría {label}: ")
+        work_orders = []
+        orders = file.tables(table, "orden", "categoria.orden", f"categoría {label}: ")
+        for order_position, order in enumerate(orders, start=1):
+            unnamed = f"orden n.º {order_position} de la categoría {label}: "
+            order_code = file.text(order, "codigo", unnamed)
+            where = f"orden {order_code}: " if order_code else unnamed
+            description = file.text(order, "descripcion", where)
+            work_orders.append(WorkOrder(order_code, description, file.rate(order, where)))
+            if not order_code:
+                continue
+            if order_code in codes:
+                file.report(f"el código de orden {order_code} está repetido")
+            codes.add(order_code)
+            if code and not order_code.startswith(f"{code}-"):
+                file.report(f"{where}su código tiene que empezar por «{code}-», el de su categoría")
+        categories.append(Category(code, name, tuple(work_orders)))
+    return tuple(categories)
+
+
+def _read_deliverable_types(file: _TomlFile, codes: set[str]) -> tuple[DeliverableType, ...]:
+    """Read the deliverable types, whose default work orders have to be among `codes`."""
+    deliverable_types = []
+    for position, table in enumerate(file.tables(file.content, "entregable", "entregable"), start=1):
+        short_name = file.text(table, "nombre_corto", f"tipo de entregable n.º {position}: ")
+        where = f"tipo de entregable «{short_name}»: " if short_name else f"tipo de entregable n.º {position}: "
+        description = file.text(table, "descripcion", where)
+        default_work_orders = file.texts(table, "ordenes_habituales", where)
+        for code in default_work_orders:
+            if code not in codes:
+                file.report(f"{where}la orden habitual {code} no está en ninguna categoría")
+        deliverable_types.append(DeliverableType(short_name, description, default_work_orders))
+    return tuple(deliverable_types)

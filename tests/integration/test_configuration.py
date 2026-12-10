@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from contractmaker.configuration.loader import load_configuration
+from contractmaker.configuration.loader import ConfigurationError, load_configuration
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 
@@ -80,3 +80,219 @@ def test_rates_are_read_as_exact_decimals(example_dir: Path, written: str, rate:
 
     assert isinstance(order.rate, Decimal)
     assert order.rate == Decimal(rate)
+
+
+def _errors(example_dir: Path) -> tuple[str, ...]:
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(None, example_dir)
+    return caught.value.errors
+
+
+def test_syntax_error_names_the_file_and_the_line(example_dir: Path) -> None:
+    """ADR-0009, RNF-10: a broken file says which one and where, in Spanish."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = ")
+
+    [error] = _errors(example_dir)
+
+    assert "catalogos.toml, línea 12, columna" in error
+    assert "error de sintaxis" in error
+    assert "punto" not in error
+
+
+def test_decimal_comma_explains_that_decimals_use_a_point(example_dir: Path) -> None:
+    """ADR-0009, RNF-10: 22,10 is the usual mistake, and the message says how to write it."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = 22,10")
+
+    [error] = _errors(example_dir)
+
+    assert "catalogos.toml, línea 12" in error
+    assert "los decimales se escriben con punto: 22.10, no 22,10" in error
+
+
+def test_file_that_is_not_utf8_is_explained(example_dir: Path) -> None:
+    """ADR-0009: a file saved with another encoding is an error, not a crash."""
+    (example_dir / "disenador.toml").write_bytes('nombre = "Alex García"\n'.encode("latin-1"))
+
+    [error] = _errors(example_dir)
+
+    assert "disenador.toml" in error
+    assert "UTF-8" in error
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "expected"),
+    [
+        pytest.param(
+            "catalogos.toml",
+            '"140-111",\n]',
+            '"140-111", "140-199",\n]',
+            "tipo de entregable «Perspectiva peatonal interior»: la orden habitual 140-199 no está",
+            id="unknown default work order",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140-101"',
+            'codigo = "140-100"',
+            "el código de orden 140-100 está repetido",
+            id="repeated code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140-101"',
+            'codigo = "1400-101"',
+            "orden 1400-101: su código tiene que empezar por «140-»",
+            id="code of another category",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = -1",
+            "orden 140-100: la tarifa -1 no puede ser negativa",
+            id="negative rate",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = 22.105",
+            "orden 140-100: la tarifa 22.105 admite como mucho 2 decimales",
+            id="too many decimals",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = nan",
+            "orden 140-100: la tarifa NaN tiene que ser un número",
+            id="not a number",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            'tarifa = "22.00"',
+            "orden 140-100: «tarifa» tiene que ser un número, sin comillas",
+            id="rate between quotes",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = true",
+            "orden 140-100: «tarifa» tiene que ser un número",
+            id="boolean rate",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00\n",
+            "",
+            "orden 140-100: falta «tarifa»",
+            id="missing rate",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140"',
+            "codigo = 140",
+            "categoría n.º 1: «codigo» tiene que ser un texto entre comillas",
+            id="number as category code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140-100"\n',
+            "",
+            "orden n.º 1 de la categoría 140: falta «codigo»",
+            id="missing order code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'nombre_corto = "Perspectiva peatonal interior"',
+            'nombre_corto = " "',
+            "tipo de entregable n.º 1: «nombre_corto» está vacío",
+            id="blank short name",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "ordenes_habituales = [",
+            "otra_cosa = [",
+            "tipo de entregable «Perspectiva peatonal interior»: falta «ordenes_habituales»",
+            id="missing default work orders",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            '"140-100", ',
+            "140, ",
+            "«ordenes_habituales» tiene que ser una lista de códigos entre comillas",
+            id="number among the default work orders",
+        ),
+        pytest.param(
+            "disenador.toml",
+            'nombre = "Alex Ejemplo García"',
+            'nombre = ""',
+            "«nombre» está vacío",
+            id="empty name",
+        ),
+        pytest.param(
+            "disenador.toml",
+            'email = "alex.ejemplo@example.com"',
+            'email = ""',
+            "«email» está vacío",
+            id="empty email",
+        ),
+        pytest.param(
+            "disenador.toml",
+            'iban = "ES00 0000 0000 0000 0000 0000"',
+            "",
+            "falta «iban»",
+            id="missing iban",
+        ),
+    ],
+)
+def test_wrong_content_says_which_file_which_element_and_what(
+    example_dir: Path, file: str, old: str, new: str, expected: str
+) -> None:
+    """ADR-0009, RNF-10: every content rule has its message, in Spanish."""
+    _replace(example_dir / file, old, new)
+
+    errors = _errors(example_dir)
+
+    assert any(file in error and expected in error for error in errors), errors
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("", ["falta [[categoria]]", "falta [[entregable]]", "falta [[documentacion]]"]),
+        (
+            'categoria = "140"\nentregable = []\ndocumentacion = [1]',
+            ["falta [[categoria]]", "falta [[entregable]]", "falta [[documentacion]]"],
+        ),
+        ('[[categoria]]\ncodigo = "140"\nnombre = "Imagen"', ["categoría 140: falta [[categoria.orden]]"]),
+    ],
+    ids=["empty file", "wrong types", "category without work orders"],
+)
+def test_missing_sections_are_reported(example_dir: Path, content: str, expected: list[str]) -> None:
+    """ADR-0009: each of the three lists, and the work orders of each category, are required."""
+    (example_dir / "catalogos.toml").write_text(content, encoding="utf-8")
+
+    errors = "\n".join(_errors(example_dir))
+
+    for message in expected:
+        assert message in errors
+
+
+def test_several_errors_are_reported_together(example_dir: Path) -> None:
+    """ADR-0009: all the errors of a file, and of the other one, can be fixed in one go."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = -1")
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = 22.105")
+    _replace(example_dir / "disenador.toml", 'nombre = "Alex Ejemplo García"', 'nombre = ""')
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(None, example_dir)
+
+    assert len(caught.value.errors) == 3
+    assert str(caught.value) == "\n".join(caught.value.errors)
+
+
+def test_file_that_cannot_be_read_is_explained(example_dir: Path) -> None:
+    """ADR-0009: a missing file is a message, not a crash."""
+    (example_dir / "catalogos.toml").unlink()
+
+    [error] = _errors(example_dir)
+
+    assert "catalogos.toml: no se puede leer" in error

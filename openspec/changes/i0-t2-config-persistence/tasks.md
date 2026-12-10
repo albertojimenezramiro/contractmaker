@@ -66,7 +66,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   creativa» lleva un guion normal y las demás órdenes una raya (–), como en la plantilla;
   no se normaliza. Añadir `contractmaker.configuration` y `tomllib` al test de
   capas. Se verifica con `./tests.sh` en verde.
-- [ ] 3.2 Añadir al cargador las validaciones y los mensajes, con tests: error de sintaxis
+- [x] 3.2 Añadir al cargador las validaciones y los mensajes, con tests: error de sintaxis
   con fichero y línea, coma decimal con la explicación del punto, orden habitual
   inexistente, código repetido, orden que no empieza por el código de su categoría,
   tarifa negativa o con 3 decimales, y nombre, email o IBAN vacíos; varios errores de un
