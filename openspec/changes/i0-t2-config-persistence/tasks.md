@@ -9,9 +9,9 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   `work_order_amount`, `validate_quantity`, `next_contract_number`, `contract_date` y la
   trampa `FloatOperation`) con `tests/domain/test_calculation.py`: el redondeo de 0,03 h ×
   22,50 € (0,68), de 0,02 h × 33,25 € (0,67) y de 8 h × 7 € (56,00), `Decimal(0.1)` lanza
-  `FloatOperation`, las validaciones de 0,25, 0,125 y -1, los números 20260025, 20260026 y 20270027, las fechas
-  de la madrugada en invierno y en verano, y que un `datetime` sin zona se rechaza
-  (ADR-0012, RF-2, RF-29). Se verifica con `./tests.sh` en verde.
+  `FloatOperation`, las validaciones de 0,25, 0,125 y -1, los números 20260025, 20260026
+  y 20270027, las fechas de la madrugada en invierno y en verano, y que un `datetime` sin
+  zona se rechaza (ADR-0012, RF-2, RF-29). Se verifica con `./tests.sh` en verde.
 - [ ] 1.2 Añadir `contractmaker/domain/job.py` (`Job`, `JobStatus`, `JobLockedError`) con
   `tests/domain/test_job.py`: un encargo nuevo está en `DRAFT`; con `PDF_GENERATED`,
   cambiar el cliente o el proyecto lanza `JobLockedError` y no cambia nada; tras
@@ -52,14 +52,19 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 ## 3. Configuración
 
 - [ ] 3.1 Añadir `contractmaker/domain/catalog.py` y `contractmaker/domain/designer.py`,
-  el directorio `config-sample/` (`disenador.toml` ficticio, `firma.png`
-  ficticia generada con la biblioteca estándar y `catalogos.toml` con la categoría 140
-  real, el tipo «Perspectiva peatonal interior» y dos tipos de documentación, transcritos
-  de `docs/flujo actual/plantillas/`) y `contractmaker/configuration/loader.py` para el
+  el directorio `config-sample/` (`disenador.toml` ficticio, `firma.png` ficticia generada
+  con la biblioteca estándar y `catalogos.toml` con la categoría 140 real, el tipo
+  «Perspectiva peatonal interior» y dos tipos de documentación: los dos primeros de la
+  plantilla, el plano arquitectónico ortogonal de planta y el de alzado) y
+  `contractmaker/configuration/loader.py` para el
   caso sin errores, con `tests/integration/test_configuration.py`: la configuración de
   ejemplo carga con las 12 órdenes y sus tarifas exactas (7,00 € la 140-110, 0,00 € la
   140-107 y 22,00 € el resto), una tarifa `22.10` es exactamente 22,10 € y una `7` es
-  7,00 € (ADR-0009, RF-33). Añadir `contractmaker.configuration` y `tomllib` al test de
+  7,00 € (ADR-0009, RF-33). Los datos del catálogo se transcriben de
+  `docs/flujo actual/plantillas/` (son `.ods` y `.odt`: se leen descomprimiendo su
+  `content.xml`), fielmente y carácter a carácter: la 140-100 «Render - Dirección
+  creativa» lleva un guion normal y las demás órdenes una raya (–), como en la plantilla;
+  no se normaliza. Añadir `contractmaker.configuration` y `tomllib` al test de
   capas. Se verifica con `./tests.sh` en verde.
 - [ ] 3.2 Añadir al cargador las validaciones y los mensajes, con tests: error de sintaxis
   con fichero y línea, coma decimal con la explicación del punto, orden habitual
@@ -103,13 +108,17 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 ## 6. Cierre del ticket
 
 - [ ] 6.1 Actualizar el ticket I0-T2: cada criterio de «Terminado cuando» marcado con su
-  evidencia, el cambio de OpenSpec y el estado «hecho». Se verifica con: cada criterio
-  tiene una tarea hecha que lo cubre y `./tests.sh` sigue en verde.
+  evidencia, el cambio de OpenSpec y el estado «hecho». Las comprobaciones a mano (las de
+  las tareas 5.x) van en una tabla «Verificación manual» con el formato de la de I0-T1
+  (qué se comprobó, resultado, fecha). Se verifica con: cada criterio tiene una tarea
+  hecha que lo cubre y `./tests.sh` sigue en verde.
 
 ## Workflow follow-up
 
 - Verificar el cambio con `/openspec-verify-change`.
+- Revisarlo con `/adversarial-review`; con un veredicto FAIL no se archiva.
 - Archivar el cambio en esta misma rama con `/openspec-archive-change`, antes de abrir el
-  pull request.
+  pull request. Después de archivar, la línea «Cambio de OpenSpec» del ticket apunta a la
+  ruta del cambio archivado (`openspec/changes/archive/<fecha>-i0-t2-config-persistence`).
 - El usuario hace push de `i0/t2-config-persistence`, abre el pull request y lo fusiona
   con *merge commit* cuando pase `checks`.
