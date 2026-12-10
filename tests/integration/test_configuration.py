@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from contractmaker.configuration.loader import ConfigurationError, load_configuration
+from contractmaker.configuration.loader import Configuration, ConfigurationError, load_configuration
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 
@@ -296,3 +296,95 @@ def test_file_that_cannot_be_read_is_explained(example_dir: Path) -> None:
     [error] = _errors(example_dir)
 
     assert "catalogos.toml: no se puede leer" in error
+
+
+@pytest.fixture
+def own_dir(tmp_path: Path) -> Path:
+    """The designer's own directory, empty."""
+    directory = tmp_path / "own"
+    directory.mkdir()
+    return directory
+
+
+def _write_own_designer(own_dir: Path) -> None:
+    (own_dir / "disenador.toml").write_text(
+        'nombre = "Berta Propia"\nemail = "berta@example.org"\niban = "ES11"\n', encoding="utf-8"
+    )
+
+
+def _write_own_catalog(own_dir: Path) -> None:
+    shutil.copy(SAMPLE_DIR / "catalogos.toml", own_dir)
+    _replace(own_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = 30.00")
+
+
+def _first_rate(configuration: Configuration) -> Decimal:
+    return configuration.catalog.categories[0].work_orders[0].rate
+
+
+def test_empty_own_directory_uses_the_sample(own_dir: Path) -> None:
+    """ADR-0009, RF-33: each block that is not there comes from the sample."""
+    assert load_configuration(own_dir, SAMPLE_DIR) == load_configuration(None, SAMPLE_DIR)
+
+
+def test_only_own_designer_data(own_dir: Path) -> None:
+    """ADR-0009, RF-33: own data and signature, with the sample catalog."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").write_bytes(b"own signature")
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert (configuration.designer.name, configuration.designer.signature) == ("Berta Propia", b"own signature")
+    assert _first_rate(configuration) == Decimal("22.00")
+    assert configuration.warnings == ()
+
+
+def test_only_own_catalog(own_dir: Path) -> None:
+    """ADR-0009, RF-33: own catalog, with the sample designer data and signature."""
+    _write_own_catalog(own_dir)
+    (own_dir / "firma.png").write_bytes(b"a signature without its disenador.toml is not used")
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert _first_rate(configuration) == Decimal("30.00")
+    assert configuration.designer == load_configuration(None, SAMPLE_DIR).designer
+
+
+def test_own_designer_data_without_signature_never_takes_the_sample_one(own_dir: Path) -> None:
+    """ADR-0009, RF-30: it starts without a signature and says that no PDF can be generated."""
+    _write_own_designer(own_dir)
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert configuration.designer.name == "Berta Propia"
+    assert configuration.designer.signature is None
+    [warning] = configuration.warnings
+    assert "firma.png" in warning
+    assert "no se podrá generar el PDF" in warning
+
+
+def test_errors_name_the_own_file(own_dir: Path) -> None:
+    """ADR-0009: the message points to the file that has to be fixed."""
+    (own_dir / "catalogos.toml").write_text("", encoding="utf-8")
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(own_dir, SAMPLE_DIR)
+
+    assert all(error.startswith(f"{own_dir / 'catalogos.toml'}: ") for error in caught.value.errors)
+
+
+@pytest.mark.parametrize("name", ["disenador.toml", "catalogos.toml"])
+def test_own_file_that_is_a_broken_link_is_not_replaced_by_the_sample(own_dir: Path, name: str) -> None:
+    """ADR-0009: a link that does not resolve inside the container must not end up in the sample data."""
+    (own_dir / name).symlink_to(own_dir / "missing")
+
+    with pytest.raises(ConfigurationError, match="no se puede leer"):
+        load_configuration(own_dir, SAMPLE_DIR)
+
+
+def test_signature_that_cannot_be_read_is_explained(own_dir: Path) -> None:
+    """ADR-0009: a firma.png that is not a readable file is an error, not a missing signature."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").mkdir()
+
+    with pytest.raises(ConfigurationError, match=r"firma\.png: no se puede leer"):
+        load_configuration(own_dir, SAMPLE_DIR)

@@ -37,19 +37,40 @@ class ConfigurationError(Exception):
 
 
 def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration:
-    """Load and validate the configuration. Raises ConfigurationError with the errors of every file."""
+    """Load and validate the configuration. Raises ConfigurationError with the errors of every file.
+
+    The designer's data and the catalog are two blocks: each one is taken whole from the designer's own
+    directory if its TOML file is there, and from the example directory otherwise.
+    """
+    designer_dir = _block_dir(own_dir, example_dir, DESIGNER_FILE)
+    catalog_dir = _block_dir(own_dir, example_dir, CATALOG_FILE)
     errors: list[str] = []
     try:
-        designer = _read_designer(example_dir)
+        designer = _read_designer(designer_dir)
     except ConfigurationError as error:
         errors.extend(error.errors)
     try:
-        catalog = _read_catalog(example_dir / CATALOG_FILE)
+        catalog = _read_catalog(catalog_dir / CATALOG_FILE)
     except ConfigurationError as error:
         errors.extend(error.errors)
     if errors:
         raise ConfigurationError(errors)
-    return Configuration(designer, catalog, warnings=())
+
+    warnings = []
+    if designer.signature is None:
+        warnings.append(
+            f"No hay {SIGNATURE_FILE} junto a {designer_dir / DESIGNER_FILE}: "
+            "no se podrá generar el PDF hasta que la añadas."
+        )
+    return Configuration(designer, catalog, tuple(warnings))
+
+
+def _block_dir(own_dir: Path | None, example_dir: Path, file_name: str) -> Path:
+    if own_dir is None:
+        return example_dir
+    own_file = own_dir / file_name
+    # A broken link counts as present: reading it fails, instead of silently using the example data.
+    return own_dir if own_file.exists() or own_file.is_symlink() else example_dir
 
 
 class _TomlFile:
@@ -142,7 +163,16 @@ def _read_designer(directory: Path) -> Designer:
     file = _TomlFile(directory / DESIGNER_FILE)
     name, email, iban = (file.text(file.content, key) for key in ("nombre", "email", "iban"))
     file.check()
-    return Designer(name, email, iban, (directory / SIGNATURE_FILE).read_bytes())
+    return Designer(name, email, iban, _read_signature(directory / SIGNATURE_FILE))
+
+
+def _read_signature(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise ConfigurationError([f"{path}: no se puede leer ({error.strerror})"]) from error
 
 
 def _read_catalog(path: Path) -> Catalog:

@@ -71,7 +71,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   inexistente, código repetido, orden que no empieza por el código de su categoría,
   tarifa negativa o con 3 decimales, y nombre, email o IBAN vacíos; varios errores de un
   fichero se dan juntos (ADR-0009). Se verifica con `./tests.sh` en verde.
-- [ ] 3.3 Añadir el respaldo por bloques, con tests: solo datos del diseñador propios,
+- [x] 3.3 Añadir el respaldo por bloques, con tests: solo datos del diseñador propios,
   solo catálogos propios, y `disenador.toml` propio sin `firma.png` (firma `None` y un
   aviso) (ADR-0009). Se verifica con `./tests.sh` en verde.
 
