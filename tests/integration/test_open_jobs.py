@@ -1,0 +1,77 @@
+"""A single instance of each job for every browser tab (ADR-0014)."""
+
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from contractmaker.domain.job import Job
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+
+def _clock(*moment: int) -> Callable[[], datetime]:
+    return lambda: datetime(*moment, tzinfo=UTC)
+
+
+@pytest.fixture
+def repository(tmp_path: Path) -> Iterator[SqliteJobRepository]:
+    sqlite_repository = SqliteJobRepository(tmp_path)
+    yield sqlite_repository
+    sqlite_repository.close()
+
+
+@pytest.fixture
+def open_jobs(repository: SqliteJobRepository) -> OpenJobs:
+    return OpenJobs(repository, _clock(2026, 12, 10, 12, 0))
+
+
+def test_a_job_is_the_same_object_every_time(open_jobs: OpenJobs, repository: SqliteJobRepository) -> None:
+    """RNF-7, ADR-0014: every tab gets the same instance, whether it asks for one job or for the list."""
+    repository.add(Job(20260025))
+    [listed] = open_jobs.list_jobs()
+    assert open_jobs.get(20260025) is listed
+    assert open_jobs.get(20260025) is listed
+    assert open_jobs.list_jobs() == [listed]
+
+
+def test_a_created_job_is_the_open_one(open_jobs: OpenJobs) -> None:
+    """ADR-0014: the object returned on creation is the common instance."""
+    created = open_jobs.create("Interiorismos García")
+    assert open_jobs.get(created.contract_number) is created
+    assert open_jobs.list_jobs() == [created]
+
+
+def test_changes_from_two_tabs_do_not_overwrite_each_other(
+    open_jobs: OpenJobs, repository: SqliteJobRepository, tmp_path: Path
+) -> None:
+    """RNF-7, ADR-0014: one tab changes the client and another the project; the database keeps both."""
+    repository.add(Job(20260025))
+    first_tab = open_jobs.get(20260025)
+    second_tab = open_jobs.get(20260025)
+
+    first_tab.set_client_name("Interiorismos García")
+    open_jobs.save(first_tab)
+    second_tab.set_project_name("Baño")
+    open_jobs.save(second_tab)
+
+    reader = SqliteJobRepository(tmp_path)
+    stored = reader.get(20260025)
+    reader.close()
+    assert (stored.client_name, stored.project_name) == ("Interiorismos García", "Baño")
+
+
+def test_two_creations_get_consecutive_numbers(open_jobs: OpenJobs, repository: SqliteJobRepository) -> None:
+    """RF-2, RNF-7: two tabs creating one after the other do not repeat the number."""
+    first = open_jobs.create("Interiorismos García")
+    second = open_jobs.create("")
+    assert (first.contract_number, second.contract_number) == (20260025, 20260026)
+    assert [job.contract_number for job in repository.list_jobs()] == [20260026, 20260025]
+    assert repository.get(20260025).client_name == "Interiorismos García"
+
+
+def test_the_year_of_a_new_job_is_the_one_in_spain(repository: SqliteJobRepository) -> None:
+    """RF-2, RF-29: at 00:30 of 1 January in Madrid the job already belongs to the new year."""
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 31, 23, 30))
+    assert open_jobs.create("").contract_number == 20270025

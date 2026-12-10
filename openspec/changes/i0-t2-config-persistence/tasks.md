@@ -42,7 +42,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   con: el test pasa diez veces seguidas en un bucle de shell
   (`for i in $(seq 10); do ./tests.sh tests/integration/test_durability.py || break; done`)
   y `./tests.sh` está en verde.
-- [ ] 2.5 Añadir `contractmaker/open_jobs.py` (`OpenJobs`) con
+- [x] 2.5 Añadir `contractmaker/open_jobs.py` (`OpenJobs`) con
   `tests/integration/test_open_jobs.py`, contra SQLite: el mismo encargo pedido dos veces
   es el mismo objeto; cambiar el cliente por una referencia y el proyecto por la otra,
   guardando cada vez, deja los dos cambios en la base de datos; dos creaciones seguidas
