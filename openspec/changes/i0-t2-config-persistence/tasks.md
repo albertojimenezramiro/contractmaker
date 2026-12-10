@@ -36,7 +36,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   copia; con una migración 2 de prueba, queda la copia en versión 1, la base pasa a la 2 y
   conserva los encargos; una base en versión 99 lanza `SchemaTooNewError` (ADR-0014). Se
   verifica con `./tests.sh` en verde.
-- [ ] 2.4 Añadir `tests/integration/test_durability.py`: un proceso hijo crea un encargo
+- [x] 2.4 Añadir `tests/integration/test_durability.py`: un proceso hijo crea un encargo
   con `SqliteJobRepository`, escribe «saved» y espera; el test lo mata con `SIGKILL` y
   comprueba que el encargo está al abrir la base de datos (RNF-7, ADR-0014). Se verifica
   con: el test pasa diez veces seguidas en un bucle de shell
