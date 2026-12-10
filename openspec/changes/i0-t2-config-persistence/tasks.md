@@ -95,7 +95,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 
 ## 5. Arranque y documentación
 
-- [ ] 5.1 Cambiar `start.sh` para pasar `CONTRACTMAKER_DATA_DIR=/data` y, si se indica
+- [x] 5.1 Cambiar `start.sh` para pasar `CONTRACTMAKER_DATA_DIR=/data` y, si se indica
   `CONTRACTMAKER_CONFIG_DIR`, montarlo en `/config` en solo lectura (o pararse si no
   existe), y añadir al README la configuración propia y el modo de demostración. Se
   verifica a mano y se anota en el ticket: tras crear un encargo con `./start.sh`, el
