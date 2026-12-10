@@ -95,6 +95,10 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
+- Al implementar un cambio de OpenSpec, el orden es: `/openspec-apply-change`,
+  `/openspec-verify-change`, `/adversarial-review` (revisión adversarial sin contexto,
+  con *mutation testing*; el informe se guarda en el cambio si el usuario lo aprueba),
+  `/openspec-archive-change` y el pull request. Con un veredicto FAIL no se archiva.
 
 ## Comandos
 
