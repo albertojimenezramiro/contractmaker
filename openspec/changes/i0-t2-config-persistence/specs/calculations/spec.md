@@ -25,7 +25,8 @@ El redondeo de importes SHALL hacerse al céntimo con redondeo «mitad hacia arr
 
 ### Requirement: Sin coma flotante
 El dominio MUST rechazar con un error construir una cantidad a partir de un número de
-coma flotante o compararla con uno.
+coma flotante o compararla en orden (`<`, `<=`, `>`, `>=`) con uno. La igualdad (`==`,
+`!=`) queda fuera: Python la permite aunque la trampa `FloatOperation` esté activa.
 
 #### Scenario: Cantidad desde un float
 - **WHEN** el dominio intenta construir una cantidad a partir del float `0.1`
