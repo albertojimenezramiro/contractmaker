@@ -19,7 +19,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 
 ## 2. Persistencia
 
-- [ ] 2.1 Añadir `JobRepository` en `contractmaker/domain/repository.py` e
+- [x] 2.1 Añadir `JobRepository` en `contractmaker/domain/repository.py` e
   `InMemoryJobRepository` en `contractmaker/persistence/memory_repository.py`, con
   `tests/integration/test_job_repository.py` parametrizado por implementación (de
   momento, solo la de memoria): añadir y obtener, guardar un cambio, listar del número más
