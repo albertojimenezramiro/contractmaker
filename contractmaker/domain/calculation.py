@@ -5,7 +5,7 @@ against a float, an error.
 """
 
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal, DefaultContext, FloatOperation, getcontext
+from decimal import ROUND_HALF_UP, Decimal, DefaultContext, FloatOperation, InvalidOperation, getcontext
 from zoneinfo import ZoneInfo
 
 # DefaultContext covers the contexts created from now on; getcontext(), the one already in use.
@@ -41,7 +41,12 @@ def validate_quantity(value: Decimal) -> None:
         raise InvalidQuantityError("tiene que ser un número")
     if value < 0:
         raise InvalidQuantityError("no puede ser negativa")
-    if value.normalize().as_tuple().exponent < -2:
+    try:
+        rounded = round_to_cent(value)
+    except InvalidOperation:
+        raise InvalidQuantityError("es demasiado grande") from None
+    # Not normalize(): it rounds to the context precision first, and would hide decimals beyond it.
+    if value != rounded:
         raise InvalidQuantityError("admite como mucho 2 decimales")
 
 

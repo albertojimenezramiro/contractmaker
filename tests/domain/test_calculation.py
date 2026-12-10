@@ -79,6 +79,8 @@ def test_valid_quantities_are_accepted(quantity: str) -> None:
     ("quantity", "reason"),
     [
         ("0.125", "como mucho 2 decimales"),
+        ("22.00000000000000000000000000001", "como mucho 2 decimales"),  # more digits than the context keeps
+        ("1e999999999", "es demasiado grande"),  # cannot be rounded to the cent
         ("-1", "no puede ser negativa"),
         ("NaN", "tiene que ser un número"),
         ("Infinity", "tiene que ser un número"),
