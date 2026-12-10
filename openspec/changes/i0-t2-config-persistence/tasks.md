@@ -25,7 +25,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   momento, solo la de memoria): añadir y obtener, guardar un cambio, listar del número más
   alto al más bajo y el último número (vacío y con encargos) (ADR-0014, RF-4). Se
   verifica con `./tests.sh` en verde.
-- [ ] 2.2 Añadir `contractmaker/persistence/migrations.py` (la migración 1 crea `jobs`) y
+- [x] 2.2 Añadir `contractmaker/persistence/migrations.py` (la migración 1 crea `jobs`) y
   `contractmaker/persistence/sqlite_repository.py` (`journal_mode=DELETE`,
   `synchronous=FULL`), y añadir la implementación de SQLite al parámetro de
   `test_job_repository.py`, con un test de que los datos siguen ahí al abrir una conexión

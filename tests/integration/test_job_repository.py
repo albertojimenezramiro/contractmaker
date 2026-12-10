@@ -1,15 +1,25 @@
 """Common behaviour of every JobRepository implementation (ADR-0014, ADR-0010)."""
 
+import sqlite3
+from collections.abc import Iterator
+from pathlib import Path
+
 import pytest
 
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
+from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
 
 
-@pytest.fixture(params=["memory"])
-def repository(request: pytest.FixtureRequest) -> JobRepository:
-    return InMemoryJobRepository()
+@pytest.fixture(params=["memory", "sqlite"])
+def repository(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[JobRepository]:
+    if request.param == "memory":
+        yield InMemoryJobRepository()
+        return
+    sqlite_repository = SqliteJobRepository(tmp_path)
+    yield sqlite_repository
+    sqlite_repository.close()
 
 
 def _data(job: Job) -> tuple[int, str, str, JobStatus]:
@@ -80,3 +90,45 @@ def test_unsaved_change_is_not_kept(repository: JobRepository) -> None:
     repository.add(job)
     job.set_client_name("Interiorismos García")
     assert repository.get(20260025).client_name == ""
+
+
+def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
+    """RF-4: closing and opening the database again keeps every job and its data."""
+    first = SqliteJobRepository(tmp_path)
+    job = Job(20260025, client_name="Interiorismos García", project_name="Baño")
+    first.add(job)
+    job.mark_pdf_generated()
+    first.save(job)
+    first.close()
+
+    second = SqliteJobRepository(tmp_path)
+    assert _data(second.get(20260025)) == (20260025, "Interiorismos García", "Baño", JobStatus.PDF_GENERATED)
+    second.close()
+
+
+def test_database_uses_the_classic_journal_and_full_synchronous(tmp_path: Path) -> None:
+    """ADR-0014: no WAL, even if the file had it, and every commit reaches the disk."""
+    with sqlite3.connect(tmp_path / DATABASE_NAME) as connection:
+        connection.execute("PRAGMA journal_mode=WAL")
+    connection.close()
+
+    repository = SqliteJobRepository(tmp_path)
+    assert repository._connection.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+    assert repository._connection.execute("PRAGMA synchronous").fetchone() == (2,)
+    repository.close()
+
+
+def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
+    """ADR-0014: the schema only admits the two statuses of a job."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        repository._connection.execute("INSERT INTO jobs VALUES (20260025, '', '', 'sent')")
+    repository.close()
+
+
+def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path) -> None:
+    """ADR-0014: only a repeated contract number is a duplicate job."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        repository.add(Job(20260025, client_name=None))  # type: ignore[arg-type]
+    repository.close()
