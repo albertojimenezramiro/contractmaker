@@ -5,7 +5,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
 
 ## 1. Dominio
 
-- [ ] 1.1 Añadir `contractmaker/domain/calculation.py` (constantes, `round_to_cent`,
+- [x] 1.1 Añadir `contractmaker/domain/calculation.py` (constantes, `round_to_cent`,
   `work_order_amount`, `validate_quantity`, `next_contract_number`, `contract_date` y la
   trampa `FloatOperation`) con `tests/domain/test_calculation.py`: el redondeo de 0,03 h ×
   22,50 € (0,68), de 0,02 h × 33,25 € (0,67) y de 8 h × 7 € (56,00), `Decimal(0.1)` lanza
