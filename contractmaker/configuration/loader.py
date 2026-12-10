@@ -96,14 +96,14 @@ class _TomlFile:
             text = self.path.read_text(encoding="utf-8-sig")
             return tomllib.loads(text, parse_float=Decimal)
         except OSError as error:
-            raise ConfigurationError([f"{self.path}: no se puede leer ({error.strerror})"]) from error
+            raise ConfigurationError([f"{self.path}: no se puede leer"]) from error
         except UnicodeDecodeError as error:
             raise ConfigurationError([f"{self.path}: el fichero no está guardado en UTF-8"]) from error
         except tomllib.TOMLDecodeError as error:
             raise ConfigurationError([self._syntax_error(text, error)]) from error
 
     def _syntax_error(self, text: str, error: tomllib.TOMLDecodeError) -> str:
-        message = f"{self.path}, línea {error.lineno}, columna {error.colno}: error de sintaxis ({error.msg})"
+        message = f"{self.path}, línea {error.lineno}, columna {error.colno}: error de sintaxis"
         lines = text.split("\n")
         line = lines[error.lineno - 1] if error.lineno <= len(lines) else ""
         if comma := re.search(r"(\d+),(\d+)", line):
@@ -177,7 +177,7 @@ def _read_signature(path: Path) -> bytes | None:
     except FileNotFoundError:
         return None
     except OSError as error:
-        raise ConfigurationError([f"{path}: no se puede leer ({error.strerror})"]) from error
+        raise ConfigurationError([f"{path}: no se puede leer"]) from error
 
 
 def _read_catalog(path: Path) -> Catalog:

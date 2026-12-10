@@ -95,7 +95,7 @@ def test_syntax_error_names_the_file_and_the_line(example_dir: Path) -> None:
     [error] = _errors(example_dir)
 
     assert "catalogos.toml, línea 12, columna" in error
-    assert "error de sintaxis" in error
+    assert error.endswith("error de sintaxis")
     assert "punto" not in error
 
 
@@ -106,7 +106,7 @@ def test_decimal_comma_explains_that_decimals_use_a_point(example_dir: Path) -> 
     [error] = _errors(example_dir)
 
     assert "catalogos.toml, línea 12" in error
-    assert "los decimales se escriben con punto: 22.10, no 22,10" in error
+    assert error.endswith("error de sintaxis; los decimales se escriben con punto: 22.10, no 22,10")
 
 
 def test_file_that_is_not_utf8_is_explained(example_dir: Path) -> None:
@@ -295,7 +295,7 @@ def test_file_that_cannot_be_read_is_explained(example_dir: Path) -> None:
 
     [error] = _errors(example_dir)
 
-    assert "catalogos.toml: no se puede leer" in error
+    assert error.endswith("catalogos.toml: no se puede leer")
 
 
 @pytest.fixture
@@ -386,5 +386,5 @@ def test_signature_that_cannot_be_read_is_explained(own_dir: Path) -> None:
     _write_own_designer(own_dir)
     (own_dir / "firma.png").mkdir()
 
-    with pytest.raises(ConfigurationError, match=r"firma\.png: no se puede leer"):
+    with pytest.raises(ConfigurationError, match=r"firma\.png: no se puede leer$"):
         load_configuration(own_dir, SAMPLE_DIR)
