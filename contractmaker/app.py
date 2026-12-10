@@ -20,4 +20,4 @@ def setup(configuration: Configuration, open_jobs: OpenJobs, demo_mode: bool) ->
 
     @ui.page("/")
     def home() -> None:
-        HomePage(demo_mode)
+        HomePage(open_jobs, demo_mode)

@@ -86,7 +86,7 @@ Cada tarea es un commit (Conventional Commits en inglés, ámbito `I0-T2`) que d
   termina con código 1 y el error en la salida de error) y un test de interfaz del aviso
   de demostración. Se verifica con: `./tests.sh` en verde, y la prueba de humo sigue
   pasando con la imagen en modo de demostración.
-- [ ] 4.2 Añadir `NewJobForm` y `JobList` a `HomePage`, con `tests/ui/test_job_list.py`:
+- [x] 4.2 Añadir `NewJobForm` y `JobList` a `HomePage`, con `tests/ui/test_job_list.py`:
   crear con «Interiorismos García» muestra el número, el cliente y «en preparación»;
   crear sin cliente funciona; con tres encargos el orden es descendente; el encargo
   aparece sin recargar; dos usuarios que crean un encargo cada uno tienen números
