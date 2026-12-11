@@ -6,7 +6,7 @@ nuevos.
 
 ## 1. Hoja de mediciones
 
-- [ ] 1.1 Crear `docs/prd/mediciones-rnf.md` con la introducción y los apartados de RNF-6,
+- [x] 1.1 Crear `docs/prd/mediciones-rnf.md` con la introducción y los apartados de RNF-6,
   RNF-8 y RNF-10, todavía sin mediciones (ADR-0010).
 
 ## 2. Mediciones
