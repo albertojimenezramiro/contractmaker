@@ -13,7 +13,7 @@ guardar el informe: no archivar todavía y arreglar al menos AR-1, AR-2 y AR-3.
 | AR-3 | Major | Confirmado | Ningún test aplica dos migraciones seguidas | Arreglar | Arreglado (57c66da) |
 | AR-4 | Major | Confirmado | `start.sh` no tiene tests | Arreglar | Arreglado (9efcdd9) |
 | AR-5 | Major | Dudoso | Los errores de base de datos salen como error de Python | Arreglar el arranque | Arreglado (d1cdc8c, 81f6fe2); el guardado desde la pantalla, aplazado a E1 |
-| AR-6 | Minor | Dudoso | Una `firma.png` vacía se acepta | Dejar para E3 | Pendiente |
+| AR-6 | Minor | Dudoso | Una `firma.png` vacía se acepta | Dejar para E3 | Aplazado (E3) |
 | AR-7 | Minor | Confirmado | Falta el test de `CONTRACTMAKER_DATA_DIR` vacío | Arreglar | Arreglado (9160630) |
 | AR-8 | Question | Dudoso | El catálogo admite órdenes y categorías repetidas | Decidir antes de E1 | Arreglado (b71ba7e; también los tipos de entregable repetidos) |
 
