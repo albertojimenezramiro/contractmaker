@@ -5,7 +5,7 @@ from pathlib import Path
 
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.domain.repository import DuplicateJobError
-from contractmaker.persistence.migrations import migrate
+from contractmaker.persistence.migrations import DatabaseUnavailableError, migrate
 
 DATABASE_NAME = "contractmaker.sqlite3"
 
@@ -23,6 +23,18 @@ def _to_row(job: Job) -> tuple[int, str, str, str]:
     return job.contract_number, job.client_name, job.project_name, job.status.value
 
 
+def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> DatabaseUnavailableError:
+    """The SQLite or system error as a message the designer understands, without the English detail."""
+    if isinstance(error, sqlite3.DatabaseError) and not isinstance(error, sqlite3.OperationalError):
+        return DatabaseUnavailableError(
+            f"La base de datos {database_path} está dañada o no es de ContractMaker. Recupera una copia de seguridad."
+        )
+    return DatabaseUnavailableError(
+        f"No se puede abrir ni crear la base de datos {database_path}. "
+        "Comprueba que el directorio de datos existe y que tu usuario puede escribir en él."
+    )
+
+
 def _to_job(row: tuple[int, str, str, str]) -> Job:
     contract_number, client_name, project_name, status = row
     return Job(contract_number, client_name, project_name, JobStatus(status))
@@ -37,14 +49,20 @@ class SqliteJobRepository:
     """
 
     def __init__(self, data_dir: Path) -> None:
+        """Open the database, or raise DatabaseUnavailableError if it cannot be opened, created or migrated."""
         database_path = data_dir / DATABASE_NAME
-        self._connection = sqlite3.connect(database_path, autocommit=True)
+        try:
+            self._connection = sqlite3.connect(database_path, autocommit=True)
+        except (sqlite3.Error, OSError) as error:
+            raise _unavailable(database_path, error) from error
         try:
             self._connection.execute("PRAGMA journal_mode=DELETE")
             self._connection.execute("PRAGMA synchronous=EXTRA")
             migrate(self._connection, database_path)
-        except BaseException:
+        except BaseException as error:
             self._connection.close()
+            if isinstance(error, sqlite3.Error | OSError):
+                raise _unavailable(database_path, error) from error
             raise
 
     def close(self) -> None:

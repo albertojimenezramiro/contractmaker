@@ -9,8 +9,12 @@ from pathlib import Path
 Migration = Callable[[sqlite3.Connection], None]
 
 
-class SchemaTooNewError(Exception):
-    """The database was written by a later version of the tool. The message is in Spanish: the designer reads it."""
+class DatabaseUnavailableError(Exception):
+    """The tool cannot use the database. The message is in Spanish and says what to do: the designer reads it."""
+
+
+class SchemaTooNewError(DatabaseUnavailableError):
+    """The database was written by a later version of the tool."""
 
 
 def _create_jobs(connection: sqlite3.Connection) -> None:

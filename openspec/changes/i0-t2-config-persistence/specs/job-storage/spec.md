@@ -72,3 +72,18 @@ herramienta (RNF-7).
 - **GIVEN** la imagen de producción arrancada sin directorio de datos
 - **WHEN** se abre la página de inicio
 - **THEN** la herramienta funciona y muestra el aviso de que los datos no se conservan
+
+### Requirement: Base de datos que no se puede usar
+Si la base de datos no se puede abrir ni crear, o está dañada, la herramienta MUST NOT
+arrancar y MUST decir en castellano qué fichero falla y qué hacer, sin mostrar un error
+de Python.
+
+#### Scenario: Base de datos dañada
+- **GIVEN** un `contractmaker.sqlite3` que no es una base de datos
+- **WHEN** arranca la herramienta
+- **THEN** termina con código 1 y dice que la base de datos está dañada y que se recupere una copia, sin traza de Python
+
+#### Scenario: Directorio de datos que no se puede usar
+- **GIVEN** un directorio de datos en el que no se puede crear la base de datos
+- **WHEN** arranca la herramienta
+- **THEN** termina con código 1 y dice que compruebe el directorio de datos y sus permisos, sin traza de Python

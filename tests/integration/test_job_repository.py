@@ -9,6 +9,7 @@ import pytest
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
+from contractmaker.persistence.migrations import DatabaseUnavailableError
 from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
 
 
@@ -136,3 +137,33 @@ def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path
     with pytest.raises(sqlite3.IntegrityError):
         repository.add(Job(20260025, client_name=None))  # type: ignore[arg-type]
     repository.close()
+
+
+def test_damaged_database_is_explained(tmp_path: Path) -> None:
+    """RNF-7, ADR-0016: a file that is not a database gives a message in Spanish that names it."""
+    database_path = tmp_path / DATABASE_NAME
+    database_path.write_text("junk", encoding="utf-8")
+
+    with pytest.raises(DatabaseUnavailableError) as caught:
+        SqliteJobRepository(tmp_path)
+
+    assert str(caught.value) == (
+        f"La base de datos {database_path} está dañada o no es de ContractMaker. Recupera una copia de seguridad."
+    )
+
+
+def test_database_that_cannot_be_created_is_explained(tmp_path: Path) -> None:
+    """RNF-7, ADR-0016: a data directory that cannot hold the database gives a message in Spanish.
+
+    The tests run as root in Docker, where permissions do not stop anything, so the data directory is a file.
+    """
+    not_a_directory = tmp_path / "data"
+    not_a_directory.write_text("", encoding="utf-8")
+
+    with pytest.raises(DatabaseUnavailableError) as caught:
+        SqliteJobRepository(not_a_directory)
+
+    assert str(caught.value) == (
+        f"No se puede abrir ni crear la base de datos {not_a_directory / DATABASE_NAME}. "
+        "Comprueba que el directorio de datos existe y que tu usuario puede escribir en él."
+    )

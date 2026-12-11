@@ -55,6 +55,31 @@ def test_database_from_a_later_version_stops_the_start(tmp_path: Path) -> None:
     assert "Traceback" not in result.stderr
 
 
+def test_damaged_database_stops_the_start(tmp_path: Path) -> None:
+    """RNF-7, ADR-0016: it exits with code 1 and says what to do, without a traceback."""
+    (tmp_path / "contractmaker.sqlite3").write_text("junk", encoding="utf-8")
+
+    result = _run_main(CONTRACTMAKER_DATA_DIR=tmp_path)
+
+    assert result.returncode == 1
+    assert "no puede arrancar" in result.stderr
+    assert "está dañada" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_data_directory_that_cannot_be_used_stops_the_start(tmp_path: Path) -> None:
+    """RNF-7, ADR-0016: it exits with code 1 and points to the data directory, without a traceback."""
+    not_a_directory = tmp_path / "data"
+    not_a_directory.write_text("", encoding="utf-8")
+
+    result = _run_main(CONTRACTMAKER_DATA_DIR=not_a_directory)
+
+    assert result.returncode == 1
+    assert "no puede arrancar" in result.stderr
+    assert "Comprueba que el directorio de datos existe" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
 @pytest.fixture
 def own_config_without_signature(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]

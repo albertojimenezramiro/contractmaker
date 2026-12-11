@@ -12,7 +12,7 @@ from nicegui import app, ui
 from contractmaker.app import setup
 from contractmaker.configuration.loader import Configuration, ConfigurationError, load_configuration
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.persistence.migrations import SchemaTooNewError
+from contractmaker.persistence.migrations import DatabaseUnavailableError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 EXAMPLE_CONFIG_DIR = Path(__file__).resolve().parent / "config-sample"
@@ -36,7 +36,7 @@ def _open_repository(data_dir: str | None) -> SqliteJobRepository:
     directory = Path(data_dir) if data_dir else Path(tempfile.mkdtemp(prefix="contractmaker-demo-"))
     try:
         return SqliteJobRepository(directory)
-    except SchemaTooNewError as error:
+    except DatabaseUnavailableError as error:
         sys.exit(f"{CANNOT_START} {error}")
 
 
