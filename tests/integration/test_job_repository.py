@@ -106,15 +106,19 @@ def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
     second.close()
 
 
-def test_database_uses_the_classic_journal_and_full_synchronous(tmp_path: Path) -> None:
-    """ADR-0016: no WAL, even if the file had it, and every commit reaches the disk."""
+def test_database_uses_the_classic_journal_and_extra_synchronous(tmp_path: Path) -> None:
+    """ADR-0016, RNF-7: no WAL, even if the file had it, and every commit stays on disk after a power loss.
+
+    With the classic journal only EXTRA (3) syncs the directory after deleting the journal; with FULL (2) the
+    last commit can be rolled back on reboot.
+    """
     with sqlite3.connect(tmp_path / DATABASE_NAME) as connection:
         connection.execute("PRAGMA journal_mode=WAL")
     connection.close()
 
     repository = SqliteJobRepository(tmp_path)
     assert repository._connection.execute("PRAGMA journal_mode").fetchone() == ("delete",)
-    assert repository._connection.execute("PRAGMA synchronous").fetchone() == (2,)
+    assert repository._connection.execute("PRAGMA synchronous").fetchone() == (3,)
     repository.close()
 
 

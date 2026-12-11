@@ -32,7 +32,8 @@ class SqliteJobRepository:
     """One database file in the data directory and one connection for the whole process.
 
     Each write is a single statement in autocommit mode, so it is a transaction of its own and it is on disk
-    when the call returns (RNF-7).
+    when the call returns, even after a power loss (RNF-7). With the classic journal that needs synchronous=EXTRA:
+    FULL does not sync the directory after deleting the journal, so the last commit could be rolled back on reboot.
     """
 
     def __init__(self, data_dir: Path) -> None:
@@ -40,7 +41,7 @@ class SqliteJobRepository:
         self._connection = sqlite3.connect(database_path, autocommit=True)
         try:
             self._connection.execute("PRAGMA journal_mode=DELETE")
-            self._connection.execute("PRAGMA synchronous=FULL")
+            self._connection.execute("PRAGMA synchronous=EXTRA")
             migrate(self._connection, database_path)
         except BaseException:
             self._connection.close()
