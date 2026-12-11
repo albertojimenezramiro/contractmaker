@@ -4,10 +4,13 @@ import pytest
 from nicegui.testing import User
 
 
-@pytest.fixture
-def data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Replaces the data directory of the other UI tests: here there is none."""
-    monkeypatch.delenv("CONTRACTMAKER_DATA_DIR", raising=False)
+@pytest.fixture(params=["unset", "empty"])
+def data_dir(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replaces the data directory of the other UI tests: here there is none, or the variable is empty."""
+    if request.param == "unset":
+        monkeypatch.delenv("CONTRACTMAKER_DATA_DIR", raising=False)
+    else:
+        monkeypatch.setenv("CONTRACTMAKER_DATA_DIR", "")
 
 
 async def test_demo_mode_warns_that_data_is_not_kept(user: User) -> None:
