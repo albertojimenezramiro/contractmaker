@@ -3,7 +3,7 @@
 **Estado:** hecho
 **Origen:** [I0 · Esqueleto andante](../README.md)
 **Depende de:** I0-T1
-**Cambio de OpenSpec:** `openspec/changes/i0-t2-config-persistence`
+**Cambio de OpenSpec:** `openspec/changes/archive/2026-12-11-i0-t2-config-persistence`
 
 ## Qué
 
