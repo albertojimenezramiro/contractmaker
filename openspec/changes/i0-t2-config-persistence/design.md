@@ -17,7 +17,8 @@ el campo «En código» de `docs/glossary.md`.
   pantallas: el dominio, el repositorio, la configuración y la pieza de instancia única.
 - Que cada comprobación del ticket tenga un test automático, salvo las que dependen del
   equipo (propietario de la base de datos y montaje en solo lectura), que se comprueban a
-  mano con `start.sh`.
+  mano con `start.sh`. Los argumentos que `start.sh` pasa a `docker` sí tienen test, con
+  un `docker` falso.
 
 **Non-Goals:**
 

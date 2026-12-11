@@ -18,7 +18,7 @@ COPY config-sample/ config-sample/
 FROM base AS test
 COPY requirements-test.txt .
 RUN pip install --no-cache-dir -r requirements-test.txt
-COPY pyproject.toml .
+COPY pyproject.toml start.sh ./
 COPY tests/ tests/
 
 # Production: the default target, used by start.sh. Last so that a plain `docker build` builds it.
