@@ -152,6 +152,29 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
         ),
         pytest.param(
             "catalogos.toml",
+            "[[entregable]]\n",
+            '[[categoria]]\ncodigo = "140"\nnombre = "Otra"\n\n'
+            '[[categoria.orden]]\ncodigo = "140-200"\ndescripcion = "Otra"\ntarifa = 1.00\n\n[[entregable]]\n',
+            "el código de categoría 140 está repetido",
+            id="repeated category code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            '"140-111",\n]',
+            '"140-111", "140-100",\n]',
+            "tipo de entregable «Perspectiva peatonal interior»: la orden habitual 140-100 está repetida",
+            id="repeated default work order",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "[[documentacion]]\n",
+            '[[entregable]]\nnombre_corto = "Perspectiva peatonal interior"\ndescripcion = "Otra"\n'
+            "ordenes_habituales = []\n\n[[documentacion]]\n",
+            "el tipo de entregable «Perspectiva peatonal interior» está repetido",
+            id="repeated deliverable type",
+        ),
+        pytest.param(
+            "catalogos.toml",
             'codigo = "140-101"',
             'codigo = "1400-101"',
             "orden 1400-101: su código tiene que empezar por «140-»",
@@ -266,6 +289,18 @@ def test_wrong_content_says_which_file_which_element_and_what(
     errors = _errors(example_dir)
 
     assert any(file in error and expected in error for error in errors), errors
+
+
+def test_deliverable_type_without_default_work_orders_is_valid(example_dir: Path) -> None:
+    """ADR-0009, RF-41: the default work orders are a starting point, and a type may have none."""
+    catalog = example_dir / "catalogos.toml"
+    text = catalog.read_text(encoding="utf-8")
+    start = text.index("ordenes_habituales = [")
+    catalog.write_text(text[:start] + "ordenes_habituales = []" + text[text.index("]", start) + 1 :], encoding="utf-8")
+
+    configuration = load_configuration(None, example_dir)
+
+    assert configuration.catalog.deliverable_types[0].default_work_orders == ()
 
 
 @pytest.mark.parametrize(

@@ -74,9 +74,10 @@ enteros.
 
 ### Requirement: Validación al arrancar
 Al arrancar, la configuración SHALL validarse antes de servir nada: sintaxis TOML, campos
-obligatorios, códigos de orden no repetidos, que cada orden empiece por el código de su
-categoría, que cada orden habitual exista, tarifas no negativas con 2 decimales como
-mucho, y nombre, email e IBAN no vacíos. Si algo falla, la herramienta MUST NOT arrancar.
+obligatorios, códigos de categoría y de orden no repetidos, tipos de entregable con el
+nombre corto no repetido, órdenes habituales no repetidas en un mismo tipo de entregable,
+que cada orden empiece por el código de su categoría, que cada orden habitual exista,
+tarifas no negativas con 2 decimales como mucho, y nombre, email e IBAN no vacíos. Si algo falla, la herramienta MUST NOT arrancar.
 
 #### Scenario: Configuración válida
 - **GIVEN** la configuración de ejemplo
