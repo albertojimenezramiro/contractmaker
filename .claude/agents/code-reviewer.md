@@ -41,8 +41,8 @@ Recórrelos todos.
    - **Dinero (RNF-3, ADR-0012):** un `float` en horas, tarifas o importes, redondeos
      fuera del módulo de cálculo, otro modo que no sea `ROUND_HALF_UP`, o la trampa
      `FloatOperation` desactivada o esquivada.
-   - **Durabilidad (RNF-7, ADR-0014):** un cambio confirmado que se pierde al matar el
-     proceso, transacciones a medias, migraciones sin copia previa.
+   - **Durabilidad (RNF-7, ADR-0016):** un cambio confirmado que se pierde al matar el
+     proceso o al irse la luz, transacciones a medias, migraciones sin copia previa.
    - **Bloqueo (RF-40):** un camino que modifica un trabajo con el PDF generado.
    - **Concurrencia:** dos pestañas sobre el mismo trabajo o creando a la vez.
    - **Acceso local (RNF-8):** el filtro de `Host`, también en el WebSocket.

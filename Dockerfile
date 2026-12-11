@@ -12,12 +12,13 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY main.py .
 COPY contractmaker/ contractmaker/
+COPY config-sample/ config-sample/
 
 # Test: adds the test and lint tools, the tool configuration and the tests.
 FROM base AS test
 COPY requirements-test.txt .
 RUN pip install --no-cache-dir -r requirements-test.txt
-COPY pyproject.toml .
+COPY pyproject.toml start.sh ./
 COPY tests/ tests/
 
 # Production: the default target, used by start.sh. Last so that a plain `docker build` builds it.

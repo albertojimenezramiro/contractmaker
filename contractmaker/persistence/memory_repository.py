@@ -1,0 +1,32 @@
+"""Job repository in memory, for the tests that do not test persistence."""
+
+from contractmaker.domain.job import Job
+from contractmaker.domain.repository import DuplicateJobError
+
+
+def _copy(job: Job) -> Job:
+    return Job(job.contract_number, job.client_name, job.project_name, job.status)
+
+
+class InMemoryJobRepository:
+    """Keeps copies of the jobs, so that it behaves like a database: only what is saved stays."""
+
+    def __init__(self) -> None:
+        self._jobs: dict[int, Job] = {}
+
+    def add(self, job: Job) -> None:
+        if job.contract_number in self._jobs:
+            raise DuplicateJobError(job.contract_number)
+        self._jobs[job.contract_number] = _copy(job)
+
+    def save(self, job: Job) -> None:
+        self._jobs[job.contract_number] = _copy(job)
+
+    def get(self, contract_number: int) -> Job:
+        return _copy(self._jobs[contract_number])
+
+    def list_jobs(self) -> list[Job]:
+        return [_copy(self._jobs[number]) for number in sorted(self._jobs, reverse=True)]
+
+    def last_contract_number(self) -> int | None:
+        return max(self._jobs, key=lambda number: number % 10_000, default=None)

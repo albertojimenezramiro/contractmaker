@@ -5,8 +5,8 @@ ficticia) prepare ofertas: estima los entregables por órdenes de trabajo, calcu
 importes, IVA, pagos y plazos, y genera el contrato en PDF firmado. Proyecto final del
 máster IA4Devs.
 
-> Estado: esqueleto técnico (I0). La herramienta arranca y muestra la página de inicio;
-> las funciones llegan con las épicas E1 a E6 (`docs/backlog/README.md`).
+> Estado: esqueleto andante (I0). La herramienta arranca, crea encargos y los muestra en
+> la lista; las demás funciones llegan con las épicas E1 a E6 (`docs/backlog/README.md`).
 
 ## Requisitos
 
@@ -41,6 +41,50 @@ CONTRACTMAKER_DATA_DIR=~/contractmaker/datos ./start.sh
 sincronizada (Dropbox, OneDrive, Syncthing). En esos sitios la base de datos puede
 corromperse y perder cambios. El script avisa si detecta una carpeta de red, pero no
 puede detectar las sincronizadas.
+
+## Configuración propia
+
+Sin configurar nada, la herramienta usa los datos de ejemplo de `config-sample/`, con un
+diseñador y una firma ficticios. Para usar los tuyos, crea un directorio **fuera del clon
+del repositorio** y pon en él los ficheros que quieras cambiar:
+
+| Fichero | Qué es |
+|---|---|
+| `disenador.toml` | Nombre, email e IBAN |
+| `firma.png` | La firma, junto a `disenador.toml` |
+| `catalogos.toml` | Órdenes de trabajo con sus tarifas, tipos de entregable y de documentación |
+
+```sh
+mkdir -p ~/contractmaker/config
+cp config-sample/disenador.toml ~/contractmaker/config/
+# Edita disenador.toml y pon al lado tu firma.png.
+CONTRACTMAKER_CONFIG_DIR=~/contractmaker/config ./start.sh
+```
+
+- Los datos del diseñador y los catálogos van por separado: lo que no esté en tu
+  directorio se toma del de ejemplo, y al arrancar se avisa por la consola
+  (`AVISO: No hay catalogos.toml en …`). Si ves ese aviso sin esperarlo, revisa el
+  nombre del fichero.
+- Con un `disenador.toml` tuyo y sin `firma.png`, arranca y avisa de que no se podrá
+  generar el PDF: nunca usa la firma de ejemplo.
+- Los decimales se escriben con punto (`22.50`).
+- Los ficheros se leen al arrancar: si los cambias, para la herramienta y vuelve a
+  arrancarla.
+- Si un fichero tiene un error, no arranca y dice cuál es, en qué línea si la sabe y qué
+  pasa.
+- El directorio se monta en solo lectura. Un enlace simbólico que apunte fuera de él no
+  funciona.
+
+## Modo de demostración
+
+Si la imagen se arranca sin `CONTRACTMAKER_DATA_DIR`, los encargos se guardan dentro del
+contenedor y **se pierden al pararlo**; la página de inicio lo avisa. `start.sh` siempre
+pasa el directorio de datos.
+
+```sh
+docker build --tag contractmaker .
+docker run --rm --publish 127.0.0.1:8080:8080 contractmaker
+```
 
 ## Comprobaciones
 

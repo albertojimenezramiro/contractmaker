@@ -19,3 +19,11 @@ qué falta. (recorrido: genero el contrato en PDF, firmado y listo para enviar)
 **Comprobación técnica que viene de I0:** un PDF generado de madrugada (entre las 00:00 y
 las 02:00, hora de España) lleva la fecha de España y queda del usuario del equipo
 (ADR-0015). I0 no genera PDF porque cómo se genera lo decide D-11.
+
+## Pendiente de I0
+
+- Hoy cualquier `firma.png` se acepta como firma, aunque esté vacía o no sea una imagen
+  (`_read_signature` en `contractmaker/configuration/loader.py`). Al generar el PDF,
+  comprobar que la firma es una imagen PNG que se puede usar y, si no, no generar el
+  contrato y decir en castellano qué pasa con `firma.png` (RF-30, RNF-10). Viene de AR-6
+  de la revisión adversarial de I0-T2.

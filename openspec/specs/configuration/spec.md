@@ -1,0 +1,117 @@
+# configuration Specification
+
+## Purpose
+
+Obtener los datos del diseñador y los catálogos de ficheros que se editan fuera de la
+herramienta, con unos de ejemplo para que funcione a la primera, y no arrancar con una
+configuración incorrecta (ADR-0009, RF-33).
+
+## Requirements
+
+### Requirement: Configuración de ejemplo
+El repositorio y la imagen SHALL incluir un directorio de configuración de ejemplo con
+`disenador.toml` (nombre, email e IBAN ficticios), `firma.png` (una firma ficticia) y
+`catalogos.toml`. Sin configuración propia, la herramienta MUST arrancar con esos datos.
+
+#### Scenario: Arranque sin configurar nada
+- **GIVEN** que no se indica ningún directorio de configuración propia
+- **WHEN** arranca la herramienta
+- **THEN** usa los datos del diseñador, la firma y los catálogos de ejemplo
+
+#### Scenario: Catálogo de ejemplo
+- **WHEN** se carga el `catalogos.toml` de ejemplo
+- **THEN** contiene la categoría 140 «Imagen estática, render» con sus órdenes de la 140-100 a la 140-111 y sus tarifas, el tipo de entregable «Perspectiva peatonal interior» con esas órdenes como órdenes habituales, y dos tipos de documentación
+
+### Requirement: Respaldo por bloques
+Los datos del diseñador y los catálogos SHALL tomarse cada uno entero del directorio
+propio o del de ejemplo. Si el directorio propio tiene `disenador.toml`, MUST usarse ese
+fichero con la `firma.png` del mismo directorio, nunca la de ejemplo. Si el directorio
+propio tiene `catalogos.toml`, MUST usarse ese fichero. Cada bloque que se tome del
+directorio de ejemplo cuando hay directorio propio MUST avisarse al arrancar.
+
+#### Scenario: Solo datos del diseñador propios
+- **GIVEN** un directorio propio con `disenador.toml` y `firma.png`, sin `catalogos.toml`
+- **WHEN** arranca la herramienta
+- **THEN** usa los datos y la firma propios y los catálogos de ejemplo
+
+#### Scenario: Solo catálogos propios
+- **GIVEN** un directorio propio con solo `catalogos.toml`
+- **WHEN** arranca la herramienta
+- **THEN** usa los catálogos propios y los datos y la firma de ejemplo
+
+#### Scenario: Datos propios sin firma
+- **GIVEN** un directorio propio con `disenador.toml` y sin `firma.png`
+- **WHEN** arranca la herramienta
+- **THEN** arranca con los datos propios, sin firma, y avisa de que no podrá generar el PDF hasta que haya una `firma.png` junto a `disenador.toml`
+
+#### Scenario: Bloque tomado del ejemplo
+- **GIVEN** un directorio propio sin `catalogos.toml`
+- **WHEN** arranca la herramienta
+- **THEN** usa los catálogos de ejemplo y avisa de que no hay `catalogos.toml` en el directorio propio
+
+### Requirement: Directorio propio que no se puede usar
+Si se indica un directorio propio que no existe, no es un directorio o no se puede leer,
+la herramienta MUST NOT arrancar. Si un fichero del directorio propio no se puede
+consultar, MUST tratarse como un error, nunca como ausente.
+
+#### Scenario: Directorio propio que no existe
+- **GIVEN** `CONTRACTMAKER_CONFIG_DIR` apunta a un directorio que no existe
+- **WHEN** arranca la herramienta
+- **THEN** no arranca y dice que el directorio de configuración propio no existe
+
+#### Scenario: Fichero propio que no se puede consultar
+- **GIVEN** un directorio propio con `disenador.toml` en el que no se puede consultar ese fichero
+- **WHEN** arranca la herramienta
+- **THEN** no arranca y dice que `disenador.toml` no se puede leer, en lugar de usar los datos de ejemplo
+
+### Requirement: Cantidades exactas desde el fichero
+Las tarifas del catálogo MUST leerse como cantidades decimales exactas, nunca como
+números de coma flotante, tanto si se escriben con decimales como si se escriben como
+enteros.
+
+#### Scenario: Tarifa con decimales
+- **GIVEN** una orden con `tarifa = 22.10`
+- **WHEN** se carga el catálogo
+- **THEN** su tarifa es exactamente 22,10 €
+
+#### Scenario: Tarifa entera
+- **GIVEN** una orden con `tarifa = 7`
+- **WHEN** se carga el catálogo
+- **THEN** su tarifa es exactamente 7,00 €
+
+### Requirement: Validación al arrancar
+Al arrancar, la configuración SHALL validarse antes de servir nada: sintaxis TOML, campos
+obligatorios, códigos de categoría y de orden no repetidos, tipos de entregable con el
+nombre corto no repetido, órdenes habituales no repetidas en un mismo tipo de entregable,
+que cada orden empiece por el código de su categoría, que cada orden habitual exista,
+tarifas no negativas con 2 decimales como mucho, y nombre, email e IBAN no vacíos. Si algo falla, la herramienta MUST NOT arrancar.
+
+#### Scenario: Configuración válida
+- **GIVEN** la configuración de ejemplo
+- **WHEN** arranca la herramienta
+- **THEN** arranca sin errores
+
+#### Scenario: Orden habitual que no existe
+- **GIVEN** un tipo de entregable cuyas órdenes habituales incluyen la `"140-199"`, que no está en ninguna categoría
+- **WHEN** arranca la herramienta
+- **THEN** no arranca e indica el fichero, el tipo de entregable y el código que no existe
+
+#### Scenario: Tarifa con más de 2 decimales
+- **GIVEN** una orden con `tarifa = 22.105`
+- **WHEN** arranca la herramienta
+- **THEN** no arranca e indica el fichero, la orden y que la tarifa admite como mucho 2 decimales
+
+### Requirement: Mensajes de error comprensibles
+Cada error de configuración MUST indicar en castellano el fichero, la línea si se conoce
+y qué pasa. Un número escrito con coma decimal MUST dar un mensaje que explique que en
+los ficheros se usa el punto.
+
+#### Scenario: Error de sintaxis
+- **GIVEN** un `catalogos.toml` con un error de sintaxis en la línea 12
+- **WHEN** arranca la herramienta
+- **THEN** no arranca y el mensaje nombra `catalogos.toml` y la línea 12
+
+#### Scenario: Coma decimal
+- **GIVEN** una orden con `tarifa = 22,10`
+- **WHEN** arranca la herramienta
+- **THEN** no arranca, el mensaje nombra el fichero y la línea, y explica que los decimales se escriben con punto (`22.10`)

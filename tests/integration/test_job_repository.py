@@ -1,0 +1,169 @@
+"""Common behaviour of every JobRepository implementation (ADR-0016, ADR-0010)."""
+
+import sqlite3
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.repository import DuplicateJobError, JobRepository
+from contractmaker.persistence.memory_repository import InMemoryJobRepository
+from contractmaker.persistence.migrations import DatabaseUnavailableError
+from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
+
+
+@pytest.fixture(params=["memory", "sqlite"])
+def repository(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[JobRepository]:
+    if request.param == "memory":
+        yield InMemoryJobRepository()
+        return
+    sqlite_repository = SqliteJobRepository(tmp_path)
+    yield sqlite_repository
+    sqlite_repository.close()
+
+
+def _data(job: Job) -> tuple[int, str, str, JobStatus]:
+    return job.contract_number, job.client_name, job.project_name, job.status
+
+
+def test_added_job_can_be_obtained(repository: JobRepository) -> None:
+    """RF-4, ADR-0016: what is added is obtained back with all its data."""
+    repository.add(Job(20260025, client_name="Interiorismos García", project_name="Baño"))
+    assert _data(repository.get(20260025)) == (20260025, "Interiorismos García", "Baño", JobStatus.DRAFT)
+
+
+def test_missing_job_is_a_key_error(repository: JobRepository) -> None:
+    """ADR-0016: asking for a number that does not exist is an error."""
+    with pytest.raises(KeyError):
+        repository.get(20260025)
+
+
+def test_adding_an_existing_number_is_an_error(repository: JobRepository) -> None:
+    """RF-2, ADR-0016: two jobs never share a number, so adding does not overwrite."""
+    repository.add(Job(20260025, client_name="Interiorismos García"))
+    with pytest.raises(DuplicateJobError):
+        repository.add(Job(20260025, client_name="Otro"))
+    assert repository.get(20260025).client_name == "Interiorismos García"
+
+
+def test_saved_change_is_kept(repository: JobRepository) -> None:
+    """RF-4, ADR-0016: saving stores the whole job, status included."""
+    job = Job(20260025)
+    repository.add(job)
+    job.set_client_name("Interiorismos García")
+    job.set_project_name("Baño")
+    job.mark_pdf_generated()
+    repository.save(job)
+    assert _data(repository.get(20260025)) == (20260025, "Interiorismos García", "Baño", JobStatus.PDF_GENERATED)
+
+
+def test_jobs_are_listed_from_the_highest_number(repository: JobRepository) -> None:
+    """RF-4, ADR-0016: the list goes from the highest contract number to the lowest."""
+    for number in (20260026, 20260025, 20270027):
+        repository.add(Job(number))
+    assert [job.contract_number for job in repository.list_jobs()] == [20270027, 20260026, 20260025]
+
+
+def test_last_contract_number_of_an_empty_repository_is_none(repository: JobRepository) -> None:
+    """RF-2, ADR-0016: with no jobs there is no last number."""
+    assert repository.list_jobs() == []
+    assert repository.last_contract_number() is None
+
+
+@pytest.mark.parametrize(
+    ("numbers", "last"),
+    [((20260026, 20270027), 20270027), ((20270027, 20260026), 20270027), ((20270026, 20260027), 20260027)],
+    ids=["in order", "added in reverse", "clock gone backwards"],
+)
+def test_last_contract_number_is_the_one_with_the_highest_sequence(
+    repository: JobRepository, numbers: tuple[int, int], last: int
+) -> None:
+    """RF-2: the sequence never restarts, so the last job is the one with the highest sequence, whatever its year."""
+    for number in numbers:
+        repository.add(Job(number))
+    assert repository.last_contract_number() == last
+
+
+def test_unsaved_change_is_not_kept(repository: JobRepository) -> None:
+    """ADR-0016: the repository holds what was saved, not the object that was handed to it."""
+    job = Job(20260025)
+    repository.add(job)
+    job.set_client_name("Interiorismos García")
+    assert repository.get(20260025).client_name == ""
+
+
+def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
+    """RF-4: closing and opening the database again keeps every job and its data."""
+    first = SqliteJobRepository(tmp_path)
+    job = Job(20260025, client_name="Interiorismos García", project_name="Baño")
+    first.add(job)
+    job.mark_pdf_generated()
+    first.save(job)
+    first.close()
+
+    second = SqliteJobRepository(tmp_path)
+    assert _data(second.get(20260025)) == (20260025, "Interiorismos García", "Baño", JobStatus.PDF_GENERATED)
+    second.close()
+
+
+def test_database_uses_the_classic_journal_and_extra_synchronous(tmp_path: Path) -> None:
+    """ADR-0016, RNF-7: no WAL, even if the file had it, and every commit stays on disk after a power loss.
+
+    With the classic journal only EXTRA (3) syncs the directory after deleting the journal; with FULL (2) the
+    last commit can be rolled back on reboot.
+    """
+    with sqlite3.connect(tmp_path / DATABASE_NAME) as connection:
+        connection.execute("PRAGMA journal_mode=WAL")
+    connection.close()
+
+    repository = SqliteJobRepository(tmp_path)
+    assert repository._connection.execute("PRAGMA journal_mode").fetchone() == ("delete",)
+    assert repository._connection.execute("PRAGMA synchronous").fetchone() == (3,)
+    repository.close()
+
+
+def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
+    """ADR-0016: the schema only admits the two statuses of a job."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        repository._connection.execute("INSERT INTO jobs VALUES (20260025, '', '', 'sent')")
+    repository.close()
+
+
+def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path) -> None:
+    """ADR-0016: only a repeated contract number is a duplicate job."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        repository.add(Job(20260025, client_name=None))  # type: ignore[arg-type]
+    repository.close()
+
+
+def test_damaged_database_is_explained(tmp_path: Path) -> None:
+    """RNF-7, ADR-0016: a file that is not a database gives a message in Spanish that names it."""
+    database_path = tmp_path / DATABASE_NAME
+    database_path.write_text("junk", encoding="utf-8")
+
+    with pytest.raises(DatabaseUnavailableError) as caught:
+        SqliteJobRepository(tmp_path)
+
+    assert str(caught.value) == (
+        f"La base de datos {database_path} está dañada o no es de ContractMaker. Recupera una copia de seguridad."
+    )
+
+
+def test_database_that_cannot_be_created_is_explained(tmp_path: Path) -> None:
+    """RNF-7, ADR-0016: a data directory that cannot hold the database gives a message in Spanish.
+
+    The tests run as root in Docker, where permissions do not stop anything, so the data directory is a file.
+    """
+    not_a_directory = tmp_path / "data"
+    not_a_directory.write_text("", encoding="utf-8")
+
+    with pytest.raises(DatabaseUnavailableError) as caught:
+        SqliteJobRepository(not_a_directory)
+
+    assert str(caught.value) == (
+        f"No se puede abrir ni crear la base de datos {not_a_directory / DATABASE_NAME}. "
+        "Comprueba que el directorio de datos existe y que tu usuario puede escribir en él."
+    )

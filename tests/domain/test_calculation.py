@@ -1,0 +1,119 @@
+"""Calculation rules of the domain: rounding, quantities, contract number and contract date (ADR-0012)."""
+
+import threading
+from datetime import UTC, date, datetime
+from decimal import Decimal, FloatOperation
+
+import pytest
+
+from contractmaker.domain.calculation import (
+    DEPOSIT_RATE,
+    RUSH_SURCHARGE_RATE,
+    VAT_RATE,
+    InvalidQuantityError,
+    contract_date,
+    next_contract_number,
+    round_to_cent,
+    validate_quantity,
+    work_order_amount,
+)
+
+
+def test_rates_are_the_exact_ones() -> None:
+    """ADR-0012: VAT is 21 %, the rush surcharge 50 % and the deposit 50 %."""
+    assert Decimal("0.21") == VAT_RATE
+    assert Decimal("0.50") == RUSH_SURCHARGE_RATE
+    assert Decimal("0.50") == DEPOSIT_RATE
+
+
+@pytest.mark.parametrize(
+    ("hours", "rate", "amount"),
+    [("0.03", "22.50", "0.68"), ("0.02", "33.25", "0.67"), ("8", "7", "56.00")],
+)
+def test_work_order_amount_rounds_half_up_to_the_cent(hours: str, rate: str, amount: str) -> None:
+    """RF-15, ADR-0012: hours by rate, rounded to the cent with half a cent going up."""
+    assert str(work_order_amount(Decimal(hours), Decimal(rate))) == amount
+
+
+def test_round_to_cent_rounds_half_up_and_not_to_even() -> None:
+    """RF-15: 0.665 becomes 0.67; banker's rounding would give 0.66."""
+    assert round_to_cent(Decimal("0.665")) == Decimal("0.67")
+
+
+def test_building_a_quantity_from_a_float_is_an_error() -> None:
+    """ADR-0012: with the domain imported, a float never becomes an inexact Decimal."""
+    with pytest.raises(FloatOperation):
+        Decimal(0.1)  # noqa: RUF032 - the float is what is under test
+
+
+def test_ordering_a_quantity_against_a_float_is_an_error() -> None:
+    """ADR-0012: comparing with a float by order is rejected too."""
+    with pytest.raises(FloatOperation):
+        _ = Decimal("0.5") < 0.6
+
+
+def test_float_trap_is_active_in_new_threads() -> None:
+    """ADR-0012: the contexts created after importing the domain also trap floats."""
+    raised: list[bool] = []
+
+    def build_from_float() -> None:
+        try:
+            Decimal(0.1)  # noqa: RUF032 - the float is what is under test
+            raised.append(False)
+        except FloatOperation:
+            raised.append(True)
+
+    thread = threading.Thread(target=build_from_float)
+    thread.start()
+    thread.join()
+    assert raised == [True]
+
+
+@pytest.mark.parametrize("quantity", ["0", "0.25", "22.50", "22.500", "7"])
+def test_valid_quantities_are_accepted(quantity: str) -> None:
+    """ADR-0012: not negative and with 2 decimals at most; trailing zeros do not count."""
+    validate_quantity(Decimal(quantity))
+
+
+@pytest.mark.parametrize(
+    ("quantity", "reason"),
+    [
+        ("0.125", "como mucho 2 decimales"),
+        ("22.00000000000000000000000000001", "como mucho 2 decimales"),  # more digits than the context keeps
+        ("1e999999999", "es demasiado grande"),  # cannot be rounded to the cent
+        ("-1", "no puede ser negativa"),
+        ("NaN", "tiene que ser un número"),
+        ("Infinity", "tiene que ser un número"),
+    ],
+)
+def test_invalid_quantities_say_why(quantity: str, reason: str) -> None:
+    """ADR-0012, RNF-10: a rejected quantity explains the reason in Spanish."""
+    with pytest.raises(InvalidQuantityError, match=reason):
+        validate_quantity(Decimal(quantity))
+
+
+@pytest.mark.parametrize(
+    ("last", "year", "expected"),
+    [(None, 2026, 20260025), (20260025, 2026, 20260026), (20260026, 2027, 20270027)],
+)
+def test_next_contract_number(last: int | None, year: int, expected: int) -> None:
+    """RF-2: the year plus a sequence that starts at 25 and does not restart with the year."""
+    assert next_contract_number(last, year) == expected
+
+
+@pytest.mark.parametrize(
+    ("instant", "expected"),
+    [
+        (datetime(2026, 12, 8, 23, 30, tzinfo=UTC), date(2026, 12, 9)),
+        (datetime(2026, 6, 30, 22, 30, tzinfo=UTC), date(2026, 7, 1)),
+    ],
+)
+def test_contract_date_is_the_day_in_spain(instant: datetime, expected: date) -> None:
+    """RF-29, ADR-0015: at 00:30 in Madrid, in winter and in summer, the date is already Spain's."""
+    assert contract_date(instant) == expected
+
+
+def test_contract_date_rejects_an_instant_without_time_zone() -> None:
+    """RF-29: a naive datetime would make the date depend on the process time zone."""
+    with pytest.raises(ValueError, match="time zone"):
+        contract_date(datetime(2026, 12, 9, 0, 30))

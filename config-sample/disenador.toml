@@ -1,0 +1,7 @@
+# Datos de ejemplo, ficticios: son los que se usan si no se indican otros.
+# Para usar los tuyos, copia este fichero a tu directorio de configuración, edítalo
+# y pon al lado tu firma en un fichero llamado firma.png.
+
+nombre = "Alex Ejemplo García"
+email = "alex.ejemplo@example.com"
+iban = "ES00 0000 0000 0000 0000 0000"

@@ -1,6 +1,6 @@
 # ADR-0014 · SQLite con repositorio, instancia única, esquema versionado y totales calculados en el dominio
 
-**Fecha:** 07/12/2026 · **Estado:** Aceptado · **Decisión:** D-5 · **Nivel:** Fundacional
+**Fecha:** 07/12/2026 · **Estado:** Reemplazado por ADR-0016 · **Decisión:** D-5 · **Nivel:** Fundacional
 · **Reemplaza a:** ADR-0006
 
 ## Contexto

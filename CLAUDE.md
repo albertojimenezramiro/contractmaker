@@ -39,7 +39,7 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
 - Horas, tarifas e importes son `Decimal`, nunca `float`; solo el módulo de cálculo del
   dominio redondea (ADR-0012).
 - SQLite con `sqlite3` detrás de un repositorio; los totales los calcula el dominio
-  (ADR-0014).
+  (ADR-0016).
 - Configuración en TOML (ADR-0009). Arranque con el script de arranque (ADR-0015).
 - Tests con pytest en tres niveles (`tests/domain`, `tests/integration`,
   `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba, o el

@@ -4,7 +4,15 @@ import ast
 from pathlib import Path
 
 DOMAIN_DIR = Path(__file__).resolve().parents[2] / "contractmaker" / "domain"
-FORBIDDEN_PREFIXES = ("contractmaker.ui", "contractmaker.persistence", "nicegui", "sqlite3")
+FORBIDDEN_PREFIXES = (
+    "contractmaker.ui",
+    "contractmaker.persistence",
+    "contractmaker.configuration",
+    "contractmaker.open_jobs",
+    "nicegui",
+    "sqlite3",
+    "tomllib",
+)
 
 
 def _module_name(path: Path) -> str:
@@ -39,7 +47,7 @@ def _is_forbidden(name: str) -> bool:
 
 
 def test_domain_does_not_import_ui_or_persistence() -> None:
-    """ADR-0003: no domain module imports the UI, the persistence layer, NiceGUI or sqlite3."""
+    """ADR-0003: no domain module imports the UI, persistence, configuration, open jobs, NiceGUI, sqlite3 or tomllib."""
     violations = [
         f"{path.relative_to(DOMAIN_DIR.parent.parent)} imports {name}"
         for path in sorted(DOMAIN_DIR.rglob("*.py"))

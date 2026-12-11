@@ -1,0 +1,528 @@
+"""Configuration in TOML: the sample files, loading, validation and block fallback (ADR-0009)."""
+
+import shutil
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from contractmaker.configuration.loader import Configuration, ConfigurationError, load_configuration
+
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
+
+
+@pytest.fixture
+def example_dir(tmp_path: Path) -> Path:
+    """A copy of the sample configuration, to edit it."""
+    return Path(shutil.copytree(SAMPLE_DIR, tmp_path / "example"))
+
+
+def _replace(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def test_sample_designer_data_and_signature_are_loaded() -> None:
+    """ADR-0009, RF-33: with nothing configured, the fictitious designer and signature are used."""
+    configuration = load_configuration(None, SAMPLE_DIR)
+
+    designer = configuration.designer
+    assert designer.name == "Alex Ejemplo García"
+    assert designer.email == "alex.ejemplo@example.com"
+    assert designer.iban == "ES00 0000 0000 0000 0000 0000"
+    assert designer.signature is not None
+    assert designer.signature.startswith(b"\x89PNG")
+    assert configuration.warnings == ()
+
+
+def test_sample_catalog_has_category_140_with_its_exact_rates() -> None:
+    """ADR-0009, RF-32, RF-33: the 12 work orders of the template, with their texts and rates."""
+    [category] = load_configuration(None, SAMPLE_DIR).catalog.categories
+
+    assert (category.code, category.name) == ("140", "Imagen estática, render")
+    assert [(order.code, order.description, order.rate) for order in category.work_orders] == [
+        ("140-100", "Render - Dirección creativa", Decimal("22.00")),
+        ("140-101", "Render – Opciones de perspectiva", Decimal("22.00")),
+        ("140-102", "Render – Creación y configuración de escena", Decimal("22.00")),
+        ("140-103", "Render – Configuración de iluminación", Decimal("22.00")),
+        ("140-104", "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles", Decimal("22.00")),
+        ("140-105", "Render – Búsqueda y ubicación de complementos de decoración interior", Decimal("22.00")),
+        ("140-106", "Render – Complementos de ambientación exterior", Decimal("22.00")),
+        ("140-107", "Render – Adquisición de mapas o texturas", Decimal("0.00")),
+        ("140-108", "Render – Configuración de materiales", Decimal("22.00")),
+        ("140-109", "Render – Configuración de efectos", Decimal("22.00")),
+        ("140-110", "Render – Renderizado", Decimal("7.00")),
+        ("140-111", "Render – Postproducción y generación de entregables", Decimal("22.00")),
+    ]
+
+
+def test_sample_catalog_has_a_deliverable_type_and_two_documents() -> None:
+    """ADR-0009, RF-33: one deliverable type with its default work orders and two kinds of documentation."""
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+
+    [deliverable] = catalog.deliverable_types
+    assert deliverable.short_name == "Perspectiva peatonal interior"
+    assert deliverable.description.startswith("Perspectiva peatonal interior a una resolución de 2160 px de alto")
+    assert deliverable.description.endswith("mediante un fichero *.JPG.")
+    assert deliverable.default_work_orders == tuple(f"140-{number}" for number in range(100, 112))
+    plan, elevation = catalog.required_documents
+    assert plan.description.startswith("Plano arquitectónico ortogonal de planta a escala conocida")
+    assert elevation.description.startswith("Plano arquitectónico ortogonal de alzado a escala conocida")
+
+
+@pytest.mark.parametrize(("written", "rate"), [("22.10", "22.10"), ("7", "7.00")])
+def test_rates_are_read_as_exact_decimals(example_dir: Path, written: str, rate: str) -> None:
+    """ADR-0009, ADR-0012: neither a rate with decimals nor a whole one goes through a float."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", f"tarifa = {written}")
+
+    order = load_configuration(None, example_dir).catalog.categories[0].work_orders[0]
+
+    assert isinstance(order.rate, Decimal)
+    assert order.rate == Decimal(rate)
+
+
+def _errors(example_dir: Path) -> tuple[str, ...]:
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(None, example_dir)
+    return caught.value.errors
+
+
+def test_syntax_error_names_the_file_and_the_line(example_dir: Path) -> None:
+    """ADR-0009, RNF-10: a broken file says which one and where, in Spanish."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = ")
+
+    [error] = _errors(example_dir)
+
+    assert "catalogos.toml, línea 12, columna" in error
+    assert error.endswith("error de sintaxis")
+    assert "punto" not in error
+
+
+def test_decimal_comma_explains_that_decimals_use_a_point(example_dir: Path) -> None:
+    """ADR-0009, RNF-10: 22,10 is the usual mistake, and the message says how to write it."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = 22,10")
+
+    [error] = _errors(example_dir)
+
+    assert "catalogos.toml, línea 12" in error
+    assert error.endswith("error de sintaxis; los decimales se escriben con punto: 22.10, no 22,10")
+
+
+def test_file_that_is_not_utf8_is_explained(example_dir: Path) -> None:
+    """ADR-0009: a file saved with another encoding is an error, not a crash."""
+    (example_dir / "disenador.toml").write_bytes('nombre = "Alex García"\n'.encode("latin-1"))
+
+    [error] = _errors(example_dir)
+
+    assert "disenador.toml" in error
+    assert "UTF-8" in error
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("tarifa = 1" + "0" * 5000 + "\n", id="integer with too many digits"),
+        pytest.param("tarifa = " + "[" * 100_000 + "]" * 100_000 + "\n", id="arrays nested too deep"),
+    ],
+)
+def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, content: str) -> None:
+    """ADR-0009: valid TOML that Python cannot turn into values is an error with the file, not a crash."""
+    (example_dir / "catalogos.toml").write_text(content, encoding="utf-8")
+
+    assert _errors(example_dir) == (f"{example_dir / 'catalogos.toml'}: el contenido no se puede interpretar",)
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "expected"),
+    [
+        pytest.param(
+            "catalogos.toml",
+            '"140-111",\n]',
+            '"140-111", "140-199",\n]',
+            "tipo de entregable «Perspectiva peatonal interior»: la orden habitual 140-199 no está",
+            id="unknown default work order",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140-101"',
+            'codigo = "140-100"',
+            "el código de orden 140-100 está repetido",
+            id="repeated code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "[[entregable]]\n",
+            '[[categoria]]\ncodigo = "140"\nnombre = "Otra"\n\n'
+            '[[categoria.orden]]\ncodigo = "140-200"\ndescripcion = "Otra"\ntarifa = 1.00\n\n[[entregable]]\n',
+            "el código de categoría 140 está repetido",
+            id="repeated category code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            '"140-111",\n]',
+            '"140-111", "140-100",\n]',
+            "tipo de entregable «Perspectiva peatonal interior»: la orden habitual 140-100 está repetida",
+            id="repeated default work order",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "[[documentacion]]\n",
+            '[[entregable]]\nnombre_corto = "Perspectiva peatonal interior"\ndescripcion = "Otra"\n'
+            "ordenes_habituales = []\n\n[[documentacion]]\n",
+            "el tipo de entregable «Perspectiva peatonal interior» está repetido",
+            id="repeated deliverable type",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140-101"',
+            'codigo = "1400-101"',
+            "orden 1400-101: su código tiene que empezar por «140-»",
+            id="code of another category",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = -1",
+            "orden 140-100: la tarifa -1 no puede ser negativa",
+            id="negative rate",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = 22.105",
+            "orden 140-100: la tarifa 22.105 admite como mucho 2 decimales",
+            id="too many decimals",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = nan",
+            "orden 140-100: la tarifa NaN tiene que ser un número",
+            id="not a number",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            'tarifa = "22.00"',
+            "orden 140-100: «tarifa» tiene que ser un número, sin comillas",
+            id="rate between quotes",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00",
+            "tarifa = true",
+            "orden 140-100: «tarifa» tiene que ser un número",
+            id="boolean rate",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "tarifa = 22.00\n",
+            "",
+            "orden 140-100: falta «tarifa»",
+            id="missing rate",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140"',
+            "codigo = 140",
+            "categoría n.º 1: «codigo» tiene que ser un texto entre comillas",
+            id="number as category code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'codigo = "140-100"\n',
+            "",
+            "orden n.º 1 de la categoría 140: falta «codigo»",
+            id="missing order code",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            'nombre_corto = "Perspectiva peatonal interior"',
+            'nombre_corto = " "',
+            "tipo de entregable n.º 1: «nombre_corto» está vacío",
+            id="blank short name",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            "ordenes_habituales = [",
+            "otra_cosa = [",
+            "tipo de entregable «Perspectiva peatonal interior»: falta «ordenes_habituales»",
+            id="missing default work orders",
+        ),
+        pytest.param(
+            "catalogos.toml",
+            '"140-100", ',
+            "140, ",
+            "«ordenes_habituales» tiene que ser una lista de códigos entre comillas",
+            id="number among the default work orders",
+        ),
+        pytest.param(
+            "disenador.toml",
+            'nombre = "Alex Ejemplo García"',
+            'nombre = ""',
+            "«nombre» está vacío",
+            id="empty name",
+        ),
+        pytest.param(
+            "disenador.toml",
+            'email = "alex.ejemplo@example.com"',
+            'email = ""',
+            "«email» está vacío",
+            id="empty email",
+        ),
+        pytest.param(
+            "disenador.toml",
+            'iban = "ES00 0000 0000 0000 0000 0000"',
+            "",
+            "falta «iban»",
+            id="missing iban",
+        ),
+    ],
+)
+def test_wrong_content_says_which_file_which_element_and_what(
+    example_dir: Path, file: str, old: str, new: str, expected: str
+) -> None:
+    """ADR-0009, RNF-10: every content rule has its message, in Spanish."""
+    _replace(example_dir / file, old, new)
+
+    errors = _errors(example_dir)
+
+    assert any(file in error and expected in error for error in errors), errors
+
+
+def test_deliverable_type_without_default_work_orders_is_valid(example_dir: Path) -> None:
+    """ADR-0009, RF-41: the default work orders are a starting point, and a type may have none."""
+    catalog = example_dir / "catalogos.toml"
+    text = catalog.read_text(encoding="utf-8")
+    start = text.index("ordenes_habituales = [")
+    catalog.write_text(text[:start] + "ordenes_habituales = []" + text[text.index("]", start) + 1 :], encoding="utf-8")
+
+    configuration = load_configuration(None, example_dir)
+
+    assert configuration.catalog.deliverable_types[0].default_work_orders == ()
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ("", ["falta [[categoria]]", "falta [[entregable]]", "falta [[documentacion]]"]),
+        (
+            'categoria = "140"\nentregable = []\ndocumentacion = [1]',
+            ["falta [[categoria]]", "falta [[entregable]]", "falta [[documentacion]]"],
+        ),
+        ('[[categoria]]\ncodigo = "140"\nnombre = "Imagen"', ["categoría 140: falta [[categoria.orden]]"]),
+    ],
+    ids=["empty file", "wrong types", "category without work orders"],
+)
+def test_missing_sections_are_reported(example_dir: Path, content: str, expected: list[str]) -> None:
+    """ADR-0009: each of the three lists, and the work orders of each category, are required."""
+    (example_dir / "catalogos.toml").write_text(content, encoding="utf-8")
+
+    errors = "\n".join(_errors(example_dir))
+
+    for message in expected:
+        assert message in errors
+
+
+def test_several_errors_are_reported_together(example_dir: Path) -> None:
+    """ADR-0009: all the errors of a file, and of the other one, can be fixed in one go."""
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = -1")
+    _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = 22.105")
+    _replace(example_dir / "disenador.toml", 'nombre = "Alex Ejemplo García"', 'nombre = ""')
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(None, example_dir)
+
+    assert len(caught.value.errors) == 3
+    assert str(caught.value) == "\n".join(caught.value.errors)
+
+
+def test_file_that_cannot_be_read_is_explained(example_dir: Path) -> None:
+    """ADR-0009: a missing file is a message, not a crash."""
+    (example_dir / "catalogos.toml").unlink()
+
+    [error] = _errors(example_dir)
+
+    assert error.endswith("catalogos.toml: no se puede leer")
+
+
+@pytest.fixture
+def own_dir(tmp_path: Path) -> Path:
+    """The designer's own directory, empty."""
+    directory = tmp_path / "own"
+    directory.mkdir()
+    return directory
+
+
+def _write_own_designer(own_dir: Path) -> None:
+    (own_dir / "disenador.toml").write_text(
+        'nombre = "Berta Propia"\nemail = "berta@example.org"\niban = "ES11"\n', encoding="utf-8"
+    )
+
+
+def _write_own_catalog(own_dir: Path) -> None:
+    shutil.copy(SAMPLE_DIR / "catalogos.toml", own_dir)
+    _replace(own_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = 30.00")
+
+
+def _first_rate(configuration: Configuration) -> Decimal:
+    return configuration.catalog.categories[0].work_orders[0].rate
+
+
+def _designer_fallback_warning(own_dir: Path) -> str:
+    return f"No hay disenador.toml en {own_dir}: se usan los datos y la firma de ejemplo."
+
+
+def _catalog_fallback_warning(own_dir: Path) -> str:
+    return f"No hay catalogos.toml en {own_dir}: se usan los catálogos de ejemplo."
+
+
+def test_empty_own_directory_uses_the_sample_and_warns_twice(own_dir: Path) -> None:
+    """ADR-0009, RF-33: each block that is not there comes from the sample, and each fallback is warned."""
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+    sample = load_configuration(None, SAMPLE_DIR)
+
+    assert (configuration.designer, configuration.catalog) == (sample.designer, sample.catalog)
+    assert configuration.warnings == (_designer_fallback_warning(own_dir), _catalog_fallback_warning(own_dir))
+
+
+def test_misspelt_own_file_is_warned(own_dir: Path) -> None:
+    """ADR-0009, RF-33: a "diseñador.toml" is not used, and the warning says that the sample data is used."""
+    _write_own_designer(own_dir)
+    (own_dir / "disenador.toml").rename(own_dir / "diseñador.toml")
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert _designer_fallback_warning(own_dir) in configuration.warnings
+
+
+def test_own_directory_that_does_not_exist_stops_the_start(own_dir: Path) -> None:
+    """ADR-0009: a wrong CONTRACTMAKER_CONFIG_DIR must not end up in the sample data."""
+    missing = own_dir / "missing"
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(missing, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{missing}: el directorio de configuración propio no existe",)
+
+
+def test_own_directory_that_is_a_file_stops_the_start(own_dir: Path) -> None:
+    """ADR-0009: the own configuration has to be a directory."""
+    _write_own_designer(own_dir)
+    file = own_dir / "disenador.toml"
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(file, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{file}: el directorio de configuración propio no es un directorio",)
+
+
+def test_own_directory_that_cannot_be_checked_stops_the_start(own_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0009: a directory the tool cannot look into is an error, not an empty directory.
+
+    The tests run as root in Docker, where permissions do not stop anything, so the error is simulated.
+    """
+    original_stat = Path.stat
+
+    def refused_stat(path: Path, *, follow_symlinks: bool = True) -> object:
+        if path == own_dir:
+            raise PermissionError(13, "Permission denied")
+        return original_stat(path, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "stat", refused_stat)
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(own_dir, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{own_dir}: no se puede leer",)
+
+
+@pytest.mark.parametrize("name", ["disenador.toml", "catalogos.toml"])
+def test_own_file_that_cannot_be_checked_is_not_replaced_by_the_sample(
+    own_dir: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """ADR-0009, RF-33: if the own file may be there, the sample data is not used in its place.
+
+    A directory without search permission makes Path.exists() return False; the tests run as root, so the
+    PermissionError is simulated.
+    """
+    original_lstat = Path.lstat
+
+    def refused_lstat(path: Path) -> object:
+        if path == own_dir / name:
+            raise PermissionError(13, "Permission denied")
+        return original_lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", refused_lstat)
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(own_dir, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{own_dir / name}: no se puede leer",)
+
+
+def test_only_own_designer_data(own_dir: Path) -> None:
+    """ADR-0009, RF-33: own data and signature, with the sample catalog."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").write_bytes(b"own signature")
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert (configuration.designer.name, configuration.designer.signature) == ("Berta Propia", b"own signature")
+    assert _first_rate(configuration) == Decimal("22.00")
+    assert configuration.warnings == (_catalog_fallback_warning(own_dir),)
+
+
+def test_only_own_catalog(own_dir: Path) -> None:
+    """ADR-0009, RF-33: own catalog, with the sample designer data and signature."""
+    _write_own_catalog(own_dir)
+    (own_dir / "firma.png").write_bytes(b"a signature without its disenador.toml is not used")
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert _first_rate(configuration) == Decimal("30.00")
+    assert configuration.designer == load_configuration(None, SAMPLE_DIR).designer
+    assert configuration.warnings == (_designer_fallback_warning(own_dir),)
+
+
+def test_own_designer_data_without_signature_never_takes_the_sample_one(own_dir: Path) -> None:
+    """ADR-0009, RF-30: it starts without a signature and says that no PDF can be generated."""
+    _write_own_designer(own_dir)
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert configuration.designer.name == "Berta Propia"
+    assert configuration.designer.signature is None
+    warning, catalog_warning = configuration.warnings
+    assert catalog_warning == _catalog_fallback_warning(own_dir)
+    assert "firma.png" in warning
+    assert "no se podrá generar el PDF" in warning
+
+
+def test_errors_name_the_own_file(own_dir: Path) -> None:
+    """ADR-0009: the message points to the file that has to be fixed."""
+    (own_dir / "catalogos.toml").write_text("", encoding="utf-8")
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(own_dir, SAMPLE_DIR)
+
+    assert all(error.startswith(f"{own_dir / 'catalogos.toml'}: ") for error in caught.value.errors)
+
+
+@pytest.mark.parametrize("name", ["disenador.toml", "catalogos.toml"])
+def test_own_file_that_is_a_broken_link_is_not_replaced_by_the_sample(own_dir: Path, name: str) -> None:
+    """ADR-0009: a link that does not resolve inside the container must not end up in the sample data."""
+    (own_dir / name).symlink_to(own_dir / "missing")
+
+    with pytest.raises(ConfigurationError, match="no se puede leer"):
+        load_configuration(own_dir, SAMPLE_DIR)
+
+
+def test_signature_that_cannot_be_read_is_explained(own_dir: Path) -> None:
+    """ADR-0009: a firma.png that is not a readable file is an error, not a missing signature."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").mkdir()
+
+    with pytest.raises(ConfigurationError, match=r"firma\.png: no se puede leer$"):
+        load_configuration(own_dir, SAMPLE_DIR)

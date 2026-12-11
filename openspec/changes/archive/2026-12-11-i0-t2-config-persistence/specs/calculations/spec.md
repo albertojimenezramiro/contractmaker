@@ -1,0 +1,86 @@
+# Spec Delta
+
+## Purpose
+
+Calcular al céntimo y al día exactamente como dice el PRD, en un único sitio del dominio
+y sin aritmética de coma flotante (ADR-0012, RNF-3).
+
+## ADDED Requirements
+
+### Requirement: Redondeo al céntimo
+El redondeo de importes SHALL hacerse al céntimo con redondeo «mitad hacia arriba»
+(`ROUND_HALF_UP`), y MUST hacerse en un único sitio del dominio.
+
+#### Scenario: Importe de una orden
+- **WHEN** se calcula el importe de 0,03 h a 22,50 €/h
+- **THEN** el resultado es 0,68 € (0,675 redondeado hacia arriba)
+
+#### Scenario: Redondeo hacia arriba en el medio céntimo
+- **WHEN** se calcula el importe de 0,02 h a 33,25 €/h
+- **THEN** el resultado es 0,67 € (0,665 redondeado hacia arriba; con redondeo al par saldría 0,66)
+
+#### Scenario: Importe sin necesidad de redondeo
+- **WHEN** se calcula el importe de 8 h a 7 €/h
+- **THEN** el resultado es 56,00 €
+
+### Requirement: Sin coma flotante
+El dominio MUST rechazar con un error construir una cantidad a partir de un número de
+coma flotante o compararla en orden (`<`, `<=`, `>`, `>=`) con uno. La igualdad (`==`,
+`!=`) queda fuera: Python la permite aunque la trampa `FloatOperation` esté activa.
+
+#### Scenario: Cantidad desde un float
+- **WHEN** el dominio intenta construir una cantidad a partir del float `0.1`
+- **THEN** se produce un error en lugar de una cantidad inexacta
+
+### Requirement: Validación de horas y tarifas
+Las horas y las tarifas MUST ser no negativas y tener como mucho 2 decimales; una
+cantidad que no lo cumpla SHALL rechazarse con un mensaje que diga por qué. La misma
+validación MUST valer para lo que llega de la interfaz y de los ficheros de
+configuración.
+
+#### Scenario: Cantidad válida
+- **WHEN** se valida 0,25
+- **THEN** se acepta
+
+#### Scenario: Demasiados decimales
+- **WHEN** se valida 0,125
+- **THEN** se rechaza indicando que admite como mucho 2 decimales
+
+#### Scenario: Cantidad negativa
+- **WHEN** se valida -1
+- **THEN** se rechaza indicando que no puede ser negativa
+
+### Requirement: Número de contrato
+El número de un encargo nuevo SHALL formarse con el año de creación (4 cifras) y un
+correlativo de 4 cifras que continúa el del último encargo, sin reiniciarse al cambiar de
+año. Sin encargos previos, el correlativo MUST empezar en 25 (RF-2).
+
+#### Scenario: Primer encargo
+- **GIVEN** que no hay encargos
+- **WHEN** se crea un encargo en 2026
+- **THEN** su número es 20260025
+
+#### Scenario: Siguiente encargo
+- **GIVEN** que el último encargo es el 20260025
+- **WHEN** se crea un encargo en 2026
+- **THEN** su número es 20260026
+
+#### Scenario: Cambio de año
+- **GIVEN** que el último encargo es el 20260026
+- **WHEN** se crea un encargo en 2027
+- **THEN** su número es 20270027
+
+### Requirement: Fecha con la hora de España
+La fecha del contrato SHALL ser el día de la generación según la hora de
+`Europe/Madrid`, sea cual sea la zona horaria en la que se expresa el instante (RF-29,
+ADR-0015).
+
+#### Scenario: Madrugada en España
+- **GIVEN** el instante 08/12/2026 23:30 UTC, que en Madrid es el 09/12/2026 a las 00:30
+- **WHEN** se calcula la fecha del contrato
+- **THEN** la fecha es el 09/12/2026
+
+#### Scenario: Horario de verano
+- **GIVEN** el instante 30/06/2026 22:30 UTC, que en Madrid es el 01/07/2026 a las 00:30
+- **WHEN** se calcula la fecha del contrato
+- **THEN** la fecha es el 01/07/2026

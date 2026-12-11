@@ -1,0 +1,33 @@
+"""Where jobs are kept, in domain terms. The implementations live in the persistence layer (ADR-0016)."""
+
+from typing import Protocol
+
+from contractmaker.domain.job import Job
+
+
+class DuplicateJobError(Exception):
+    """A job with that contract number is already stored."""
+
+
+class JobRepository(Protocol):
+    """Storage of jobs. It hands out new objects on every read."""
+
+    def add(self, job: Job) -> None:
+        """Store a new job. Raises DuplicateJobError if its number is taken."""
+        ...
+
+    def save(self, job: Job) -> None:
+        """Store the whole job, in a single transaction."""
+        ...
+
+    def get(self, contract_number: int) -> Job:
+        """The job with that number. Raises KeyError if there is none."""
+        ...
+
+    def list_jobs(self) -> list[Job]:
+        """Every job, from the highest contract number to the lowest."""
+        ...
+
+    def last_contract_number(self) -> int | None:
+        """Number of the last job in the sequence of RF-2, or None if there are no jobs."""
+        ...

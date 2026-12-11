@@ -1,0 +1,96 @@
+"""Job repository in SQLite, the only module that reads and writes the database (ADR-0016)."""
+
+import sqlite3
+from pathlib import Path
+
+from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.repository import DuplicateJobError
+from contractmaker.persistence.migrations import DatabaseUnavailableError, migrate
+
+DATABASE_NAME = "contractmaker.sqlite3"
+
+_SELECT = "SELECT contract_number, client_name, project_name, status FROM jobs"
+_INSERT = "INSERT INTO jobs (contract_number, client_name, project_name, status) VALUES (?, ?, ?, ?)"
+_UPSERT = f"""{_INSERT}
+    ON CONFLICT (contract_number) DO UPDATE SET
+        client_name = excluded.client_name,
+        project_name = excluded.project_name,
+        status = excluded.status
+"""
+
+
+def _to_row(job: Job) -> tuple[int, str, str, str]:
+    return job.contract_number, job.client_name, job.project_name, job.status.value
+
+
+def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> DatabaseUnavailableError:
+    """The SQLite or system error as a message the designer understands, without the English detail."""
+    if isinstance(error, sqlite3.DatabaseError) and not isinstance(error, sqlite3.OperationalError):
+        return DatabaseUnavailableError(
+            f"La base de datos {database_path} está dañada o no es de ContractMaker. Recupera una copia de seguridad."
+        )
+    return DatabaseUnavailableError(
+        f"No se puede abrir ni crear la base de datos {database_path}. "
+        "Comprueba que el directorio de datos existe y que tu usuario puede escribir en él."
+    )
+
+
+def _to_job(row: tuple[int, str, str, str]) -> Job:
+    contract_number, client_name, project_name, status = row
+    return Job(contract_number, client_name, project_name, JobStatus(status))
+
+
+class SqliteJobRepository:
+    """One database file in the data directory and one connection for the whole process.
+
+    Each write is a single statement in autocommit mode, so it is a transaction of its own and it is on disk
+    when the call returns, even after a power loss (RNF-7). With the classic journal that needs synchronous=EXTRA:
+    FULL does not sync the directory after deleting the journal, so the last commit could be rolled back on reboot.
+    """
+
+    def __init__(self, data_dir: Path) -> None:
+        """Open the database, or raise DatabaseUnavailableError if it cannot be opened, created or migrated."""
+        database_path = data_dir / DATABASE_NAME
+        try:
+            self._connection = sqlite3.connect(database_path, autocommit=True)
+        except (sqlite3.Error, OSError) as error:
+            raise _unavailable(database_path, error) from error
+        try:
+            self._connection.execute("PRAGMA journal_mode=DELETE")
+            self._connection.execute("PRAGMA synchronous=EXTRA")
+            migrate(self._connection, database_path)
+        except BaseException as error:
+            self._connection.close()
+            if isinstance(error, sqlite3.Error | OSError):
+                raise _unavailable(database_path, error) from error
+            raise
+
+    def close(self) -> None:
+        self._connection.close()
+
+    def add(self, job: Job) -> None:
+        try:
+            self._connection.execute(_INSERT, _to_row(job))
+        except sqlite3.IntegrityError as error:
+            if error.sqlite_errorname != "SQLITE_CONSTRAINT_PRIMARYKEY":
+                raise
+            raise DuplicateJobError(job.contract_number) from error
+
+    def save(self, job: Job) -> None:
+        self._connection.execute(_UPSERT, _to_row(job))
+
+    def get(self, contract_number: int) -> Job:
+        row = self._connection.execute(f"{_SELECT} WHERE contract_number = ?", (contract_number,)).fetchone()
+        if row is None:
+            raise KeyError(contract_number)
+        return _to_job(row)
+
+    def list_jobs(self) -> list[Job]:
+        rows = self._connection.execute(f"{_SELECT} ORDER BY contract_number DESC")
+        return [_to_job(row) for row in rows]
+
+    def last_contract_number(self) -> int | None:
+        row = self._connection.execute(
+            "SELECT contract_number FROM jobs ORDER BY contract_number % 10000 DESC LIMIT 1"
+        ).fetchone()
+        return None if row is None else row[0]
