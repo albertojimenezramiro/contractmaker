@@ -9,7 +9,7 @@ guardar el informe: no archivar todavía y arreglar al menos AR-1, AR-2 y AR-3.
 | Id | Gravedad | Clasificación | Qué pasa | Recomendación | Estado |
 |---|---|---|---|---|---|
 | AR-1 | Major | Confirmado | La configuración propia puede ignorarse sin aviso | Arreglar | Arreglado (4c60e37) |
-| AR-2 | Major | Confirmado | Un apagón puede perder el último cambio guardado | Arreglar | Pendiente |
+| AR-2 | Major | Confirmado | Un apagón puede perder el último cambio guardado | Arreglar | Arreglado (4ce1076, ADR-0016) |
 | AR-3 | Major | Confirmado | Ningún test aplica dos migraciones seguidas | Arreglar | Pendiente |
 | AR-4 | Major | Confirmado | `start.sh` no tiene tests | Arreglar | Pendiente |
 | AR-5 | Major | Dudoso | Los errores de base de datos salen como error de Python | Arreglar el arranque | Pendiente |
