@@ -1,4 +1,4 @@
-"""Where the application keeps the data when it has a data directory (ADR-0014)."""
+"""Where the application keeps the data when it has a data directory (ADR-0016)."""
 
 from pathlib import Path
 

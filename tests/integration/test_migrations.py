@@ -1,4 +1,4 @@
-"""Versioned schema: numbered migrations, copy before migrating and newer databases (ADR-0014)."""
+"""Versioned schema: numbered migrations, copy before migrating and newer databases (ADR-0016)."""
 
 import sqlite3
 from collections.abc import Iterator
@@ -45,20 +45,20 @@ def _columns(database: sqlite3.Connection) -> list[str]:
 
 
 def test_new_database_gets_version_1_without_a_copy(database_path: Path) -> None:
-    """ADR-0014: an empty data directory gets the schema of version 1 and there is nothing to copy."""
+    """ADR-0016: an empty data directory gets the schema of version 1 and there is nothing to copy."""
     with closing(sqlite3.connect(database_path)) as database:
         assert _version(database) == 1
     assert [path.name for path in database_path.parent.iterdir()] == [DATABASE_NAME]
 
 
 def test_database_up_to_date_is_not_copied(connection: sqlite3.Connection, database_path: Path) -> None:
-    """ADR-0014: with no pending migrations there is no copy."""
+    """ADR-0016: with no pending migrations there is no copy."""
     migrate(connection, database_path)
     assert [path.name for path in database_path.parent.iterdir()] == [DATABASE_NAME]
 
 
 def test_pending_migration_runs_after_copying_the_database(connection: sqlite3.Connection, database_path: Path) -> None:
-    """ADR-0014: the copy keeps version 1 and the database goes to version 2 with its jobs."""
+    """ADR-0016: the copy keeps version 1 and the database goes to version 2 with its jobs."""
     migrate(connection, database_path, (*MIGRATIONS, _add_column))
 
     assert _version(connection) == 2
@@ -73,7 +73,7 @@ def test_pending_migration_runs_after_copying_the_database(connection: sqlite3.C
 
 
 def test_failed_migration_leaves_the_database_as_it_was(connection: sqlite3.Connection, database_path: Path) -> None:
-    """ADR-0014: each migration and its version go in one transaction."""
+    """ADR-0016: each migration and its version go in one transaction."""
     with pytest.raises(RuntimeError, match="broken migration"):
         migrate(connection, database_path, (*MIGRATIONS, _fail_halfway))
     assert _version(connection) == 1
@@ -82,7 +82,7 @@ def test_failed_migration_leaves_the_database_as_it_was(connection: sqlite3.Conn
 
 
 def test_database_from_a_later_version_is_rejected(database_path: Path) -> None:
-    """ADR-0014, RNF-10: the tool does not open it and explains why in Spanish."""
+    """ADR-0016, RNF-10: the tool does not open it and explains why in Spanish."""
     with closing(sqlite3.connect(database_path)) as database:
         database.execute("PRAGMA user_version = 99")
 

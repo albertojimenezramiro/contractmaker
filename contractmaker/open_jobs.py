@@ -1,4 +1,4 @@
-"""The jobs in use. Every browser tab gets the same instance of each one (ADR-0014).
+"""The jobs in use. Every browser tab gets the same instance of each one (ADR-0016).
 
 NiceGUI runs the pages and their handlers on one event loop thread, so two calls never interleave.
 """

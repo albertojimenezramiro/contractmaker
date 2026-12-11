@@ -20,12 +20,12 @@ tests en el nivel que le toca.
 - [x] El módulo de cálculo usa `Decimal` y la trampa `FloatOperation` está activa
   (ADR-0012). *`tests/domain/test_calculation.py`.*
 - [x] El esquema versión 1 se crea con migraciones numeradas, y una migración se aplica
-  con su copia previa (ADR-0014). *`tests/integration/test_migrations.py`.*
-- [x] Un cierre forzado con `SIGKILL` no pierde ningún cambio confirmado (ADR-0014,
+  con su copia previa (ADR-0016). *`tests/integration/test_migrations.py`.*
+- [x] Un cierre forzado con `SIGKILL` no pierde ningún cambio confirmado (ADR-0016,
   RNF-7). *`tests/integration/test_durability.py`, diez veces seguidas.*
-- [x] Dos pestañas con el mismo encargo no se pisan (ADR-0014, RNF-7).
+- [x] Dos pestañas con el mismo encargo no se pisan (ADR-0016, RNF-7).
   *`tests/integration/test_open_jobs.py` y `tests/ui/test_job_list.py`.*
-- [x] El dominio rechaza cambios en un encargo con «PDF generado» (ADR-0014).
+- [x] El dominio rechaza cambios en un encargo con «PDF generado» (ADR-0016).
   *`tests/domain/test_job.py`.*
 - [x] La base de datos queda del usuario del equipo (ADR-0015). *Verificación manual,
   abajo.*

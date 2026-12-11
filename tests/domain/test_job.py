@@ -1,4 +1,4 @@
-"""The minimal job and its lock while it has a generated PDF (ADR-0014)."""
+"""The minimal job and its lock while it has a generated PDF (ADR-0016)."""
 
 from collections.abc import Callable
 

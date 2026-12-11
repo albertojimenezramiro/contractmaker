@@ -1,4 +1,4 @@
-"""Where jobs are kept, in domain terms. The implementations live in the persistence layer (ADR-0014)."""
+"""Where jobs are kept, in domain terms. The implementations live in the persistence layer (ADR-0016)."""
 
 from typing import Protocol
 

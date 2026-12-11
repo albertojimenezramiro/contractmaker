@@ -1,4 +1,4 @@
-"""Start of the application: what it does with a wrong configuration or database (ADR-0009, ADR-0014)."""
+"""Start of the application: what it does with a wrong configuration or database (ADR-0009, ADR-0016)."""
 
 import os
 import sqlite3
@@ -44,7 +44,7 @@ def test_broken_configuration_stops_the_start(tmp_path: Path) -> None:
 
 
 def test_database_from_a_later_version_stops_the_start(tmp_path: Path) -> None:
-    """ADR-0014: it exits with code 1 and explains it, without a traceback."""
+    """ADR-0016: it exits with code 1 and explains it, without a traceback."""
     with closing(sqlite3.connect(tmp_path / "contractmaker.sqlite3")) as database:
         database.execute("PRAGMA user_version = 99")
 

@@ -3,7 +3,7 @@
 ## Purpose
 
 Conservar los encargos sin que el diseñador tenga que guardar nada y sin perder ningún
-cambio confirmado, ni al forzar el cierre ni al actualizar la herramienta (ADR-0014,
+cambio confirmado, ni al forzar el cierre ni al actualizar la herramienta (ADR-0016,
 RF-4, RNF-7).
 
 ## ADDED Requirements
@@ -11,12 +11,17 @@ RF-4, RNF-7).
 ### Requirement: Guardado automático y duradero
 Cada cambio confirmado en un encargo SHALL guardarse en el directorio de datos en una
 sola transacción, sin ninguna acción de guardado del diseñador. Un cambio confirmado MUST
-conservarse aunque el proceso se mate a la fuerza justo después.
+conservarse aunque el proceso se mate a la fuerza justo después o el equipo se apague
+de golpe.
 
 #### Scenario: Cierre forzado
 - **GIVEN** un proceso que crea un encargo y confirma que se ha guardado
 - **WHEN** el proceso se mata con `SIGKILL`
 - **THEN** al abrir de nuevo el directorio de datos, el encargo está con todos sus datos
+
+#### Scenario: Apagado del equipo
+- **WHEN** se abre la base de datos
+- **THEN** usa el diario clásico con `synchronous=EXTRA`, que confirma cada cambio en disco antes de volver
 
 #### Scenario: Reinicio
 - **GIVEN** un encargo creado con la herramienta

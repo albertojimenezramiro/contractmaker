@@ -1,4 +1,4 @@
-"""Demo mode: without a data directory the application works and warns that nothing is kept (ADR-0014)."""
+"""Demo mode: without a data directory the application works and warns that nothing is kept (ADR-0016)."""
 
 import pytest
 from nicegui.testing import User

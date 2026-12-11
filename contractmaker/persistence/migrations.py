@@ -1,4 +1,4 @@
-"""Versioned schema of the database: PRAGMA user_version and numbered migrations (ADR-0014)."""
+"""Versioned schema of the database: PRAGMA user_version and numbered migrations (ADR-0016)."""
 
 import sqlite3
 from collections.abc import Callable, Iterator, Sequence

@@ -118,7 +118,7 @@ config-sample/            # disenador.toml, firma.png, catalogos.toml
 
 - Un fichero `contractmaker.sqlite3` en el directorio de datos y una conexión por
   proceso.
-- `PRAGMA journal_mode=DELETE` y `PRAGMA synchronous=FULL` al abrir (ADR-0014).
+- `PRAGMA journal_mode=DELETE` y `PRAGMA synchronous=EXTRA` al abrir (ADR-0016).
 - **Esquema versión 1:** una tabla `jobs` con `contract_number INTEGER PRIMARY KEY`,
   `client_name TEXT`, `project_name TEXT` y `status TEXT` con un `CHECK` de los dos
   valores.

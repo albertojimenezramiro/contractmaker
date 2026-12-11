@@ -1,4 +1,4 @@
-"""A confirmed change survives a forced stop (ADR-0014)."""
+"""A confirmed change survives a forced stop (ADR-0016)."""
 
 import signal
 import subprocess
@@ -30,7 +30,7 @@ time.sleep(60)
 
 
 def test_saved_job_survives_sigkill(tmp_path: Path) -> None:
-    """RNF-7, ADR-0014: killing the process right after saving does not lose anything."""
+    """RNF-7, ADR-0016: killing the process right after saving does not lose anything."""
     with subprocess.Popen(
         [sys.executable, "-c", CHILD, str(tmp_path)], cwd=REPOSITORY_ROOT, stdout=subprocess.PIPE, text=True
     ) as child:

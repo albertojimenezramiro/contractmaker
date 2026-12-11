@@ -1,4 +1,4 @@
-"""Common behaviour of every JobRepository implementation (ADR-0014, ADR-0010)."""
+"""Common behaviour of every JobRepository implementation (ADR-0016, ADR-0010)."""
 
 import sqlite3
 from collections.abc import Iterator
@@ -27,19 +27,19 @@ def _data(job: Job) -> tuple[int, str, str, JobStatus]:
 
 
 def test_added_job_can_be_obtained(repository: JobRepository) -> None:
-    """RF-4, ADR-0014: what is added is obtained back with all its data."""
+    """RF-4, ADR-0016: what is added is obtained back with all its data."""
     repository.add(Job(20260025, client_name="Interiorismos García", project_name="Baño"))
     assert _data(repository.get(20260025)) == (20260025, "Interiorismos García", "Baño", JobStatus.DRAFT)
 
 
 def test_missing_job_is_a_key_error(repository: JobRepository) -> None:
-    """ADR-0014: asking for a number that does not exist is an error."""
+    """ADR-0016: asking for a number that does not exist is an error."""
     with pytest.raises(KeyError):
         repository.get(20260025)
 
 
 def test_adding_an_existing_number_is_an_error(repository: JobRepository) -> None:
-    """RF-2, ADR-0014: two jobs never share a number, so adding does not overwrite."""
+    """RF-2, ADR-0016: two jobs never share a number, so adding does not overwrite."""
     repository.add(Job(20260025, client_name="Interiorismos García"))
     with pytest.raises(DuplicateJobError):
         repository.add(Job(20260025, client_name="Otro"))
@@ -47,7 +47,7 @@ def test_adding_an_existing_number_is_an_error(repository: JobRepository) -> Non
 
 
 def test_saved_change_is_kept(repository: JobRepository) -> None:
-    """RF-4, ADR-0014: saving stores the whole job, status included."""
+    """RF-4, ADR-0016: saving stores the whole job, status included."""
     job = Job(20260025)
     repository.add(job)
     job.set_client_name("Interiorismos García")
@@ -58,14 +58,14 @@ def test_saved_change_is_kept(repository: JobRepository) -> None:
 
 
 def test_jobs_are_listed_from_the_highest_number(repository: JobRepository) -> None:
-    """RF-4, ADR-0014: the list goes from the highest contract number to the lowest."""
+    """RF-4, ADR-0016: the list goes from the highest contract number to the lowest."""
     for number in (20260026, 20260025, 20270027):
         repository.add(Job(number))
     assert [job.contract_number for job in repository.list_jobs()] == [20270027, 20260026, 20260025]
 
 
 def test_last_contract_number_of_an_empty_repository_is_none(repository: JobRepository) -> None:
-    """RF-2, ADR-0014: with no jobs there is no last number."""
+    """RF-2, ADR-0016: with no jobs there is no last number."""
     assert repository.list_jobs() == []
     assert repository.last_contract_number() is None
 
@@ -85,7 +85,7 @@ def test_last_contract_number_is_the_one_with_the_highest_sequence(
 
 
 def test_unsaved_change_is_not_kept(repository: JobRepository) -> None:
-    """ADR-0014: the repository holds what was saved, not the object that was handed to it."""
+    """ADR-0016: the repository holds what was saved, not the object that was handed to it."""
     job = Job(20260025)
     repository.add(job)
     job.set_client_name("Interiorismos García")
@@ -107,7 +107,7 @@ def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
 
 
 def test_database_uses_the_classic_journal_and_full_synchronous(tmp_path: Path) -> None:
-    """ADR-0014: no WAL, even if the file had it, and every commit reaches the disk."""
+    """ADR-0016: no WAL, even if the file had it, and every commit reaches the disk."""
     with sqlite3.connect(tmp_path / DATABASE_NAME) as connection:
         connection.execute("PRAGMA journal_mode=WAL")
     connection.close()
@@ -119,7 +119,7 @@ def test_database_uses_the_classic_journal_and_full_synchronous(tmp_path: Path) 
 
 
 def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
-    """ADR-0014: the schema only admits the two statuses of a job."""
+    """ADR-0016: the schema only admits the two statuses of a job."""
     repository = SqliteJobRepository(tmp_path)
     with pytest.raises(sqlite3.IntegrityError):
         repository._connection.execute("INSERT INTO jobs VALUES (20260025, '', '', 'sent')")
@@ -127,7 +127,7 @@ def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
 
 
 def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path) -> None:
-    """ADR-0014: only a repeated contract number is a duplicate job."""
+    """ADR-0016: only a repeated contract number is a duplicate job."""
     repository = SqliteJobRepository(tmp_path)
     with pytest.raises(sqlite3.IntegrityError):
         repository.add(Job(20260025, client_name=None))  # type: ignore[arg-type]

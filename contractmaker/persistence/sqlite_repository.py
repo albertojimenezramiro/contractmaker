@@ -1,4 +1,4 @@
-"""Job repository in SQLite, the only module that reads and writes the database (ADR-0014)."""
+"""Job repository in SQLite, the only module that reads and writes the database (ADR-0016)."""
 
 import sqlite3
 from pathlib import Path

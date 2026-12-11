@@ -1,4 +1,4 @@
-"""A single instance of each job for every browser tab (ADR-0014)."""
+"""A single instance of each job for every browser tab (ADR-0016)."""
 
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
@@ -28,7 +28,7 @@ def open_jobs(repository: SqliteJobRepository) -> OpenJobs:
 
 
 def test_a_job_is_the_same_object_every_time(open_jobs: OpenJobs, repository: SqliteJobRepository) -> None:
-    """RNF-7, ADR-0014: every tab gets the same instance, whether it asks for one job or for the list."""
+    """RNF-7, ADR-0016: every tab gets the same instance, whether it asks for one job or for the list."""
     repository.add(Job(20260025))
     [listed] = open_jobs.list_jobs()
     assert open_jobs.get(20260025) is listed
@@ -37,7 +37,7 @@ def test_a_job_is_the_same_object_every_time(open_jobs: OpenJobs, repository: Sq
 
 
 def test_a_created_job_is_the_open_one(open_jobs: OpenJobs) -> None:
-    """ADR-0014: the object returned on creation is the common instance."""
+    """ADR-0016: the object returned on creation is the common instance."""
     created = open_jobs.create("Interiorismos García")
     assert open_jobs.get(created.contract_number) is created
     assert open_jobs.list_jobs() == [created]
@@ -46,7 +46,7 @@ def test_a_created_job_is_the_open_one(open_jobs: OpenJobs) -> None:
 def test_changes_from_two_tabs_do_not_overwrite_each_other(
     open_jobs: OpenJobs, repository: SqliteJobRepository, tmp_path: Path
 ) -> None:
-    """RNF-7, ADR-0014: one tab changes the client and another the project; the database keeps both."""
+    """RNF-7, ADR-0016: one tab changes the client and another the project; the database keeps both."""
     repository.add(Job(20260025))
     first_tab = open_jobs.get(20260025)
     second_tab = open_jobs.get(20260025)
