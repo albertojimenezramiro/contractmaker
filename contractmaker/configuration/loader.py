@@ -5,6 +5,7 @@ The file names, the keys and the error messages are in Spanish: the designer rea
 
 import logging
 import re
+import stat
 import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -43,8 +44,10 @@ def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration
     """Load and validate the configuration. Raises ConfigurationError with the errors of every file.
 
     The designer's data and the catalog are two blocks: each one is taken whole from the designer's own
-    directory if its TOML file is there, and from the example directory otherwise.
+    directory if its TOML file is there, and from the example directory otherwise, with a warning.
     """
+    if own_dir is not None:
+        _check_own_dir(own_dir)
     designer_dir = _block_dir(own_dir, example_dir, DESIGNER_FILE)
     catalog_dir = _block_dir(own_dir, example_dir, CATALOG_FILE)
     errors: list[str] = []
@@ -65,17 +68,44 @@ def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration
             f"No hay {SIGNATURE_FILE} junto a {designer_dir / DESIGNER_FILE}: "
             "no se podrá generar el PDF hasta que la añadas."
         )
+    if own_dir is not None and designer_dir != own_dir:
+        warnings.append(f"No hay {DESIGNER_FILE} en {own_dir}: se usan los datos y la firma de ejemplo.")
+    if own_dir is not None and catalog_dir != own_dir:
+        warnings.append(f"No hay {CATALOG_FILE} en {own_dir}: se usan los catálogos de ejemplo.")
     logger.info("Designer data of %s from %s", designer.name, designer_dir / DESIGNER_FILE)
     logger.info("Catalog from %s", catalog_dir / CATALOG_FILE)
     return Configuration(designer, catalog, tuple(warnings))
 
 
+def _check_own_dir(own_dir: Path) -> None:
+    where = f"{own_dir}: el directorio de configuración propio"
+    try:
+        is_dir = stat.S_ISDIR(own_dir.stat().st_mode)
+    except FileNotFoundError as error:
+        raise ConfigurationError([f"{where} no existe"]) from error
+    except OSError as error:
+        raise ConfigurationError([f"{own_dir}: no se puede leer"]) from error
+    if not is_dir:
+        raise ConfigurationError([f"{where} no es un directorio"])
+
+
 def _block_dir(own_dir: Path | None, example_dir: Path, file_name: str) -> Path:
+    """The own directory unless the block's file is surely not in it.
+
+    Path.exists() would answer False when the file cannot be checked, for example in a directory without search
+    permission, and the example data would be used in silence. lstat() does not follow links, so a broken link
+    counts as present: reading it fails, instead of silently using the example data.
+    """
     if own_dir is None:
         return example_dir
     own_file = own_dir / file_name
-    # A broken link counts as present: reading it fails, instead of silently using the example data.
-    return own_dir if own_file.exists() or own_file.is_symlink() else example_dir
+    try:
+        own_file.lstat()
+    except FileNotFoundError:
+        return example_dir
+    except OSError as error:
+        raise ConfigurationError([f"{own_file}: no se puede leer"]) from error
+    return own_dir
 
 
 class _TomlFile:

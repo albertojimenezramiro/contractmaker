@@ -62,7 +62,9 @@ CONTRACTMAKER_CONFIG_DIR=~/contractmaker/config ./start.sh
 ```
 
 - Los datos del diseñador y los catálogos van por separado: lo que no esté en tu
-  directorio se toma del de ejemplo.
+  directorio se toma del de ejemplo, y al arrancar se avisa por la consola
+  (`AVISO: No hay catalogos.toml en …`). Si ves ese aviso sin esperarlo, revisa el
+  nombre del fichero.
 - Con un `disenador.toml` tuyo y sin `firma.png`, arranca y avisa de que no se podrá
   generar el PDF: nunca usa la firma de ejemplo.
 - Los decimales se escriben con punto (`22.50`).

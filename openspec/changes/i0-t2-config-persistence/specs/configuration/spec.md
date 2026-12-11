@@ -27,6 +27,10 @@ Los datos del diseñador y los catálogos SHALL tomarse cada uno entero del dire
 propio o del de ejemplo. Si el directorio propio tiene `disenador.toml`, MUST usarse ese
 fichero con la `firma.png` del mismo directorio, nunca la de ejemplo. Si el directorio
 propio tiene `catalogos.toml`, MUST usarse ese fichero.
+Si se indica un directorio propio que no existe, no es un directorio o no se puede leer,
+la herramienta MUST NOT arrancar. Si un fichero del directorio propio no se puede
+consultar, MUST tratarse como un error, nunca como ausente. Cada bloque que se tome del
+directorio de ejemplo cuando hay directorio propio MUST avisarse al arrancar.
 
 #### Scenario: Solo datos del diseñador propios
 - **GIVEN** un directorio propio con `disenador.toml` y `firma.png`, sin `catalogos.toml`
@@ -42,6 +46,16 @@ propio tiene `catalogos.toml`, MUST usarse ese fichero.
 - **GIVEN** un directorio propio con `disenador.toml` y sin `firma.png`
 - **WHEN** arranca la herramienta
 - **THEN** arranca con los datos propios, sin firma, y avisa de que no podrá generar el PDF hasta que haya una `firma.png` junto a `disenador.toml`
+
+#### Scenario: Directorio propio que no existe
+- **GIVEN** `CONTRACTMAKER_CONFIG_DIR` apunta a un directorio que no existe
+- **WHEN** arranca la herramienta
+- **THEN** no arranca y dice que el directorio de configuración propio no existe
+
+#### Scenario: Bloque tomado del ejemplo
+- **GIVEN** un directorio propio sin `catalogos.toml`
+- **WHEN** arranca la herramienta
+- **THEN** usa los catálogos de ejemplo y avisa de que no hay `catalogos.toml` en el directorio propio
 
 ### Requirement: Cantidades exactas desde el fichero
 Las tarifas del catálogo MUST leerse como cantidades decimales exactas, nunca como

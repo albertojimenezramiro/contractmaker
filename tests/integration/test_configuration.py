@@ -321,9 +321,96 @@ def _first_rate(configuration: Configuration) -> Decimal:
     return configuration.catalog.categories[0].work_orders[0].rate
 
 
-def test_empty_own_directory_uses_the_sample(own_dir: Path) -> None:
-    """ADR-0009, RF-33: each block that is not there comes from the sample."""
-    assert load_configuration(own_dir, SAMPLE_DIR) == load_configuration(None, SAMPLE_DIR)
+def _designer_fallback_warning(own_dir: Path) -> str:
+    return f"No hay disenador.toml en {own_dir}: se usan los datos y la firma de ejemplo."
+
+
+def _catalog_fallback_warning(own_dir: Path) -> str:
+    return f"No hay catalogos.toml en {own_dir}: se usan los catálogos de ejemplo."
+
+
+def test_empty_own_directory_uses_the_sample_and_warns_twice(own_dir: Path) -> None:
+    """ADR-0009, RF-33: each block that is not there comes from the sample, and each fallback is warned."""
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+    sample = load_configuration(None, SAMPLE_DIR)
+
+    assert (configuration.designer, configuration.catalog) == (sample.designer, sample.catalog)
+    assert configuration.warnings == (_designer_fallback_warning(own_dir), _catalog_fallback_warning(own_dir))
+
+
+def test_misspelt_own_file_is_warned(own_dir: Path) -> None:
+    """ADR-0009, RF-33: a "diseñador.toml" is not used, and the warning says that the sample data is used."""
+    _write_own_designer(own_dir)
+    (own_dir / "disenador.toml").rename(own_dir / "diseñador.toml")
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert _designer_fallback_warning(own_dir) in configuration.warnings
+
+
+def test_own_directory_that_does_not_exist_stops_the_start(own_dir: Path) -> None:
+    """ADR-0009: a wrong CONTRACTMAKER_CONFIG_DIR must not end up in the sample data."""
+    missing = own_dir / "missing"
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(missing, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{missing}: el directorio de configuración propio no existe",)
+
+
+def test_own_directory_that_is_a_file_stops_the_start(own_dir: Path) -> None:
+    """ADR-0009: the own configuration has to be a directory."""
+    _write_own_designer(own_dir)
+    file = own_dir / "disenador.toml"
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(file, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{file}: el directorio de configuración propio no es un directorio",)
+
+
+def test_own_directory_that_cannot_be_checked_stops_the_start(own_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR-0009: a directory the tool cannot look into is an error, not an empty directory.
+
+    The tests run as root in Docker, where permissions do not stop anything, so the error is simulated.
+    """
+    original_stat = Path.stat
+
+    def refused_stat(path: Path, *, follow_symlinks: bool = True) -> object:
+        if path == own_dir:
+            raise PermissionError(13, "Permission denied")
+        return original_stat(path, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "stat", refused_stat)
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(own_dir, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{own_dir}: no se puede leer",)
+
+
+@pytest.mark.parametrize("name", ["disenador.toml", "catalogos.toml"])
+def test_own_file_that_cannot_be_checked_is_not_replaced_by_the_sample(
+    own_dir: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """ADR-0009, RF-33: if the own file may be there, the sample data is not used in its place.
+
+    A directory without search permission makes Path.exists() return False; the tests run as root, so the
+    PermissionError is simulated.
+    """
+    original_lstat = Path.lstat
+
+    def refused_lstat(path: Path) -> object:
+        if path == own_dir / name:
+            raise PermissionError(13, "Permission denied")
+        return original_lstat(path)
+
+    monkeypatch.setattr(Path, "lstat", refused_lstat)
+
+    with pytest.raises(ConfigurationError) as caught:
+        load_configuration(own_dir, SAMPLE_DIR)
+
+    assert caught.value.errors == (f"{own_dir / name}: no se puede leer",)
 
 
 def test_only_own_designer_data(own_dir: Path) -> None:
@@ -335,7 +422,7 @@ def test_only_own_designer_data(own_dir: Path) -> None:
 
     assert (configuration.designer.name, configuration.designer.signature) == ("Berta Propia", b"own signature")
     assert _first_rate(configuration) == Decimal("22.00")
-    assert configuration.warnings == ()
+    assert configuration.warnings == (_catalog_fallback_warning(own_dir),)
 
 
 def test_only_own_catalog(own_dir: Path) -> None:
@@ -347,6 +434,7 @@ def test_only_own_catalog(own_dir: Path) -> None:
 
     assert _first_rate(configuration) == Decimal("30.00")
     assert configuration.designer == load_configuration(None, SAMPLE_DIR).designer
+    assert configuration.warnings == (_designer_fallback_warning(own_dir),)
 
 
 def test_own_designer_data_without_signature_never_takes_the_sample_one(own_dir: Path) -> None:
@@ -357,7 +445,8 @@ def test_own_designer_data_without_signature_never_takes_the_sample_one(own_dir:
 
     assert configuration.designer.name == "Berta Propia"
     assert configuration.designer.signature is None
-    [warning] = configuration.warnings
+    warning, catalog_warning = configuration.warnings
+    assert catalog_warning == _catalog_fallback_warning(own_dir)
     assert "firma.png" in warning
     assert "no se podrá generar el PDF" in warning
 

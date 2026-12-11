@@ -170,8 +170,12 @@ config-sample/            # disenador.toml, firma.png, catalogos.toml
 - **Validaciones de contenido:** se reúnen todas las de un fichero antes de fallar, para
   corregirlas de una vez. Indican el elemento afectado; `tomllib` no da la línea de cada
   valor, así que estos mensajes no la llevan (ADR-0009: «en qué línea, si la hay»).
-- Un fichero propio que es un enlace simbólico roto cuenta como presente: la herramienta
-  no arranca, en lugar de usar en silencio los datos de ejemplo.
+- Que un fichero propio esté ausente se decide con `lstat()`: solo `FileNotFoundError`
+  cuenta como ausente; cualquier otro error, como un directorio sin permiso de paso,
+  impide arrancar. Un enlace simbólico roto cuenta como presente: la herramienta no
+  arranca, en lugar de usar en silencio los datos de ejemplo. Antes se comprueba que el
+  directorio propio existe y es un directorio, y cada bloque que se toma del ejemplo con
+  directorio propio da un aviso.
 - Los mensajes de error no incluyen el detalle en inglés de `tomllib` ni del sistema.
 
 ### Arranque (`main.py` y `app.py`)
