@@ -11,7 +11,7 @@ nuevos.
 
 ## 2. Mediciones
 
-- [ ] 2.1 Crear la rama `poc/i0-t3-formatos` desde `main` con la página de la prueba de
+- [x] 2.1 Crear la rama `poc/i0-t3-formatos` desde `main` con la página de la prueba de
   concepto, hacer la comprobación con Chrome en inglés y anotar en la hoja el resultado,
   con las capturas en `docs/prd/mediciones/rnf-10/` y el commit de la prueba de concepto
   (RNF-10).

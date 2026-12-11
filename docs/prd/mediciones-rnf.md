@@ -55,3 +55,10 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 
 | Fecha | Condición | Resultado | Cumple |
 |---|---|---|---|
+| 11/12/2026 | Equipo del diseñador (Linux), Google Chrome 156 sin interfaz en inglés (`navigator.language` = `en-US`), NiceGUI 4.1; prueba de concepto de la rama `poc/i0-t3-formatos` (`00eeb2f`) | «0,2» se interpreta como 0,2 y «25/12/2026» como el 25 de diciembre de 2026; los campos son de texto, no numéricos ni de fecha del navegador. El calendario sale en castellano, con la semana empezando en lunes, tanto con `language="es"` en `ui.run`, como el producto, como con `locale` pasado con `.props()`. Capturas en [mediciones/rnf-10](mediciones/rnf-10/). | Sí, la regla de ADR-0010 |
+
+- La cabecera del calendario pone «Vie, Dic 25», con el mes antes del día, aunque los
+  nombres estén en castellano. Cuando E1 añada la fecha de comienzo: ocultar la cabecera
+  (`minimal`) o darle el formato «vie, 25 dic».
+- Con `language="es"` basta para el calendario. La vía de `.props()`, que ADR-0010
+  dejaba «No comprobado», también funciona, pero no hace falta.
