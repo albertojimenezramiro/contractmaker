@@ -16,6 +16,11 @@ def _add_column(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE jobs ADD COLUMN extra TEXT")
 
 
+def _index_extra(connection: sqlite3.Connection) -> None:
+    """Only works after _add_column, so it shows that the migrations run in order."""
+    connection.execute("CREATE INDEX jobs_extra ON jobs (extra)")
+
+
 def _fail_halfway(connection: sqlite3.Connection) -> None:
     _add_column(connection)
     raise RuntimeError("broken migration")
@@ -44,6 +49,10 @@ def _columns(database: sqlite3.Connection) -> list[str]:
     return [row[1] for row in database.execute("PRAGMA table_info(jobs)")]
 
 
+def _indexes(database: sqlite3.Connection) -> list[str]:
+    return [row[1] for row in database.execute("PRAGMA index_list(jobs)")]
+
+
 def test_new_database_gets_version_1_without_a_copy(database_path: Path) -> None:
     """ADR-0016: an empty data directory gets the schema of version 1 and there is nothing to copy."""
     with closing(sqlite3.connect(database_path)) as database:
@@ -70,6 +79,35 @@ def test_pending_migration_runs_after_copying_the_database(connection: sqlite3.C
         assert _version(copy) == 1
         assert "extra" not in _columns(copy)
         assert copy.execute("SELECT client_name FROM jobs").fetchall() == [("Interiorismos García",)]
+
+
+def test_new_database_applies_every_migration_in_order(tmp_path: Path) -> None:
+    """ADR-0016: from an empty database every migration runs, in order, and there is nothing to copy."""
+    database_path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(database_path, autocommit=True)) as database:
+        migrate(database, database_path, (*MIGRATIONS, _add_column, _index_extra))
+
+        assert _version(database) == 3
+        assert "extra" in _columns(database)
+        assert "jobs_extra" in _indexes(database)
+    assert [path.name for path in tmp_path.iterdir()] == [DATABASE_NAME]
+
+
+def test_several_pending_migrations_run_after_a_single_copy(
+    connection: sqlite3.Connection, database_path: Path
+) -> None:
+    """ADR-0016: with two pending migrations both run, in order, after one copy at version 1, and the jobs stay."""
+    migrate(connection, database_path, (*MIGRATIONS, _add_column, _index_extra))
+
+    assert _version(connection) == 3
+    assert "jobs_extra" in _indexes(connection)
+    assert connection.execute("SELECT contract_number FROM jobs").fetchall() == [(20260025,)]
+
+    [copy_path] = database_path.parent.glob("contractmaker-*.sqlite3")
+    assert copy_path.name.startswith("contractmaker-v1-")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        assert _version(copy) == 1
+        assert copy.execute("SELECT contract_number FROM jobs").fetchall() == [(20260025,)]
 
 
 def test_failed_migration_leaves_the_database_as_it_was(connection: sqlite3.Connection, database_path: Path) -> None:
