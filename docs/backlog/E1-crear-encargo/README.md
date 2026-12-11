@@ -16,3 +16,11 @@ cliente)
 | Alcance | Crear un encargo (Must); Elegir los entregables con una nota libre en cada uno (Must); Elegir la documentación que debe aportar el cliente (Must); Ver la lista de encargos (Must); Catálogos fijos (Must) |
 | RF | RF-1, RF-2, RF-4, RF-5, RF-6, RF-9, RF-10, RF-11, RF-12, RF-32 |
 | RNF | RNF-6, RNF-7 |
+
+## Pendiente de I0
+
+- Si guardar un encargo falla (disco lleno, directorio de datos sin escritura), la
+  pantalla no dice nada y el error solo queda en el registro
+  (`contractmaker/ui/new_job_form.py`). Al rehacer la pantalla, mostrar en castellano que
+  el cambio no se ha guardado (RNF-7, RNF-10). Viene de AR-5 de la revisión adversarial de
+  I0-T2.
