@@ -120,6 +120,20 @@ def test_file_that_is_not_utf8_is_explained(example_dir: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("tarifa = 1" + "0" * 5000 + "\n", id="integer with too many digits"),
+        pytest.param("tarifa = " + "[" * 100_000 + "]" * 100_000 + "\n", id="arrays nested too deep"),
+    ],
+)
+def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, content: str) -> None:
+    """ADR-0009: valid TOML that Python cannot turn into values is an error with the file, not a crash."""
+    (example_dir / "catalogos.toml").write_text(content, encoding="utf-8")
+
+    assert _errors(example_dir) == (f"{example_dir / 'catalogos.toml'}: el contenido no se puede interpretar",)
+
+
+@pytest.mark.parametrize(
     ("file", "old", "new", "expected"),
     [
         pytest.param(

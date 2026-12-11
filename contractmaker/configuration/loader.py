@@ -131,6 +131,9 @@ class _TomlFile:
             raise ConfigurationError([f"{self.path}: el fichero no está guardado en UTF-8"]) from error
         except tomllib.TOMLDecodeError as error:
             raise ConfigurationError([self._syntax_error(text, error)]) from error
+        # After TOMLDecodeError, which is a ValueError: an integer with too many digits, or arrays nested too deep.
+        except (ValueError, RecursionError) as error:
+            raise ConfigurationError([f"{self.path}: el contenido no se puede interpretar"]) from error
 
     def _syntax_error(self, text: str, error: tomllib.TOMLDecodeError) -> str:
         message = f"{self.path}, línea {error.lineno}, columna {error.colno}: error de sintaxis"
