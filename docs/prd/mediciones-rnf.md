@@ -27,6 +27,7 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 
 | Fecha | Condición | Resultado | Cumple |
 |---|---|---|---|
+| 11/12/2026 | Equipo del diseñador (Linux), herramienta de `main` (`6a2a3e0`) arrancada con `start.sh`, Google Chrome 156 sin interfaz con la caché vacía; 500 encargos de prueba (del 20260001 al 20260500) cargados con un script de un solo uso; la lista muestra número, cliente y estado, sin importes | Desde que se pide la página hasta que está pintada la última fila: 415, 432 y 415 ms. Sin encargos, la misma página tarda unos 335 ms. Dónde se va el tiempo: unos 250 ms en cargar el JavaScript de la interfaz, igual con o sin encargos; unos 85 ms en enviar y pintar las 500 filas; alrededor de 1 ms en leerlas de SQLite y montarlas | Sí |
 
 ## RNF-8 — Sin acceso desde internet
 

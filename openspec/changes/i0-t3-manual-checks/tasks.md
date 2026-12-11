@@ -15,7 +15,7 @@ nuevos.
   concepto, hacer la comprobación con Chrome en inglés y anotar en la hoja el resultado,
   con las capturas en `docs/prd/mediciones/rnf-10/` y el commit de la prueba de concepto
   (RNF-10).
-- [ ] 2.2 Cargar 500 encargos con el script de un solo uso, medir tres veces el tiempo
+- [x] 2.2 Cargar 500 encargos con el script de un solo uso, medir tres veces el tiempo
   hasta ver la lista completa y dónde se va, y anotarlo en la hoja (RNF-6).
 - [ ] 2.3 Con la herramienta arrancada con `start.sh`, el diseñador intenta abrirla desde
   un móvil con datos móviles, por la IP pública y por la local; anotar el resultado en la
