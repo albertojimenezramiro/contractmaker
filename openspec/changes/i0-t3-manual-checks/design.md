@@ -3,7 +3,7 @@
 ## Context
 
 La pantalla de I0 crea encargos con el nombre del cliente y los lista con número,
-cliente, proyecto y estado, sin calcular importes. El porqué está en `proposal.md`. Este
+cliente y estado, sin calcular importes. El porqué está en `proposal.md`. Este
 cambio no tiene specs: las mediciones no cambian el comportamiento del producto.
 
 ## Goals / Non-Goals
