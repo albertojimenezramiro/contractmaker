@@ -41,6 +41,7 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 
 | Fecha | Condición | Resultado | Cumple |
 |---|---|---|---|
+| 12/12/2026 | Equipo del diseñador (Linux), herramienta de `main` (`6a2a3e0`) arrancada con `start.sh`; móvil Pixel 10a con Firefox | Con datos móviles, sin wifi: no carga ni por la IP pública ni por la IP local del equipo. Con el wifi de la misma red: tampoco carga por la IP local. En el equipo, el puerto 8080 solo escucha en `127.0.0.1` (ADR-0013) | Sí: 0 accesos desde fuera de la red local |
 
 ## RNF-10 — Idioma y formatos
 

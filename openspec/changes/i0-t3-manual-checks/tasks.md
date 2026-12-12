@@ -17,7 +17,7 @@ nuevos.
   (RNF-10).
 - [x] 2.2 Cargar 500 encargos con el script de un solo uso, medir tres veces el tiempo
   hasta ver la lista completa y dónde se va, y anotarlo en la hoja (RNF-6).
-- [ ] 2.3 Con la herramienta arrancada con `start.sh`, el diseñador intenta abrirla desde
+- [x] 2.3 Con la herramienta arrancada con `start.sh`, el diseñador intenta abrirla desde
   un móvil con datos móviles, por la IP pública y por la local; anotar el resultado en la
   hoja (RNF-8).
 
