@@ -791,3 +791,39 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   versión de Docker, que son diseño técnico y no van en un RNF; el riesgo de Docker
   anterior a la 28 se recoge como aceptado al decidir D-7. Título actualizado en
   `docs/backlog/README.md`.
+
+## Reglas nuevas de las historias de E1 12/12/2026
+
+### H-41 — Una fecha de comienzo no válida no se acepta
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E1-1.
+- **Qué regla:** si la fecha de comienzo no es una fecha válida (por ejemplo,
+  «31/02/2027» o «mañana»), el diseñador ve un aviso en castellano de que no es válida y
+  el encargo no se crea hasta que la corrige o la deja vacía.
+- **Dónde:** E1-1, CA-12. También afecta a E1-3, que permite cambiar la fecha de un
+  encargo ya creado.
+- **Propuesta:** añadir a RF-1 que una fecha de comienzo no válida no se acepta y se
+  indica, y que dejarla vacía sí se acepta.
+
+### H-42 — Se acepta una fecha de comienzo anterior a hoy
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E1-1.
+- **Qué regla:** una fecha de comienzo anterior al día de hoy se acepta sin ningún aviso.
+  La fecha es una propuesta del diseñador; antes de generar el PDF, RF-22 comprueba lo
+  que falta.
+- **Dónde:** E1-1, CA-13. También afecta a E1-3.
+- **Propuesta:** añadir a RF-1 que la fecha de comienzo puede ser anterior a hoy.
+
+### H-43 — El ejemplo de RF-2 hace coincidir el correlativo con el año
+
+- **Clasificación:** confirmado. Severidad: baja. Surge al escribir los criterios de E1-1.
+- **Qué ocurre:** en la aceptación de RF-2, el correlativo coincide por casualidad con
+  las dos últimas cifras del año (20260026, 20270027). Quien implemente o pruebe puede
+  deducir una relación entre el año y el correlativo que no existe, y un test que solo
+  use esos números no detectaría esa implementación errónea.
+- **Evidencia:** RF-2, «el primer encargo creado en 2026 recibe el 20260025, y el
+  siguiente el 20260026. Un encargo creado en 2027 después de esos dos recibe el
+  20270027».
+- **Propuesta:** mantener el 20260025 del primer encargo y cambiar el resto del ejemplo
+  por números alejados del año, como en E1-1: después del 20260031 viene el 20260032, y
+  un encargo creado en 2027 después de esos dos recibe el 20270033.
