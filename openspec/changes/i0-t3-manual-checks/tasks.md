@@ -23,6 +23,6 @@ nuevos.
 
 ## 3. Cierre
 
-- [ ] 3.1 Cerrar el ticket I0-T3: marcar los criterios con su evidencia, cambiar el
+- [x] 3.1 Cerrar el ticket I0-T3: marcar los criterios con su evidencia, cambiar el
   criterio de RNF-10 para decir que se comprueba con la prueba de concepto y anotar que
   la revisión adversarial se salta porque el cambio no tiene código.
