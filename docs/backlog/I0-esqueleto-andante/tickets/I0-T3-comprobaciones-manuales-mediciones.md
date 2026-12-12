@@ -3,7 +3,7 @@
 **Estado:** hecho
 **Origen:** [I0 · Esqueleto andante](../README.md)
 **Depende de:** I0-T2
-**Cambio de OpenSpec:** `openspec/changes/i0-t3-manual-checks`
+**Cambio de OpenSpec:** `openspec/changes/archive/2026-12-12-i0-t3-manual-checks`
 
 ## Qué
 
