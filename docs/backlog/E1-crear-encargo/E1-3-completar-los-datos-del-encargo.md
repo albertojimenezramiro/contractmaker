@@ -2,7 +2,7 @@
 
 **Épica**: E1 - Crear un encargo y elegir lo que incluye \
 **Job**: JTBD-1 \
-**RF**: RF-7 (en parte), RF-1
+**RF**: RF-7 (en parte), RF-1, RF-43
 
 ## Historia
 

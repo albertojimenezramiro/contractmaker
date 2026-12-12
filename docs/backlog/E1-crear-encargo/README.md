@@ -14,7 +14,7 @@ cliente)
 | Origen | Elementos |
 |---|---|
 | Alcance | Crear un encargo (Must); Elegir los entregables con una nota libre en cada uno (Must); Elegir la documentación que debe aportar el cliente (Must); Ver la lista de encargos (Must); Catálogos fijos (Must) |
-| RF | RF-1, RF-2, RF-4, RF-5, RF-6, RF-7 (en parte: abrir un encargo y editar los datos que se introducen en E1, siempre en preparación), RF-9, RF-10, RF-11, RF-12, RF-32 |
+| RF | RF-1, RF-2, RF-4, RF-5, RF-6, RF-7 (en parte: abrir un encargo y editar los datos que se introducen en E1, siempre en preparación), RF-9, RF-10, RF-11, RF-12, RF-32, RF-43 |
 | RNF | RNF-6, RNF-7 |
 
 ## Pendiente de I0

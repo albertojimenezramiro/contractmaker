@@ -794,7 +794,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Reglas nuevas de las historias de E1 12/12/2026
 
-### H-41 — Una fecha de comienzo no válida no se acepta
+### H-41 — Una fecha de comienzo no válida no se acepta [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E1-1.
 - **Qué regla:** si la fecha de comienzo no es una fecha válida (por ejemplo,
@@ -804,8 +804,12 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   encargo ya creado.
 - **Propuesta:** añadir a RF-1 que una fecha de comienzo no válida no se acepta y se
   indica, y que dejarla vacía sí se acepta.
+- **Decisión (12/12/2026):** se recoge en un RF nuevo, RF-43 «Aceptar solo fechas de
+  comienzo válidas», y no en RF-1: validar la fecha es una capacidad distinta de crear
+  el encargo, y tiene que valer también al cambiar la fecha después (RF-7). RF-43
+  recoge también H-42. E1-1 y E1-3 citan RF-43, y entra en la tabla de E1.
 
-### H-42 — Se acepta una fecha de comienzo anterior a hoy
+### H-42 — Se acepta una fecha de comienzo anterior a hoy [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E1-1.
 - **Qué regla:** una fecha de comienzo anterior al día de hoy se acepta sin ningún aviso.
@@ -813,8 +817,11 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   que falta.
 - **Dónde:** E1-1, CA-13. También afecta a E1-3.
 - **Propuesta:** añadir a RF-1 que la fecha de comienzo puede ser anterior a hoy.
+- **Decisión (12/12/2026):** se recoge en RF-43, junto con H-41, y no en RF-1: «Una fecha
+  anterior a hoy es válida», con su ejemplo en la aceptación y el motivo que la enlaza
+  con RF-22.
 
-### H-43 — El ejemplo de RF-2 hace coincidir el correlativo con el año
+### H-43 — El ejemplo de RF-2 hace coincidir el correlativo con el año [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: baja. Surge al escribir los criterios de E1-1.
 - **Qué ocurre:** en la aceptación de RF-2, el correlativo coincide por casualidad con
@@ -827,3 +834,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** mantener el 20260025 del primer encargo y cambiar el resto del ejemplo
   por números alejados del año, como en E1-1: después del 20260031 viene el 20260032, y
   un encargo creado en 2027 después de esos dos recibe el 20270033.
+- **Decisión (12/12/2026):** aplicada la propuesta en la aceptación de RF-2: el primer
+  encargo de 2026 recibe el 20260025; después del 20260031 viene el 20260032, y uno
+  creado en 2027 después de esos dos recibe el 20270033. El enunciado, el motivo y el
+  límite conocido de RF-2 no cambian.

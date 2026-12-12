@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 02/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 12/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -313,13 +313,28 @@ El sistema debe asignar a cada encargo nuevo un número formado por el año de c
 (4 cifras) y un correlativo de 4 cifras. El correlativo continúa la serie actual y no se
 reinicia al cambiar de año.
 
-- **Aceptación:** el primer encargo creado en 2026 recibe el 20260025, y el siguiente
-  el 20260026. Un encargo creado en 2027 después de esos dos recibe el 20270027.
+- **Aceptación:** el primer encargo creado en 2026 recibe el 20260025. Si el último
+  encargo es el 20260031, el siguiente creado en 2026 recibe el 20260032, y uno creado
+  en 2027 después de esos dos recibe el 20270033.
 - **Traza:** Sirve a: JTBD-1. Principio: Lo que se puede calcular, se calcula.
 - **Motivo:** la serie actual termina en el 20240024.
 - **Límite conocido:** los encargos de prueba y los creados sin querer consumen números
   de la serie, que puede quedar con huecos. Se acepta en el MVP. Si se arranca con un
   directorio de datos sin encargos, la serie vuelve a empezar en el 25.
+
+### RF-43 — Aceptar solo fechas de comienzo válidas
+
+El sistema debe aceptar como fecha de comienzo de un encargo solo una fecha que exista
+en el calendario, o ninguna, tanto al crear el encargo como al cambiarla después. Si la
+fecha no es válida, debe indicarlo y no guardarla. Una fecha anterior a hoy es válida.
+
+- **Aceptación:** «31/02/2027» y «mañana» no se aceptan, y se indica que la fecha no es
+  válida. Una fecha vacía se acepta. Con hoy a 12/12/2026, la fecha 01/12/2026 se
+  acepta sin aviso.
+- **Traza:** Habilitador de RF-1, RF-7.
+- **Motivo:** con una fecha que no existe no se pueden contar los plazos de realización
+  y de cambios (RF-18, RF-19). Una fecha anterior a hoy no impide preparar la oferta:
+  solo impide generar el PDF (RF-22).
 
 ### RF-3 — Eliminado
 
