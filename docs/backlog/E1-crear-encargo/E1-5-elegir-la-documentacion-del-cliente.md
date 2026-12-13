@@ -2,8 +2,7 @@
 
 **Épica**: E1 - Crear un encargo y elegir lo que incluye \
 **Job**: JTBD-2 \
-**RF**: RF-12, RF-32 \
-**Pendiente de incorporar al PRD**: H-46
+**RF**: RF-12, RF-32
 
 ## Historia
 

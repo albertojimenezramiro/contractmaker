@@ -456,11 +456,19 @@ estimación y su entrada en el presupuesto.
 ### RF-12 — Elegir la documentación que debe aportar el cliente
 
 El sistema debe permitir añadir a un encargo tipos de documentación del catálogo, y
-quitarlos. Cada tipo aparece como mucho una vez.
+quitarlos. Cada tipo aparece como mucho una vez. Los tipos aparecen siempre en el orden
+que tenían en el catálogo al añadirse, en la herramienta y en el contrato, sea cual sea
+el orden en que se añadieron.
 
 - **Aceptación:** un tipo ya añadido no se puede añadir otra vez, y uno quitado deja de
-  aparecer en el encargo.
+  aparecer en el encargo. Si se añaden por este orden los esquemas de puertas y
+  ventanas, el plano de alzado y el plano de planta, aparecen en el orden del catálogo
+  (planta, alzado, puertas y ventanas) en el encargo y en la cláusula de documentación
+  del contrato.
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
+- **Motivo:** cada tipo aparece una sola vez, y el catálogo ya sigue un orden lógico
+  (planos, materiales y esquemas de elementos). Se toma el orden del momento de añadirse
+  para que un cambio en el catálogo no altere un encargo ya preparado (RF-39).
 
 ### RF-13 — Marcar el encargo como urgente
 

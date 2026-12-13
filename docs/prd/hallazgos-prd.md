@@ -877,7 +877,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   `docs/flujo actual/`», con un ejemplo de nombre corto, y un motivo nuevo explica por
   qué existen.
 
-### H-46 — La documentación va en el orden del catálogo
+### H-46 — La documentación va en el orden del catálogo [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E1-5.
 - **Qué regla:** los tipos de documentación de un encargo aparecen en el orden del
@@ -889,3 +889,8 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** añadir a RF-12 que los tipos de documentación aparecen siempre en el
   orden del catálogo, en la herramienta y en el contrato, sea cual sea el orden en que se
   añadieron.
+- **Decisión (13/12/2026):** aplicada en RF-12, con un matiz que la propuesta no tenía:
+  cuenta el orden que tenía cada tipo en el catálogo **al añadirse**, no el actual. Así,
+  reordenar el catálogo o borrar un tipo no altera un encargo ya preparado, como pide
+  RF-39, y un tipo borrado del catálogo conserva su sitio. RF-39 no cambia: su regla
+  general ya lo cubre.
