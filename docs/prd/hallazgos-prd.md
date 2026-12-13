@@ -841,7 +841,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Reglas nuevas de las historias de E1 13/12/2026
 
-### H-44 — Los entregables van en el orden en que se añaden
+### H-44 — Los entregables van en el orden en que se añaden [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E1-4.
 - **Qué regla:** los entregables de un encargo se muestran en el orden en que se
@@ -851,8 +851,13 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** añadir a RF-9 que los entregables se muestran en el orden en que se
   añadieron, sin poder reordenarlos, y que el contrato y el presupuesto los listan en ese
   mismo orden.
+- **Decisión (13/12/2026):** se recoge en una sola frase de RF-9, que vale para todos los
+  sitios donde aparecen los entregables (el encargo, el desglose y el contrato), en lugar
+  de repetirla en RF-21, RF-25 y RF-28: «Los entregables aparecen siempre en el orden en
+  que se añadieron, en la herramienta y en el contrato, y no se pueden reordenar». La
+  aceptación de RF-9 lleva el ejemplo de E1-4, CA-8, y el motivo va aparte.
 
-### H-45 — El catálogo de entregables tiene contenido que no sale de la plantilla
+### H-45 — El catálogo de entregables tiene contenido que no sale de la plantilla [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E1-4.
 - **Qué ocurre:** la aceptación de RF-32 pide que el contenido de los catálogos coincida
@@ -866,3 +871,8 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** ajustar la aceptación de RF-32: el contenido coincide con el de
   `docs/flujo actual/`, salvo los nombres cortos, que se toman del principio de cada
   descripción, hasta «a una resolución», y la errata «*JPG», que se corrige.
+- **Decisión (13/12/2026):** aplicada en RF-32. La regla del nombre corto va en el
+  enunciado («El nombre corto es el principio de la descripción, hasta “a una
+  resolución”»); la aceptación recoge las dos excepciones a «coincide con el de
+  `docs/flujo actual/`», con un ejemplo de nombre corto, y un motivo nuevo explica por
+  qué existen.

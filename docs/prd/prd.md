@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 12/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 13/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -408,11 +408,17 @@ a «PDF generado».
 ### RF-9 — Añadir entregables desde el catálogo
 
 El sistema debe permitir añadir entregables a un encargo eligiendo un tipo del catálogo.
-El mismo tipo se puede añadir varias veces.
+El mismo tipo se puede añadir varias veces. Los entregables aparecen siempre en el orden
+en que se añadieron, en la herramienta y en el contrato, y no se pueden reordenar.
 
 - **Aceptación:** se pueden añadir dos entregables del mismo tipo, y aparecen como dos
-  entregables distintos.
+  entregables distintos. Si se añaden por este orden una «Perspectiva peatonal
+  exterior», una «Perspectiva de planta con corte superior» y una «Perspectiva peatonal
+  interior», aparecen en ese orden en el encargo, en la cláusula de entregables y en el
+  presupuesto del contrato.
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
+- **Motivo:** el orden en que el diseñador los añade es el que quiere ver en el
+  contrato; reordenarlos no hace falta para el MVP.
 
 ### RF-41 — Órdenes habituales al añadir un entregable
 
@@ -743,15 +749,22 @@ momento.
 El sistema debe incluir, cargados con el contenido actual de las plantillas:
 
 - los 8 tipos de entregable, cada uno con su descripción completa, un nombre corto y su
-  lista de órdenes habituales (hoy, de la 140-100 a la 140-111 en todos);
+  lista de órdenes habituales (hoy, de la 140-100 a la 140-111 en todos). El nombre
+  corto es el principio de la descripción, hasta «a una resolución»;
 - los 6 tipos de documentación;
 - las 29 órdenes de trabajo, cada una con un código único, descripción y tarifa,
   agrupadas en sus 7 categorías.
 
 - **Aceptación:** los tres catálogos se pueden usar desde el primer arranque, su
   contenido coincide con el de `docs/flujo actual/` y no hay dos órdenes con el mismo
-  código.
+  código. Hay dos excepciones: los nombres cortos, que las plantillas no tienen, y la
+  descripción de la «Perspectiva peatonal interior con iluminación artificial
+  nocturna», que en la plantilla dice «*JPG» y en el catálogo dice «*.JPG», como las
+  demás. El nombre corto de la «Perspectiva peatonal exterior con iluminación diurna»
+  es «Perspectiva peatonal exterior con iluminación diurna».
 - **Traza:** Habilitador de RF-9, RF-12, RF-14, RF-41.
+- **Motivo:** la plantilla de tipos de entregable no tiene nombres cortos, y la errata
+  llegaría al contrato.
 
 ### RF-33 — Datos del diseñador y catálogos configurables por fichero
 
