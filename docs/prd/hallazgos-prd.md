@@ -838,3 +838,31 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   encargo de 2026 recibe el 20260025; después del 20260031 viene el 20260032, y uno
   creado en 2027 después de esos dos recibe el 20270033. El enunciado, el motivo y el
   límite conocido de RF-2 no cambian.
+
+## Reglas nuevas de las historias de E1 13/12/2026
+
+### H-44 — Los entregables van en el orden en que se añaden
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E1-4.
+- **Qué regla:** los entregables de un encargo se muestran en el orden en que se
+  añadieron, y no se pueden reordenar.
+- **Dónde:** E1-4, CA-8. Se nota también en E3, donde el contrato y el presupuesto
+  simplificado listan los entregables (RF-25, RF-28).
+- **Propuesta:** añadir a RF-9 que los entregables se muestran en el orden en que se
+  añadieron, sin poder reordenarlos, y que el contrato y el presupuesto los listan en ese
+  mismo orden.
+
+### H-45 — El catálogo de entregables tiene contenido que no sale de la plantilla
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E1-4.
+- **Qué ocurre:** la aceptación de RF-32 pide que el contenido de los catálogos coincida
+  con el de `docs/flujo actual/`, pero la plantilla `tipos de entregables.odt` no tiene
+  nombres cortos, y la descripción de la «Perspectiva peatonal interior con iluminación
+  artificial nocturna» dice «*JPG», cuando las demás dicen «*.JPG».
+- **Qué regla:** el nombre corto de cada tipo de entregable es el principio de su
+  descripción, hasta «a una resolución» (por ejemplo, «Perspectiva peatonal exterior»), y
+  la errata se corrige a «*.JPG».
+- **Dónde:** E1-4, CA-7.
+- **Propuesta:** ajustar la aceptación de RF-32: el contenido coincide con el de
+  `docs/flujo actual/`, salvo los nombres cortos, que se toman del principio de cada
+  descripción, hasta «a una resolución», y la errata «*JPG», que se corrige.
