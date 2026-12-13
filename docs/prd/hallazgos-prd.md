@@ -894,3 +894,153 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   reordenar el catálogo o borrar un tipo no altera un encargo ya preparado, como pide
   RF-39, y un tipo borrado del catálogo conserva su sitio. RF-39 no cambia: su regla
   general ya lo cubre.
+
+## Revisión adversarial 13/12/2026
+
+### H-47 — La pausa del cronómetro se define de dos formas incompatibles
+
+- **Clasificación:** confirmado. Severidad: alta. Relacionado con H-21, pero distinto:
+  aquel trataba si la pausa ocultaba lentitud al poner órdenes; este, que M-1 y RNF-1 no
+  pausan lo mismo.
+- **Qué ocurre:** M-1 pausa una sola ventana, de la primera orden a la última hora;
+  RNF-1 pausa solo mientras se tocan órdenes y horas.
+- **Evidencia:** M-1, «El cronómetro se para al empezar a poner las órdenes en el primer
+  entregable y se reanuda cuando están puestas todas las horas» y «Cuenta […] añadir el
+  entregable en la herramienta»; RNF-1, «con el cronómetro parado mientras se ponen las
+  órdenes y las horas de los entregables» y «medidos con la misma pausa».
+- **Escenario de fallo:** en la herramienta lo natural es añadir un entregable,
+  estimarlo y pasar al siguiente. Con la definición de M-1, añadir los entregables 2 a
+  n, escribir sus notas y elegir la documentación caen dentro de la pausa y no cuentan,
+  en contra de «Cuenta […] añadir el entregable». En LibreOffice los bloques se duplican
+  antes de estimar y sí cuentan. La cifra de la herramienta depende del orden de trabajo
+  y sale a su favor, y dos personas que midan RNF-1 y M-1 sobre el mismo recorrido
+  obtienen tiempos distintos.
+- **Propuesta:** una sola definición en los dos sitios (pausar solo durante las acciones
+  sobre órdenes y horas), o fijar el orden del recorrido al medir (primero todos los
+  entregables y la documentación, después estimar), y anotar en las mediciones cómo se
+  hizo.
+
+### H-48 — RF-4 exige conservar lo que RNF-7 permite perder
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** la aceptación de RF-4 no distingue entre un cambio confirmado y uno a
+  medio escribir, ni entre arrancar de la forma documentada y el modo de demostración, y
+  «cerrar la herramienta» admite dos lecturas.
+- **Evidencia:** RF-4, «Tras cambiar un dato y cerrar la herramienta sin hacer nada más,
+  el cambio sigue ahí»; RNF-7, «Lo que se está escribiendo en un campo en el momento del
+  cierre se puede perder» y «Arrancarla sin ese directorio es un modo de demostración en
+  el que se acepta perder los datos».
+- **Escenario de fallo:** un test de RF-4 que escribe el proyecto y cierra sin salir del
+  campo suspende con una implementación que cumple RNF-7; lo mismo en modo de
+  demostración. Cerrar la pestaña y parar el proceso llevan a tests distintos. Los
+  criterios de E1 ya lo evitan («ha pasado a otro dato», en E1-3 CA-9), pero el PRD sigue
+  siendo ambiguo.
+- **Propuesta:** en RF-4, decir «tras confirmar un cambio (RNF-7)», limitarlo a la forma
+  documentada de arrancar y definir qué es cerrar la herramienta.
+
+### H-49 — Los valores manuales no tienen límites
+
+- **Clasificación:** confirmado. Severidad: media. Afecta a E4 (RF-38) y E6 (RF-16,
+  RF-20).
+- **Qué ocurre:** ni la tarifa negociada ni los plazos manuales tienen un rango válido.
+- **Evidencia:** RF-16, «La tarifa admite hasta 2 decimales», sin mínimo; RF-38,
+  «sustituir el plazo de realización calculado por un valor manual en días laborables»;
+  RF-20, «sustituir el plazo de cambios calculado por un valor manual»; no-alcance,
+  «Solo un encargo urgente lo acorta».
+- **Escenario de fallo:** no se puede escribir el escenario negativo: un agente acepta
+  una tarifa de 0 o negativa, un plazo de realización de 0 días o uno manual mayor que el
+  calculado, y otro los rechaza. El contrato podría salir con «Plazo de realización: 0
+  días laborables», justo lo que JTBD-2 quiere evitar. Tampoco está claro si el plazo
+  manual de un urgente puede ser mayor que el calculado.
+- **Propuesta:** fijar en la aceptación de cada uno el rango válido y qué pasa fuera de
+  él; por ejemplo, tarifa mayor o igual que 0, plazos enteros mayores o iguales que 1 y,
+  en el urgente, un plazo no mayor que el calculado, si esa es la intención.
+
+### H-50 — M-1 dice que no depende de la complejidad del encargo, y sí depende
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** con la pausa sigue contando el trabajo que crece con el número de
+  entregables y de documentos.
+- **Evidencia:** M-1, «Al dejar fuera ese tiempo, la medida no depende de lo complejo
+  que sea el encargo, y se puede comparar con la línea base»; sección 1, los pasos que
+  más pesan son por entregable, como «insertar los textos de los entregables y de la
+  especificación».
+- **Escenario de fallo:** las peticiones nuevas las escriben otras personas sin control
+  de su tamaño. Si salen de 1 entregable frente a los 3 de la línea base, la media baja
+  de 17,7 minutos aunque la herramienta sea lenta por entregable, y la decisión de marzo
+  se toma sobre una comparación sesgada.
+- **Propuesta:** anotar en cada medición el número de entregables y de documentos, y
+  comparar también los minutos por entregable, o pedir peticiones de tamaño parecido al
+  de la línea base.
+
+### H-51 — No hay regla si ninguna oferta cumple el mes sin uso antes de marzo
+
+- **Clasificación:** confirmado. Severidad: media.
+- **Qué ocurre:** el supuesto del calendario cubre tener 3 ofertas o menos, pero no que
+  ninguna pueda hacerse tras un mes sin preparar ofertas.
+- **Evidencia:** Supuestos, «Si ni siquiera caben 3, la revisión de marzo se hace con las
+  que haya, siempre que una sea tras un mes sin preparar ofertas»; Restricciones, Plazo,
+  «el MVP tiene que estar terminado y las 4 ofertas de M-1 hechas antes de esa fecha».
+- **Escenario de fallo:** a 13/12/2026, la oferta tras un mes sin uso necesita el MVP
+  terminado hacia principios de febrero de 2027. Si termina más tarde, ninguna oferta
+  cumple la condición y el PRD no dice si se aplaza la revisión, se mide sin el mes de
+  pausa o no se decide nada.
+- **Propuesta:** añadir la regla para ese caso: aplazar la revisión a una fecha concreta,
+  o aceptar ofertas sin el mes de pausa diciendo que la medida es más débil.
+
+### H-52 — No queda claro si la tarifa negociada se olvida al quitar la orden
+
+- **Clasificación:** dudoso. Severidad: media. El comportamiento se decidió en H-22 («lo
+  fijado se olvida», la opción más sencilla), pero el texto del PRD no lo deja claro, y
+  el revisor aporta un caso que H-22 no consideró. Afecta a E6.
+- **Qué ocurre:** RF-39 no dice si «lo fijado» incluye la tarifa negociada de RF-16, y
+  perderla no se avisa.
+- **Evidencia:** RF-16, «El cambio se aplica a esa orden […] y a los entregables a los
+  que se añada después»; RF-39, «Si se quita esa orden de todos los entregables del
+  encargo, lo fijado se olvida, y si vuelve a entrar toma otra vez los valores del
+  catálogo»; RF-42, «Si ningún otro entregable del encargo tenía esa orden, al volver a
+  añadirla toma la tarifa del catálogo»; RF-9, los entregables no se pueden cambiar de
+  tipo ni reordenar.
+- **Escenario de fallo:** un encargo tiene un solo entregable, con la 140-100 negociada a
+  30 €/h. El cliente pide otra resolución, que es otro tipo; como no se puede cambiar el
+  tipo, el diseñador quita el entregable y añade otro, que trae la 140-100 a 22 €/h sin
+  aviso. Si añade primero y quita después, la tarifa se conserva: el precio depende del
+  orden de dos clics.
+- **Propuesta:** decir en RF-39 si lo que se olvida incluye la tarifa negociada. Si la
+  incluye, avisar al perder una tarifa negociada; si no, conservarla mientras dure el
+  encargo.
+
+### H-53 — No se dice dónde vive el texto fijo del contrato, y M-2 no contaría editarlo
+
+- **Clasificación:** dudoso. Severidad: media. Depende de D-11, aún abierta: ADR-0009 deja
+  fuera el texto de la plantilla del contrato.
+- **Qué ocurre:** la definición de retoque solo cubre editar un fichero del catálogo, no
+  el texto del contrato.
+- **Evidencia:** sección 1, «Cambiar el texto fijo del contrato […] sigue requiriendo
+  intervención manual»; RF-34, «no hay forma, desde la herramienta, de cambiar el texto
+  fijo»; M-2, «También cuenta como retoque tener que editar un fichero del catálogo
+  durante una oferta»; glosario, Retoque.
+- **Escenario de fallo:** si el diseño técnico pone el texto del contrato en un fichero
+  editable, el diseñador puede ajustar una cláusula antes de generar. El PDF sale limpio
+  y M-2 no lo cuenta, y puede dar 0 de 4 justo en el caso que debería llevar a su
+  abandono («elegir no basta y hace falta redactar»).
+- **Propuesta:** en M-2 y en el glosario, contar como retoque cualquier edición del texto
+  del contrato durante una oferta, y decir en el PRD si ese texto es configurable por
+  fichero.
+
+### H-54 — RF-24 no incluye los datos del diseñador
+
+- **Clasificación:** confirmado. Severidad: media-baja. El enunciado de RF-33 obliga a
+  tomar los tres datos del fichero; el hueco está en las aceptaciones. Afecta a E3.
+- **Qué ocurre:** ningún RF dice que el contrato muestre el nombre y el email del
+  diseñador, y la aceptación de RF-33 solo comprueba el IBAN.
+- **Evidencia:** RF-24 lista «cliente, proyecto, número y fecha del contrato; importe
+  total […]; validez del presupuesto», sin los datos del diseñador; RF-33, Aceptación,
+  solo el IBAN; glosario, Diseñador, «En el contrato aparece con sus datos (nombre,
+  email e IBAN)».
+- **Escenario de fallo:** los tests de RF-24 no comprueban el nombre ni el email. Una
+  implementación que los deje fijos en el texto de la plantilla pasa todos los tests, y
+  con los datos reales configurados el PDF sigue mostrando los de ejemplo, o los reales
+  acaban en el repositorio, en contra de la restricción de privacidad.
+- **Propuesta:** añadir a RF-24 el nombre, el email y el IBAN del diseñador, y ampliar la
+  aceptación de RF-33 a los tres datos.
