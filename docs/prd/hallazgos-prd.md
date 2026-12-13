@@ -876,3 +876,16 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   resolución”»); la aceptación recoge las dos excepciones a «coincide con el de
   `docs/flujo actual/`», con un ejemplo de nombre corto, y un motivo nuevo explica por
   qué existen.
+
+### H-46 — La documentación va en el orden del catálogo
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E1-5.
+- **Qué regla:** los tipos de documentación de un encargo aparecen en el orden del
+  catálogo, sea cual sea el orden en que se añadieron. A diferencia de los entregables
+  (H-44), cada tipo aparece una sola vez, y el catálogo ya sigue un orden lógico: planos,
+  materiales y esquemas de elementos.
+- **Dónde:** E1-5, CA-5. Se nota también en E3, en la cláusula de documentación del
+  contrato (RF-26).
+- **Propuesta:** añadir a RF-12 que los tipos de documentación aparecen siempre en el
+  orden del catálogo, en la herramienta y en el contrato, sea cual sea el orden en que se
+  añadieron.
