@@ -188,6 +188,59 @@ tiene claves foráneas hacia el catálogo, sino copias de sus textos (RF-39).
 | `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
 | `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). Una orden no se repite en un mismo entregable | RF-14, RF-42 |
 
+## 4. Especificación de la API
+
+ContractMaker no tiene una API REST ni otros endpoints que se consuman desde fuera. Es
+una aplicación web local de un solo proceso
+([ADR-0002](docs/architecture/adr/0002-web-local.md),
+[ADR-0003](docs/architecture/adr/0003-proceso-unico-capas.md)). La interfaz se escribe
+en Python con NiceGUI y se ejecuta en el servidor. El navegador y el servidor se
+comunican por un WebSocket que gestiona NiceGUI: es un detalle del framework, no una
+API que diseñe el proyecto. Por eso no hay especificación OpenAPI.
+
+Si algún día hiciera falta una API, por ejemplo para un segundo cliente, ADR-0003
+prevé montarla sobre el dominio, que no depende de la interfaz ni de la persistencia.
+
+En su lugar, estos son los contratos que separan las capas: la superficie HTTP y las
+dos interfaces internas por las que pasa todo. Este es su estado tras I0; crecen con
+cada épica.
+
+### 4.1. Superficie HTTP
+
+| Ruta | Qué devuelve |
+|---|---|
+| `GET /` | La página de inicio: el formulario para crear un encargo y la lista de encargos |
+| Cualquiera, con una cabecera `Host` distinta de `localhost` o `127.0.0.1` | `400`: la herramienta solo se abre desde el propio equipo ([ADR-0013](docs/architecture/adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md), RNF-8) |
+
+### 4.2. De la interfaz al dominio: `OpenJobs`
+
+Los componentes de la interfaz solo hablan con `OpenJobs`
+([open_jobs.py](contractmaker/open_jobs.py)). Mantiene una única instancia de cada
+encargo abierto, así que un cambio hecho en una pestaña del navegador no pisa el de
+otra ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+
+| Operación | Qué hace | Requisito |
+|---|---|---|
+| `create(client_name) -> Job` | Crea el encargo con el siguiente número de contrato, con el año de España | RF-1, RF-2 |
+| `get(contract_number) -> Job` | Devuelve el encargo abierto, o lo carga | RF-7 |
+| `save(job)` | Guarda el encargo entero en una transacción | RF-4 |
+| `list_jobs() -> list[Job]` | Todos los encargos, del número más alto al más bajo | RF-5 |
+
+### 4.3. Del dominio a la persistencia: `JobRepository`
+
+El dominio define el repositorio como un `Protocol`
+([repository.py](contractmaker/domain/repository.py)) y la persistencia lo implementa
+con SQLite (`SqliteJobRepository`). Para los tests hay una versión en memoria
+([ADR-0005](docs/architecture/adr/0005-sqlite-repositorio.md) y sucesores).
+
+| Operación | Contrato |
+|---|---|
+| `add(job)` | Guarda un encargo nuevo; `DuplicateJobError` si el número ya existe |
+| `save(job)` | Guarda el encargo entero, en una sola transacción |
+| `get(contract_number) -> Job` | El encargo con ese número; `KeyError` si no existe. Cada lectura da un objeto nuevo |
+| `list_jobs() -> list[Job]` | Todos los encargos, del número más alto al más bajo |
+| `last_contract_number() -> int \| None` | El último número de la serie de RF-2, o `None` si no hay encargos |
+
 ## Documentación
 
 - Producto: `docs/prd/prd.md` y el glosario, `docs/glossary.md`.
