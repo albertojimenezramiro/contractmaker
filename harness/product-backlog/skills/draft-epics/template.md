@@ -1,8 +1,8 @@
 # E<n> · <Nombre: resultado para el usuario>
 
-**Resultado:** <una frase>
-**Jobs:** <JTBD-n, JTBD-m>
-**Depende de:** <E<n>, o «ninguna»>
+**Resultado:** <una frase> \
+**Jobs:** <JTBD-n, JTBD-m> \
+**Depende de:** <E<n>, o «ninguna»> \
 **Terminada cuando:** <escenario observable de punta a punta> (recorrido: <pasos del
 recorrido del PRD que cubre>)
 
