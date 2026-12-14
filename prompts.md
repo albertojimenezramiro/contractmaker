@@ -395,6 +395,57 @@ terminó en un ADR nuevo, ADR-0016.
 
 ---
 
+## 3. Modelo de datos
+
+Qué se guarda lo decidió D-5 (§2.2): los encargos con las copias de los textos del
+catálogo y la tarifa fijada de cada orden; ni totales ni catálogos
+([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+El diagrama se hizo en la Entrega 1.
+
+**Prompt 1: modelo lógico y no esquema físico** ([P372](docs/prompts.md#prompt-372)–[P373](docs/prompts.md#prompt-373))
+
+La IA me propuso un primer diagrama con nombres de tablas y columnas, tipos de SQLite y
+claves compuestas, y me pidió que decidiera dos detalles. Le pregunté:
+
+> algo que no entiendo: estos detalles de nombre de tablas y columnas no son detalles de
+> implementación? este tipo de detalles no se deciden al hacer el change? es normal
+> tener que decidirlo tan pronto?
+
+Lo eran: en este proyecto el esquema real lo decide cada cambio de OpenSpec con su
+migración. Lo que pide la plantilla del máster se cubre con un modelo lógico: las
+entidades y sus relaciones, que salen del PRD y del glosario, con tipos lógicos,
+claves y restricciones. Los dos detalles quedaron para los cambios de E2 y E3.
+
+**Prompt 2: los nombres que aún no existen** ([P374](docs/prompts.md#prompt-374), [P378](docs/prompts.md#prompt-378))
+
+El modelo usa los nombres del glosario («En código»). Cuatro no estaban en él, y
+decidí dejarlos como propuesta en lugar de añadirlos al glosario antes de tiempo:
+
+> sí, déjalos como propuesta y escríbelo en el README
+
+Al revisar el código apareció una colisión: `RequiredDocument` ya nombra el tipo de
+documentación del catálogo. Quedó anotada en el README para el cambio de E1.
+
+- Resultado: [README, sección 3](README.md#3-modelo-de-datos)
+
+---
+
+## 4. Especificación de la API
+
+ContractMaker no tiene API: es una aplicación web local de un solo proceso, decidida en
+D-2 y D-3 (§2.1, [P146](docs/prompts.md#prompt-146) y
+[P149](docs/prompts.md#prompt-149)). La plantilla pide endpoints en OpenAPI. La IA
+propuso explicar por qué no los hay y describir en su lugar los contratos entre capas:
+la superficie HTTP con el filtro de `Host`, `OpenJobs` y `JobRepository`. Antes de
+escribirlo, comprobó con el código el filtro y la respuesta `400`. Lo aprobé
+([P377](docs/prompts.md#prompt-377)):
+
+> sí, escribe la sección 4 y haz el commit
+
+- Resultado: [README, sección 4](README.md#4-especificación-de-la-api)
+
+---
+
 ## 5. Historias de usuario
 
 **Prompt 1: las historias de E1** (skill `draft-stories`,

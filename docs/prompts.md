@@ -20,7 +20,7 @@ salvo que digan qué opción se eligió. Por eso hay huecos en la numeración.
 | Arnés y forma de trabajo | 12, 14, 16, 209, 211–215, 219–221, 230–232, 248–250, 255, 256, 265, 353 |
 | Iteración 0 (OpenSpec) | 228, 235, 236, 238, 240–242, 254, 261, 268, 270, 271, 273, 274, 276, 299–302, 308 |
 | Historias y criterios de aceptación de E1 | 315–317, 322–324, 331, 333, 335, 336, 338, 344 |
-| Entrega 1 del máster | 354–357 |
+| Entrega 1 del máster | 354–360, 362, 363, 366, 370, 372–374, 377, 378 |
 | Creación del arnés (otra sesión) | A1–A34 |
 
 ## Prompt 2
@@ -1991,6 +1991,126 @@ aún no hagas nada hasta que te confirme. Antes quiero darte más contexto. Me p
 dijiste sobre crear un fichero con la lista de pasos para poder ir marcándolos o apuntando cosas nuevas que surjan. Qué te parece crear @docs/proyecto-final/entrega-1/tasks.md o algo así para ello? y quedaría ignorado para no subirse, y el directorio entrega-1 podría albergar otras cosas si fuera necesario.
 
 te confirmo los dos ficheros de prompts, sí. Y puedes empezar con el paso 2.
+```
+
+## Prompt 358
+
+- **Fecha:** 2026-12-14 20:27:07
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: dónde se creó el arnés
+
+```text
+los plugins están creados en una sesión del directorio @~/IA4Devs/workspace/flowsync-ai4devs-202609-1/ (en la sesión más reciente seguramente estén), ahí es donde estoy creando el arnés que va en mi directorio personal y donde tenía pensado discutir sobre los tickets
+```
+
+## Prompt 359
+
+- **Fecha:** 2026-12-14 20:32:58
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: registro de prompts
+
+```text
+el proyecto [otro proyecto de prueba] es mío personal, no es necesario que salga. Las notas largas de teoría y las de ejemplos de prompts son todo mías, inspiradas en lo aprendido en el master pero con mucho más contenido aprendido a base de discutir contigo e ir formando ideas; no hay problema en usarlas porque están muy lejos de ser material literal del curso.Apruebo todo lo que dices a la espera de que me enseñes alguna entrada de muestra
+```
+
+## Prompt 360
+
+- **Fecha:** 2026-12-14 20:35:49
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: registro de prompts
+
+```text
+sí, escríbelo en la rama docs/entrega-1
+```
+
+## Prompt 362
+
+- **Fecha:** 2026-12-14 20:59:58
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: por qué un arnés
+
+```text
+antes del arnés había que repetir prompts más o menos largos en los varios proyectos donde quería hacer lo mismo. Además, el arnés contiene mucha información acerca de cómo contrastar que los elementos generados son correctos (formas de validar que las historias de usuario son correctas, que tienen el tamaño adecuado, que el prd no se mete donde no toca, que el glosario contiene solo lo que debe,....); son comprobaciones y formas de detectar errores al definir cosas como los jtbd, el usuario objetivo, la propuesta de valor, los requisitos funcionales, no funcionales, épicas, historias de usuario,... que quizá un experto en producto sí domina pero yo no. El arnés permite sistematizar esto mediante ficheros que guardan este conocimiento que yo es imposible que pueda proporcionar manualmente todas las veces (esto creo que es de lo más importante), y aporta al agente una colección de preguntas de examen a las que someter lo que él mismo ha sacado. Además, también permite que la salida se parezca sin tener que andar dando detalles. La salida puede tener una forma homogénea sin importar el proyecto, con la que te puedes familiarizar para poder revisarlo más rápido y sentirte como en casa navegando entre los distintos artefactos. Para equipso de desarrollo, creo que esto es importante y más versátil. Además, impone unas guías para que el agente no se desvíe demasiado de lo que quieres. Por qué en mi directorio personal: porque están pensadas para que encajen mayoritariamente para cuaquier proyecto de desarrollo de software sin importar el dominio. Al tenerlo en mi directorio de usuario, aplican sin acordarme de instalarlos en el proyecto. Sé que es beneficioso que esté en el proyecto para que se versione y todo el equipo tenga lo mismo, es algo que tengo que pensar aún (tal vez algo como openspec, que esté en un sitio central y mediante un comando se instalen en el directorio de proyecto, o algo así). Al usarlo en contractmaker he tenido algo muy util enseguida, sobre lo que he tenido que iterar menos y ha sido muy acertado y alineado a lo que yo quería, sin demasiado esfuerzo. Las preguntas del agente han ido muy bien encaminadas desde el princiio.
+```
+
+## Prompt 363
+
+- **Fecha:** 2026-12-14 21:16:02
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: por qué un arnés
+
+```text
+apruebo, marca update-glossary como transversal y escríbelo
+```
+
+## Prompt 366
+
+- **Fecha:** 2026-12-14 23:52:15
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: prompts.md
+
+```text
+prompts tal cual, recorte con enlace, añade enlaces a cada prompt
+```
+
+## Prompt 370
+
+- **Fecha:** 2026-12-15 00:21:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: prompts.md
+
+```text
+sí a todo. Lo de P3 es correcto.
+```
+
+## Prompt 372
+
+- **Fecha:** 2026-12-15 00:35:01
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: modelo de datos
+
+```text
+algo que no entiendo: estos detalles de nombre de tablas y columnas no son detalles de implementación? este tipo de detalles no se deciden al hacer el change? es normal tener que decidirlo tan pronto?
+```
+
+## Prompt 373
+
+- **Fecha:** 2026-12-15 00:37:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: modelo de datos
+
+```text
+sí, rehazlo como modelo lógico y enséñamelo
+```
+
+## Prompt 374
+
+- **Fecha:** 2026-12-15 00:39:36
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: modelo de datos
+
+```text
+sí, déjalos como propuesta y escríbelo en el README
+```
+
+## Prompt 377
+
+- **Fecha:** 2026-12-15 00:49:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: especificación de la API
+
+```text
+sí, escribe la sección 4 y haz el commit
+```
+
+## Prompt 378
+
+- **Fecha:** 2026-12-15 00:51:24
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: modelo de datos
+
+```text
+vale, de acuerdo. Y también me parece bien añadir la nota acerca de RequiredDocument
 ```
 
 ## Creación del arnés

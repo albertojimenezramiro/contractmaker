@@ -176,7 +176,9 @@ de tabla, los tipos de SQLite y cómo se aplica cada restricción
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
 y los datos del diseñador no están en la base de datos: se leen de ficheros TOML
 ([ADR-0009](docs/architecture/adr/0009-configuracion-en-toml.md)). Por eso el modelo no
-tiene claves foráneas hacia el catálogo, sino copias de sus textos (RF-39).
+tiene claves foráneas hacia el catálogo, sino copias de sus textos (RF-39). En el código,
+`RequiredDocument` ya nombra el tipo de documentación del catálogo; el cambio de E1
+que implemente la documentación elegida decidirá cómo distinguir los dos.
 
 ### 3.2. Descripción de entidades principales
 
