@@ -11,7 +11,7 @@ Claude Code no la detecta y no hay duplicados.
 | Carpeta | Original | Qué es |
 |---|---|---|
 | `product-definition/` | `~/.claude/skills/product-definition/` | Plugin para definir el producto: del borrador de alcance al PRD. |
-| `product-backlog/` | `~/.claude/skills/product-backlog/` | Plugin para sacar del PRD las épicas del MVP y su orden de entrega. |
+| `product-backlog/` | `~/.claude/skills/product-backlog/` | Plugin para sacar del PRD las épicas del MVP y su orden de entrega, y de cada épica sus historias de usuario y sus criterios de aceptación. |
 | `arch-decisions/` | `~/.claude/skills/arch-decisions/` | Plugin para las decisiones de arquitectura: mapa de decisiones, ADR, diagrama C4 y revisión adversarial. |
 
 ## Actualizar la copia
