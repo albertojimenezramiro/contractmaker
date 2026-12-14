@@ -392,3 +392,108 @@ de los 9 mutantes ejecutados.
 
 Un ejemplo de lo que salió: AR-2, «un apagón puede perder el último cambio guardado»,
 terminó en un ADR nuevo, ADR-0016.
+
+---
+
+## 5. Historias de usuario
+
+**Prompt 1: las historias de E1** (skill `draft-stories`,
+[P315](docs/prompts.md#prompt-315)–[P317](docs/prompts.md#prompt-317))
+
+> explora el proyecto. Vamos a sacar las historias de usuario de la épica E1 mediante la
+> skill /draft-stories
+
+La skill comprueba que cada RF de la épica queda cubierto por alguna historia. Con RF-7
+(abrir y editar un encargo) vio que ninguna épica lo cubría entero, y discutimos dónde
+debía ir. Yo propuse no partir el requisito ([P316](docs/prompts.md#prompt-316),
+recortado):
+
+> […] Partir RF-7 parece demasiado papeleo porque implica editar el prd, y esta
+> problemática no es acerca de definición de producto, sino acerca de la planificación
+> de backlog y cómo se han dividido las responsabilidades en las épicas. Qué recomiendas?
+
+RF-7 quedó anotado en E1 «en parte»: abrir un encargo y editar los datos que se
+introducen en E1. En el mismo hilo corregí una suposición de la skill: la fecha de
+comienzo no siempre se conoce al crear el encargo ([P317](docs/prompts.md#prompt-317)).
+
+- Plantillas: [epic-stories-template.md](harness/product-backlog/skills/draft-stories/epic-stories-template.md), [story-template.md](harness/product-backlog/skills/draft-stories/story-template.md)
+- Resultado: [E1](docs/backlog/E1-crear-encargo/README.md)
+
+**Prompt 2: criterios de aceptación de E1-1** (skill `write-acceptance-criteria`,
+[P322](docs/prompts.md#prompt-322)–[P324](docs/prompts.md#prompt-324))
+
+> /product-backlog:write-acceptance-criteria E1-1
+
+La skill escribe los criterios en DADO/CUANDO/ENTONCES, con datos concretos, y propone
+reglas para los casos que la historia deja abiertos. Al aprobarlos vi un riesgo en un
+ejemplo ([P324](docs/prompts.md#prompt-324)):
+
+> sí, apruebo los criterios y opción (a) para las dos fechas. Para CA-7, en el ENTONCES
+> pones que le corresponde 20270027 para indicar que el correlativo no se reinicia con el
+> cambio de año. ¿Existe algún riesgo de que el consumidor de este CA piense que la
+> coincidencia de 2027 con 0027 es porque estén relacionados? no tienen que ver entre sí
+> ambos campos y ha sido solo casualidad, y ver una relación donde no la hay puede
+> conducir a una implementación incorrecta o a malos tests.
+
+CA-7 pasó a usar el 20270033, un número sin parecido con el año.
+
+- Plantilla: [criteria-template.md](harness/product-backlog/skills/write-acceptance-criteria/criteria-template.md)
+- Resultado: [E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md)
+
+**Prompt 3: un dato que no debe editarse** (skill `write-acceptance-criteria`,
+[P335](docs/prompts.md#prompt-335)–[P336](docs/prompts.md#prompt-336))
+
+> sí que me parece bien todo. En cuanto al número de contrato, no se puede cambiar de
+> valor y que simultáneamente cumpla su regla de creación (año de creación concatenado
+> con correlativo de cuatro cifras consecutivo al del contrato anterior en tiempo de
+> creación); este campo es mejor que no sea editable.
+
+De ahí salió el criterio CA-8, «El número de contrato no se puede cambiar».
+
+- Resultado: [E1-3](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)
+
+---
+
+## 7. Pull requests
+
+Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
+continua en verde y sin aplastar los commits.
+
+**Prompt 1: la definición antes que el código** ([P238](docs/prompts.md#prompt-238))
+
+> sí, archiva en esta rama antes del PR.  crees que conviene hacer un commit con toda la
+> definición del cambio openspec antes de aplicarlo?
+
+Desde entonces, la rama de cada ticket empieza con un commit que contiene el cambio de
+OpenSpec completo (propuesta, diseño, specs y tareas). Después, el agente hace un commit
+por cada tarea terminada, solo si `tests.sh` pasa, y el archivado del cambio va en la
+misma rama, antes del PR. Así se ve en el
+[PR #5 de I0-T1](https://github.com/albertojimenezramiro/contractmaker/pull/5).
+
+**Prompt 2: commits atómicos** ([P271](docs/prompts.md#prompt-271))
+
+Tras la verificación de I0-T2, pedí un commit separado para cada arreglo:
+
+> arregla la validación de decimales con sus dos tests en un commit.
+> para la sugerencia 1, quita el paréntesis, en otro commit.
+> para la sugerencia 3, añade las decisiones al design, en otro commit.
+>
+> cuál es la divergencia en el caso límite que detectó?
+
+- Resultado: [PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8)
+
+---
+
+## Criterio humano
+
+Momentos en los que mi decisión cambió lo que proponía la IA:
+
+| Momento | Qué pasó | Qué cambió |
+|---|---|---|
+| [P3](docs/prompts.md#prompt-3) | La IA tomó el documento de visión como un primer alcance | La visión se queda como notas sueltas, que pueden caerse |
+| [P18](docs/prompts.md#prompt-18) | Di de memoria «30-45 minutos» | Lo cronometré: 53 minutos; es la línea base de M-1 (§1) |
+| [H-19](docs/prd/hallazgos-prd.md) | El PRD decía en algunas partes que la estimación venía de fuera y solo se transcribía, y la revisión adversarial no lo vio | Lo añadí como hallazgo mío: la estimación se hace dentro de la herramienta; cambiaron el problema, el usuario, JTBD-1 y cómo se mide M-1 (§1) |
+| [P167](docs/prompts.md#prompt-167) | El requisito de no acceso desde la red obligaba a imponer una versión de Docker | Lo relajé a «sin acceso desde internet» (§2.5) |
+| [P308](docs/prompts.md#prompt-308) | La comprobación de RNF-8 necesitaba un acceso real desde fuera | La hice yo con el móvil: no carga ni con wifi ni con datos |
+| [P324](docs/prompts.md#prompt-324) | Un ejemplo de un criterio sugería una relación falsa entre año y correlativo | Cambiamos el ejemplo (§5) |
+| [P333](docs/prompts.md#prompt-333) | CA-5 de E1-2 no dejaba claro si «se ve completa» era tiempo de carga o caber en una pantalla | Ahora dice «aunque haya que desplazarse» |
