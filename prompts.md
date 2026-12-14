@@ -107,3 +107,288 @@ cambia un término, en cualquier punto del recorrido.
   un plan escrito. Antes de aplicarlo compruebo que no queda nada solo en la
   conversación (Prompt 265), y así lo puede aplicar otra sesión, incluso con Sonnet
   (Prompt 268).
+
+---
+
+## 1. Descripción general del producto
+
+**Prompt 1: de la idea al borrador de alcance** (skill `draft-scope`,
+[P4](docs/prompts.md#prompt-4)–[P10](docs/prompts.md#prompt-10))
+
+Lancé `/product-definition:draft-scope` y le describí lo que quería
+([P5](docs/prompts.md#prompt-5)):
+
+> Quiero que ContractMaker me permita registrar los datos del cliente, estimar los
+> trabajos a realizar, las horas que me llevarán, crear el presupuesto y el contrato de
+> forma profesional, en un flujo unificado de trabajo, de forma mucho más bonita, limpia
+> y simple, que me ahorre tiempo y sin tener que andar enredando con documentos de
+> texto, copiando trozos de un sitio a otro; y sin necesitar un documento adicional de
+> instrucciones con el paso a paso del proceso.
+
+La skill me propuso recortes en tandas, y yo los acepté o los corregí en respuestas
+cortas ([P6](docs/prompts.md#prompt-6)–[P9](docs/prompts.md#prompt-9)): estimar solo
+por horas y órdenes, catálogos fijos en ficheros, y el PDF sale firmado con una imagen
+de mi firma.
+
+- Plantilla: [draft-scope/template.md](harness/product-definition/skills/draft-scope/template.md)
+- Resultado: [draft-scope.md](docs/prd/draft-scope.md)
+
+**Prompt 2: el PRD y la línea base** (skill `write-prd`,
+[P17](docs/prompts.md#prompt-17)–[P19](docs/prompts.md#prompt-19))
+
+`/product-definition:write-prd` escribe el PRD sección a sección y, en cada una, me hace
+como mucho tres preguntas. En la del problema me preguntó cuánto tardaba en preparar
+una oferta, por qué ahora y si había mirado herramientas existentes. Respondí
+([P18](docs/prompts.md#prompt-18)):
+
+> Sin contar la estimación, solo en el flujo, solucionar errores de la combinación de
+> correspondencia, copiar, pegar... tardaba fácilmente 30-45 minutos; sin la estimación.
+
+Ese «30-45 minutos» era una estimación de memoria. Más tarde lo cronometré con el
+proceso actual: 53 minutos sin poner órdenes y 62 en total. Esa medición es la línea
+base de la métrica M-1 ([P114](docs/prompts.md#prompt-114)–[P122](docs/prompts.md#prompt-122)).
+
+- Plantilla y guías: [write-prd](harness/product-definition/skills/write-prd/)
+- Resultado: [prd.md](docs/prd/prd.md) y [mediciones-metricas.md](docs/prd/mediciones-metricas.md)
+
+**Prompt 3: revisión adversarial del PRD** (skill `review-prd` + agente `prd-reviewer`,
+[P55](docs/prompts.md#prompt-55))
+
+> /product-definition:review-prd
+
+El agente revisor no ve la conversación: solo lee el PRD e intenta demostrar que no
+sirve como contrato del producto. La primera revisión encontró 11 hallazgos (H-8 a
+H-18). Les añadí uno mío (H-19) y los resolví uno a uno. Hubo tres revisiones
+adversariales más, la última el 13/12/2026.
+
+- Resultado: [hallazgos-prd.md](docs/prd/hallazgos-prd.md)
+
+---
+
+## 2. Arquitectura del sistema
+
+### 2.1. Diagrama de arquitectura
+
+**Prompt 1: el mapa de decisiones** (skill `map-decisions`,
+[P140](docs/prompts.md#prompt-140)–[P141](docs/prompts.md#prompt-141))
+
+`/arch-decisions:map-decisions` sacó del PRD los factores que condicionan la
+arquitectura y las decisiones que había que tomar, ordenadas por dependencia. Antes me
+preguntó tres cosas: cómo me imaginaba usando la aplicación (detectó que el PRD no
+decía qué tipo de aplicación era), qué lenguajes domino y si el MVP es para tirar o la
+semilla de algo real. Respondí ([P141](docs/prompts.md#prompt-141)):
+
+> 1: Me da igual, no tengo una preferencia sólida.
+> 2: C++ con Qt y Qml, también python. Últimamente he estado maś con python. He hecho
+> algunas cosas con streamlit y quizá podría ser buena opción. He oido hablar de
+> nicegui, que es mejor que streamlit. Qué opinas?
+> 3: me gustaría que fuera la semilla de un producto real
+
+- Plantilla: [decisions-template.md](harness/arch-decisions/skills/map-decisions/decisions-template.md)
+- Resultado: [decisions.md](docs/architecture/decisions.md)
+
+**Prompt 2: web local frente a ventana propia** (skill `make-decision`, D-2,
+[P145](docs/prompts.md#prompt-145)–[P146](docs/prompts.md#prompt-146))
+
+`make-decision` comparó las opciones frente a los factores, con el mejor argumento para
+la opción no recomendada y con lo que haría cambiar la decisión. Recomendó la web local
+porque, con Docker, la ventana propia obliga a conectar el contenedor con el escritorio
+de cada evaluador. Coincidí, por mi experiencia ([P146](docs/prompts.md#prompt-146)):
+
+> siempre he pensado que es mejor la web local porque me quito todo lo relacionado con
+> levantar la ventana, opciones gráficas, que la gente que lo usa necesite tener x
+> librerías gráficas para que pueda ver la ventana, errores de linkado dinámico
+> derivados de que yo tenga el sdk en mi pc... Prefiero la web local también
+
+- Resultado: [ADR-0002](docs/architecture/adr/0002-web-local.md)
+
+**Prompt 3: un solo proceso con capas separadas** (skill `make-decision`, D-3,
+[P148](docs/prompts.md#prompt-148)–[P149](docs/prompts.md#prompt-149))
+
+La skill recomendó un solo proceso, con la interfaz dirigida desde el servidor y el
+dominio aislado. Acepté y añadí lo que había aprendido con Streamlit
+([P149](docs/prompts.md#prompt-149), recortado):
+
+> estoy de acuerdo con A, pero quiero hacer algunos comentarios por si aplican: Quiero
+> intentar aplicar una buena separación de responsabilidades en el código. […] Sobre la
+> vista, mi experiencia anterior con streamlit me llevó a cosas que no quiero repetir,
+> como scripts que codificaban pantallas enteras, difíciles de mantener y de reutilizar;
+> ahora sé que mucho de ese código podría haberlo hecho dividiendo en clases que
+> correspondan a componentes gráficos aislados […]
+
+Eso entró en el ADR como un factor nuevo (F-16) y como condición para elegir el
+framework (D-4). Los diagramas C4 de contexto y de contenedores salen de la plantilla
+de `make-decision`, y cada pieza cita el ADR que la decide.
+
+- Plantilla: [adr-template.md](harness/arch-decisions/skills/make-decision/adr-template.md), [c4-template.md](harness/arch-decisions/skills/make-decision/c4-template.md)
+- Resultado: [ADR-0003](docs/architecture/adr/0003-proceso-unico-capas.md), [c4.md](docs/architecture/c4.md)
+
+### 2.2. Descripción de componentes principales
+
+**Prompt 1: el framework y su prueba de concepto** (skill `make-decision`, D-4,
+[P151](docs/prompts.md#prompt-151)–[P154](docs/prompts.md#prompt-154))
+
+`make-decision` recomendó NiceGUI frente a Streamlit, porque cumple las condiciones que
+había dejado D-3: dirigir la interfaz desde el servidor, actualizar solo lo que cambia
+y construir la interfaz con clases de componentes. Acepté
+([P152](docs/prompts.md#prompt-152)):
+
+> estoy de acuerdo. nicegui tiene buena pinta.
+
+La skill pide una prueba de concepto cuando una decisión depende de algo que no está
+verificado. La construyó en la rama `poc/d4-nicegui`, que no se fusiona, y yo la probé a
+mano ([P154](docs/prompts.md#prompt-154)):
+
+> al cambiar las horas y pulsar tab, se actualizó la zona de arriba de forma
+> instantánea. Al forzar el cierre con kill y volver a arrancar, los cambios estaban
+> aplicados. Incluso los de sin salir del campo, porque pulsar en la ventana de terminal
+> ya transfiere la info. 28 tests pasados y sí que me vale el estilo de test_interfaz.py.
+> El tiempo en generar el pdf fue de apenas 4 décimas. Las variantes tenían buena pinta.
+> El estilo de las clases de ui_components y vista me vale.
+
+- Resultado: [ADR-0004](docs/architecture/adr/0004-python-nicegui.md)
+
+**Prompt 2: SQLite detrás de un repositorio** (skill `make-decision`, D-5,
+[P157](docs/prompts.md#prompt-157)–[P158](docs/prompts.md#prompt-158))
+
+En D-3 yo había preguntado por un ORM. La skill recomendó `sqlite3` detrás de un
+repositorio, y antes de aceptar le pedí que me lo explicara
+([P158](docs/prompts.md#prompt-158)):
+
+> explícame lo del sqlite+repositorio. Te refieres al patrón repositorio para el manejo
+> de base de datos?
+
+Después, esta decisión se rehízo dos veces sin editar el ADR aceptado: cada cambio es
+un ADR nuevo que reemplaza al anterior. Primero, por la revisión adversarial de la
+arquitectura ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md)),
+y después por un hallazgo de la revisión del código de I0-T2 sobre los apagones
+([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+
+- Resultado: [ADR-0005](docs/architecture/adr/0005-sqlite-repositorio.md) → ADR-0014 → ADR-0016
+
+### 2.3. Descripción de alto nivel del proyecto y estructura de ficheros
+
+**Prompt 1: del backlog al código** ([P204](docs/prompts.md#prompt-204)–[P205](docs/prompts.md#prompt-205))
+
+Antes de escribir código pregunté cómo encajaba la iteración 0 en mi flujo
+([P205](docs/prompts.md#prompt-205)):
+
+> mi flujo de trabajo para algún momento del futuro iba a ser utilizar las épicas (de
+> momento solo con E1) para extraer a partir de la épica las historias de usuario,
+> convertir las historias en tickets y ya pasar a implementar con openspec. Esto de la
+> iteración 0 encaja en este flujo de trabajo? me queda claro que no sería una épica
+> normal.
+
+De ahí salió I0 como habilitador: no tiene historias, se divide directamente en
+tickets, y cada ticket es un cambio de OpenSpec.
+
+- Resultado: [backlog/README.md](docs/backlog/README.md), [I0](docs/backlog/I0-esqueleto-andante/README.md)
+
+**Prompt 2: el esqueleto** (skill `openspec-apply-change`, I0-T1,
+[P235](docs/prompts.md#prompt-235)–[P242](docs/prompts.md#prompt-242))
+
+El esqueleto crea la estructura que fija ADR-0003: `contractmaker/ui`, `domain`,
+`persistence` y `configuration`, con los tests en `tests/domain`, `tests/integration`
+y `tests/ui`. Mientras se definía el cambio, ajusté el estilo de código
+([P235](docs/prompts.md#prompt-235)):
+
+> sobre el estilo de código, quisiera permitir lineas de hasta 120 caracteres
+
+Ese estilo quedó en `CLAUDE.md`, que es lo que lee el agente en cada sesión.
+
+- Resultado: [cambio I0-T1](openspec/changes/archive/2026-12-08-i0-t1-skeleton/), [CLAUDE.md](CLAUDE.md)
+
+### 2.4. Infraestructura y despliegue
+
+**Prompt 1: el arranque** (skill `make-decision`, D-6, [P182](docs/prompts.md#prompt-182))
+
+> /arch-decisions:make-decision D-6
+
+La herramienta se arranca con un único script, que funciona con el Docker de cualquier
+distribución y concentra todo lo que el contenedor toma del equipo: los directorios de
+datos, de salida y de configuración, el usuario y la zona horaria. Más tarde, un
+hallazgo de la revisión de la arquitectura añadió el aviso si los datos están en un
+directorio de red.
+
+- Resultado: [ADR-0008](docs/architecture/adr/0008-script-de-arranque.md) → [ADR-0015](docs/architecture/adr/0015-script-de-arranque-aviso-directorio-de-red.md), [start.sh](start.sh)
+
+**Prompt 2: GitHub e integración continua** (skill `make-decision`, D-12,
+[P193](docs/prompts.md#prompt-193)–[P194](docs/prompts.md#prompt-194))
+
+> el proyecto estará en github seguro; pronto lo crearé. Será público por el tema de la
+> revisión para el máster. me vale la cobertura como informe sin umbral. También me vale
+> github actions. Explícame un poco qué es eso de ruff
+
+La integración continua ejecuta el mismo `tests.sh` que en local, así que su
+mantenimiento es casi nulo.
+
+- Resultado: [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md)
+
+### 2.5. Seguridad
+
+**Prompt 1: relajar el requisito** ([P166](docs/prompts.md#prompt-166)–[P168](docs/prompts.md#prompt-168))
+
+La primera versión de RNF-8 exigía que nadie pudiera abrir la herramienta desde otro
+equipo de la red. Eso obligaba a imponer Docker 28.0.0 o posterior. Cuando lo vi,
+cambié el requisito ([P167](docs/prompts.md#prompt-167)):
+
+> estoy pensando en relajar el requisito para no necesitar tanta complicación. Si en
+> algún momento dije que no quiero que nadie más pudiera acceder, me refería a que no
+> quería una web pública. Y en cuanto a restringir el acceso desde equipos de la misma
+> red, es algo que se puede hacer mediante un firewall, por ejemplo. Qué opinas?
+
+- Resultado: RNF-8 «Sin acceso desde internet», en el [PRD](docs/prd/prd.md)
+
+**Prompt 2: la decisión** (skill `make-decision`, D-7,
+[P179](docs/prompts.md#prompt-179)–[P180](docs/prompts.md#prompt-180))
+
+> no entiendo bien las diferencias entre B y lo que propusiste al principio antes de
+> relajar el requisito. Lo que yo quiero evitar es todo aquel circo de tener que forzar
+> una versión de docker, de sugerir instalar la versión oficial y desinstalar la de la
+> distro de linux etc etc
+
+La decisión: el puerto se publica solo en `127.0.0.1` y la aplicación rechaza las
+peticiones con otra cabecera `Host`. No impone ninguna versión de Docker. Una revisión
+posterior añadió que los tests de interfaz pasan por ese filtro.
+
+- Resultado: [ADR-0007](docs/architecture/adr/0007-sin-acceso-desde-internet.md) → [ADR-0013](docs/architecture/adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md)
+
+Además, `CLAUDE.md` prohíbe que entren en el repositorio la firma, el IBAN o el email
+reales del diseñador: solo se publican los de ejemplo.
+
+### 2.6. Tests
+
+**Prompt 1: la estrategia** (skill `make-decision`, D-10,
+[P190](docs/prompts.md#prompt-190)–[P191](docs/prompts.md#prompt-191))
+
+> me vale la A; me vale con anotar las mediciones manuales como comentas; me vale con
+> citar el RF en el nombre o docstring del test.
+
+Tests en tres niveles con pytest, sin navegador: dominio, integración e interfaz. Cada
+test cita el RF o el RNF que prueba.
+
+- Resultado: [ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md)
+
+**Prompt 2: revisión adversarial del código** (skill `adversarial-review` + agente
+`code-reviewer`, I0-T2, [P273](docs/prompts.md#prompt-273)–[P274](docs/prompts.md#prompt-274))
+
+> /adversarial-review
+
+> sí, guarda el informe con todo lo que se necesite para tratar cada hallazgo uno a uno
+> desde una sesión nueva con modelo opus
+
+El revisor no ve la conversación: lee el cambio de OpenSpec y el diff, y hace
+*mutation testing*. Mete fallos a propósito en el código y comprueba si los tests los
+detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major y 2 Minor. Sobrevivieron 4
+de los 9 mutantes ejecutados.
+
+- Resultado: [informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)
+
+**Prompt 3: los hallazgos, uno a uno** ([P276](docs/prompts.md#prompt-276))
+
+> Lee openspec/changes/i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md
+> y trata los hallazgos uno a uno, en el orden propuesto, empezando por AR-1. En cada uno,
+> comprueba la evidencia, explícamelo, propón el arreglo y espera mi decisión.
+
+Un ejemplo de lo que salió: AR-2, «un apagón puede perder el último cambio guardado»,
+terminó en un ADR nuevo, ADR-0016.
