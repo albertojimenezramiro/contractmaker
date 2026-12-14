@@ -116,6 +116,78 @@ instalar las extensiones recomendadas: Python, Pylance, que comprueba los tipos 
 `standard`, y Ruff, que da formato y ordena los imports al guardar. Si cambian los
 `requirements*.txt`, se repite el segundo comando.
 
+## 3. Modelo de datos
+
+### 3.1. Diagrama del modelo de datos
+
+```mermaid
+erDiagram
+    Job ||--o{ Deliverable : "tiene"
+    Job ||--o{ RequiredDocument : "pide al cliente"
+    Job ||--o{ JobWorkOrder : "fija la descripción y la tarifa de"
+    Deliverable ||--o{ EstimateLine : "se estima con"
+    JobWorkOrder ||--o{ EstimateLine : "se usa en"
+
+    Job {
+        integer contract_number PK "año de creación + correlativo de 4 cifras; no editable"
+        text client_name "opcional"
+        text project_name "opcional"
+        date start_date "opcional; solo fechas que existen"
+        enum status "draft | pdf_generated"
+        boolean is_rush "E4"
+        integer manual_turnaround_days "opcional; solo si es urgente (E4)"
+        integer manual_revision_days "opcional; solo si no es urgente (E6)"
+        date contract_date "opcional; día en que se generó el último PDF (E3)"
+    }
+    Deliverable {
+        integer id PK
+        integer contract_number FK
+        text short_name "copiado del tipo de entregable"
+        text description "copiado del tipo de entregable"
+        text note "opcional; hasta 140 caracteres"
+    }
+    RequiredDocument {
+        integer id PK
+        integer contract_number FK
+        text description "copiado del catálogo"
+        integer catalog_position "orden del catálogo al añadirse"
+    }
+    JobWorkOrder {
+        integer contract_number PK,FK
+        text code PK "p. ej. 140-110"
+        text description "fijada al entrar en el encargo"
+        decimal rate "€/h, 2 decimales; negociable (E6)"
+    }
+    EstimateLine {
+        integer deliverable_id PK,FK
+        text code PK,FK "orden fijada en el mismo encargo"
+        decimal hours "2 decimales, no negativas"
+    }
+```
+
+Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
+`JobWorkOrder`, `manual_turnaround_days`, `manual_revision_days` y `catalog_position`,
+que son una propuesta: los fijarán los cambios de E2, E4 y E6. Hoy está implementado
+solo `Job` con el número, el cliente, el proyecto y el estado (versión 1 del esquema). El
+resto lo añade cada cambio de OpenSpec con su migración, que también decide los nombres
+de tabla, los tipos de SQLite y cómo se aplica cada restricción
+([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
+[ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
+y los datos del diseñador no están en la base de datos: se leen de ficheros TOML
+([ADR-0009](docs/architecture/adr/0009-configuracion-en-toml.md)). Por eso el modelo no
+tiene claves foráneas hacia el catálogo, sino copias de sus textos (RF-39).
+
+### 3.2. Descripción de entidades principales
+
+| Entidad | Qué es | Claves y restricciones | Requisitos |
+|---|---|---|---|
+| `Job` (encargo) | Lo que se registra para preparar una oferta | PK `contract_number`, que no se edita y continúa la serie sin reiniciarse al cambiar de año. Cliente, proyecto y fecha de comienzo pueden quedar vacíos | RF-1, RF-2, RF-43, RF-13, RF-20, RF-38, RF-29 |
+| `Deliverable` (entregable) | Un producto concreto del encargo | PK `id`, FK al encargo (1:N). Guarda una copia de los textos del tipo de entregable, no una referencia; el mismo tipo puede repetirse | RF-9, RF-10, RF-11, RF-39 |
+| `RequiredDocument` (documentación requerida) | Lo que el cliente debe aportar | PK `id`, FK al encargo (1:N). Cada tipo aparece una vez por encargo, en el orden del catálogo | RF-12, RF-39 |
+| `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
+| `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). Una orden no se repite en un mismo entregable | RF-14, RF-42 |
+
 ## Documentación
 
 - Producto: `docs/prd/prd.md` y el glosario, `docs/glossary.md`.
