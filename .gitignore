@@ -16,3 +16,6 @@ __pycache__/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Course material for the IA4Devs final project, kept locally as context only
+docs/proyecto-final/

@@ -132,7 +132,8 @@ Solo con aprobación explícita:
 
 1. **Una épica por directorio:** `docs/backlog/E<n>-<nombre-breve>/README.md`, con el
    formato de [template.md](template.md). El nombre breve, en minúsculas, sin tildes y
-   con guiones.
+   con guiones. Si el README ya existe y tiene una sección «Historias», consérvala tal
+   cual: la mantiene `/product-backlog:draft-stories`.
 2. **El índice:** `docs/backlog/README.md`, con el formato de
    [index-template.md](index-template.md): el orden de entrega, las dependencias y los
    RNF transversales.
