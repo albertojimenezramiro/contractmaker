@@ -5,15 +5,137 @@ ficticia) prepare ofertas: estima los entregables por órdenes de trabajo, calcu
 importes, IVA, pagos y plazos, y genera el contrato en PDF firmado. Proyecto final del
 máster IA4Devs.
 
-> Estado: esqueleto andante (I0). La herramienta arranca, crea encargos y los muestra en
-> la lista; las demás funciones llegan con las épicas E1 a E6 (`docs/backlog/README.md`).
+> **Estado:** iteración 0 terminada (esqueleto andante: la herramienta arranca, crea
+> encargos y los muestra en la lista). E1 tiene sus historias y criterios de aceptación
+> escritos y es la siguiente en implementarse. Orden de entrega en
+> [docs/backlog/README.md](docs/backlog/README.md).
 
-## Requisitos
+## Índice
+
+0. [Ficha del proyecto](#0-ficha-del-proyecto)
+1. [Descripción general del producto](#1-descripción-general-del-producto)
+2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
+3. [Modelo de datos](#3-modelo-de-datos)
+4. [Especificación de la API](#4-especificación-de-la-api)
+5. [Historias de usuario](#5-historias-de-usuario)
+6. [Tickets de trabajo](#6-tickets-de-trabajo)
+7. [Pull requests](#7-pull-requests)
+
+Los prompts y el arnés de IA con el que se ha hecho el proyecto están en
+[prompts.md](prompts.md), y el registro completo de prompts en
+[docs/prompts.md](docs/prompts.md).
+
+---
+
+## 0. Ficha del proyecto
+
+### 0.1. Nombre completo
+
+Alberto Jiménez Ramiro
+
+### 0.2. Nombre del proyecto
+
+ContractMaker
+
+### 0.3. Descripción breve del proyecto
+
+Herramienta a medida para que el diseñador de un estudio de renders pase de la petición
+de un cliente a un contrato en PDF, con su presupuesto, firmado y listo para enviar.
+Sustituye un proceso manual con plantillas de LibreOffice que hoy lleva 53 minutos por
+oferta y deja pasar errores al cliente.
+
+### 0.4. URL del proyecto
+
+No hay despliegue público: es una herramienta local que se ejecuta en el equipo del
+diseñador con Docker (ver [1.4](#14-instrucciones-de-instalación)).
+
+### 0.5. URL del repositorio
+
+<https://github.com/albertojimenezramiro/contractmaker>
+
+---
+
+## 1. Descripción general del producto
+
+El contrato de producto es el [PRD](docs/prd/prd.md), y el significado de cada término
+está en el [glosario](docs/glossary.md).
+
+### 1.1. Objetivo
+
+**Para quién.** El diseñador de 3DMagister: una sola persona que vende renders
+arquitectónicos y prepara personalmente cada oferta. Es el único usuario; el cliente
+solo recibe el PDF.
+
+**Qué problema resuelve.** Hoy cada oferta se monta con plantillas de LibreOffice
+siguiendo seis procedimientos escritos. Hay que duplicar filas en la hoja de
+presupuesto, combinar correspondencia, pegar a mano un párrafo por cada entregable y
+cada documento que debe aportar el cliente, borrar las cláusulas que no aplican y
+pegar la firma. Cronometrado con una petición real (línea base del 26/11/2026), lleva
+**53 minutos** sin contar la estimación. Los errores llegan al cliente: el contrato
+20240024 se envió con la cláusula de urgencias aunque no era urgente.
+
+**Qué introduce el diseñador y qué le devuelve.** El diseñador introduce el cliente y
+el proyecto, elige del catálogo los entregables (con una nota) y la documentación que
+debe aportar el cliente, marca si es urgente y pone las horas de cada orden de trabajo.
+La herramienta calcula importes, recargo, IVA, pagos, plazos y número de contrato, y
+devuelve el contrato en PDF, firmado y listo para enviar.
+
+**Qué valor aporta.** Una oferta sin seguir instrucciones, sin copiar fragmentos ni
+borrar cláusulas a mano, que refleja exactamente lo acordado. Se mide con dos
+métricas: M-1, preparar una oferta en 17,7 minutos o menos (un tercio de la línea
+base), y M-2, ningún contrato que haya que retocar fuera de la herramienta
+([PRD §8](docs/prd/prd.md#8-métricas-de-éxito)).
+
+### 1.2. Características y funcionalidades principales
+
+El MVP se entrega en épicas, en este orden
+([backlog](docs/backlog/README.md)):
+
+| Épica | Qué permite | Estado |
+|---|---|---|
+| I0 · Esqueleto andante | Arrancar la herramienta con el stack decidido, crear un encargo y verlo en la lista | Hecha |
+| [E1](docs/backlog/E1-crear-encargo/README.md) · Crear un encargo y elegir lo que incluye | Dar de alta el encargo (cliente, proyecto, fecha de comienzo) con su número de contrato; elegir los entregables con una nota y la documentación que debe aportar el cliente | Historias y criterios escritos |
+| [E2](docs/backlog/E2-estimar-precio-y-plazo/README.md) · Estimar el precio y el plazo | Estimar cada entregable por órdenes de trabajo; ver importes, subtotal, IVA, total, pagos y plazos calculados, y el desglose | Pendiente |
+| [E3](docs/backlog/E3-generar-contrato-pdf/README.md) · Generar el contrato en PDF | Generar el contrato completo y firmado, con su presupuesto simplificado | Pendiente |
+| [E5](docs/backlog/E5-corregir-oferta/README.md) · Corregir una oferta ya generada | El encargo queda bloqueado al generar el PDF; volver a ponerlo en preparación, corregirlo y regenerar | Pendiente |
+| [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | Pendiente |
+| [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | Pendiente |
+
+E1, E2 y E3 juntas permiten ya preparar de principio a fin una oferta no urgente. Los
+principios que guían el producto son: «lo que se puede calcular, se calcula», «se
+elige, no se redacta» y «el envío es cosa del diseñador».
+
+### 1.3. Diseño y experiencia de usuario
+
+Aún no hay pantallas que enseñar más allá del esqueleto; las capturas llegarán con E1.
+El recorrido previsto del diseñador en el MVP
+([PRD §5](docs/prd/prd.md#5-alcance-y-no-alcance)) es:
+
+1. Abre la herramienta en el navegador de su equipo y ve la lista de encargos.
+2. Crea un encargo con el cliente, el proyecto y, si la sabe, la fecha de comienzo. La
+   herramienta le asigna el número de contrato.
+3. Elige los entregables del catálogo, cada uno con su nota («Vista de zona de baño»),
+   y la documentación que debe aportar el cliente.
+4. Marca si es urgente.
+5. Estima cada entregable: trae sus órdenes habituales, y él quita las que sobran,
+   añade otras y pone las horas.
+6. Revisa el desglose y los totales, que se recalculan al momento.
+7. Genera el contrato en PDF, que queda en su directorio de salida y bloquea el
+   encargo.
+8. Si el cliente pide un cambio, lo vuelve a poner en preparación, lo corrige y genera
+   el PDF de nuevo.
+
+La interfaz es una sola aplicación web local en castellano, pensada para pantalla de
+ordenador y para usarse sin instrucciones (RNF-2, RNF-9, RNF-10).
+
+### 1.4. Instrucciones de instalación
+
+#### Requisitos
 
 - Linux con Docker.
 - `curl`, solo para pasar las comprobaciones (`tests.sh`).
 
-## Arrancar
+#### Arrancar
 
 ```sh
 ./start.sh
@@ -42,7 +164,7 @@ sincronizada (Dropbox, OneDrive, Syncthing). En esos sitios la base de datos pue
 corromperse y perder cambios. El script avisa si detecta una carpeta de red, pero no
 puede detectar las sincronizadas.
 
-## Configuración propia
+#### Configuración propia
 
 Sin configurar nada, la herramienta usa los datos de ejemplo de `config-sample/`, con un
 diseñador y una firma ficticios. Para usar los tuyos, crea un directorio **fuera del clon
@@ -75,7 +197,7 @@ CONTRACTMAKER_CONFIG_DIR=~/contractmaker/config ./start.sh
 - El directorio se monta en solo lectura. Un enlace simbólico que apunte fuera de él no
   funciona.
 
-## Modo de demostración
+#### Modo de demostración
 
 Si la imagen se arranca sin `CONTRACTMAKER_DATA_DIR`, los encargos se guardan dentro del
 contenedor y **se pierden al pararlo**; la página de inicio lo avisa. `start.sh` siempre
@@ -86,7 +208,7 @@ docker build --tag contractmaker .
 docker run --rm --publish 127.0.0.1:8080:8080 contractmaker
 ```
 
-## Comprobaciones
+#### Comprobaciones
 
 ```sh
 ./tests.sh
@@ -99,7 +221,7 @@ responde. Lo mismo se ejecuta en GitHub Actions en cada push y cada pull request
 
 Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/domain`.
 
-## Entorno del editor (opcional)
+#### Entorno del editor (opcional)
 
 Las comprobaciones de verdad son las de `./tests.sh`, dentro de Docker. Para que VS Code
 reconozca las librerías, autocomplete y compruebe los tipos mientras se escribe, hace
@@ -115,6 +237,190 @@ Al abrir el repositorio, VS Code usa ese intérprete (`.vscode/settings.json`) y
 instalar las extensiones recomendadas: Python, Pylance, que comprueba los tipos en modo
 `standard`, y Ruff, que da formato y ordena los imports al guardar. Si cambian los
 `requirements*.txt`, se repite el segundo comando.
+
+---
+
+## 2. Arquitectura del sistema
+
+Las decisiones están en el [mapa de decisiones](docs/architecture/decisions.md), cada
+una con su ADR en [docs/architecture/adr/](docs/architecture/adr/).
+
+### 2.1. Diagrama de arquitectura
+
+Diagrama C4 de contenedores ([c4.md](docs/architecture/c4.md)):
+
+```mermaid
+flowchart LR
+  disenador["Diseñador de 3DMagister"]
+
+  subgraph equipo["Equipo del diseñador"]
+    navegador["Navegador<br/><i>del equipo · ADR-0002</i>"]
+    subgraph sistema["ContractMaker"]
+      app["Aplicación web local<br/><i>Python 3.14 · NiceGUI, un solo proceso, en imagen Docker · ADR-0001, ADR-0002, ADR-0003, ADR-0004</i>"]
+    end
+    bd[("Base de datos de encargos<br/><i>SQLite, fichero en el directorio de datos · ADR-0016, ADR-0015</i>")]
+    directorios[("Directorios del equipo<br/><i>PDF de salida, configuración · ADR-0001, ADR-0015</i>")]
+  end
+
+  disenador -->|"usa"| navegador
+  navegador -->|"HTTP, solo 127.0.0.1"| app
+  app -->|"sqlite3, una transacción por cambio"| bd
+  app -->|"lee la configuración y escribe los PDF"| directorios
+```
+
+**Patrón:** monolito modular en un solo proceso, con la interfaz dirigida desde el
+servidor y tres capas: interfaz, dominio y persistencia. El dominio no depende de las
+otras dos ([ADR-0003](docs/architecture/adr/0003-proceso-unico-capas.md)); un test
+lo comprueba en cada ejecución.
+
+**Por qué:** un solo usuario, unos 500 encargos y una sola persona desarrollando con
+plazo. Una aplicación web local en un solo proceso es lo más rápido de construir, y
+evita instalar librerías gráficas en el equipo
+([ADR-0002](docs/architecture/adr/0002-web-local.md)). Con el dominio aislado, los
+cálculos y el contrato se prueban sin la interfaz.
+
+**Beneficios:**
+
+- una sola base de código y un solo lenguaje;
+- los cálculos se prueban sin navegador;
+- si algún día hace falta una API, se monta sobre el dominio sin rehacerlo;
+- las vistas se construyen con componentes reutilizables.
+
+**Sacrificios:**
+
+- la interfaz queda ligada a NiceGUI: cambiar de framework obliga a rehacer esa capa,
+  aunque no el dominio ni la persistencia;
+- no escala a varios usuarios ni a un servidor compartido, porque no se pide;
+- mantener separadas las capas exige disciplina, porque NiceGUI permite mezclarlas.
+
+**Stack:**
+
+| Pieza | Tecnología | ADR |
+|---|---|---|
+| Lenguaje e interfaz | Python 3.14 con NiceGUI 4.1 | [ADR-0004](docs/architecture/adr/0004-python-nicegui.md) |
+| Persistencia | SQLite con el módulo `sqlite3`, detrás de un repositorio | [ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md) |
+| Importes | `Decimal`, guardado como texto; redondeo solo en el módulo de cálculo | [ADR-0012](docs/architecture/adr/0012-decimal-y-texto-en-sqlite.md) |
+| Configuración y catálogos | Ficheros TOML | [ADR-0009](docs/architecture/adr/0009-configuracion-en-toml.md) |
+| Empaquetado | Imagen Docker, arrancada con `start.sh` | [ADR-0001](docs/architecture/adr/0001-docker-local.md), [ADR-0015](docs/architecture/adr/0015-script-de-arranque-aviso-directorio-de-red.md) |
+| Tests y calidad | pytest en tres niveles, Ruff | [ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md), [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md) |
+| Integración continua | GitHub Actions | [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md) |
+| PDF del contrato | Pendiente de decidir antes de E3 (D-11); la prueba de concepto de D-4 usó Jinja2 y WeasyPrint | — |
+
+### 2.2. Descripción de componentes principales
+
+| Componente | Dónde | Qué hace |
+|---|---|---|
+| Interfaz | `contractmaker/ui/` | Páginas y componentes de NiceGUI, cada uno una clase reutilizable (el formulario de nuevo encargo, la lista de encargos). Se ejecuta en el servidor; el navegador solo muestra |
+| Encargos abiertos | `contractmaker/open_jobs.py` | Entre la interfaz y el repositorio: una única instancia de cada encargo, para que dos pestañas no se pisen (§4.2) |
+| Dominio | `contractmaker/domain/` | El encargo y sus reglas, los cálculos con `Decimal` (importes, número de contrato, fechas en hora de España), el catálogo y el diseñador. Define el repositorio como interfaz (§4.3). No importa nada de la interfaz ni de la persistencia |
+| Persistencia | `contractmaker/persistence/` | El repositorio en SQLite, con el esquema versionado por migraciones y una copia de seguridad antes de cada migración; cada cambio se confirma en disco para que sobreviva a un apagón. Una versión en memoria para los tests |
+| Configuración | `contractmaker/configuration/` | Lee los datos del diseñador y los catálogos de ficheros TOML; si falta alguno, usa el de ejemplo y avisa |
+| Arranque | `main.py`, `start.sh`, `Dockerfile` | `start.sh` construye la imagen y la arranca con los directorios del equipo montados; `main.py` comprueba la configuración y la base de datos antes de abrir el puerto |
+
+### 2.3. Descripción de alto nivel del proyecto y estructura de ficheros
+
+La estructura sigue las capas de ADR-0003, y los tests siguen los niveles de ADR-0010:
+
+```text
+contractmaker/          Código de la aplicación
+├── ui/                 Interfaz (NiceGUI)
+├── domain/             Dominio: no depende de las otras capas
+├── persistence/        SQLite, migraciones y repositorio en memoria
+├── configuration/      Lectura de los ficheros TOML
+└── open_jobs.py        Encargos abiertos, entre la interfaz y el repositorio
+tests/
+├── domain/             Reglas y cálculos, sin interfaz ni base de datos
+├── integration/        Repositorio, migraciones, arranque, filtro de Host
+└── ui/                 Interfaz con el simulador de NiceGUI, sin navegador
+config-sample/          Datos del diseñador, firma y catálogos de ejemplo
+docs/
+├── prd/                PRD, hallazgos y mediciones de la línea base
+├── architecture/       Mapa de decisiones, ADR, C4 y hallazgos
+├── backlog/            Épicas, historias, criterios y tickets
+└── glossary.md         Glosario: qué significa cada término y cómo se llama en código
+openspec/               Cambios de OpenSpec, uno por ticket, y sus specs
+harness/                Copia de consulta de los plugins del arnés de IA
+main.py, start.sh, tests.sh, Dockerfile, pyproject.toml
+```
+
+### 2.4. Infraestructura y despliegue
+
+No hay servidor ni nube: la herramienta se ejecuta en el equipo del diseñador, en un
+contenedor Docker ([ADR-0001](docs/architecture/adr/0001-docker-local.md)). «Desplegar»
+una versión nueva es traer `main` y volver a lanzar `./start.sh`, que reconstruye la
+imagen. Los datos viven fuera del contenedor, en directorios del equipo, así que
+sobreviven a cada reconstrucción, y la base de datos migra sola al arrancar.
+
+```mermaid
+flowchart LR
+  subgraph dev["Desarrollo"]
+    rama["Rama corta<br/><i>un ticket = un cambio de OpenSpec</i>"]
+    local["./tests.sh<br/><i>en Docker</i>"]
+  end
+  subgraph gh["GitHub"]
+    pr["Pull request"]
+    ci["GitHub Actions<br/><i>el mismo ./tests.sh</i>"]
+    main["main"]
+  end
+  subgraph equipo["Equipo del diseñador"]
+    clon["git pull"]
+    start["./start.sh<br/><i>construye la imagen y la arranca</i>"]
+    app["ContractMaker<br/><i>http://localhost:8080</i>"]
+  end
+  rama --> local --> pr --> ci -->|"en verde, sin aplastar commits"| main --> clon --> start --> app
+```
+
+Cada cambio va en una rama corta que vuelve a `main` por pull request. La integración
+continua ejecuta el mismo `./tests.sh` que en local (lint, formato, tests y una prueba
+de humo de la imagen de producción), y el PR solo se fusiona en verde y sin aplastar
+commits.
+
+### 2.5. Seguridad
+
+Es una herramienta privada de un solo usuario, sin cuentas ni datos de terceros más
+allá del nombre del cliente. Las prácticas se centran en que nadie más pueda abrirla y
+en no publicar datos personales:
+
+- **Solo desde el propio equipo:** el puerto se publica solo en `127.0.0.1`, y la
+  aplicación rechaza con `400` cualquier petición cuya cabecera `Host` no sea
+  `localhost` ni `127.0.0.1`, también en el WebSocket
+  ([ADR-0013](docs/architecture/adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md),
+  RNF-8). La prueba de humo lo comprueba en cada ejecución, y se comprobó a mano desde
+  un móvil, con wifi y con datos.
+- **Sin privilegios en el contenedor:** se ejecuta con el usuario del equipo, no como
+  root, y sin permiso de escritura sobre el código de la imagen.
+- **Configuración en solo lectura:** el directorio de configuración propia se monta con
+  `:ro`.
+- **Sin datos personales en el repositorio:** la firma, el IBAN y el email reales del
+  diseñador nunca entran en el repositorio; solo los de ejemplo, en `config-sample/`.
+  Con una configuración propia sin firma, la herramienta no usa nunca la de ejemplo.
+
+### 2.6. Tests
+
+150 tests, con un 100 % de cobertura de líneas, que se ejecutan en unos 9 segundos
+dentro de Docker ([ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md)).
+Cada test cita en su nombre o en su docstring el RF o el RNF que prueba, o el ADR si es
+técnico. Algunos ejemplos:
+
+- **Dominio:** el importe de una orden redondea el medio céntimo hacia arriba y no al
+  par; construir una cantidad desde un `float` es un error; el número de contrato
+  sigue la serie sin reiniciarse al cambiar de año (RF-2).
+- **Integración:** un encargo guardado sobrevive a matar el proceso con `SIGKILL`
+  (RNF-7); una migración que falla deja la base de datos como estaba; un `Host` ajeno
+  recibe `400`.
+- **Interfaz:** un encargo creado aparece en la lista sin recargar; dos usuarios a la
+  vez reciben números consecutivos distintos.
+- **Arquitectura:** el dominio no importa nada de la interfaz, la persistencia, NiceGUI
+  ni `sqlite3` (ADR-0003).
+
+Antes de archivar cada cambio pasa una **revisión adversarial** por un agente sin el
+contexto de la conversación, que hace *mutation testing*: introduce fallos a propósito
+y comprueba si los tests los detectan. En I0-T2 sobrevivieron 4 de 9 mutantes, y de
+ahí salieron tests nuevos, como aplicar varias migraciones seguidas o comprobar lo que
+`start.sh` le pasa a Docker
+([informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)).
+
+---
 
 ## 3. Modelo de datos
 
@@ -190,6 +496,8 @@ que implemente la documentación elegida decidirá cómo distinguir los dos.
 | `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
 | `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). Una orden no se repite en un mismo entregable | RF-14, RF-42 |
 
+---
+
 ## 4. Especificación de la API
 
 ContractMaker no tiene una API REST ni otros endpoints que se consuman desde fuera. Es
@@ -243,8 +551,104 @@ con SQLite (`SqliteJobRepository`). Para los tests hay una versión en memoria
 | `list_jobs() -> list[Job]` | Todos los encargos, del número más alto al más bajo |
 | `last_contract_number() -> int \| None` | El último número de la serie de RF-2, o `None` si no hay encargos |
 
-## Documentación
+---
 
-- Producto: `docs/prd/prd.md` y el glosario, `docs/glossary.md`.
-- Arquitectura: `docs/architecture/decisions.md` y sus ADR en `docs/architecture/adr/`.
-- Entrega: `docs/backlog/README.md`.
+## 5. Historias de usuario
+
+E1 tiene cinco historias, cada una con sus criterios de aceptación en
+DADO/CUANDO/ENTONCES ([E1](docs/backlog/E1-crear-encargo/README.md)). Las escribieron
+las skills `draft-stories` y `write-acceptance-criteria` del arnés, con una plantilla
+común y revisadas una a una ([prompts.md §5](prompts.md#5-historias-de-usuario)). Estas
+son las tres primeras, con algunos de sus criterios.
+
+**Historia de usuario 1: [E1-1 · Crear un encargo](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md)**
+(JTBD-1 · RF-1, RF-2, RF-4, RF-43 · RNF-7; 13 criterios)
+
+> **Como** diseñador que acaba de recibir la petición de un cliente, **quiero** dar de
+> alta el encargo con lo que ya sé de él (el cliente, el proyecto, la fecha de comienzo
+> si la tengo) y saber qué número de contrato le corresponde, **para** empezar a
+> preparar la oferta cuanto antes.
+
+- **CA-3 — Se puede crear solo con el cliente.** DADO que no hay ningún encargo, CUANDO
+  el diseñador crea un encargo solo con el cliente «Interiorismos García», ENTONCES el
+  encargo se crea con el número 20260025, sin proyecto ni fecha de comienzo, Y aparece
+  en la lista de encargos.
+- **CA-7 — El correlativo no se reinicia al cambiar de año.** DADO que existen los
+  encargos 20260031 y 20260032, CUANDO el diseñador crea un encargo en 2027, ENTONCES le
+  corresponde el 20270033.
+- **CA-9 — El encargo se conserva aunque la herramienta se cierre de golpe.** DADO que
+  el diseñador acaba de crear el encargo 20260025 y no ha hecho nada más, CUANDO la
+  herramienta se cierra a la fuerza y la vuelve a abrir, ENTONCES el encargo 20260025
+  sigue en la lista con sus datos.
+
+**Historia de usuario 2: [E1-2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-2-ver-la-lista-de-encargos.md)**
+(JTBD-4 · RF-5, RF-6 · RNF-6; 8 criterios)
+
+> **Como** diseñador que vuelve a la herramienta para seguir con una oferta, **quiero**
+> ver todos mis encargos con sus datos principales sin tener que abrirlos, **para**
+> encontrar enseguida el que tengo que preparar.
+
+- **CA-1 — Cada encargo muestra sus seis datos sin abrirlo.** DADO que existe el
+  encargo 20260031 de «Interiorismos García», con el proyecto «Reforma para baño
+  estrecho», sin horas y sin PDF generado, CUANDO el diseñador ve la lista, ENTONCES la
+  fila muestra: 20260031, «Interiorismos García», «Reforma para baño estrecho»,
+  0,00 €, «sin generar» y «en preparación».
+- **CA-3 — Sin encargos, la lista lo indica y ofrece crear uno.**
+- **CA-5 — La lista tiene los 500 encargos en 2 segundos o menos**, aunque haya que
+  desplazarse para verlos todos.
+
+**Historia de usuario 3: [E1-3 · Completar los datos del encargo](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)**
+(JTBD-1 · RF-7 en parte, RF-1, RF-43; 11 criterios)
+
+> **Como** diseñador que vuelve a un encargo a medio preparar, **quiero** abrirlo y
+> completar o corregir su cliente, su proyecto y su fecha de comienzo, **para** tener
+> la oferta lista sin tener que crear el encargo de nuevo.
+
+- **CA-6 — Una fecha no válida no se acepta y se conserva la anterior.** DADO que el
+  encargo 20260031 tiene la fecha de comienzo 05/02/2027, CUANDO el diseñador intenta
+  cambiarla a «31/02/2027», ENTONCES ve un aviso en castellano de que la fecha no es
+  válida, Y al volver a abrir el encargo su fecha sigue siendo 05/02/2027.
+- **CA-8 — El número de contrato no se puede cambiar.**
+- **CA-11 — Dos pestañas con el mismo encargo no se pisan.** DADO que el encargo
+  20260031 está abierto en dos pestañas, CUANDO el diseñador cambia el cliente en una y
+  el proyecto en la otra, ENTONCES al volver a abrirlo se ven los dos cambios.
+
+---
+
+## 6. Tickets de trabajo
+
+*Pendiente:* los tickets de E1 (uno de backend, uno de frontend y uno de base de datos)
+se añadirán aquí cuando esté decidido su formato.
+
+---
+
+## 7. Pull requests
+
+Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
+continua en verde, y se fusiona sin aplastar los commits. En los tickets de código, la
+rama empieza con un commit que contiene el cambio de OpenSpec completo, sigue con un
+commit por tarea y termina archivando el cambio.
+
+**Pull request 1: [#8 · I0-T2 · Configuración, persistencia, cálculo y una pantalla mínima](https://github.com/albertojimenezramiro/contractmaker/pull/8)**
+(41 commits)
+
+Segundo ticket del esqueleto: el módulo de cálculo con `Decimal`, la configuración en
+TOML, el repositorio en SQLite con migraciones y una página que crea encargos y los
+lista. Pasó la revisión adversarial con veredicto PASS WITH GAPS. Sus 8 hallazgos se
+trataron uno a uno antes de archivar: 6 corregidos, 1 aplazado a E3 y parte de otro a
+E1. Uno de ellos (AR-2, perder el último cambio en un apagón) cambió la decisión de
+persistencia: ADR-0016 reemplaza a ADR-0014.
+
+**Pull request 2: [#9 · I0-T3 · Comprobaciones manuales y mediciones](https://github.com/albertojimenezramiro/contractmaker/pull/9)**
+(8 commits)
+
+Cierra la iteración 0 con lo que los tests no cubren (ADR-0010): la hoja de mediciones
+de los RNF y las comprobaciones hechas a mano, como abrir la herramienta desde un móvil
+con wifi y con datos para comprobar RNF-8.
+
+**Pull request 3: [#10 · Historias de usuario y criterios de aceptación de E1](https://github.com/albertojimenezramiro/contractmaker/pull/10)**
+(10 commits)
+
+Solo documentación: las cinco historias de E1 con sus 51 criterios de aceptación, y
+los cambios que provocaron en el PRD (RF-43, sobre las fechas de comienzo válidas, y
+otras reglas descubiertas al escribir los criterios).
