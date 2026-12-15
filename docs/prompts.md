@@ -17,10 +17,12 @@ salvo que digan qué opción se eligió. Por eso hay huecos en la numeración.
 | Glosario | 38–49, 79, 83, 107, 110, 223 |
 | Épicas | 137, 138 |
 | Decisiones de arquitectura | 140, 141, 143–146, 148–154, 157, 158, 161–163, 165–167, 179, 180, 182, 185, 186, 190, 191, 193, 194, 196, 198, 200, 202, 204, 205 |
-| Arnés y forma de trabajo | 12, 14, 16, 209, 211–215, 219–221, 230–232, 248–250, 255, 256, 265, 353 |
+| Arnés y forma de trabajo | 12, 14, 16, 209, 211–215, 219–221, 230–232, 248–250, 255, 256, 265, 353, 389–391, 400, 401 |
 | Iteración 0 (OpenSpec) | 228, 235, 236, 238, 240–242, 254, 261, 268, 270, 271, 273, 274, 276, 299–302, 308 |
 | Historias y criterios de aceptación de E1 | 315–317, 322–324, 331, 333, 335, 336, 338, 344 |
-| Entrega 1 del máster | 354–360, 362, 363, 366, 370, 372–374, 377, 378 |
+| Definición de terminado | 393, 394, 396, 397, 399 |
+| Tickets de E1-1 | 404–407, 410 |
+| Entrega 1 del máster | 354–360, 362, 363, 366, 370, 372–374, 377–382, 384, 386–388, 412 |
 | Creación del arnés (otra sesión) | A1–A34 |
 
 ## Prompt 2
@@ -2111,6 +2113,249 @@ sí, escribe la sección 4 y haz el commit
 
 ```text
 vale, de acuerdo. Y también me parece bien añadir la nota acerca de RequiredDocument
+```
+
+## Prompt 379
+
+- **Fecha:** 2026-12-15 00:53:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: prompts.md
+
+```text
+sí, cita P377, escríbelas y haz el commit
+```
+
+## Prompt 380
+
+- **Fecha:** 2026-12-15 00:55:13
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: README
+
+```text
+sí, enséñame la estructura del nuevo README
+```
+
+## Prompt 381
+
+- **Fecha:** 2026-12-15 01:02:52
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: README
+
+```text
+Nombre completo: ContractMaker (¿sugieres otra cosa, crees que no es adecuado?)
+Capturas: me parece bien que hagas capturas de lo que hay hoy. Pero no entiendo por qué hay que aportar esto si la entrega 1 se supone que no incluye nada de código.
+Me parece bien referenciar documentos desde el README en lugar de copiar.
+Me vale todo
+```
+
+## Prompt 382
+
+- **Fecha:** 2026-12-15 01:05:25
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: README
+
+```text
+sí, 1.3 con el recorrido previsto sin capturas. Me parece bien aportar las secciones que podamos ya, aunque no sean obligatorias en entrega 1, siempre que no sea a costa de forzar lo que metemos y que se interprete como que no contesta lo que pide la sección. Mi nombre completo: Alberto Jiménez Ramiro
+```
+
+## Prompt 384
+
+- **Fecha:** 2026-12-15 01:20:55
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: README
+
+```text
+Me vale. La entrega 1 incluirá los tickets de las historias de E1, o al menos alguna de ellas, pero no incluirá código hecho de ninguna de ellas. Por tanto, la info sobre los tests no creo que cambie, así que la podemos dejar. Cambiarán en el futuro y habrá que refrescarlas en siguientes entradas.
+```
+
+## Prompt 386
+
+- **Fecha:** 2026-12-15 01:37:07
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: README
+
+```text
+acerca de las historias de usuario y sus criterios de aceptación, por qué en algunas no aparece la redacción completa? como en CA-3 y CA-5 de E1-2; en el README
+```
+
+## Prompt 387
+
+- **Fecha:** 2026-12-15 01:38:36
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: README
+
+```text
+sí, cámbialos por los textos completos y haz el commit. La elección de historias y criterios creo que está bien hecha
+```
+
+## Prompt 388
+
+- **Fecha:** 2026-12-15 01:41:16
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: tickets
+
+```text
+no. Primero resolveré el tema de los tickets
+```
+
+## Prompt 389
+
+- **Fecha:** 2026-12-15 20:32:18
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** arnés: skills de tickets y definición de terminado
+
+```text
+ya tengo skills nuevas en el plugin de backlog para tratar con los tickets. Colateralmente, tengo una también para concretar el definition of done del proyecto y de los diferentes tipos de tickets o de sus naturalezas. Lee todo lo referente a estas skills y veamos cuáles deben ser los siguientes pasos que hagamos para la entrega. Por de pronto, en algún momento vamos a tener que ejecutar define-done para crear el definition of done de este proyecto concreto y todo lo que define también, antes de generar tickets.
+```
+
+## Prompt 390
+
+- **Fecha:** 2026-12-15 20:59:07
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** arnés: sincronización y diseño de la interfaz
+
+```text
+sí, sincroniza el arnés en harness/product-backlog-tickets. Me estoy preguntando también (teniendo en cuenta que este producto tiene interfaz gráfica web) en qué momento se habla sobre el diseño y aspecto de esa interfaz y se toman decisiones sobre ella (aspecto común, lenguaje visual,... la clase de cosas que aplica de forma transversal al crear elemento gráficos). No sé si toca ya, si lo debo dejar fuera de la entrega 1 o si tendría que concretar cosas antes de esta entrega para que entren. No sé si se hace con openspec:explore o si directamente mediante una sesión normal. Y tampoco sé hasta dónde debo llegar en esto o cómo documentarlo.
+```
+
+## Prompt 391
+
+- **Fecha:** 2026-12-15 21:06:33
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** arnés: diseño de la interfaz
+
+```text
+sí, haz el commit y apunta la nota en tasks.md. Sobre esto de la interfaz, no tengo demasiado conocimiento sobre eso, pero tengo alguna que otra nota sobre la gestión de interfaces del master, que te compartiré por si aplican. Tengo dudas de si aplican porque están orientadas creo que a interfaces web y componentes gráficos definidos con html. Pero quizá la metodología y buenas prácticas que describen sí apliquen, aunque mediante herramientas diferentes. Ya lo veremos en su momento.
+```
+
+## Prompt 393
+
+- **Fecha:** 2026-12-15 21:22:24
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** definición de terminado
+
+```text
+/product-backlog:define-done
+```
+
+## Prompt 394
+
+- **Fecha:** 2026-12-15 21:34:25
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** definición de terminado
+
+```text
+si nos aplica mejor una distinción diferente a la propuesta por la skill por la naturaleza de nuestro producto, podemos cambiar esto. Me parece bien que separes interfaz de dominio. Me parece bien el entorno como capa. Sobre naturalezas, me parece bien tus propuestas. Qué propones con Cobertura?
+```
+
+## Prompt 396
+
+- **Fecha:** 2026-12-15 23:29:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** definición de terminado
+
+```text
+acepto tus recomendaciones
+```
+
+## Prompt 397
+
+- **Fecha:** 2026-12-15 23:34:24
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** definición de terminado
+
+```text
+sí, implementa del 1 al 4 en esta rama
+```
+
+## Prompt 399
+
+- **Fecha:** 2026-12-15 23:48:19
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** definición de terminado
+
+```text
+sí, escríbelo todo y haz el commit. En el doc del definition of done, no sería mejor que el "Cómo se garantiza", que explica cada tag [xxx] estuviera antes de presentar todas las condiciones que usan esas tags para que al leerlas ya se sepa lo que son?
+```
+
+## Prompt 400
+
+- **Fecha:** 2026-12-15 23:55:54
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** arnés: plantilla de la definición de terminado
+
+```text
+he cambiado la plantilla como hemos hecho aquí
+```
+
+## Prompt 401
+
+- **Fecha:** 2026-12-15 23:57:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** arnés: plantilla de la definición de terminado
+
+```text
+no voy a cambiar el número de versión, lo dejamos como está. Copia la plantilla a harness/product-backlog y haz el commit
+```
+
+## Prompt 404
+
+- **Fecha:** 2026-12-16 00:02:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** tickets de E1-1
+
+```text
+/product-backlog:draft-tickets E1-1
+```
+
+## Prompt 405
+
+- **Fecha:** 2026-12-16 00:13:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** tickets de E1-1
+
+```text
+acepto tu recomendación y lo podemos intentar resolver ahora
+```
+
+## Prompt 406
+
+- **Fecha:** 2026-12-16 00:14:26
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** criterios de aceptación de E1-1
+
+```text
+/product-backlog:write-acceptance-criteria E1-1
+```
+
+## Prompt 407
+
+- **Fecha:** 2026-12-16 00:17:04
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** criterios de aceptación de E1-1
+
+```text
+sí, la excepción en CA-9; enséñame la redacción final
+```
+
+## Prompt 410
+
+- **Fecha:** 2026-12-16 00:24:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** tickets de E1-1
+
+```text
+no tengo encargos reales en base de datos. Me gustaría usar un campo de calendario porque es más cómodo para el usuario, pero esto es sujeto a ver si complica demasiado la implementación. Sí sigo pensando en mirar lo de la guía visual antes de empezar con la implementación en openspec, pero después de tener algunos tickets creados y de hacer la entrega. Apruebo todo.
+```
+
+## Prompt 412
+
+- **Fecha:** 2026-12-16 00:27:10
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1: tickets
+
+```text
+hazme el push y el PR
 ```
 
 ## Creación del arnés
