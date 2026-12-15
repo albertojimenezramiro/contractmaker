@@ -7,7 +7,15 @@ Condiciones para dar un ticket por terminado y entregable. No dicen qué hace el
 (eso son sus criterios de aceptación), sino cómo se entrega cualquier ticket de su tipo.
 
 El DoD de un ticket = **proyecto + su naturaleza + cada una de sus capas + sus condiciones
-propias**. Los tickets citan las condiciones por id.
+propias**. Los tickets citan las condiciones por id. Los ids no se reutilizan. Una
+condición retirada se queda tachada con su fecha: ~~C-<CAPA>-n~~ retirada <fecha>.
+
+## Cómo se garantiza
+
+- `[hook]`: un hook de Claude Code bloquea al agente si no se cumple.
+- `[CI]`: un paso del pipeline lo comprueba y bloquea la fusión.
+- `[revisión]`: lo comprueba la revisión adversarial del PR.
+- `[manual]`: lo comprueba una persona antes de cerrar.
 
 ## Proyecto
 
@@ -38,13 +46,4 @@ Cada ticket declara una o varias.
 
 <… una sección por capa …>
 
-## Cómo se garantiza
-
-- `[hook]`: un hook de Claude Code bloquea al agente si no se cumple.
-- `[CI]`: un paso del pipeline lo comprueba y bloquea la fusión.
-- `[revisión]`: lo comprueba la revisión adversarial del PR.
-- `[manual]`: lo comprueba una persona antes de cerrar.
-
-Los ids no se reutilizan. Una condición retirada se queda tachada con su fecha:
-~~C-<CAPA>-n~~ retirada <fecha>.
 ```
