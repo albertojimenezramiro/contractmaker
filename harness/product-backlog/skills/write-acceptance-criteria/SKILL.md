@@ -159,12 +159,15 @@ Solo con aprobación explícita, y **sin cambiar la redacción acordada**:
 
 ## Al terminar
 
-Di si la historia está lista para convertirse en un cambio de OpenSpec:
+Di si la historia está lista para descomponerse en tickets e implementarse:
 
 - **Bloqueada** si tiene preguntas abiertas que afectan a sus criterios.
 - **Con aviso** si tiene reglas pendientes de incorporar al PRD: se puede implementar, pero
   conviene resolver antes esos hallazgos.
 - **Lista** en otro caso.
+
+Si no está bloqueada, el siguiente paso, cuando vaya a implementarse, es
+`/product-backlog:draft-tickets` sobre ella.
 
 Si se trabaja una épica entera, pasa a la siguiente historia de su orden.
 
