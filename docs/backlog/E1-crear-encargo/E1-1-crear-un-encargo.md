@@ -80,3 +80,74 @@
 **DADO** que hoy es 12/12/2026 \
 **CUANDO** el diseñador crea un encargo con la fecha de comienzo 01/12/2026 \
 **ENTONCES** el encargo se crea con esa fecha, sin ningún aviso
+
+## Tickets
+
+### E1-1.1 - El encargo nace con cliente, proyecto y fecha de comienzo
+
+**Naturaleza:** Funcionalidad · **Capas:** Dominio, Aplicación \
+**Entrega:** el encargo tiene fecha de comienzo, un dato de solo espacios cuenta como vacío, una fecha que no existe se rechaza, y se crea con los tres datos a la vez; los criterios de numeración, que ya se cumplen, quedan enlazados a sus scenarios y tests. Cierra CA-6, CA-7, CA-8, CA-11. \
+**Depende de:** — \
+**Talla:** M. Ancla de la historia: dos capas con patrón previo (el encargo y `OpenJobs`), tres reglas nuevas y cuatro criterios ya cumplidos que solo hay que enlazar; sin decisiones pendientes. \
+**Riesgo:** medio \
+**Nota de riesgo:** que «05/02/2027» se lea como 2 de mayo. Sería un error silencioso: la fecha es válida, nadie lo nota, y más adelante movería los plazos del contrato (RF-18, RF-19). Probar días menores y mayores que 12 (05/02 y 13/02) y el 29/02 de un año no bisiesto. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DOM-1, C-DOM-2, C-DOM-3 + C-APP-1, C-APP-2
+
+### E1-1.2 - Guardar la fecha de comienzo
+
+**Naturaleza:** Funcionalidad · **Capas:** Persistencia \
+**Entrega:** la fecha de comienzo se guarda y se recupera, también tras un cierre forzado y en una base de datos que ya existía antes del cambio. Cierra CA-9. \
+**Depende de:** E1-1.1 \
+**Talla:** S. Una capa; es la primera migración real, pero el esquema versionado, la copia previa y los tests parametrizados del repositorio ya existen. \
+**Riesgo:** medio \
+**Nota de riesgo:** que la fecha se guarde al crear y no al guardar un cambio, o al revés. No se notaría hasta reiniciar. Cubrirlo con el test de cierre forzado con la fecha y con los tests del repositorio para crear y para guardar. La migración es difícil de deshacer, pero aún no hay encargos reales. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DAT-1, C-DAT-2
+
+### E1-1.3 - Crear el encargo con los tres datos desde la pantalla
+
+**Naturaleza:** Funcionalidad · **Capas:** Interfaz \
+**Entrega:** la pantalla pide cliente, proyecto y fecha de comienzo, enseña el encargo creado con su número, y avisa en castellano de una fecha no válida y de que el encargo no se ha guardado. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-10, CA-12, CA-13. \
+**Depende de:** E1-1.1; Guía de interfaz; E1-1.2 (solo impide cerrar) \
+**Talla:** L. Ocho criterios; tres comportamientos nuevos en pantalla (el encargo creado y dos avisos); el aviso de guardado exige simular un directorio sin escritura; sin patrón previo; dos comprobaciones manuales en su definición de terminado. Se prefiere un calendario para la fecha si no complica demasiado la implementación: con calendario podría bajar a M. \
+**Riesgo:** medio \
+**Nota de riesgo:** que la primera pantalla real haya que rehacerla al aplicar la guía de interfaz, y que un fallo al guardar deje el formulario como si hubiera ido bien (AR-5). Hacer la guía antes y probar el directorio sin escritura. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-UI-1, C-UI-2, C-UI-3
+- Se quita del README de E1 la nota «Pendiente de I0» de AR-5, que recoge CA-10. *(propia)*
+
+### Cobertura
+
+| Criterio | Lo cierra | Contribuyen |
+|---|---|---|
+| CA-1 | E1-1.3 | E1-1.1, E1-1.2 |
+| CA-2 | E1-1.3 | E1-1.1 |
+| CA-3 | E1-1.3 | E1-1.1 |
+| CA-4 | E1-1.3 | E1-1.1 |
+| CA-5 | E1-1.3 | E1-1.1 |
+| CA-6 | E1-1.1 | — |
+| CA-7 | E1-1.1 | — |
+| CA-8 | E1-1.1 | — |
+| CA-9 | E1-1.2 | E1-1.1, E1-1.3 |
+| CA-10 | E1-1.3 | — |
+| CA-11 | E1-1.1 | — |
+| CA-12 | E1-1.3 | E1-1.1 |
+| CA-13 | E1-1.3 | E1-1.1 |
+
+### Dependencias
+
+```mermaid
+flowchart LR
+  T1["E1-1.1 - El encargo nace con cliente, proyecto y fecha de comienzo"] --> T2["E1-1.2 - Guardar la fecha de comienzo"]
+  T1 --> T3["E1-1.3 - Crear el encargo con los tres datos desde la pantalla"]
+  T2 -.-> T3
+  EXT1(["Guía de interfaz"]) --> T3
+```
+
+Línea continua: impide empezar. Discontinua: solo impide cerrar.
+
+### Orden de implementación
+
+| Orden | Ticket | Motivo | En paralelo con |
+|---|---|---|---|
+| 1 | E1-1.1 | E1-1.2 y E1-1.3 no pueden empezar sin él | — |
+| 2 | E1-1.2 | Más arriesgado que E1-1.3 (migración difícil de deshacer), y E1-1.3 lo necesita para cerrar | E1-1.3 |
+| 3 | E1-1.3 | Solo se cierra con E1-1.2 hecho y espera a la guía de interfaz; es el de más valor | E1-1.2 |
