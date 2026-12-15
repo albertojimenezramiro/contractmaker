@@ -337,8 +337,9 @@ docs/
 ├── prd/                PRD, hallazgos y mediciones de la línea base
 ├── architecture/       Mapa de decisiones, ADR, C4 y hallazgos
 ├── backlog/            Épicas, historias, criterios y tickets
+├── definition-of-done.md  Definición de terminado de los tickets
 └── glossary.md         Glosario: qué significa cada término y cómo se llama en código
-openspec/               Cambios de OpenSpec, uno por ticket, y sus specs
+openspec/               Cambios de OpenSpec (uno por ticket en I0 y uno por historia desde E1) y sus specs
 harness/                Copia de consulta de los plugins del arnés de IA
 main.py, start.sh, tests.sh, Dockerfile, pyproject.toml
 ```
@@ -354,7 +355,7 @@ sobreviven a cada reconstrucción, y la base de datos migra sola al arrancar.
 ```mermaid
 flowchart LR
   subgraph dev["Desarrollo"]
-    rama["Rama corta<br/><i>un ticket = un cambio de OpenSpec</i>"]
+    rama["Rama corta<br/><i>un ticket = un grupo de tareas del cambio de su historia</i>"]
     local["./tests.sh<br/><i>en Docker</i>"]
   end
   subgraph gh["GitHub"]
@@ -397,7 +398,7 @@ en no publicar datos personales:
 
 ### 2.6. Tests
 
-150 tests, con un 100 % de cobertura de líneas, que se ejecutan en unos 9 segundos
+179 tests, con un 100 % de cobertura de líneas, que se ejecutan en unos 9 segundos
 dentro de Docker ([ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md)).
 Cada test cita en su nombre o en su docstring el RF o el RNF que prueba, o el ADR si es
 técnico. Algunos ejemplos:
@@ -410,8 +411,10 @@ técnico. Algunos ejemplos:
   recibe `400`.
 - **Interfaz:** un encargo creado aparece en la lista sin recargar; dos usuarios a la
   vez reciben números consecutivos distintos.
-- **Arquitectura:** el dominio no importa nada de la interfaz, la persistencia, NiceGUI
-  ni `sqlite3` (ADR-0003).
+- **Arquitectura y reglas del proyecto:** el dominio no importa nada de la interfaz, la
+  persistencia, NiceGUI ni `sqlite3` (ADR-0003); la interfaz no importa la persistencia;
+  cada test cita lo que prueba; solo entran datos de ejemplo del diseñador; cada
+  dependencia va con versión exacta.
 
 Antes de archivar cada cambio pasa una **revisión adversarial** por un agente sin el
 contexto de la conversación, que hace *mutation testing*: introduce fallos a propósito
@@ -583,7 +586,8 @@ son las tres primeras, con algunos de sus criterios.
 **CA-9 — El encargo se conserva aunque la herramienta se cierre de golpe** \
 **DADO** que el diseñador acaba de crear el encargo 20260025 de «Interiorismos García», con el proyecto «Reforma para baño estrecho» y la fecha 05/02/2027, y no ha hecho nada más \
 **CUANDO** la herramienta se cierra a la fuerza y el diseñador la vuelve a abrir \
-**ENTONCES** el encargo 20260025 sigue en la lista de encargos, con esos tres datos
+**ENTONCES** el encargo 20260025 sigue en la lista de encargos, con ese cliente y ese proyecto \
+**Y** conserva la fecha de comienzo 05/02/2027
 
 **Historia de usuario 2: [E1-2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-2-ver-la-lista-de-encargos.md)**
 (JTBD-4 · RF-5, RF-6 · RNF-6; 8 criterios)
@@ -635,8 +639,154 @@ son las tres primeras, con algunos de sus criterios.
 
 ## 6. Tickets de trabajo
 
-*Pendiente:* los tickets de E1 (uno de backend, uno de frontend y uno de base de datos)
-se añadirán aquí cuando esté decidido su formato.
+Los tres tickets son los de E1-1 · Crear un encargo, la siguiente historia que se
+implementa. Los escribió la skill `draft-tickets` del arnés justo antes de implementarla
+([prompts.md §6](prompts.md#6-tickets-de-trabajo)), y están en la sección «Tickets» de
+[la historia](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md#tickets), con su
+cobertura, sus dependencias y su orden. Uno es de backend (dominio y aplicación), otro de
+base de datos y otro de frontend.
+
+**Cómo es un ticket aquí**
+
+- **No define criterios:** cierra los de su historia. **Tampoco diseña:** las columnas,
+  los tipos o los componentes se deciden en el cambio de OpenSpec, con los tests
+  primero.
+- **Declara una naturaleza y unas capas.** Su definición de terminado se compone con las
+  condiciones de [definition-of-done.md](docs/definition-of-done.md): las del proyecto,
+  las de su naturaleza, las de sus capas y las suyas propias. Cada condición dice cómo se
+  garantiza: `[CI]` (bloquea la fusión), `[revisión]` (la revisión adversarial) o
+  `[manual]`.
+- **Un cambio de OpenSpec por historia,** con un grupo de tareas por ticket. Cada ticket
+  va en su rama (`e1/e1-1.1-…`) y sigue estos pasos:
+  1. `/openspec-apply-change` con las tareas de su grupo, haciendo un commit por tarea
+     (`feat(E1-1.1): …`) solo si `tests.sh` pasa;
+  2. `/openspec-verify-change`;
+  3. `/adversarial-review`;
+  4. el pull request.
+
+  El último ticket archiva el cambio.
+
+**Definición de terminado común.** Los tres son de naturaleza Funcionalidad, así que
+comparten estas condiciones:
+
+- **P-1** `./tests.sh` pasa en el PR del ticket: lint, formato, tests de los tres niveles
+  y prueba de humo. `[CI]`
+- **P-2** Cada test cita en su nombre o en su docstring el RF, RNF o ADR que prueba. `[CI]`
+- **P-3** Se ha hecho `/adversarial-review` sobre la rama del ticket; el veredicto no es
+  FAIL y cada Major está corregido o aceptado por el usuario. `[manual]`
+- **P-4** Cada tarea del ticket está marcada en el `tasks.md` del cambio y tiene su propio
+  commit en Conventional Commits, con el id del ticket como ámbito. `[manual]`
+- **P-5** Ningún fichero tiene una firma, un IBAN o un email que no sean de ejemplo; el
+  único email real admitido es `3dmagister@gmail.com`. `[CI]` en el código, los tests y la
+  configuración de ejemplo; `[revisión]` en el resto.
+- **P-6** Los términos del dominio en el código son los de «En código» del glosario, y un
+  término nuevo está añadido al glosario. `[revisión]`
+- **N-FUN-1** Cada criterio que el ticket cierra tiene un scenario en las specs del cambio
+  y un test que comprueba su `THEN`. `[revisión]`
+- **N-FUN-2** Los criterios que el ticket cierra se han recorrido de punta a punta en la
+  aplicación arrancada con `./start.sh`. `[manual]`
+
+**Dependencias y orden:** E1-1.1, después E1-1.2 y E1-1.3, que pueden ir en paralelo.
+
+```mermaid
+flowchart LR
+  T1["E1-1.1 - El encargo nace con cliente, proyecto y fecha de comienzo"] --> T2["E1-1.2 - Guardar la fecha de comienzo"]
+  T1 --> T3["E1-1.3 - Crear el encargo con los tres datos desde la pantalla"]
+  T2 -.-> T3
+  EXT1(["Guía de interfaz"]) --> T3
+```
+
+Línea continua: impide empezar. Discontinua: solo impide cerrar.
+
+**Ticket 1 · backend: E1-1.1 · El encargo nace con cliente, proyecto y fecha de comienzo**
+(Funcionalidad · Dominio, Aplicación · talla M · riesgo medio)
+
+- **Punto de partida:** el encargo tiene número, cliente, proyecto y estado, y `OpenJobs`
+  lo crea solo con el cliente. El número de contrato ya funciona desde I0, con sus tests:
+  es correlativo, no se reinicia con el año, usa el año de España y no se repite entre
+  pestañas.
+- **Entrega:** el encargo tiene fecha de comienzo, un dato de solo espacios cuenta como
+  vacío, una fecha que no existe se rechaza, y se crea con los tres datos a la vez; los
+  criterios de numeración, que ya se cumplen, quedan enlazados a sus scenarios y tests.
+- **Cierra:** CA-6 «El correlativo sigue la serie dentro del año», CA-7 «El correlativo
+  no se reinicia al cambiar de año», CA-8 «El año es el de España» y CA-11 «Dos encargos
+  nunca comparten número».
+- **Contribuye a:** CA-1 a CA-5, CA-9, CA-12 y CA-13.
+- **Depende de:** nada.
+- **Nota de riesgo:** que «05/02/2027» se lea como 2 de mayo. Sería un error silencioso:
+  la fecha es válida, nadie lo nota, y más adelante movería los plazos del contrato
+  (RF-18, RF-19). Probar días menores y mayores que 12 (05/02 y 13/02) y el 29/02 de un
+  año no bisiesto.
+- **Definición de terminado, además de la común:**
+  - **C-DOM-1** Ningún módulo del dominio importa la interfaz, la persistencia, la
+    configuración, `open_jobs`, NiceGUI, `sqlite3` ni `tomllib`. `[CI]`
+  - **C-DOM-2** Horas, tarifas e importes son `Decimal`, y solo se redondea en
+    `domain/calculation.py`, con `ROUND_HALF_UP`. `[revisión]`
+  - **C-DOM-3** Las fechas y los años salen del reloj inyectado, en hora de España; nunca
+    de `datetime.now()` sin zona. `[revisión]`
+  - **C-APP-1** La interfaz solo cambia encargos a través de `OpenJobs`: no importa la
+    persistencia, el contrato del repositorio ni `sqlite3`. `[CI]`
+  - **C-APP-2** Cada operación nueva de `OpenJobs` que cambia un encargo tiene un test con
+    dos pestañas sobre el mismo encargo. `[revisión]`
+
+**Ticket 2 · base de datos: E1-1.2 · Guardar la fecha de comienzo**
+(Funcionalidad · Persistencia · talla S · riesgo medio)
+
+- **Punto de partida:** el esquema está en su versión 1 y guarda de cada encargo el
+  número, el cliente, el proyecto y el estado, sin la fecha de comienzo, que ya está en
+  el modelo lógico ([§3](#3-modelo-de-datos)). Las migraciones están numeradas y se
+  aplican al arrancar, cada una en su transacción y con una copia previa de la base de
+  datos. Cada escritura llega al disco antes de volver
+  ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+- **Entrega:** la fecha de comienzo se guarda y se recupera, también tras un cierre
+  forzado y en una base de datos que ya existía antes del cambio.
+- **Cierra:** CA-9 «El encargo se conserva aunque la herramienta se cierre de golpe».
+- **Contribuye a:** CA-1.
+- **Depende de:** E1-1.1.
+- **Nota de riesgo:** que la fecha se guarde al crear y no al guardar un cambio, o al
+  revés. No se notaría hasta reiniciar. Cubrirlo con el test de cierre forzado con la
+  fecha y con los tests del repositorio para crear y para guardar. La migración es
+  difícil de deshacer, pero aún no hay encargos reales.
+- **Definición de terminado, además de la común:**
+  - **C-DAT-1** Un cambio de esquema es una migración nueva y numerada, nunca la edición
+    de una existente, con un test que migra desde la versión anterior y comprueba la copia
+    previa. `[revisión]`
+  - **C-DAT-2** Cada método nuevo o modificado del repositorio pasa los mismos tests con
+    el repositorio en memoria y con SQLite. `[revisión]`
+
+**Ticket 3 · frontend: E1-1.3 · Crear el encargo con los tres datos desde la pantalla**
+(Funcionalidad · Interfaz · talla L · riesgo medio)
+
+- **Punto de partida:** la página de inicio tiene un formulario con un solo dato, el
+  cliente, y la lista de encargos. Si guardar falla, la pantalla no dice nada y el error
+  solo queda en el registro (AR-5, aplazado de I0 a E1).
+- **Entrega:** la pantalla pide cliente, proyecto y fecha de comienzo, enseña el encargo
+  creado con su número, y avisa en castellano de una fecha no válida y de que el encargo
+  no se ha guardado.
+- **Cierra:** CA-1 «El encargo se crea con los tres datos», CA-2 «El diseñador ve el
+  número que le corresponde al crearlo», CA-3 «Se puede crear solo con el cliente», CA-4
+  «Se puede crear sin ningún dato», CA-5 «Un dato de solo espacios cuenta como vacío»,
+  CA-10 «Si no se puede guardar, se avisa», CA-12 «Una fecha no válida no se acepta» y
+  CA-13 «Se acepta una fecha anterior a hoy».
+- **Contribuye a:** CA-9.
+- **Depende de:**
+  - E1-1.1;
+  - la guía de interfaz, que se escribirá después de esta entrega;
+  - E1-1.2, solo para cerrar.
+- **Talla:** se prefiere un calendario para la fecha si no complica demasiado la
+  implementación; con él, podría bajar a M.
+- **Nota de riesgo:** que la primera pantalla real haya que rehacerla al aplicar la guía
+  de interfaz, y que un fallo al guardar deje el formulario como si hubiera ido bien
+  (AR-5). Hacer la guía antes y probar el directorio sin escritura.
+- **Definición de terminado, además de la común:**
+  - **C-UI-1** Los textos que ve el usuario están en castellano, y los importes y las
+    fechas, como «1.234,56 €» y «dd/mm/aaaa». `[revisión]`
+  - **C-UI-2** Cada pantalla o componente nuevo tiene un test en `tests/ui` con la
+    fixture `user` de NiceGUI. `[revisión]`
+  - **C-UI-3** Las pantallas que toca el ticket se usan a 1366 × 768 sin desplazamiento
+    horizontal. `[manual]`
+  - Se quita del README de E1 la nota «Pendiente de I0» de AR-5, que recoge CA-10.
+    *(propia)*
 
 ---
 
@@ -645,7 +795,9 @@ se añadirán aquí cuando esté decidido su formato.
 Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
 continua en verde, y se fusiona sin aplastar los commits. En los tickets de código, la
 rama empieza con un commit que contiene el cambio de OpenSpec completo, sigue con un
-commit por tarea y termina archivando el cambio.
+commit por tarea y termina archivando el cambio. Así fue en I0. Desde E1, cada historia
+es un cambio de OpenSpec y cada ticket, un PR con su grupo de tareas; el último archiva
+el cambio.
 
 **Pull request 1: [#8 · I0-T2 · Configuración, persistencia, cálculo y una pantalla mínima](https://github.com/albertojimenezramiro/contractmaker/pull/8)**
 (41 commits)
