@@ -1,10 +1,13 @@
-"""The domain layer does not depend on the UI or the persistence layers (ADR-0003)."""
+"""The domain layer does not depend on the UI or the persistence layers (ADR-0003),
+and the UI only changes jobs through OpenJobs, never through the repository (ADR-0016)."""
 
 import ast
 from pathlib import Path
 
-DOMAIN_DIR = Path(__file__).resolve().parents[2] / "contractmaker" / "domain"
-FORBIDDEN_PREFIXES = (
+PACKAGE_DIR = Path(__file__).resolve().parents[2] / "contractmaker"
+DOMAIN_DIR = PACKAGE_DIR / "domain"
+UI_DIR = PACKAGE_DIR / "ui"
+DOMAIN_FORBIDDEN_PREFIXES = (
     "contractmaker.ui",
     "contractmaker.persistence",
     "contractmaker.configuration",
@@ -13,10 +16,15 @@ FORBIDDEN_PREFIXES = (
     "sqlite3",
     "tomllib",
 )
+UI_FORBIDDEN_PREFIXES = (
+    "contractmaker.persistence",
+    "contractmaker.domain.repository",
+    "sqlite3",
+)
 
 
 def _module_name(path: Path) -> str:
-    relative = path.relative_to(DOMAIN_DIR.parent.parent).with_suffix("")
+    relative = path.relative_to(PACKAGE_DIR.parent).with_suffix("")
     parts = list(relative.parts)
     if parts[-1] == "__init__":
         parts.pop()
@@ -42,16 +50,26 @@ def _imported_modules(path: Path) -> list[str]:
     return imported
 
 
-def _is_forbidden(name: str) -> bool:
-    return any(name == prefix or name.startswith(f"{prefix}.") for prefix in FORBIDDEN_PREFIXES)
+def _is_forbidden(name: str, forbidden_prefixes: tuple[str, ...]) -> bool:
+    return any(name == prefix or name.startswith(f"{prefix}.") for prefix in forbidden_prefixes)
+
+
+def _violations(layer_dir: Path, forbidden_prefixes: tuple[str, ...]) -> list[str]:
+    return [
+        f"{path.relative_to(PACKAGE_DIR.parent)} imports {name}"
+        for path in sorted(layer_dir.rglob("*.py"))
+        for name in _imported_modules(path)
+        if _is_forbidden(name, forbidden_prefixes)
+    ]
 
 
 def test_domain_does_not_import_ui_or_persistence() -> None:
     """ADR-0003: no domain module imports the UI, persistence, configuration, open jobs, NiceGUI, sqlite3 or tomllib."""
-    violations = [
-        f"{path.relative_to(DOMAIN_DIR.parent.parent)} imports {name}"
-        for path in sorted(DOMAIN_DIR.rglob("*.py"))
-        for name in _imported_modules(path)
-        if _is_forbidden(name)
-    ]
+    violations = _violations(DOMAIN_DIR, DOMAIN_FORBIDDEN_PREFIXES)
+    assert not violations, "\n".join(violations)
+
+
+def test_ui_does_not_import_persistence_or_the_repository() -> None:
+    """ADR-0016: no UI module imports the persistence layer, the repository contract or sqlite3; it goes through OpenJobs."""
+    violations = _violations(UI_DIR, UI_FORBIDDEN_PREFIXES)
     assert not violations, "\n".join(violations)
