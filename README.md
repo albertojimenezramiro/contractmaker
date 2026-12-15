@@ -569,17 +569,21 @@ son las tres primeras, con algunos de sus criterios.
 > si la tengo) y saber qué número de contrato le corresponde, **para** empezar a
 > preparar la oferta cuanto antes.
 
-- **CA-3 — Se puede crear solo con el cliente.** DADO que no hay ningún encargo, CUANDO
-  el diseñador crea un encargo solo con el cliente «Interiorismos García», ENTONCES el
-  encargo se crea con el número 20260025, sin proyecto ni fecha de comienzo, Y aparece
-  en la lista de encargos.
-- **CA-7 — El correlativo no se reinicia al cambiar de año.** DADO que existen los
-  encargos 20260031 y 20260032, CUANDO el diseñador crea un encargo en 2027, ENTONCES le
-  corresponde el 20270033.
-- **CA-9 — El encargo se conserva aunque la herramienta se cierre de golpe.** DADO que
-  el diseñador acaba de crear el encargo 20260025 y no ha hecho nada más, CUANDO la
-  herramienta se cierra a la fuerza y la vuelve a abrir, ENTONCES el encargo 20260025
-  sigue en la lista con sus datos.
+**CA-3 — Se puede crear solo con el cliente** \
+**DADO** que no hay ningún encargo \
+**CUANDO** el diseñador crea un encargo solo con el cliente «Interiorismos García» \
+**ENTONCES** el encargo se crea con el número 20260025, sin proyecto ni fecha de comienzo \
+**Y** aparece en la lista de encargos
+
+**CA-7 — El correlativo no se reinicia al cambiar de año** \
+**DADO** que existen los encargos 20260031 y 20260032 \
+**CUANDO** el diseñador crea un encargo en 2027 \
+**ENTONCES** le corresponde el 20270033
+
+**CA-9 — El encargo se conserva aunque la herramienta se cierre de golpe** \
+**DADO** que el diseñador acaba de crear el encargo 20260025 de «Interiorismos García», con el proyecto «Reforma para baño estrecho» y la fecha 05/02/2027, y no ha hecho nada más \
+**CUANDO** la herramienta se cierra a la fuerza y el diseñador la vuelve a abrir \
+**ENTONCES** el encargo 20260025 sigue en la lista de encargos, con esos tres datos
 
 **Historia de usuario 2: [E1-2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-2-ver-la-lista-de-encargos.md)**
 (JTBD-4 · RF-5, RF-6 · RNF-6; 8 criterios)
@@ -588,14 +592,21 @@ son las tres primeras, con algunos de sus criterios.
 > ver todos mis encargos con sus datos principales sin tener que abrirlos, **para**
 > encontrar enseguida el que tengo que preparar.
 
-- **CA-1 — Cada encargo muestra sus seis datos sin abrirlo.** DADO que existe el
-  encargo 20260031 de «Interiorismos García», con el proyecto «Reforma para baño
-  estrecho», sin horas y sin PDF generado, CUANDO el diseñador ve la lista, ENTONCES la
-  fila muestra: 20260031, «Interiorismos García», «Reforma para baño estrecho»,
-  0,00 €, «sin generar» y «en preparación».
-- **CA-3 — Sin encargos, la lista lo indica y ofrece crear uno.**
-- **CA-5 — La lista tiene los 500 encargos en 2 segundos o menos**, aunque haya que
-  desplazarse para verlos todos.
+**CA-1 — Cada encargo muestra sus seis datos sin abrirlo** \
+**DADO** que existe el encargo 20260031 de «Interiorismos García», con el proyecto «Reforma para baño estrecho», sin horas y sin PDF generado \
+**CUANDO** el diseñador ve la lista de encargos \
+**ENTONCES** la fila del encargo muestra: 20260031, «Interiorismos García», «Reforma para baño estrecho», 0,00 €, «sin generar» y «en preparación»
+
+**CA-3 — Sin encargos, la lista lo indica y ofrece crear uno** \
+**DADO** que no hay ningún encargo \
+**CUANDO** el diseñador ve la lista de encargos \
+**ENTONCES** ve un aviso de que no hay encargos \
+**Y** tiene una forma directa de crear uno desde ahí
+
+**CA-5 — La lista tiene los 500 encargos en 2 segundos o menos** \
+**DADO** que existen 500 encargos \
+**CUANDO** el diseñador abre la lista de encargos \
+**ENTONCES** en 2 segundos o menos están en la lista los 500 encargos, cada uno con sus seis datos, aunque haya que desplazarse para verlos todos
 
 **Historia de usuario 3: [E1-3 · Completar los datos del encargo](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)**
 (JTBD-1 · RF-7 en parte, RF-1, RF-43; 11 criterios)
@@ -604,14 +615,21 @@ son las tres primeras, con algunos de sus criterios.
 > completar o corregir su cliente, su proyecto y su fecha de comienzo, **para** tener
 > la oferta lista sin tener que crear el encargo de nuevo.
 
-- **CA-6 — Una fecha no válida no se acepta y se conserva la anterior.** DADO que el
-  encargo 20260031 tiene la fecha de comienzo 05/02/2027, CUANDO el diseñador intenta
-  cambiarla a «31/02/2027», ENTONCES ve un aviso en castellano de que la fecha no es
-  válida, Y al volver a abrir el encargo su fecha sigue siendo 05/02/2027.
-- **CA-8 — El número de contrato no se puede cambiar.**
-- **CA-11 — Dos pestañas con el mismo encargo no se pisan.** DADO que el encargo
-  20260031 está abierto en dos pestañas, CUANDO el diseñador cambia el cliente en una y
-  el proyecto en la otra, ENTONCES al volver a abrirlo se ven los dos cambios.
+**CA-6 — Una fecha no válida no se acepta y se conserva la anterior** \
+**DADO** que el encargo 20260031 tiene la fecha de comienzo 05/02/2027 \
+**CUANDO** el diseñador intenta cambiarla a «31/02/2027» \
+**ENTONCES** ve un aviso en castellano de que la fecha no es válida \
+**Y** al volver a abrir el encargo, su fecha de comienzo sigue siendo 05/02/2027
+
+**CA-8 — El número de contrato no se puede cambiar** \
+**DADO** que el diseñador tiene abierto el encargo 20260031 \
+**CUANDO** quiere cambiar su número de contrato \
+**ENTONCES** ve el número 20260031, pero no puede cambiarlo
+
+**CA-11 — Dos pestañas con el mismo encargo no se pisan** \
+**DADO** que el encargo 20260031 está abierto en dos pestañas \
+**CUANDO** el diseñador cambia el cliente en una pestaña y el proyecto en la otra \
+**ENTONCES** al volver a abrir el encargo se ven los dos cambios
 
 ---
 
