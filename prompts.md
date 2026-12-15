@@ -62,9 +62,11 @@ flowchart TD
   dec --> epics["/product-backlog:draft-epics"]
   epics --> stories["/product-backlog:draft-stories"]
   stories --> ca["/product-backlog:write-acceptance-criteria"]
-  ca --> os["OpenSpec: propose → apply → verify"]
+  ca --> tickets["/product-backlog:draft-tickets"]
+  dod["/product-backlog:define-done<br/><i>una vez, tras la iteración 0</i>"] --> tickets
+  tickets --> os["OpenSpec: propose → apply → verify"]
   os --> adv["/adversarial-review<br/><i>subagente code-reviewer + mutation testing</i>"]
-  adv --> arch["OpenSpec: archive → pull request"]
+  adv --> arch["Pull request<br/><i>el último ticket de la historia archiva el cambio</i>"]
 
   glo["/product-definition:update-glossary<br/><i>transversal</i>"]
   glo -.- prd
@@ -89,7 +91,9 @@ cambia un término, en cualquier punto del recorrido.
 | `draft-epics` | PRD | Épicas y orden de entrega | [plantilla](harness/product-backlog/skills/draft-epics/template.md) | [backlog/](docs/backlog/README.md) |
 | `draft-stories` | Una épica | Historias de la épica | [plantilla](harness/product-backlog/skills/draft-stories/story-template.md) | [E1](docs/backlog/E1-crear-encargo/README.md) |
 | `write-acceptance-criteria` | Una historia | Criterios DADO/CUANDO/ENTONCES | [plantilla](harness/product-backlog/skills/write-acceptance-criteria/criteria-template.md) | [E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md) |
-| OpenSpec | Un ticket | Propuesta, diseño, specs y tareas; código | [config.yaml](openspec/config.yaml) | [cambios archivados](openspec/changes/archive/) |
+| `define-done` | Lo que el proyecto ya obliga (CI, revisión, reglas escritas) | Definición de terminado: condiciones por proyecto, naturaleza y capa, y tests que las garantizan | [plantilla](harness/product-backlog/skills/define-done/dod-template.md) | [definition-of-done.md](docs/definition-of-done.md) |
+| `draft-tickets` | Una historia con sus criterios | Tickets con naturaleza, capas, talla, riesgo, cobertura, dependencias y orden | [plantilla](harness/product-backlog/skills/draft-tickets/tickets-template.md) | [tickets de E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md#tickets) |
+| OpenSpec | Una historia con sus tickets (en I0, un ticket) | Propuesta, diseño, specs y tareas; código | [config.yaml](openspec/config.yaml) | [cambios archivados](openspec/changes/archive/) |
 | `adversarial-review` + `code-reviewer` | Rama del cambio | Informe con veredicto y mutation testing | [skill](.claude/skills/adversarial-review/SKILL.md) | [informe de I0-T2](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md) |
 
 ### 0.5. Principios comunes
@@ -505,6 +509,62 @@ De ahí salió el criterio CA-8, «El número de contrato no se puede cambiar».
 
 ---
 
+## 6. Tickets de trabajo
+
+**Prompt 1: la definición de terminado** (skill `define-done`,
+[P389](docs/prompts.md#prompt-389)–[P399](docs/prompts.md#prompt-399))
+
+> ya tengo skills nuevas en el plugin de backlog para tratar con los tickets.
+> Colateralmente, tengo una también para concretar el definition of done del proyecto y
+> de los diferentes tipos de tickets o de sus naturalezas. […]
+
+La skill hizo inventario de lo que el proyecto ya obliga (CI, la regla de GitHub,
+revisión adversarial) y propuso capas y naturalezas. Le pedí que se adaptara al producto
+([P394](docs/prompts.md#prompt-394)):
+
+> si nos aplica mejor una distinción diferente a la propuesta por la skill por la
+> naturaleza de nuestro producto, podemos cambiar esto. […] Qué propones con Cobertura?
+
+Cobertura pasó a ser Verificación: demostrar que algo ya construido cumple un RNF, como
+las mediciones de I0-T3. Cuatro condiciones que dependían de la revisión pasaron a ser
+tests que bloquean la fusión ([P397](docs/prompts.md#prompt-397)).
+
+- Plantilla: [dod-template.md](harness/product-backlog/skills/define-done/dod-template.md)
+- Resultado: [definition-of-done.md](docs/definition-of-done.md)
+
+**Prompt 2: los tickets de E1-1** (skill `draft-tickets`,
+[P404](docs/prompts.md#prompt-404)–[P407](docs/prompts.md#prompt-407))
+
+> /product-backlog:draft-tickets E1-1
+
+Al repartir los criterios por capas, la skill vio que CA-9 no se podía cumplir tal y
+como estaba escrito: pedía ver la fecha de comienzo en la lista, y la lista no la tiene
+(RF-5). Decidí resolverlo antes de seguir
+([P405](docs/prompts.md#prompt-405)):
+
+> acepto tu recomendación y lo podemos intentar resolver ahora
+
+Con `write-acceptance-criteria` reescribimos CA-9. La fecha se comprueba con un test,
+como excepción explícita a que todo se vea en la pantalla
+([P407](docs/prompts.md#prompt-407)).
+
+- Plantilla: [tickets-template.md](harness/product-backlog/skills/draft-tickets/tickets-template.md)
+- Resultado: [tickets de E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md#tickets)
+
+**Prompt 3: talla y riesgo con lo que solo sé yo** ([P410](docs/prompts.md#prompt-410))
+
+> no tengo encargos reales en base de datos. Me gustaría usar un campo de calendario
+> porque es más cómodo para el usuario, pero esto es sujeto a ver si complica demasiado
+> la implementación. Sí sigo pensando en mirar lo de la guía visual antes de empezar con
+> la implementación en openspec, pero después de tener algunos tickets creados y de hacer
+> la entrega. Apruebo todo.
+
+Sin datos reales, la migración de E1-1.2 se quedó en riesgo medio. El calendario quedó
+como preferencia en la talla de E1-1.3, y la guía de interfaz, como dependencia de ese
+ticket.
+
+---
+
 ## 7. Pull requests
 
 Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
@@ -518,7 +578,8 @@ continua en verde y sin aplastar los commits.
 Desde entonces, la rama de cada ticket empieza con un commit que contiene el cambio de
 OpenSpec completo (propuesta, diseño, specs y tareas). Después, el agente hace un commit
 por cada tarea terminada, solo si `tests.sh` pasa, y el archivado del cambio va en la
-misma rama, antes del PR. Así se ve en el
+misma rama, antes del PR. Desde E1, cada historia es un cambio de OpenSpec y cada ticket,
+un PR con su grupo de tareas; el último archiva el cambio. Así se ve en el
 [PR #5 de I0-T1](https://github.com/albertojimenezramiro/contractmaker/pull/5).
 
 **Prompt 2: commits atómicos** ([P271](docs/prompts.md#prompt-271))
@@ -548,3 +609,4 @@ Momentos en los que mi decisión cambió lo que proponía la IA:
 | [P308](docs/prompts.md#prompt-308) | La comprobación de RNF-8 necesitaba un acceso real desde fuera | La hice yo con el móvil: no carga ni con wifi ni con datos |
 | [P324](docs/prompts.md#prompt-324) | Un ejemplo de un criterio sugería una relación falsa entre año y correlativo | Cambiamos el ejemplo (§5) |
 | [P333](docs/prompts.md#prompt-333) | CA-5 de E1-2 no dejaba claro si «se ve completa» era tiempo de carga o caber en una pantalla | Ahora dice «aunque haya que desplazarse» |
+| [P399](docs/prompts.md#prompt-399) | La definición de terminado explicaba las marcas `[CI]`, `[revisión]`… al final, después de las condiciones que las usan | La explicación va antes, y cambié también la plantilla de la skill (§6) |
