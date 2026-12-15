@@ -112,6 +112,17 @@ cambia un término, en cualquier punto del recorrido.
   conversación (Prompt 265), y así lo puede aplicar otra sesión, incluso con Sonnet
   (Prompt 268).
 
+### 0.6. La IA en el ciclo de vida
+
+| Fase | Qué hace la IA | Dónde verlo |
+|---|---|---|
+| Análisis | Borrador de alcance, PRD y sus revisiones adversariales, glosario, épicas, historias y criterios de aceptación | §1, §5 |
+| Diseño | Mapa de decisiones y ADR con revisión adversarial, diagrama C4, modelo de datos, definición de terminado y tickets | §2, §3, §4, §6 |
+| Implementación | OpenSpec: el cambio se escribe como plan (propuesta, diseño, specs y tareas) y el agente lo aplica tarea a tarea, con un commit por tarea | §2.3, §7 |
+| Pruebas | Tests escritos con el código en cada tarea, verificación del cambio contra sus specs y revisión adversarial con *mutation testing* | §2.6 |
+| Despliegue | El script de arranque, la imagen Docker y la integración continua: decididos en ADR y escritos por el agente; la CI ejecuta el mismo `tests.sh` que en local | §2.4 |
+| Mantenimiento | Los hallazgos aplazados vuelven al backlog (AR-5 de I0 → E1-1.3), los ADR se reemplazan en lugar de editarse (ADR-0005 → 0014 → 0016), y la definición de terminado ya tiene condiciones para los tickets de bug y de refactorización | §2.1, §6 |
+
 ---
 
 ## 1. Descripción general del producto
