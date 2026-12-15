@@ -15,7 +15,7 @@
 **CA-1 — El encargo se crea con los tres datos** \
 **DADO** que no hay ningún encargo \
 **CUANDO** el diseñador crea un encargo con el cliente «Interiorismos García», el proyecto «Reforma para baño estrecho» y la fecha de comienzo 05/02/2027 \
-**ENTONCES** ve el encargo creado con esos tres datos
+**ENTONCES** al crearlo ve el encargo con esos tres datos
 
 **CA-2 — El diseñador ve el número que le corresponde al crearlo** \
 **DADO** que no hay ningún encargo y es 2026 \
@@ -56,7 +56,8 @@
 **CA-9 — El encargo se conserva aunque la herramienta se cierre de golpe** \
 **DADO** que el diseñador acaba de crear el encargo 20260025 de «Interiorismos García», con el proyecto «Reforma para baño estrecho» y la fecha 05/02/2027, y no ha hecho nada más \
 **CUANDO** la herramienta se cierra a la fuerza y el diseñador la vuelve a abrir \
-**ENTONCES** el encargo 20260025 sigue en la lista de encargos, con esos tres datos
+**ENTONCES** el encargo 20260025 sigue en la lista de encargos, con ese cliente y ese proyecto \
+**Y** conserva la fecha de comienzo 05/02/2027
 
 **CA-10 — Si no se puede guardar, se avisa** \
 **DADO** que el directorio de datos no admite escritura \
