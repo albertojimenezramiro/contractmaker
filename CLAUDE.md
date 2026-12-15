@@ -13,6 +13,9 @@ máster IA4Devs.
   `docs/architecture/adr/`; hallazgos en `docs/architecture/hallazgos-decisiones.md`.
 - Entrega: `docs/backlog/README.md` (orden de entrega). I0 es un habilitador; E1 a E6
   son épicas.
+- Definición de terminado: `docs/definition-of-done.md`. Un ticket está terminado cuando
+  cumple las condiciones del proyecto, las de su naturaleza, las de sus capas y las
+  propias.
 - Arnés: `harness/` es una copia de consulta de los plugins; no se carga.
 
 ## Reglas de documentación
@@ -56,8 +59,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   sus nombres y claves, como `catalogos.toml` o `tarifa`; ADR-0009), que son contenido
   del producto.
 - **Tests:** también en inglés. Los ids de la documentación (`RF-15`, `RNF-2`) se citan
-  tal cual, y un nombre que viene de la documentación o de los datos se cita en
-  castellano entre comillas, por ejemplo `"Perspectiva peatonal interior"`.
+  tal cual (lo comprueba un test; DoD P-2), y un nombre que viene de la documentación o
+  de los datos se cita en castellano entre comillas, por ejemplo
+  `"Perspectiva peatonal interior"`.
 - **Nombres:** PEP 8. Módulos, funciones, métodos y variables en `snake_case`; clases en
   `PascalCase`; constantes en `UPPER_CASE`.
 - **Tipos:** anotaciones en todas las funciones y métodos, públicos y privados,
@@ -82,23 +86,29 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   *rebase and merge*, nunca *squash and merge*).
 - **Ramas:** `<tipo>/<descripción>` en inglés, en minúsculas y con guiones. Tipos:
   `i0/`, `e1/`, `e2/`… para el trabajo de un ticket del backlog, con el ticket al
-  principio (`i0/t1-skeleton`); `harness/` para el arnés y las herramientas;
-  `docs/` para la documentación de producto o de arquitectura; `fix/` para una
-  corrección suelta.
+  principio (`i0/t1-skeleton`, `e1/e1-1.1-contract-number`); `harness/` para el arnés y
+  las herramientas; `docs/` para la documentación de producto o de arquitectura; `fix/`
+  para una corrección suelta.
 - **Commits:** Conventional Commits en inglés, `<type>(<scope>): <description>`. Tipos:
   `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci` y `chore`. El ámbito, si lo
-  hay, es el id del ticket: `feat(I0-T1): add startup script with network dir warning`.
-- Las épicas se dividen en historias, las historias en tickets y cada ticket es un
-  cambio de OpenSpec. I0 no tiene historias: se divide directamente en tickets.
+  hay, es el id del ticket: `feat(E1-1.1): add the contract number to new jobs`.
+- Las épicas se dividen en historias y las historias en tickets
+  (`/product-backlog:draft-tickets`). Cada historia es un cambio de OpenSpec, con un
+  grupo de tareas por ticket; cada ticket va en su rama y su pull request, y el cambio se
+  archiva en el del último ticket. I0 no tiene historias: cada uno de sus tickets fue un
+  cambio.
 - OpenSpec 2.3 con las skills instaladas en el proyecto (`.agents/skills/`, enlazadas
   desde `.claude/skills/`); se actualizan con `openspec update`. Los artefactos van en
   castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
-- Al implementar un cambio de OpenSpec, el orden es: `/openspec-apply-change`,
-  `/openspec-verify-change`, `/adversarial-review` (revisión adversarial sin contexto,
-  con *mutation testing*; el informe se guarda en el cambio si el usuario lo aprueba),
-  `/openspec-archive-change` y el pull request. Con un veredicto FAIL no se archiva.
+- Al implementar un ticket, el orden es: `/openspec-apply-change` (las tareas de su
+  grupo), `/openspec-verify-change`, `/adversarial-review` (revisión adversarial sin
+  contexto, con *mutation testing*; el informe se guarda en el cambio si el usuario lo
+  aprueba) y el pull request; en el último ticket de la historia,
+  `/openspec-archive-change` antes del pull request. Con un veredicto FAIL no se archiva
+  ni se abre el pull request. El ticket está terminado cuando cumple su definición de
+  terminado.
 
 ## Comandos
 

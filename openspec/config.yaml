@@ -10,6 +10,9 @@ context: |
   When in doubt, prefer the wording that leaves the least room for misreading
   what must be implemented.
   Code identifiers follow the "En código" field of docs/glossary.md.
+  Definition of done: docs/definition-of-done.md. A ticket is done when it meets the
+  project conditions, those of its nature, those of each of its layers and its own;
+  tickets cite them by id.
 
 rules:
   specs:
@@ -21,14 +24,24 @@ rules:
       (tests.sh passes) and does not need the next task to work.
     - Each task includes its tests together with the code (TDD), not in a later task.
     - Order tasks so that tests.sh exists as early as possible.
+    - When the change comes from a story with tickets (its "Tickets" section), group the
+      tasks by ticket, one group per ticket with the ticket id in the group title, in
+      the story's implementation order.
+    - Each group ends with the verification tasks of its ticket's definition of done,
+      citing the conditions by id (for example "Verify DoD P-1 to P-6, N-FUN-1,
+      N-FUN-2, C-DAT-1, C-DAT-2"), without copying their text. They produce no commit
+      unless they change files.
+    - What a ticket says is not done generates no tasks.
 
 operations:
   apply:
     guidance:
       - After finishing each task, run tests.sh; if it passes, make one commit for that
         task with a Conventional Commits message in English, scoped with the ticket id
-        (for example feat(I0-T1) followed by the description). Never push.
+        (for example feat(E1-1.1) followed by the description). Never push.
       - If tests.sh fails, fix it before moving on; do not commit a red state.
+      - Implement one ticket group per session, on the ticket's branch; stop at the end
+        of the group.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
