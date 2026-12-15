@@ -7,7 +7,7 @@ máster IA4Devs.
 
 > **Estado:** iteración 0 terminada (esqueleto andante: la herramienta arranca, crea
 > encargos y los muestra en la lista). E1 tiene sus historias y criterios de aceptación
-> escritos y es la siguiente en implementarse. Orden de entrega en
+> escritos, y los tickets de E1-1, y es la siguiente en implementarse. Orden de entrega en
 > [docs/backlog/README.md](docs/backlog/README.md).
 
 ## Índice
@@ -94,14 +94,15 @@ El MVP se entrega en épicas, en este orden
 | Épica | Qué permite | Estado |
 |---|---|---|
 | I0 · Esqueleto andante | Arrancar la herramienta con el stack decidido, crear un encargo y verlo en la lista | Hecha |
-| [E1](docs/backlog/E1-crear-encargo/README.md) · Crear un encargo y elegir lo que incluye | Dar de alta el encargo (cliente, proyecto, fecha de comienzo) con su número de contrato; elegir los entregables con una nota y la documentación que debe aportar el cliente | Historias y criterios escritos |
+| [E1](docs/backlog/E1-crear-encargo/README.md) · Crear un encargo y elegir lo que incluye | Dar de alta el encargo (cliente, proyecto, fecha de comienzo) con su número de contrato; elegir los entregables con una nota y la documentación que debe aportar el cliente | Historias y criterios escritos, y los tickets de E1-1 |
 | [E2](docs/backlog/E2-estimar-precio-y-plazo/README.md) · Estimar el precio y el plazo | Estimar cada entregable por órdenes de trabajo; ver importes, subtotal, IVA, total, pagos y plazos calculados, y el desglose | Pendiente |
 | [E3](docs/backlog/E3-generar-contrato-pdf/README.md) · Generar el contrato en PDF | Generar el contrato completo y firmado, con su presupuesto simplificado | Pendiente |
 | [E5](docs/backlog/E5-corregir-oferta/README.md) · Corregir una oferta ya generada | El encargo queda bloqueado al generar el PDF; volver a ponerlo en preparación, corregirlo y regenerar | Pendiente |
 | [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | Pendiente |
 | [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | Pendiente |
 
-E1, E2 y E3 juntas permiten ya preparar de principio a fin una oferta no urgente. Los
+E1, E2 y E3 juntas permiten ya preparar de principio a fin una oferta no urgente. Para
+la entrega final: E1, E2 y E3 (el flujo principal); E5 y E4 si da tiempo. Los
 principios que guían el producto son: «lo que se puede calcular, se calcula», «se
 elige, no se redacta» y «el envío es cosa del diseñador».
 
@@ -416,8 +417,8 @@ técnico. Algunos ejemplos:
   cada test cita lo que prueba; solo entran datos de ejemplo del diseñador; cada
   dependencia va con versión exacta.
 
-Antes de archivar cada cambio pasa una **revisión adversarial** por un agente sin el
-contexto de la conversación, que hace *mutation testing*: introduce fallos a propósito
+Antes del pull request de cada ticket pasa una **revisión adversarial** por un agente
+sin el contexto de la conversación, que hace *mutation testing*: introduce fallos a propósito
 y comprueba si los tests los detectan. En I0-T2 sobrevivieron 4 de 9 mutantes, y de
 ahí salieron tests nuevos, como aplicar varias migraciones seguidas o comprobar lo que
 `start.sh` le pasa a Docker
@@ -477,8 +478,8 @@ erDiagram
 Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
 `JobWorkOrder`, `manual_turnaround_days`, `manual_revision_days` y `catalog_position`,
 que son una propuesta: los fijarán los cambios de E2, E4 y E6. Hoy está implementado
-solo `Job` con el número, el cliente, el proyecto y el estado (versión 1 del esquema). El
-resto lo añade cada cambio de OpenSpec con su migración, que también decide los nombres
+solo `Job` con el número, el cliente, el proyecto y el estado (versión 1 del esquema);
+el ticket E1-1.2 le añade la fecha de comienzo (versión 2). El resto lo añade cada cambio de OpenSpec con su migración, que también decide los nombres
 de tabla, los tipos de SQLite y cómo se aplica cada restricción
 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
 [ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
@@ -538,6 +539,9 @@ otra ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilid
 | `get(contract_number) -> Job` | Devuelve el encargo abierto, o lo carga | RF-7 |
 | `save(job)` | Guarda el encargo entero en una transacción | RF-4 |
 | `list_jobs() -> list[Job]` | Todos los encargos, del número más alto al más bajo | RF-5 |
+
+El ticket E1-1.1 amplía `create` para que reciba también el proyecto y la fecha de
+comienzo ([§6](#6-tickets-de-trabajo)).
 
 ### 4.3. Del dominio a la persistencia: `JobRepository`
 
@@ -645,6 +649,11 @@ implementa. Los escribió la skill `draft-tickets` del arnés justo antes de imp
 [la historia](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md#tickets), con su
 cobertura, sus dependencias y su orden. Uno es de backend (dominio y aplicación), otro de
 base de datos y otro de frontend.
+
+Las capas de los tickets son las de la definición de terminado y siguen los componentes
+de la [§2.2](#22-descripción-de-componentes-principales): Dominio, Aplicación (encargos
+abiertos y arranque), Persistencia, Interfaz, Configuración y Entorno (imagen Docker,
+scripts e integración continua).
 
 **Cómo es un ticket aquí**
 
