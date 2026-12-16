@@ -42,7 +42,7 @@ ContractMaker
 Herramienta a medida para que el diseñador de un estudio de renders pase de la petición
 de un cliente a un contrato en PDF, con su presupuesto, firmado y listo para enviar.
 Sustituye un proceso manual con plantillas de LibreOffice que hoy lleva 53 minutos por
-oferta y deja pasar errores al cliente.
+oferta, sin contar la estimación, y deja pasar errores al cliente.
 
 ### **0.4. URL del proyecto:**
 
@@ -101,14 +101,36 @@ El MVP se entrega en épicas, en este orden
 | [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | Pendiente |
 | [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | Pendiente |
 
-E1, E2 y E3 juntas permiten ya preparar de principio a fin una oferta no urgente. Para
-la entrega final: E1, E2 y E3 (el flujo principal); E5 y E4 si da tiempo. Los
-principios que guían el producto son: «lo que se puede calcular, se calcula», «se
+**Alcance para el máster.** Cada funcionalidad imprescindible es una épica, redactada aquí
+como historia de usuario. Sus historias del backlog la dividen en partes que se entregan
+por separado; la [§5](#5-historias-de-usuario) muestra las de E1.
+
+- **Imprescindibles, el flujo principal de punta a punta:**
+  - **E1:** como diseñador, quiero dar de alta el encargo y elegir qué incluye, para no
+    copiar párrafos de contratos anteriores.
+  - **E2:** como diseñador, quiero estimar cada entregable por órdenes de trabajo y que
+    los importes, pagos y plazos se calculen solos, para no copiar bloques de filas ni
+    recalcular a mano.
+  - **E3:** como diseñador, quiero generar el contrato completo y firmado en PDF, para
+    enviarlo sin retocarlo fuera de la herramienta.
+- **Deseables, si da tiempo: E5 y E4.** En el producto son imprescindibles (Must en el
+  PRD), pero el flujo principal funciona sin ellas.
+- **Fuera de la entrega final: E6** (Should en el PRD).
+
+Es viable porque I0 ya dejó funcionando el stack completo (interfaz, dominio y SQLite, con
+integración continua), y las historias se dividen en tickets de una sesión de trabajo.
+
+Los principios que guían el producto son: «lo que se puede calcular, se calcula», «se
 elige, no se redacta» y «el envío es cosa del diseñador».
 
 ### **1.3. Diseño y experiencia de usuario:**
 
-Aún no hay pantallas que enseñar más allá del esqueleto; las capturas llegarán con E1.
+Hoy solo existe el esqueleto de I0: la página de inicio crea un encargo con el cliente y
+lo muestra en la lista, con su número y su estado. Las pantallas del recorrido llegarán
+con E1, después de la guía de interfaz.
+
+![Página de inicio del esqueleto de I0, con tres encargos de ejemplo](docs/capturas/inicio.png)
+
 El recorrido previsto del diseñador en el MVP
 ([PRD §5](docs/prd/prd.md#5-alcance-y-no-alcance)) es:
 
@@ -118,8 +140,8 @@ El recorrido previsto del diseñador en el MVP
 3. Elige los entregables del catálogo, cada uno con su nota («Vista de zona de baño»),
    y la documentación que debe aportar el cliente.
 4. Marca si es urgente.
-5. Estima cada entregable: trae sus órdenes habituales, y él quita las que sobran,
-   añade otras y pone las horas.
+5. Estima cada entregable: trae sus órdenes de trabajo habituales, y él quita las que
+   sobran, añade otras y pone las horas.
 6. Revisa el desglose y los totales, que se recalculan al momento.
 7. Genera el contrato en PDF, que queda en su directorio de salida y bloquea el
    encargo.
@@ -338,10 +360,17 @@ docs/
 ├── prd/                PRD, hallazgos y mediciones de la línea base
 ├── architecture/       Mapa de decisiones, ADR, C4 y hallazgos
 ├── backlog/            Épicas, historias, criterios y tickets
+├── capturas/           Capturas de pantalla de la herramienta
 ├── definition-of-done.md  Definición de terminado de los tickets
-└── glossary.md         Glosario: qué significa cada término y cómo se llama en código
+├── glossary.md         Glosario: qué significa cada término y cómo se llama en código
+└── prompts.md          Registro completo de los prompts de todas las sesiones
 openspec/               Cambios de OpenSpec (uno por ticket en I0 y uno por historia desde E1) y sus specs
 harness/                Copia de consulta de los plugins del arnés de IA
+.claude/
+├── agents/             Subagente code-reviewer (revisión adversarial del código)
+└── skills/             Skill adversarial-review y enlaces a las skills de OpenSpec
+.agents/skills/         Skills de OpenSpec, instaladas en el proyecto
+.github/workflows/      Integración continua: ci.yml ejecuta tests.sh
 main.py, start.sh, tests.sh, Dockerfile, pyproject.toml
 ```
 
@@ -389,8 +418,9 @@ en no publicar datos personales:
   ([ADR-0013](docs/architecture/adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md),
   RNF-8). La prueba de humo lo comprueba en cada ejecución, y se comprobó a mano desde
   un móvil, con wifi y con datos.
-- **Sin privilegios en el contenedor:** se ejecuta con el usuario del equipo, no como
-  root, y sin permiso de escritura sobre el código de la imagen.
+- **Sin privilegios en el contenedor:** con `start.sh`, se ejecuta con el usuario del
+  equipo, no como root, y sin permiso de escritura sobre el código de la imagen. El modo
+  de demostración, con `docker run` directo, se ejecuta como root.
 - **Configuración en solo lectura:** el directorio de configuración propia se monta con
   `:ro`.
 - **Sin datos personales en el repositorio:** la firma, el IBAN y el email reales del
@@ -418,11 +448,19 @@ técnico. Algunos ejemplos:
   dependencia va con versión exacta.
 
 Antes del pull request de cada ticket pasa una **revisión adversarial** por un agente
-sin el contexto de la conversación, que hace *mutation testing*: introduce fallos a propósito
-y comprueba si los tests los detectan. En I0-T2 sobrevivieron 4 de 9 mutantes, y de
-ahí salieron tests nuevos, como aplicar varias migraciones seguidas o comprobar lo que
-`start.sh` le pasa a Docker
+sin el contexto de la conversación, que hace *mutation testing*: introduce fallos a
+propósito y comprueba si los tests los detectan. En I0-T2 sobrevivieron 5 de los 9
+mutantes (dos de ellos porque `start.sh` no tenía tests), y de ahí salieron tests
+nuevos, como aplicar varias migraciones seguidas o comprobar lo que `start.sh` le pasa a
+Docker
 ([informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)).
+
+**Para la entrega final.** El test de punta a punta del flujo principal será un test de
+interfaz con la fixture `user` de NiceGUI y la base de datos SQLite real: crea un encargo,
+elige un entregable, lo estima, genera el PDF y comprueba el fichero generado. Recorre
+todas las capas salvo el propio navegador, que ADR-0010 dejó fuera, y la prueba de humo
+de `tests.sh` arranca además la imagen de producción. Para probarla en local, llegarán un
+`.env.example` con las tres variables de entorno y unos encargos de ejemplo.
 
 ---
 
@@ -470,6 +508,7 @@ erDiagram
     }
     EstimateLine {
         integer deliverable_id PK,FK
+        integer contract_number FK "el del encargo de su entregable"
         text code PK,FK "orden fijada en el mismo encargo"
         decimal hours "2 decimales, no negativas"
     }
@@ -479,8 +518,8 @@ Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
 `JobWorkOrder`, `manual_turnaround_days`, `manual_revision_days` y `catalog_position`,
 que son una propuesta: los fijarán los cambios de E2, E4 y E6. Hoy está implementado
 solo `Job` con el número, el cliente, el proyecto y el estado (versión 1 del esquema);
-el ticket E1-1.2 le añade la fecha de comienzo (versión 2). El resto lo añade cada cambio de OpenSpec con su migración, que también decide los nombres
-de tabla, los tipos de SQLite y cómo se aplica cada restricción
+el ticket E1-1.2 le añade la fecha de comienzo (versión 2). El resto lo añade cada
+cambio de OpenSpec con su migración, que también decide los nombres de tabla, los tipos de SQLite y cómo se aplica cada restricción
 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
 [ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
@@ -494,11 +533,65 @@ que implemente la documentación elegida decidirá cómo distinguir los dos.
 
 | Entidad | Qué es | Claves y restricciones | Requisitos |
 |---|---|---|---|
-| `Job` (encargo) | Lo que se registra para preparar una oferta | PK `contract_number`, que no se edita y continúa la serie sin reiniciarse al cambiar de año. Cliente, proyecto y fecha de comienzo pueden quedar vacíos | RF-1, RF-2, RF-43, RF-13, RF-20, RF-38, RF-29 |
+| `Job` (encargo) | Lo que se registra para preparar una oferta | PK `contract_number`, que no se edita y continúa la serie sin reiniciarse al cambiar de año. Cliente, proyecto y fecha de comienzo pueden quedar vacíos | RF-1, RF-2, RF-43, RF-40, RF-13, RF-20, RF-38, RF-29 |
 | `Deliverable` (entregable) | Un producto concreto del encargo | PK `id`, FK al encargo (1:N). Guarda una copia de los textos del tipo de entregable, no una referencia; el mismo tipo puede repetirse | RF-9, RF-10, RF-11, RF-39 |
 | `RequiredDocument` (documentación requerida) | Lo que el cliente debe aportar | PK `id`, FK al encargo (1:N). Cada tipo aparece una vez por encargo, en el orden del catálogo | RF-12, RF-39 |
 | `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
-| `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). Una orden no se repite en un mismo entregable | RF-14, RF-42 |
+| `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). FK compuesta (encargo, código) a `JobWorkOrder`; el encargo es el de su entregable. Una orden no se repite en un mismo entregable | RF-14, RF-42 |
+
+
+**Atributos.** Tipos lógicos; los de SQLite los decide cada migración.
+
+`Job`
+
+| Atributo | Tipo | Vacío | Restricciones | Descripción |
+|---|---|---|---|---|
+| `contract_number` | entero | no | PK, único; año de creación + correlativo de 4 cifras; no se edita | Número de contrato (RF-2) |
+| `client_name` | texto | sí | solo espacios cuenta como vacío | Cliente (RF-1) |
+| `project_name` | texto | sí | solo espacios cuenta como vacío | Proyecto (RF-1) |
+| `start_date` | fecha | sí | solo fechas que existen | Fecha de comienzo (RF-43) |
+| `status` | enumerado | no | `draft` o `pdf_generated`; nace en `draft`; en `pdf_generated` no se cambia nada | Estado (RF-40) |
+| `is_rush` | booleano | no | por defecto, no | Urgente (RF-13, E4) |
+| `manual_turnaround_days` | entero | sí | solo si es urgente | Plazo de realización a mano (RF-38, E4) |
+| `manual_revision_days` | entero | sí | solo si no es urgente | Plazo de cambios a mano (RF-20, E6) |
+| `contract_date` | fecha | sí | la pone la generación del PDF | Fecha del contrato (RF-29, E3) |
+
+`Deliverable`
+
+| Atributo | Tipo | Vacío | Restricciones | Descripción |
+|---|---|---|---|---|
+| `id` | entero | no | PK | Identificador |
+| `contract_number` | entero | no | FK → `Job` | Su encargo |
+| `short_name` | texto | no | copia del catálogo | Nombre corto del tipo de entregable |
+| `description` | texto | no | copia del catálogo | Descripción del tipo de entregable |
+| `note` | texto | sí | hasta 140 caracteres | Nota que lo distingue (RF-10) |
+
+`RequiredDocument`
+
+| Atributo | Tipo | Vacío | Restricciones | Descripción |
+|---|---|---|---|---|
+| `id` | entero | no | PK | Identificador |
+| `contract_number` | entero | no | FK → `Job`; cada tipo, una vez por encargo | Su encargo |
+| `description` | texto | no | copia del catálogo | Qué debe aportar el cliente |
+| `catalog_position` | entero | no | — | Orden en el catálogo al añadirse |
+
+`JobWorkOrder`
+
+| Atributo | Tipo | Vacío | Restricciones | Descripción |
+|---|---|---|---|---|
+| `contract_number` | entero | no | PK (con `code`), FK → `Job` | Su encargo |
+| `code` | texto | no | PK (con `contract_number`) | Código de la orden, p. ej. 140-110 |
+| `description` | texto | no | copia del catálogo al entrar en el encargo | Descripción de la orden |
+| `rate` | decimal | no | €/h, 2 decimales | Tarifa, negociable (RF-16, E6) |
+
+`EstimateLine`
+
+| Atributo | Tipo | Vacío | Restricciones | Descripción |
+|---|---|---|---|---|
+| `deliverable_id` | entero | no | PK (con `code`), FK → `Deliverable` | Su entregable |
+| `contract_number` | entero | no | FK (con `code`) → `JobWorkOrder`; el del encargo de su entregable | Su encargo |
+| `code` | texto | no | PK (con `deliverable_id`), FK (con `contract_number`) → `JobWorkOrder` | La orden |
+| `hours` | decimal | no | 2 decimales, no negativas | Horas estimadas (RF-14) |
 
 ---
 
@@ -566,7 +659,9 @@ E1 tiene cinco historias, cada una con sus criterios de aceptación en
 DADO/CUANDO/ENTONCES ([E1](docs/backlog/E1-crear-encargo/README.md)). Las escribieron
 las skills `draft-stories` y `write-acceptance-criteria` del arnés, con una plantilla
 común y revisadas una a una ([prompts.md §5](prompts.md#5-historias-de-usuario)). Estas
-son las tres primeras, con algunos de sus criterios.
+son las tres primeras, con algunos de sus criterios. En los ejemplos, el número de
+contrato es el año de creación seguido de un correlativo que continúa la serie anterior,
+que termina en el 20240024 (RF-2): por eso el primer encargo de 2026 recibe el 20260025.
 
 **Historia de Usuario 1**
 
@@ -665,7 +760,8 @@ scripts e integración continua).
 
 - **No define criterios:** cierra los de su historia. **Tampoco diseña:** las columnas,
   los tipos o los componentes se deciden en el cambio de OpenSpec, con los tests
-  primero.
+  primero. Para esta entrega, cada ticket lleva además un **alcance técnico previsto**: lo
+  que hoy se espera tocar, como orientación; lo fija el cambio de OpenSpec.
 - **Declara una naturaleza y unas capas.** Su definición de terminado se compone con las
   condiciones de [definition-of-done.md](docs/definition-of-done.md): las del proyecto,
   las de su naturaleza, las de sus capas y las suyas propias. Cada condición dice cómo se
@@ -725,6 +821,14 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
 - **Entrega:** el encargo tiene fecha de comienzo, un dato de solo espacios cuenta como
   vacío, una fecha que no existe se rechaza, y se crea con los tres datos a la vez; los
   criterios de numeración, que ya se cumplen, quedan enlazados a sus scenarios y tests.
+- **Alcance técnico previsto** (orientativo; lo fija el cambio de OpenSpec):
+  - `domain/job.py`: `Job` gana la fecha de comienzo (`start_date`), que puede quedar
+    vacía, y un método para cambiarla, como el cliente y el proyecto.
+  - El dominio interpreta «dd/mm/aaaa». Rechaza las fechas que no existen, como el 29/02
+    de un año no bisiesto, y acepta las anteriores a hoy.
+  - Un texto de solo espacios cuenta como vacío.
+  - `open_jobs.py`: `OpenJobs.create` recibe el cliente, el proyecto y la fecha.
+  - Tests en `tests/domain/test_job.py` y `tests/integration/test_open_jobs.py`.
 - **Cierra:** CA-6 «El correlativo sigue la serie dentro del año», CA-7 «El correlativo
   no se reinicia al cambiar de año», CA-8 «El año es el de España» y CA-11 «Dos encargos
   nunca comparten número».
@@ -759,6 +863,14 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
   ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 - **Entrega:** la fecha de comienzo se guarda y se recupera, también tras un cierre
   forzado y en una base de datos que ya existía antes del cambio.
+- **Alcance técnico previsto** (orientativo; lo fija el cambio de OpenSpec):
+  - `persistence/migrations.py`: la migración 2 añade la fecha de comienzo a los
+    encargos, que puede quedar vacía. Las bases de datos en versión 1 pasan a la 2, con
+    copia previa.
+  - `sqlite_repository.py` y `memory_repository.py` guardan y leen la fecha en `add`,
+    `save`, `get` y `list_jobs`.
+  - Tests en `test_migrations.py` (desde la versión 1), `test_job_repository.py` (con los
+    dos repositorios) y `test_durability.py` (cierre forzado con la fecha).
 - **Cierra:** CA-9 «El encargo se conserva aunque la herramienta se cierre de golpe».
 - **Contribuye a:** CA-1.
 - **Depende de:** E1-1.1.
@@ -784,6 +896,14 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
 - **Entrega:** la pantalla pide cliente, proyecto y fecha de comienzo, enseña el encargo
   creado con su número, y avisa en castellano de una fecha no válida y de que el encargo
   no se ha guardado.
+- **Alcance técnico previsto** (orientativo; lo fija el cambio de OpenSpec):
+  - `ui/new_job_form.py` pide el cliente, el proyecto y la fecha de comienzo (con un
+    calendario, si es viable) y se los pasa a `OpenJobs.create`.
+  - Al crear, enseña el encargo con su número y sus tres datos.
+  - Avisa en castellano de una fecha no válida y de que no se ha podido guardar. Hoy el
+    error de SQLite solo queda en el registro (AR-5).
+  - Tests en `tests/ui/test_home_page.py` con la fixture `user`, incluido el directorio
+    de datos sin permiso de escritura.
 - **Cierra:** CA-1 «El encargo se crea con los tres datos», CA-2 «El diseñador ve el
   número que le corresponde al crearlo», CA-3 «Se puede crear solo con el cliente», CA-4
   «Se puede crear sin ningún dato», CA-5 «Un dato de solo espacios cuenta como vacío»,
@@ -792,7 +912,9 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
 - **Contribuye a:** CA-9.
 - **Depende de:**
   - E1-1.1;
-  - la guía de interfaz, que se escribirá después de esta entrega;
+  - la guía de interfaz: el aspecto común de las pantallas y sus patrones (formularios,
+    avisos, fechas, tablas) y los componentes compartidos. Será un documento en `docs/`
+    que se escribirá después de esta entrega, antes del cambio de OpenSpec de E1-1;
   - E1-1.2, solo para cerrar.
 - **Talla:** se prefiere un calendario para la fecha si no complica demasiado la
   implementación; con él, podría bajar a M.
@@ -816,9 +938,10 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
 Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
 continua en verde, y se fusiona sin aplastar los commits. En los tickets de código, la
 rama empieza con un commit que contiene el cambio de OpenSpec completo, sigue con un
-commit por tarea y termina archivando el cambio. Así fue en I0. Desde E1, cada historia
-es un cambio de OpenSpec y cada ticket, un PR con su grupo de tareas; el último archiva
-el cambio.
+commit por tarea y termina archivando el cambio. Así fue en I0-T2
+([PR #8](https://github.com/albertojimenezramiro/contractmaker/pull/8)). Desde E1, cada
+historia es un cambio de OpenSpec y cada ticket, un PR con su grupo de tareas; el último
+archiva el cambio.
 
 **Pull Request 1**
 

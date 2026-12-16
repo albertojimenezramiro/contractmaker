@@ -2,12 +2,14 @@
 
 Los prompts principales de cada sección, como máximo tres, cada uno enlazado a su
 entrada del [registro completo](docs/prompts.md) de todas las sesiones. Antes de las
-secciones de la plantilla, la sección 0 explica el arnés de IA con el que trabajo; al
-final, «Criterio humano» recoge los momentos en que mi decisión cambió lo que proponía la
-IA.
+secciones de la plantilla, la sección 0 explica el arnés de IA con el que trabajo, con las
+herramientas, los modelos, el contexto y los prompts clave que pide el máster y para los
+que la plantilla no tiene sección; al final, «Criterio humano», que el máster también
+pide, recoge los momentos en que mi decisión cambió lo que proponía la IA.
 
 ## Índice
 
+0. [El arnés: cómo trabajo con la IA](#0-el-arnés-cómo-trabajo-con-la-ia)
 1. [Descripción general del producto](#1-descripción-general-del-producto)
 2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
 3. [Modelo de datos](#3-modelo-de-datos)
@@ -15,6 +17,8 @@ IA.
 5. [Historias de usuario](#5-historias-de-usuario)
 6. [Tickets de trabajo](#6-tickets-de-trabajo)
 7. [Pull requests](#7-pull-requests)
+
+- [Criterio humano](#criterio-humano)
 
 ---
 
@@ -139,7 +143,32 @@ cambia un término, en cualquier punto del recorrido.
 | Implementación | OpenSpec: el cambio se escribe como plan (propuesta, diseño, specs y tareas) y el agente lo aplica tarea a tarea, con un commit por tarea | §2.3, §7 |
 | Pruebas | Tests escritos con el código en cada tarea, verificación del cambio contra sus specs y revisión adversarial con *mutation testing* | §2.6 |
 | Despliegue | El script de arranque, la imagen Docker y la integración continua: decididos en ADR y escritos por el agente; la CI ejecuta el mismo `tests.sh` que en local | §2.4 |
-| Mantenimiento | Los hallazgos aplazados vuelven al backlog (AR-5 de I0 → E1-1.3), los ADR se reemplazan en lugar de editarse (ADR-0005 → 0014 → 0016), y la definición de terminado ya tiene condiciones para los tickets de bug y de refactorización | §2.1, §6 |
+| Mantenimiento | Los hallazgos aplazados vuelven al backlog (AR-5 de I0 → E1-1.3), los ADR se reemplazan en lugar de editarse (ADR-0005 → 0006 → 0014 → 0016), y la definición de terminado ya tiene condiciones para los tickets de bug y de refactorización | §2.1, §6 |
+
+### 0.7. Herramientas, modelos y prompts clave
+
+| Para qué | Herramienta | Modelo |
+|---|---|---|
+| Todo el trabajo: el arnés, producto, arquitectura, planes, código, revisiones y documentación | Claude Code (CLI), con el arnés de skills | Claude Opus 5.5, esfuerzo `medium` (253 de los 258 prompts del registro): un modelo razonador para escribir y revisar |
+| Aplicar el cambio de OpenSpec de I0-T2 | Claude Code con las skills de OpenSpec | Claude Sonnet 5.5, esfuerzo `high` (P268–P274): el plan ya estaba escrito, y comprobé que un modelo menor lo aplica sin la conversación |
+| Revisiones adversariales | Subagentes `prd-reviewer`, `decisions-reviewer` y `code-reviewer` | El de la sesión, con el contexto limpio |
+| Plan y seguimiento de cada cambio | OpenSpec 2.3 (CLI y skills) | — |
+| Integración continua y pull requests | GitHub, GitHub Actions y `gh` | — |
+| Diagramas | Mermaid, validados con mermaid-cli | — |
+| Editor | VS Code con Pylance y Ruff | — |
+
+**Prompts clave.** De todos los prompts, estos cuatro flujos son el núcleo del método:
+
+1. **Del borrador al PRD revisado:** `draft-scope` → `write-prd` → revisión adversarial y
+   hallazgos de uno en uno ([§1](#1-descripción-general-del-producto)).
+2. **Decisiones de arquitectura:** `map-decisions` saca del PRD los factores y el mapa de
+   decisiones → `make-decision` por cada decisión, con su ADR → revisión adversarial del
+   conjunto ([§2](#2-arquitectura-del-sistema)).
+3. **Del backlog al código:** épicas → historias → criterios → tickets → un cambio de
+   OpenSpec por historia, aplicado tarea a tarea ([§5](#5-historias-de-usuario),
+   [§6](#6-tickets-de-trabajo)).
+4. **Revisión adversarial del código con *mutation testing*** antes de cada pull request
+   ([§7](#7-pull-requests)).
 
 ---
 
@@ -291,13 +320,15 @@ repositorio, y antes de aceptar le pedí que me lo explicara
 > explícame lo del sqlite+repositorio. Te refieres al patrón repositorio para el manejo
 > de base de datos?
 
-Después, esta decisión se rehízo dos veces sin editar el ADR aceptado: cada cambio es
-un ADR nuevo que reemplaza al anterior. Primero, por la revisión adversarial de la
-arquitectura ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md)),
-y después por un hallazgo de la revisión del código de I0-T2 sobre los apagones
+Después, esta decisión se rehízo tres veces sin editar el ADR aceptado: cada cambio es
+un ADR nuevo que reemplaza al anterior. Las dos primeras, por las revisiones adversariales
+de la arquitectura del 28/11
+([ADR-0006](docs/architecture/adr/0006-sqlite-instancia-unica-esquema-versionado.md)) y
+del 07/12 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md)).
+La tercera, por un hallazgo de la revisión del código de I0-T2 sobre los apagones
 ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 
-- Resultado: [ADR-0005](docs/architecture/adr/0005-sqlite-repositorio.md) → ADR-0014 → ADR-0016
+- Resultado: [ADR-0005](docs/architecture/adr/0005-sqlite-repositorio.md) → ADR-0006 → ADR-0014 → ADR-0016
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
@@ -339,7 +370,8 @@ Ese estilo quedó en `CLAUDE.md`, que es lo que lee el agente en cada sesión.
 
 La herramienta se arranca con un único script, que funciona con el Docker de cualquier
 distribución y concentra todo lo que el contenedor toma del equipo: los directorios de
-datos, de salida y de configuración, el usuario y la zona horaria. Más tarde, un
+datos, de salida y de configuración, y el usuario. La zona horaria va fija en la imagen,
+la de España. Más tarde, un
 hallazgo de la revisión de la arquitectura añadió el aviso si los datos están en un
 directorio de red.
 
@@ -412,8 +444,8 @@ test cita el RF o el RNF que prueba.
 
 El revisor no ve la conversación: lee el cambio de OpenSpec y el diff, y hace
 *mutation testing*. Mete fallos a propósito en el código y comprueba si los tests los
-detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major y 2 Minor. Sobrevivieron 4
-de los 9 mutantes ejecutados.
+detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major y 2 Minor. Sobrevivieron 5
+de los 9 mutantes ejecutados, dos de ellos porque `start.sh` no tenía tests.
 
 - Resultado: [informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)
 
@@ -611,7 +643,7 @@ OpenSpec completo (propuesta, diseño, specs y tareas). Después, el agente hace
 por cada tarea terminada, solo si `tests.sh` pasa, y el archivado del cambio va en la
 misma rama, antes del PR. Desde E1, cada historia es un cambio de OpenSpec y cada ticket,
 un PR con su grupo de tareas; el último archiva el cambio. Así se ve en el
-[PR #5 de I0-T1](https://github.com/albertojimenezramiro/contractmaker/pull/5).
+[PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8).
 
 **Prompt 2:** **commits atómicos** ([P271](docs/prompts.md#prompt-271))
 
