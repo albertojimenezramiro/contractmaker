@@ -1,6 +1,6 @@
 # Definición de terminado
 
-Actualizado: 15/12/2026.
+Actualizado: 16/12/2026.
 
 Condiciones para dar un ticket por terminado y entregable. No dicen qué hace el ticket
 (eso son sus criterios de aceptación), sino cómo se entrega cualquier ticket de su tipo.
@@ -113,6 +113,15 @@ Cada ticket declara una o varias.
   `user` de NiceGUI. `[revisión]`
 - **C-UI-3** Las pantallas que toca el ticket se usan a 1366 × 768 sin desplazamiento
   horizontal. `[manual]`
+- **C-UI-4** Los colores salen del tema: ningún color literal (`#…`, `rgb(…)`) ni clase de
+  color de Tailwind fuera de `contractmaker/ui/theme.py` ([guía de interfaz](interfaz.md),
+  §3). `[CI]`
+- **C-UI-5** Cada componente nuevo o modificado lista sus estados en su docstring y los
+  tiene en el catálogo de estados; sigue las piezas, los patrones y el tono de la
+  [guía de interfaz](interfaz.md); y una pieza base nueva está aprobada por el usuario y
+  añadida a la guía. `[revisión]`
+- **C-UI-6** La lista de revisión manual de la [guía de interfaz](interfaz.md) (§7) se ha
+  pasado sobre los estados del catálogo que toca el ticket. `[manual]`
 
 ### Configuración: `contractmaker/configuration/` y los TOML que edita el diseñador (sus datos y los catálogos)
 
