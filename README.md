@@ -29,27 +29,27 @@ Los prompts y el arnés de IA con el que se ha hecho el proyecto están en
 
 ## 0. Ficha del proyecto
 
-### 0.1. Nombre completo
+### **0.1. Tu nombre completo:**
 
 Alberto Jiménez Ramiro
 
-### 0.2. Nombre del proyecto
+### **0.2. Nombre del proyecto:**
 
 ContractMaker
 
-### 0.3. Descripción breve del proyecto
+### **0.3. Descripción breve del proyecto:**
 
 Herramienta a medida para que el diseñador de un estudio de renders pase de la petición
 de un cliente a un contrato en PDF, con su presupuesto, firmado y listo para enviar.
 Sustituye un proceso manual con plantillas de LibreOffice que hoy lleva 53 minutos por
 oferta y deja pasar errores al cliente.
 
-### 0.4. URL del proyecto
+### **0.4. URL del proyecto:**
 
 No hay despliegue público: es una herramienta local que se ejecuta en el equipo del
 diseñador con Docker (ver [1.4](#14-instrucciones-de-instalación)).
 
-### 0.5. URL del repositorio
+### 0.5. URL o archivo comprimido del repositorio
 
 <https://github.com/albertojimenezramiro/contractmaker>
 
@@ -60,7 +60,7 @@ diseñador con Docker (ver [1.4](#14-instrucciones-de-instalación)).
 El contrato de producto es el [PRD](docs/prd/prd.md), y el significado de cada término
 está en el [glosario](docs/glossary.md).
 
-### 1.1. Objetivo
+### **1.1. Objetivo:**
 
 **Para quién.** El diseñador de 3DMagister: una sola persona que vende renders
 arquitectónicos y prepara personalmente cada oferta. Es el único usuario; el cliente
@@ -86,7 +86,7 @@ métricas: M-1, preparar una oferta en 17,7 minutos o menos (un tercio de la lí
 base), y M-2, ningún contrato que haya que retocar fuera de la herramienta
 ([PRD §8](docs/prd/prd.md#8-métricas-de-éxito)).
 
-### 1.2. Características y funcionalidades principales
+### **1.2. Características y funcionalidades principales:**
 
 El MVP se entrega en épicas, en este orden
 ([backlog](docs/backlog/README.md)):
@@ -106,7 +106,7 @@ la entrega final: E1, E2 y E3 (el flujo principal); E5 y E4 si da tiempo. Los
 principios que guían el producto son: «lo que se puede calcular, se calcula», «se
 elige, no se redacta» y «el envío es cosa del diseñador».
 
-### 1.3. Diseño y experiencia de usuario
+### **1.3. Diseño y experiencia de usuario:**
 
 Aún no hay pantallas que enseñar más allá del esqueleto; las capturas llegarán con E1.
 El recorrido previsto del diseñador en el MVP
@@ -129,7 +129,7 @@ El recorrido previsto del diseñador en el MVP
 La interfaz es una sola aplicación web local en castellano, pensada para pantalla de
 ordenador y para usarse sin instrucciones (RNF-2, RNF-9, RNF-10).
 
-### 1.4. Instrucciones de instalación
+### **1.4. Instrucciones de instalación:**
 
 #### Requisitos
 
@@ -241,12 +241,12 @@ instalar las extensiones recomendadas: Python, Pylance, que comprueba los tipos 
 
 ---
 
-## 2. Arquitectura del sistema
+## 2. Arquitectura del Sistema
 
 Las decisiones están en el [mapa de decisiones](docs/architecture/decisions.md), cada
 una con su ADR en [docs/architecture/adr/](docs/architecture/adr/).
 
-### 2.1. Diagrama de arquitectura
+### **2.1. Diagrama de arquitectura:**
 
 Diagrama C4 de contenedores ([c4.md](docs/architecture/c4.md)):
 
@@ -307,7 +307,7 @@ cálculos y el contrato se prueban sin la interfaz.
 | Integración continua | GitHub Actions | [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md) |
 | PDF del contrato | Pendiente de decidir antes de E3 (D-11); la prueba de concepto de D-4 usó Jinja2 y WeasyPrint | — |
 
-### 2.2. Descripción de componentes principales
+### **2.2. Descripción de componentes principales:**
 
 | Componente | Dónde | Qué hace |
 |---|---|---|
@@ -318,7 +318,7 @@ cálculos y el contrato se prueban sin la interfaz.
 | Configuración | `contractmaker/configuration/` | Lee los datos del diseñador y los catálogos de ficheros TOML; si falta alguno, usa el de ejemplo y avisa |
 | Arranque | `main.py`, `start.sh`, `Dockerfile` | `start.sh` construye la imagen y la arranca con los directorios del equipo montados; `main.py` comprueba la configuración y la base de datos antes de abrir el puerto |
 
-### 2.3. Descripción de alto nivel del proyecto y estructura de ficheros
+### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
 La estructura sigue las capas de ADR-0003, y los tests siguen los niveles de ADR-0010:
 
@@ -345,7 +345,7 @@ harness/                Copia de consulta de los plugins del arnés de IA
 main.py, start.sh, tests.sh, Dockerfile, pyproject.toml
 ```
 
-### 2.4. Infraestructura y despliegue
+### **2.4. Infraestructura y despliegue**
 
 No hay servidor ni nube: la herramienta se ejecuta en el equipo del diseñador, en un
 contenedor Docker ([ADR-0001](docs/architecture/adr/0001-docker-local.md)). «Desplegar»
@@ -377,7 +377,7 @@ continua ejecuta el mismo `./tests.sh` que en local (lint, formato, tests y una 
 de humo de la imagen de producción), y el PR solo se fusiona en verde y sin aplastar
 commits.
 
-### 2.5. Seguridad
+### **2.5. Seguridad**
 
 Es una herramienta privada de un solo usuario, sin cuentas ni datos de terceros más
 allá del nombre del cliente. Las prácticas se centran en que nadie más pueda abrirla y
@@ -397,7 +397,7 @@ en no publicar datos personales:
   diseñador nunca entran en el repositorio; solo los de ejemplo, en `config-sample/`.
   Con una configuración propia sin firma, la herramienta no usa nunca la de ejemplo.
 
-### 2.6. Tests
+### **2.6. Tests**
 
 179 tests, con un 100 % de cobertura de líneas, que se ejecutan en unos 9 segundos
 dentro de Docker ([ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md)).
@@ -426,9 +426,9 @@ ahí salieron tests nuevos, como aplicar varias migraciones seguidas o comprobar
 
 ---
 
-## 3. Modelo de datos
+## 3. Modelo de Datos
 
-### 3.1. Diagrama del modelo de datos
+### **3.1. Diagrama del modelo de datos:**
 
 ```mermaid
 erDiagram
@@ -490,7 +490,7 @@ tiene claves foráneas hacia el catálogo, sino copias de sus textos (RF-39). En
 `RequiredDocument` ya nombra el tipo de documentación del catálogo; el cambio de E1
 que implemente la documentación elegida decidirá cómo distinguir los dos.
 
-### 3.2. Descripción de entidades principales
+### **3.2. Descripción de entidades principales:**
 
 | Entidad | Qué es | Claves y restricciones | Requisitos |
 |---|---|---|---|
@@ -560,7 +560,7 @@ con SQLite (`SqliteJobRepository`). Para los tests hay una versión en memoria
 
 ---
 
-## 5. Historias de usuario
+## 5. Historias de Usuario
 
 E1 tiene cinco historias, cada una con sus criterios de aceptación en
 DADO/CUANDO/ENTONCES ([E1](docs/backlog/E1-crear-encargo/README.md)). Las escribieron
@@ -568,7 +568,9 @@ las skills `draft-stories` y `write-acceptance-criteria` del arnés, con una pla
 común y revisadas una a una ([prompts.md §5](prompts.md#5-historias-de-usuario)). Estas
 son las tres primeras, con algunos de sus criterios.
 
-**Historia de usuario 1: [E1-1 · Crear un encargo](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md)**
+**Historia de Usuario 1**
+
+**[E1-1 · Crear un encargo](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md)**
 (JTBD-1 · RF-1, RF-2, RF-4, RF-43 · RNF-7; 13 criterios)
 
 > **Como** diseñador que acaba de recibir la petición de un cliente, **quiero** dar de
@@ -593,7 +595,9 @@ son las tres primeras, con algunos de sus criterios.
 **ENTONCES** el encargo 20260025 sigue en la lista de encargos, con ese cliente y ese proyecto \
 **Y** conserva la fecha de comienzo 05/02/2027
 
-**Historia de usuario 2: [E1-2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-2-ver-la-lista-de-encargos.md)**
+**Historia de Usuario 2**
+
+**[E1-2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-2-ver-la-lista-de-encargos.md)**
 (JTBD-4 · RF-5, RF-6 · RNF-6; 8 criterios)
 
 > **Como** diseñador que vuelve a la herramienta para seguir con una oferta, **quiero**
@@ -616,7 +620,9 @@ son las tres primeras, con algunos de sus criterios.
 **CUANDO** el diseñador abre la lista de encargos \
 **ENTONCES** en 2 segundos o menos están en la lista los 500 encargos, cada uno con sus seis datos, aunque haya que desplazarse para verlos todos
 
-**Historia de usuario 3: [E1-3 · Completar los datos del encargo](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)**
+**Historia de Usuario 3**
+
+**[E1-3 · Completar los datos del encargo](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)**
 (JTBD-1 · RF-7 en parte, RF-1, RF-43; 11 criterios)
 
 > **Como** diseñador que vuelve a un encargo a medio preparar, **quiero** abrirlo y
@@ -641,7 +647,7 @@ son las tres primeras, con algunos de sus criterios.
 
 ---
 
-## 6. Tickets de trabajo
+## 6. Tickets de Trabajo
 
 Los tres tickets son los de E1-1 · Crear un encargo, la siguiente historia que se
 implementa. Los escribió la skill `draft-tickets` del arnés justo antes de implementarla
@@ -707,7 +713,9 @@ flowchart LR
 
 Línea continua: impide empezar. Discontinua: solo impide cerrar.
 
-**Ticket 1 · backend: E1-1.1 · El encargo nace con cliente, proyecto y fecha de comienzo**
+**Ticket 1**
+
+**Backend · E1-1.1 · El encargo nace con cliente, proyecto y fecha de comienzo**
 (Funcionalidad · Dominio, Aplicación · talla M · riesgo medio)
 
 - **Punto de partida:** el encargo tiene número, cliente, proyecto y estado, y `OpenJobs`
@@ -738,7 +746,9 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
   - **C-APP-2** Cada operación nueva de `OpenJobs` que cambia un encargo tiene un test con
     dos pestañas sobre el mismo encargo. `[revisión]`
 
-**Ticket 2 · base de datos: E1-1.2 · Guardar la fecha de comienzo**
+**Ticket 2**
+
+**Base de datos · E1-1.2 · Guardar la fecha de comienzo**
 (Funcionalidad · Persistencia · talla S · riesgo medio)
 
 - **Punto de partida:** el esquema está en su versión 1 y guarda de cada encargo el
@@ -763,7 +773,9 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
   - **C-DAT-2** Cada método nuevo o modificado del repositorio pasa los mismos tests con
     el repositorio en memoria y con SQLite. `[revisión]`
 
-**Ticket 3 · frontend: E1-1.3 · Crear el encargo con los tres datos desde la pantalla**
+**Ticket 3**
+
+**Frontend · E1-1.3 · Crear el encargo con los tres datos desde la pantalla**
 (Funcionalidad · Interfaz · talla L · riesgo medio)
 
 - **Punto de partida:** la página de inicio tiene un formulario con un solo dato, el
@@ -799,7 +811,7 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
 
 ---
 
-## 7. Pull requests
+## 7. Pull Requests
 
 Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
 continua en verde, y se fusiona sin aplastar los commits. En los tickets de código, la
@@ -808,7 +820,9 @@ commit por tarea y termina archivando el cambio. Así fue en I0. Desde E1, cada 
 es un cambio de OpenSpec y cada ticket, un PR con su grupo de tareas; el último archiva
 el cambio.
 
-**Pull request 1: [#8 · I0-T2 · Configuración, persistencia, cálculo y una pantalla mínima](https://github.com/albertojimenezramiro/contractmaker/pull/8)**
+**Pull Request 1**
+
+**[#8 · I0-T2 · Configuración, persistencia, cálculo y una pantalla mínima](https://github.com/albertojimenezramiro/contractmaker/pull/8)**
 (41 commits)
 
 Segundo ticket del esqueleto: el módulo de cálculo con `Decimal`, la configuración en
@@ -818,14 +832,18 @@ trataron uno a uno antes de archivar: 6 corregidos, 1 aplazado a E3 y parte de o
 E1. Uno de ellos (AR-2, perder el último cambio en un apagón) cambió la decisión de
 persistencia: ADR-0016 reemplaza a ADR-0014.
 
-**Pull request 2: [#9 · I0-T3 · Comprobaciones manuales y mediciones](https://github.com/albertojimenezramiro/contractmaker/pull/9)**
+**Pull Request 2**
+
+**[#9 · I0-T3 · Comprobaciones manuales y mediciones](https://github.com/albertojimenezramiro/contractmaker/pull/9)**
 (8 commits)
 
 Cierra la iteración 0 con lo que los tests no cubren (ADR-0010): la hoja de mediciones
 de los RNF y las comprobaciones hechas a mano, como abrir la herramienta desde un móvil
 con wifi y con datos para comprobar RNF-8.
 
-**Pull request 3: [#10 · Historias de usuario y criterios de aceptación de E1](https://github.com/albertojimenezramiro/contractmaker/pull/10)**
+**Pull Request 3**
+
+**[#10 · Historias de usuario y criterios de aceptación de E1](https://github.com/albertojimenezramiro/contractmaker/pull/10)**
 (10 commits)
 
 Solo documentación: las cinco historias de E1 con sus 51 criterios de aceptación, y
