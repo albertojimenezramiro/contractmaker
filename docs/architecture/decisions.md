@@ -1,7 +1,7 @@
 # Decisiones de arquitectura
 
 Fuentes: [PRD](../prd/prd.md), [backlog](../backlog/README.md).
-Actualizado: 07/12/2026.
+Actualizado: 16/12/2026.
 
 Este fichero dice qué hay que decidir, cuándo y qué está decidido. El porqué de cada
 decisión está en su ADR.
@@ -43,6 +43,7 @@ decisión está en su ADR.
 | D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Decidida → [ADR-0010](adr/0010-tests-en-tres-niveles-sin-navegador.md) | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, la carga de la configuración sin arrancar la aplicación, y la interfaz de forma automática |
 | D-11 | Cómo se genera el PDF del contrato a partir del texto de la plantilla, con la firma y sin partir el presupuesto ni dejar títulos sueltos | Acotada | Pendiente | D-1, D-4 | antes de E3 | que el lenguaje y el contenedor permitan generar PDF en local, sin servicios externos, con control de saltos de página e imágenes, en 10 segundos o menos |
 | D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Decidida → [ADR-0011](adr/0011-integracion-continua-github-actions.md) | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
+| D-13 | Coherencia de la interfaz: dónde vive el tema, cómo se vigila y cómo se declaran y se miran los estados de cada componente | Transversal | Decidida → [ADR-0017](adr/0017-tema-y-catalogo-de-estados.md) | D-4, D-10 | antes de E1-1.3 | que el producto no muestre nada de desarrollo y que todo corra dentro del contenedor |
 
 Notas del mapa:
 
@@ -92,9 +93,13 @@ Notas del mapa:
     cláusula solos al final de página no se pudo probar: ninguna variante lo provocó.
     Para ese defecto, la medida sigue siendo la revisión visual de RNF-4;
   - esa comprobación usa una API interna de WeasyPrint.
+- D-13: surge al escribir la [guía de interfaz](../interfaz.md) (16/12/2026). La guía
+  decide el aspecto y los patrones, que no son arquitectura; este ADR decide lo técnico
+  que la sostiene: el tema en un módulo, el test de colores y el catálogo de estados como
+  programa aparte.
 - Fuera del mapa: la autenticación (un solo usuario y sin acceso desde internet: lo
-  cubre D-7); el formato español de importes y fechas al mostrarlos (decisión local de
-  cada cambio; al escribirlos, lo cubre ADR-0010);
+  cubre D-7); el formato español de importes y fechas, al mostrarlos y al escribirlos
+  (lo fijan la [guía de interfaz](../interfaz.md) y ADR-0010);
   las copias de seguridad (las hace el diseñador, PA-5). RNF-1 y RNF-2 pesan en el
   diseño de la interfaz, no en la arquitectura. El texto de la plantilla del contrato y
   el contenido de los catálogos son contenido: entran como datos en D-11 y D-8.

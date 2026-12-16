@@ -106,13 +106,24 @@
 ### E1-1.3 - Crear el encargo con los tres datos desde la pantalla
 
 **Naturaleza:** Funcionalidad · **Capas:** Interfaz \
-**Entrega:** la pantalla pide cliente, proyecto y fecha de comienzo, enseña el encargo creado con su número, y avisa en castellano de una fecha no válida y de que el encargo no se ha guardado. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-10, CA-12, CA-13. \
-**Depende de:** E1-1.1; Guía de interfaz; E1-1.2 (solo impide cerrar) \
-**Talla:** L. Ocho criterios; tres comportamientos nuevos en pantalla (el encargo creado y dos avisos); el aviso de guardado exige simular un directorio sin escritura; sin patrón previo; dos comprobaciones manuales en su definición de terminado. Se prefiere un calendario para la fecha si no complica demasiado la implementación: con calendario podría bajar a M. \
+**Entrega:** la pantalla pide cliente, proyecto y fecha de comienzo, enseña el encargo creado con su número, y avisa en castellano de una fecha no válida y de que el encargo no se ha guardado; y activa en la aplicación el tema de la guía de interfaz. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-10, CA-12, CA-13. \
+**Depende de:** E1-1.1; E1-1.4; E1-1.2 (solo impide cerrar) \
+**Talla:** L. Ocho criterios; tres comportamientos nuevos en pantalla (el encargo creado y dos avisos); el aviso de guardado exige simular un directorio sin escritura; sin patrón previo; tres comprobaciones manuales en su definición de terminado. La guía fija la fecha con calendario (`DateField`) y estrena dos piezas base, `DateField` y `Notice`. \
 **Riesgo:** medio \
-**Nota de riesgo:** que la primera pantalla real haya que rehacerla al aplicar la guía de interfaz, y que un fallo al guardar deje el formulario como si hubiera ido bien (AR-5). Hacer la guía antes y probar el directorio sin escritura. \
-**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-UI-1, C-UI-2, C-UI-3
+**Nota de riesgo:** que un fallo al guardar deje el formulario como si hubiera ido bien (AR-5): probar el directorio sin escritura. Que al activar el tema cambie algo que los tests de interfaz no ven: pasar C-UI-6 sobre todos los estados del catálogo. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-UI-1, C-UI-2, C-UI-3, C-UI-4, C-UI-5, C-UI-6
 - Se quita del README de E1 la nota «Pendiente de I0» de AR-5, que recoge CA-10. *(propia)*
+
+### E1-1.4 - Tema y catálogo de estados
+
+**Naturaleza:** Habilitador · **Capas:** Interfaz, Entorno \
+**Entrega:** el tema de la [guía de interfaz](../../interfaz.md) en `ui/theme.py` (paleta, colores semánticos y aspecto por defecto) y el test que prohíbe colores literales fuera de él; el catálogo de estados (`dev/component_catalog.py`), que se arranca con `./components.sh` y muestra con el tema los estados de `HomePage`, `NewJobForm` y `JobList`, y el test que abre cada estado. El tema solo se aplica en el catálogo; en la aplicación lo activa E1-1.3. Desbloquea E1-1.3 y los tickets de interfaz que vengan después. No cierra ningún criterio. \
+**Depende de:** — \
+**Talla:** M. Dos piezas nuevas sin patrón previo (el tema y el programa del catálogo), un script y dos tests; las decisiones ya están tomadas en la guía y en ADR-0017. \
+**Riesgo:** bajo \
+**Nota de riesgo:** que el test del catálogo solo compruebe que cada estado se pinta, no que se vea bien, y dé una falsa tranquilidad. Lo cubre la revisión manual de C-UI-6. Que `dev/` no entre en la imagen y `./components.sh` no arranque: probarlo desde un clon limpio. \
+**Definición de terminado:** proyecto + N-HAB-1, N-HAB-2 + C-UI-2, C-UI-4, C-UI-5 + C-ENT-1, C-ENT-2, C-ENT-3
+- `CLAUDE.md` apunta a la guía de interfaz en «Dónde está cada cosa». *(propia)*
 
 ### Cobertura
 
@@ -139,7 +150,7 @@ flowchart LR
   T1["E1-1.1 - El encargo nace con cliente, proyecto y fecha de comienzo"] --> T2["E1-1.2 - Guardar la fecha de comienzo"]
   T1 --> T3["E1-1.3 - Crear el encargo con los tres datos desde la pantalla"]
   T2 -.-> T3
-  EXT1(["Guía de interfaz"]) --> T3
+  T4["E1-1.4 - Tema y catálogo de estados"] --> T3
 ```
 
 Línea continua: impide empezar. Discontinua: solo impide cerrar.
@@ -148,6 +159,7 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
 
 | Orden | Ticket | Motivo | En paralelo con |
 |---|---|---|---|
-| 1 | E1-1.1 | E1-1.2 y E1-1.3 no pueden empezar sin él | — |
-| 2 | E1-1.2 | Más arriesgado que E1-1.3 (migración difícil de deshacer), y E1-1.3 lo necesita para cerrar | E1-1.3 |
-| 3 | E1-1.3 | Solo se cierra con E1-1.2 hecho y espera a la guía de interfaz; es el de más valor | E1-1.2 |
+| 1 | E1-1.1 | E1-1.2 y E1-1.3 no pueden empezar sin él | E1-1.4 |
+| 2 | E1-1.4 | E1-1.3 no puede empezar sin él; riesgo bajo y sin dependencias | E1-1.1, E1-1.2 |
+| 3 | E1-1.2 | Más arriesgado que E1-1.3 (migración difícil de deshacer), y E1-1.3 lo necesita para cerrar | E1-1.3, E1-1.4 |
+| 4 | E1-1.3 | Necesita E1-1.4 y solo se cierra con E1-1.2 hecho; es el de más valor | E1-1.2 |
