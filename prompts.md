@@ -1,5 +1,23 @@
 # Prompts
 
+Los prompts principales de cada sección, como máximo tres, cada uno enlazado a su
+entrada del [registro completo](docs/prompts.md) de todas las sesiones. Antes de las
+secciones de la plantilla, la sección 0 explica el arnés de IA con el que trabajo; al
+final, «Criterio humano» recoge los momentos en que mi decisión cambió lo que proponía la
+IA.
+
+## Índice
+
+1. [Descripción general del producto](#1-descripción-general-del-producto)
+2. [Arquitectura del sistema](#2-arquitectura-del-sistema)
+3. [Modelo de datos](#3-modelo-de-datos)
+4. [Especificación de la API](#4-especificación-de-la-api)
+5. [Historias de usuario](#5-historias-de-usuario)
+6. [Tickets de trabajo](#6-tickets-de-trabajo)
+7. [Pull requests](#7-pull-requests)
+
+---
+
 ## 0. El arnés: cómo trabajo con la IA
 
 ### 0.1. Por qué un arnés
@@ -127,7 +145,7 @@ cambia un término, en cualquier punto del recorrido.
 
 ## 1. Descripción general del producto
 
-**Prompt 1: de la idea al borrador de alcance** (skill `draft-scope`,
+**Prompt 1:** **de la idea al borrador de alcance** (skill `draft-scope`,
 [P4](docs/prompts.md#prompt-4)–[P10](docs/prompts.md#prompt-10))
 
 Lancé `/product-definition:draft-scope` y le describí lo que quería
@@ -148,7 +166,7 @@ de mi firma.
 - Plantilla: [draft-scope/template.md](harness/product-definition/skills/draft-scope/template.md)
 - Resultado: [draft-scope.md](docs/prd/draft-scope.md)
 
-**Prompt 2: el PRD y la línea base** (skill `write-prd`,
+**Prompt 2:** **el PRD y la línea base** (skill `write-prd`,
 [P17](docs/prompts.md#prompt-17)–[P19](docs/prompts.md#prompt-19))
 
 `/product-definition:write-prd` escribe el PRD sección a sección y, en cada una, me hace
@@ -166,7 +184,7 @@ base de la métrica M-1 ([P114](docs/prompts.md#prompt-114)–[P122](docs/prompt
 - Plantilla y guías: [write-prd](harness/product-definition/skills/write-prd/)
 - Resultado: [prd.md](docs/prd/prd.md) y [mediciones-metricas.md](docs/prd/mediciones-metricas.md)
 
-**Prompt 3: revisión adversarial del PRD** (skill `review-prd` + agente `prd-reviewer`,
+**Prompt 3:** **revisión adversarial del PRD** (skill `review-prd` + agente `prd-reviewer`,
 [P55](docs/prompts.md#prompt-55))
 
 > /product-definition:review-prd
@@ -180,11 +198,11 @@ adversariales más, la última el 13/12/2026.
 
 ---
 
-## 2. Arquitectura del sistema
+## 2. Arquitectura del Sistema
 
-### 2.1. Diagrama de arquitectura
+### **2.1. Diagrama de arquitectura:**
 
-**Prompt 1: el mapa de decisiones** (skill `map-decisions`,
+**Prompt 1:** **el mapa de decisiones** (skill `map-decisions`,
 [P140](docs/prompts.md#prompt-140)–[P141](docs/prompts.md#prompt-141))
 
 `/arch-decisions:map-decisions` sacó del PRD los factores que condicionan la
@@ -202,7 +220,7 @@ semilla de algo real. Respondí ([P141](docs/prompts.md#prompt-141)):
 - Plantilla: [decisions-template.md](harness/arch-decisions/skills/map-decisions/decisions-template.md)
 - Resultado: [decisions.md](docs/architecture/decisions.md)
 
-**Prompt 2: web local frente a ventana propia** (skill `make-decision`, D-2,
+**Prompt 2:** **web local frente a ventana propia** (skill `make-decision`, D-2,
 [P145](docs/prompts.md#prompt-145)–[P146](docs/prompts.md#prompt-146))
 
 `make-decision` comparó las opciones frente a los factores, con el mejor argumento para
@@ -217,7 +235,7 @@ de cada evaluador. Coincidí, por mi experiencia ([P146](docs/prompts.md#prompt-
 
 - Resultado: [ADR-0002](docs/architecture/adr/0002-web-local.md)
 
-**Prompt 3: un solo proceso con capas separadas** (skill `make-decision`, D-3,
+**Prompt 3:** **un solo proceso con capas separadas** (skill `make-decision`, D-3,
 [P148](docs/prompts.md#prompt-148)–[P149](docs/prompts.md#prompt-149))
 
 La skill recomendó un solo proceso, con la interfaz dirigida desde el servidor y el
@@ -238,9 +256,9 @@ de `make-decision`, y cada pieza cita el ADR que la decide.
 - Plantilla: [adr-template.md](harness/arch-decisions/skills/make-decision/adr-template.md), [c4-template.md](harness/arch-decisions/skills/make-decision/c4-template.md)
 - Resultado: [ADR-0003](docs/architecture/adr/0003-proceso-unico-capas.md), [c4.md](docs/architecture/c4.md)
 
-### 2.2. Descripción de componentes principales
+### **2.2. Descripción de componentes principales:**
 
-**Prompt 1: el framework y su prueba de concepto** (skill `make-decision`, D-4,
+**Prompt 1:** **el framework y su prueba de concepto** (skill `make-decision`, D-4,
 [P151](docs/prompts.md#prompt-151)–[P154](docs/prompts.md#prompt-154))
 
 `make-decision` recomendó NiceGUI frente a Streamlit, porque cumple las condiciones que
@@ -263,7 +281,7 @@ mano ([P154](docs/prompts.md#prompt-154)):
 
 - Resultado: [ADR-0004](docs/architecture/adr/0004-python-nicegui.md)
 
-**Prompt 2: SQLite detrás de un repositorio** (skill `make-decision`, D-5,
+**Prompt 2:** **SQLite detrás de un repositorio** (skill `make-decision`, D-5,
 [P157](docs/prompts.md#prompt-157)–[P158](docs/prompts.md#prompt-158))
 
 En D-3 yo había preguntado por un ORM. La skill recomendó `sqlite3` detrás de un
@@ -281,9 +299,9 @@ y después por un hallazgo de la revisión del código de I0-T2 sobre los apagon
 
 - Resultado: [ADR-0005](docs/architecture/adr/0005-sqlite-repositorio.md) → ADR-0014 → ADR-0016
 
-### 2.3. Descripción de alto nivel del proyecto y estructura de ficheros
+### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
-**Prompt 1: del backlog al código** ([P204](docs/prompts.md#prompt-204)–[P205](docs/prompts.md#prompt-205))
+**Prompt 1:** **del backlog al código** ([P204](docs/prompts.md#prompt-204)–[P205](docs/prompts.md#prompt-205))
 
 Antes de escribir código pregunté cómo encajaba la iteración 0 en mi flujo
 ([P205](docs/prompts.md#prompt-205)):
@@ -299,7 +317,7 @@ tickets, y cada ticket es un cambio de OpenSpec.
 
 - Resultado: [backlog/README.md](docs/backlog/README.md), [I0](docs/backlog/I0-esqueleto-andante/README.md)
 
-**Prompt 2: el esqueleto** (skill `openspec-apply-change`, I0-T1,
+**Prompt 2:** **el esqueleto** (skill `openspec-apply-change`, I0-T1,
 [P235](docs/prompts.md#prompt-235)–[P242](docs/prompts.md#prompt-242))
 
 El esqueleto crea la estructura que fija ADR-0003: `contractmaker/ui`, `domain`,
@@ -313,9 +331,9 @@ Ese estilo quedó en `CLAUDE.md`, que es lo que lee el agente en cada sesión.
 
 - Resultado: [cambio I0-T1](openspec/changes/archive/2026-12-08-i0-t1-skeleton/), [CLAUDE.md](CLAUDE.md)
 
-### 2.4. Infraestructura y despliegue
+### **2.4. Infraestructura y despliegue**
 
-**Prompt 1: el arranque** (skill `make-decision`, D-6, [P182](docs/prompts.md#prompt-182))
+**Prompt 1:** **el arranque** (skill `make-decision`, D-6, [P182](docs/prompts.md#prompt-182))
 
 > /arch-decisions:make-decision D-6
 
@@ -327,7 +345,7 @@ directorio de red.
 
 - Resultado: [ADR-0008](docs/architecture/adr/0008-script-de-arranque.md) → [ADR-0015](docs/architecture/adr/0015-script-de-arranque-aviso-directorio-de-red.md), [start.sh](start.sh)
 
-**Prompt 2: GitHub e integración continua** (skill `make-decision`, D-12,
+**Prompt 2:** **GitHub e integración continua** (skill `make-decision`, D-12,
 [P193](docs/prompts.md#prompt-193)–[P194](docs/prompts.md#prompt-194))
 
 > el proyecto estará en github seguro; pronto lo crearé. Será público por el tema de la
@@ -339,9 +357,9 @@ mantenimiento es casi nulo.
 
 - Resultado: [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md)
 
-### 2.5. Seguridad
+### **2.5. Seguridad**
 
-**Prompt 1: relajar el requisito** ([P166](docs/prompts.md#prompt-166)–[P168](docs/prompts.md#prompt-168))
+**Prompt 1:** **relajar el requisito** ([P166](docs/prompts.md#prompt-166)–[P168](docs/prompts.md#prompt-168))
 
 La primera versión de RNF-8 exigía que nadie pudiera abrir la herramienta desde otro
 equipo de la red. Eso obligaba a imponer Docker 28.0.0 o posterior. Cuando lo vi,
@@ -354,7 +372,7 @@ cambié el requisito ([P167](docs/prompts.md#prompt-167)):
 
 - Resultado: RNF-8 «Sin acceso desde internet», en el [PRD](docs/prd/prd.md)
 
-**Prompt 2: la decisión** (skill `make-decision`, D-7,
+**Prompt 2:** **la decisión** (skill `make-decision`, D-7,
 [P179](docs/prompts.md#prompt-179)–[P180](docs/prompts.md#prompt-180))
 
 > no entiendo bien las diferencias entre B y lo que propusiste al principio antes de
@@ -371,9 +389,9 @@ posterior añadió que los tests de interfaz pasan por ese filtro.
 Además, `CLAUDE.md` prohíbe que entren en el repositorio la firma, el IBAN o el email
 reales del diseñador: solo se publican los de ejemplo.
 
-### 2.6. Tests
+### **2.6. Tests**
 
-**Prompt 1: la estrategia** (skill `make-decision`, D-10,
+**Prompt 1:** **la estrategia** (skill `make-decision`, D-10,
 [P190](docs/prompts.md#prompt-190)–[P191](docs/prompts.md#prompt-191))
 
 > me vale la A; me vale con anotar las mediciones manuales como comentas; me vale con
@@ -384,7 +402,7 @@ test cita el RF o el RNF que prueba.
 
 - Resultado: [ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md)
 
-**Prompt 2: revisión adversarial del código** (skill `adversarial-review` + agente
+**Prompt 2:** **revisión adversarial del código** (skill `adversarial-review` + agente
 `code-reviewer`, I0-T2, [P273](docs/prompts.md#prompt-273)–[P274](docs/prompts.md#prompt-274))
 
 > /adversarial-review
@@ -399,7 +417,7 @@ de los 9 mutantes ejecutados.
 
 - Resultado: [informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)
 
-**Prompt 3: los hallazgos, uno a uno** ([P276](docs/prompts.md#prompt-276))
+**Prompt 3:** **los hallazgos, uno a uno** ([P276](docs/prompts.md#prompt-276))
 
 > Lee openspec/changes/i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md
 > y trata los hallazgos uno a uno, en el orden propuesto, empezando por AR-1. En cada uno,
@@ -410,14 +428,14 @@ terminó en un ADR nuevo, ADR-0016.
 
 ---
 
-## 3. Modelo de datos
+## 3. Modelo de Datos
 
 Qué se guarda lo decidió D-5 (§2.2): los encargos con las copias de los textos del
 catálogo y la tarifa fijada de cada orden; ni totales ni catálogos
 ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 El diagrama se hizo en la Entrega 1.
 
-**Prompt 1: modelo lógico y no esquema físico** ([P372](docs/prompts.md#prompt-372)–[P373](docs/prompts.md#prompt-373))
+**Prompt 1:** **modelo lógico y no esquema físico** ([P372](docs/prompts.md#prompt-372)–[P373](docs/prompts.md#prompt-373))
 
 La IA me propuso un primer diagrama con nombres de tablas y columnas, tipos de SQLite y
 claves compuestas, y me pidió que decidiera dos detalles. Le pregunté:
@@ -431,7 +449,7 @@ migración. Lo que pide la plantilla del máster se cubre con un modelo lógico:
 entidades y sus relaciones, que salen del PRD y del glosario, con tipos lógicos,
 claves y restricciones. Los dos detalles quedaron para los cambios de E2 y E3.
 
-**Prompt 2: los nombres que aún no existen** ([P374](docs/prompts.md#prompt-374), [P378](docs/prompts.md#prompt-378))
+**Prompt 2:** **los nombres que aún no existen** ([P374](docs/prompts.md#prompt-374), [P378](docs/prompts.md#prompt-378))
 
 El modelo usa los nombres del glosario («En código»). Cuatro no estaban en él, y
 decidí dejarlos como propuesta en lugar de añadirlos al glosario antes de tiempo:
@@ -447,6 +465,8 @@ documentación del catálogo. Quedó anotada en el README para el cambio de E1.
 
 ## 4. Especificación de la API
 
+**Prompt 1:** **en lugar de endpoints, los contratos entre capas** ([P377](docs/prompts.md#prompt-377))
+
 ContractMaker no tiene API: es una aplicación web local de un solo proceso, decidida en
 D-2 y D-3 (§2.1, [P146](docs/prompts.md#prompt-146) y
 [P149](docs/prompts.md#prompt-149)). La plantilla pide endpoints en OpenAPI. La IA
@@ -461,9 +481,9 @@ escribirlo, comprobó con el código el filtro y la respuesta `400`. Lo aprobé
 
 ---
 
-## 5. Historias de usuario
+## 5. Historias de Usuario
 
-**Prompt 1: las historias de E1** (skill `draft-stories`,
+**Prompt 1:** **las historias de E1** (skill `draft-stories`,
 [P315](docs/prompts.md#prompt-315)–[P317](docs/prompts.md#prompt-317))
 
 > explora el proyecto. Vamos a sacar las historias de usuario de la épica E1 mediante la
@@ -485,7 +505,7 @@ comienzo no siempre se conoce al crear el encargo ([P317](docs/prompts.md#prompt
 - Plantillas: [epic-stories-template.md](harness/product-backlog/skills/draft-stories/epic-stories-template.md), [story-template.md](harness/product-backlog/skills/draft-stories/story-template.md)
 - Resultado: [E1](docs/backlog/E1-crear-encargo/README.md)
 
-**Prompt 2: criterios de aceptación de E1-1** (skill `write-acceptance-criteria`,
+**Prompt 2:** **criterios de aceptación de E1-1** (skill `write-acceptance-criteria`,
 [P322](docs/prompts.md#prompt-322)–[P324](docs/prompts.md#prompt-324))
 
 > /product-backlog:write-acceptance-criteria E1-1
@@ -506,7 +526,7 @@ CA-7 pasó a usar el 20270033, un número sin parecido con el año.
 - Plantilla: [criteria-template.md](harness/product-backlog/skills/write-acceptance-criteria/criteria-template.md)
 - Resultado: [E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md)
 
-**Prompt 3: un dato que no debe editarse** (skill `write-acceptance-criteria`,
+**Prompt 3:** **un dato que no debe editarse** (skill `write-acceptance-criteria`,
 [P335](docs/prompts.md#prompt-335)–[P336](docs/prompts.md#prompt-336))
 
 > sí que me parece bien todo. En cuanto al número de contrato, no se puede cambiar de
@@ -520,9 +540,9 @@ De ahí salió el criterio CA-8, «El número de contrato no se puede cambiar».
 
 ---
 
-## 6. Tickets de trabajo
+## 6. Tickets de Trabajo
 
-**Prompt 1: la definición de terminado** (skill `define-done`,
+**Prompt 1:** **la definición de terminado** (skill `define-done`,
 [P389](docs/prompts.md#prompt-389)–[P399](docs/prompts.md#prompt-399))
 
 > ya tengo skills nuevas en el plugin de backlog para tratar con los tickets.
@@ -543,7 +563,7 @@ tests que bloquean la fusión ([P397](docs/prompts.md#prompt-397)).
 - Plantilla: [dod-template.md](harness/product-backlog/skills/define-done/dod-template.md)
 - Resultado: [definition-of-done.md](docs/definition-of-done.md)
 
-**Prompt 2: los tickets de E1-1** (skill `draft-tickets`,
+**Prompt 2:** **los tickets de E1-1** (skill `draft-tickets`,
 [P404](docs/prompts.md#prompt-404)–[P407](docs/prompts.md#prompt-407))
 
 > /product-backlog:draft-tickets E1-1
@@ -562,7 +582,7 @@ como excepción explícita a que todo se vea en la pantalla
 - Plantilla: [tickets-template.md](harness/product-backlog/skills/draft-tickets/tickets-template.md)
 - Resultado: [tickets de E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md#tickets)
 
-**Prompt 3: talla y riesgo con lo que solo sé yo** ([P410](docs/prompts.md#prompt-410))
+**Prompt 3:** **talla y riesgo con lo que solo sé yo** ([P410](docs/prompts.md#prompt-410))
 
 > no tengo encargos reales en base de datos. Me gustaría usar un campo de calendario
 > porque es más cómodo para el usuario, pero esto es sujeto a ver si complica demasiado
@@ -576,12 +596,12 @@ ticket.
 
 ---
 
-## 7. Pull requests
+## 7. Pull Requests
 
 Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
 continua en verde y sin aplastar los commits.
 
-**Prompt 1: la definición antes que el código** ([P238](docs/prompts.md#prompt-238))
+**Prompt 1:** **la definición antes que el código** ([P238](docs/prompts.md#prompt-238))
 
 > sí, archiva en esta rama antes del PR.  crees que conviene hacer un commit con toda la
 > definición del cambio openspec antes de aplicarlo?
@@ -593,7 +613,7 @@ misma rama, antes del PR. Desde E1, cada historia es un cambio de OpenSpec y cad
 un PR con su grupo de tareas; el último archiva el cambio. Así se ve en el
 [PR #5 de I0-T1](https://github.com/albertojimenezramiro/contractmaker/pull/5).
 
-**Prompt 2: commits atómicos** ([P271](docs/prompts.md#prompt-271))
+**Prompt 2:** **commits atómicos** ([P271](docs/prompts.md#prompt-271))
 
 Tras la verificación de I0-T2, pedí un commit separado para cada arreglo:
 
