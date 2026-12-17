@@ -28,7 +28,11 @@ máster IA4Devs.
   reutilizan.
 - Los ADR aceptados no se editan, salvo su estado; si algo cambia, se escribe uno nuevo
   que lo reemplaza.
-- No se escribe en un documento nada que no haya aprobado el usuario.
+- No se escribe en un documento de producto, de arquitectura, de interfaz o del backlog
+  nada que no haya aprobado el usuario. Los registros de un cambio de OpenSpec (las notas
+  de las tareas, los informes de revisión y lo que `design.md` recoja de una decisión ya
+  tomada en la conversación) los escribe el agente, y el usuario los revisa en el pull
+  request.
 - Nunca entran en el repositorio la firma, el IBAN ni el email personal reales del
   diseñador; solo los de ejemplo.
 
@@ -80,37 +84,53 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
 
 - Ramas cortas desde `main`, que vuelven por pull request con la integración continua
   en verde.
-- Commits solo cuando el usuario los pida; el push lo hace el usuario. Excepción: al
-  implementar un cambio de OpenSpec, el agente hace un commit al terminar cada tarea
-  de `tasks.md`, solo si `tests.sh` pasa (antes de que exista, si lo que hay arranca).
+- Commits solo cuando el usuario los pida. Excepción: al implementar un cambio de
+  OpenSpec, el agente hace un commit al terminar cada tarea de `tasks.md`, solo si
+  `tests.sh` pasa (antes de que exista, si lo que hay arranca).
+- El push de una rama de trabajo lo hace el agente al terminar cada ticket, después de
+  comprobar que el diff no lleva una firma, un IBAN ni un email reales. Nunca a `main`,
+  nunca con `--force` y sin borrar ramas remotas. La fusión la hace el usuario.
 - Commits pequeños y atómicos: cada uno deja el proyecto funcionando y no necesita el
   siguiente. Los pull requests se fusionan sin aplastar los commits (*merge commit* o
   *rebase and merge*, nunca *squash and merge*).
 - **Ramas:** `<tipo>/<descripción>` en inglés, en minúsculas y con guiones. Tipos:
-  `i0/`, `e1/`, `e2/`… para el trabajo de un ticket del backlog, con el ticket al
-  principio (`i0/t1-skeleton`, `e1/e1-1.1-contract-number`); `harness/` para el arnés y
+  `e1/`, `e2/`… para el trabajo de una historia del backlog, con la historia al
+  principio (`e1/e1-1-create-job`); `i0/` para los tickets de I0 (`i0/t1-skeleton`);
+  `harness/` para el arnés y
   las herramientas; `docs/` para la documentación de producto o de arquitectura; `fix/`
   para una corrección suelta.
 - **Commits:** Conventional Commits en inglés, `<type>(<scope>): <description>`. Tipos:
   `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci` y `chore`. El ámbito, si lo
-  hay, es el id del ticket: `feat(E1-1.1): add the contract number to new jobs`.
+  hay, es el id del ticket: `feat(E1-1.1): add the contract number to new jobs`. En una
+  rama de historia, todo commit lleva el ámbito de su ticket, porque es lo que delimita
+  cada ticket para la revisión adversarial.
 - Las épicas se dividen en historias y las historias en tickets
   (`/product-backlog:draft-tickets`). Cada historia es un cambio de OpenSpec, con un
-  grupo de tareas por ticket; cada ticket va en su rama y su pull request, y el cambio se
-  archiva en el del último ticket. I0 no tiene historias: cada uno de sus tickets fue un
-  cambio.
+  grupo de tareas por ticket. Cada historia va en una rama y un pull request, que se abre
+  al terminar el último ticket, con el cambio ya archivado. I0 no tiene historias: cada
+  uno de sus tickets fue un cambio, con su rama.
 - OpenSpec 2.3 con las skills instaladas en el proyecto (`.agents/skills/`, enlazadas
   desde `.claude/skills/`); se actualizan con `openspec update`. Los artefactos van en
   castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
-- Al implementar un ticket, el orden es: `/openspec-apply-change` (las tareas de su
-  grupo), `/openspec-verify-change`, `/adversarial-review` (revisión adversarial sin
-  contexto, con *mutation testing*; el informe se guarda en el cambio si el usuario lo
-  aprueba) y el pull request; en el último ticket de la historia,
-  `/openspec-archive-change` antes del pull request. Con un veredicto FAIL no se archiva
-  ni se abre el pull request. El ticket está terminado cuando cumple su definición de
-  terminado.
+- Al implementar un ticket, el agente encadena estos pasos sin pedir permiso:
+  1. `/openspec-apply-change`, con las tareas del grupo del ticket;
+  2. `/openspec-verify-change`, sobre ese grupo: el agente arregla lo que no es crítico
+     ni deja dudas razonables, con un commit por arreglo, y para si hay algo crítico;
+  3. `/adversarial-review`, sobre los commits del ticket (revisión sin contexto, con
+     *mutation testing*).
+
+  Después para una vez: presenta los hallazgos de la revisión, que decide el usuario, y
+  detrás lo que encontró la verificación y lo que hizo. Con los hallazgos resueltos,
+  guarda el informe en el cambio y hace el push. En el último ticket, además,
+  `/openspec-archive-change` y el pull request de la historia. Con un veredicto FAIL no
+  se pasa al ticket siguiente, ni se archiva, ni se abre el pull request. El ticket está
+  terminado cuando cumple su definición de terminado.
+- Cada cosa se registra en un solo sitio: la comprobación a mano y la definición de
+  terminado, en las notas de la última tarea del ticket; la revisión adversarial, en su
+  informe. El pull request remite a ellos y cuenta solo qué entrega y qué criterios
+  cierra.
 
 ## Comandos
 

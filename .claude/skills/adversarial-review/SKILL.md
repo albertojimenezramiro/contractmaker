@@ -21,7 +21,11 @@ Argumento: $ARGUMENTS
 2. **Cambios sin commit.** Si `git status` muestra cambios en código o en tests, avisa:
    el revisor ejecuta los mutantes sobre `HEAD`, y lo que no está en un commit no se
    revisa bien. Que el usuario decida si sigue.
-3. **Rango.** `git merge-base main HEAD` hasta `HEAD`.
+3. **Rango.** En una rama de historia, los commits del ticket: desde el padre del primer
+   commit de la rama con su id como ámbito (`git log --reverse --grep`) hasta `HEAD`.
+   Comprueba con `git log --oneline <inicio>..HEAD` que todos los commits del rango
+   llevan ese ámbito; si alguno no lo lleva, o no hay ninguno, para y pregunta. En otra
+   rama, `git merge-base main HEAD` hasta `HEAD`.
 4. **Cambio de OpenSpec.** El del argumento o, si no hay, el de `openspec/changes/` (sin
    `archive/`) que corresponda a la rama. Si no hay ninguno, la revisión sigue sin specs.
 5. **Ticket.** El que cite el cambio en su `proposal.md` o el que dé el nombre de la rama,
@@ -80,7 +84,7 @@ resistió y si recomiendas archivar:
 ## Fase 3: Guardar
 
 Si hay un cambio de OpenSpec, ofrece guardar el informe en
-`openspec/changes/<cambio>/reports/<AAAA-MM-DD>-adversarial-review.md`. Así se archiva con
+`openspec/changes/<cambio>/reports/<AAAA-MM-DD>-adversarial-review-<ticket>.md`. Así se archiva con
 el cambio. El informe lleva:
 
 - el veredicto final y la fecha;
