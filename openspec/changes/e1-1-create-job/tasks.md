@@ -77,7 +77,7 @@ producen commit salvo que cambien ficheros.
   en «Comandos» de `CLAUDE.md`, y apuntar a la guía de interfaz en «Dónde está cada
   cosa» de `CLAUDE.md`. Se verifica con `./tests.sh` en verde y abriendo
   `http://localhost:8081` tras `./components.sh`.
-- [ ] 2.4 Añadir a `tests.sh`, tras la prueba de humo, la comprobación de que `/app/dev`
+- [x] 2.4 Añadir a `tests.sh`, tras la prueba de humo, la comprobación de que `/app/dev`
   no existe en la imagen de producción, con un mensaje si existe (ADR-0017). Se verifica
   con `./tests.sh` en verde y viendo que la misma comprobación falla contra la imagen
   `contractmaker:test`, que sí lo tiene.
