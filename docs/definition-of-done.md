@@ -13,15 +13,15 @@ condición retirada se queda tachada con su fecha: ~~C-<CAPA>-n~~ retirada <fech
 
 - `[hook]`: un hook de Claude Code bloquea al agente si no se cumple.
 - `[CI]`: un paso del pipeline lo comprueba y bloquea la fusión.
-- `[revisión]`: lo comprueba la revisión adversarial del PR.
+- `[revisión]`: lo comprueba la revisión adversarial del ticket.
 - `[manual]`: lo comprueba una persona antes de cerrar.
 
 ## Proyecto
 
-- **P-1** `./tests.sh` pasa en el PR del ticket: lint, formato, tests de los tres niveles
-  y prueba de humo. `[CI]`
+- **P-1** `./tests.sh` pasa en la integración continua tras el push del ticket: lint,
+  formato, tests de los tres niveles y prueba de humo. `[CI]`
 - **P-2** Cada test cita en su nombre o en su docstring el RF, RNF o ADR que prueba. `[CI]`
-- **P-3** Se ha hecho `/adversarial-review` sobre la rama del ticket; el veredicto no es
+- **P-3** Se ha hecho `/adversarial-review` sobre los commits del ticket; el veredicto no es
   FAIL y cada Major está corregido o aceptado por el usuario. `[manual]`
 - **P-4** Cada tarea del ticket está marcada en el `tasks.md` del cambio y tiene su propio
   commit en Conventional Commits, con el id del ticket como ámbito. `[manual]`
@@ -42,7 +42,9 @@ Incluye los hallazgos aplazados de una revisión que recoge un criterio.
 - **N-FUN-1** Cada criterio que el ticket cierra tiene un scenario en las specs del cambio
   y un test que comprueba su `THEN`. `[revisión]`
 - **N-FUN-2** Los criterios que el ticket cierra se han recorrido de punta a punta en la
-  aplicación arrancada con `./start.sh`. `[manual]`
+  aplicación arrancada con `./start.sh`: al terminar el ticket, si tiene capa de
+  interfaz; si no, al terminar la historia, junto con los de los demás tickets.
+  `[manual]`
 
 ### Bug: hace cumplir un criterio o requisito que se incumplía
 
