@@ -106,7 +106,7 @@ producen commit salvo que cambien ficheros.
   ella la conserva al obtenerlo y al listarlo; cambiar la fecha de 05/02/2027 a
   13/02/2027 y guardar la conserva, y vaciarla y guardar la deja vacía. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.3 Llevar `tests/integration/test_durability.py` al caso de CA-9: el proceso hijo
+- [x] 3.3 Llevar `tests/integration/test_durability.py` al caso de CA-9: el proceso hijo
   crea el 20260025 de «Interiorismos García», «Reforma para baño estrecho» y 05/02/2027;
   tras `SIGKILL`, el encargo está con los tres datos (RNF-7, RF-4). Se verifica con el
   test diez veces seguidas
