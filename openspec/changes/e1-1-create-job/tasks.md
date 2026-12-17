@@ -29,7 +29,7 @@ producen commit salvo que cambien ficheros.
   datos los tiene (CA-1); con el último encargo 20260032 y el reloj en 31/12/2026 23:30
   UTC (01/01/2027 00:30 en España), el nuevo es el 20270033 (CA-8). Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.4 Añadir `JobNotSavedError` a `contractmaker/domain/job.py` y declararla en los
+- [x] 1.4 Añadir `JobNotSavedError` a `contractmaker/domain/job.py` y declararla en los
   docstrings de `add()` y `save()` de `JobRepository`, con un test en
   `tests/integration/test_open_jobs.py` (RNF-7) sobre un repositorio en memoria cuyo
   `add()` la lanza: `create()` la deja pasar, el encargo no está en `list_jobs()` y, con

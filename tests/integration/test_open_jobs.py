@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 
@@ -88,3 +89,28 @@ def test_a_job_is_created_with_the_three_data(open_jobs: OpenJobs) -> None:
         date(2027, 2, 5),
     )
     assert open_jobs.get(20260025) is created
+
+
+class _FailingAddRepository(InMemoryJobRepository):
+    """A repository whose disk refuses writes while `failing` is true."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.failing = True
+
+    def add(self, job: Job) -> None:
+        if self.failing:
+            raise JobNotSavedError
+        super().add(job)
+
+
+def test_a_job_that_cannot_be_saved_is_not_open_and_does_not_take_its_number() -> None:
+    """RNF-7: if adding fails, the error reaches the caller, the job is not listed and its number is still free."""
+    repository = _FailingAddRepository()
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0))
+    with pytest.raises(JobNotSavedError):
+        open_jobs.create("Interiorismos García", "", None)
+    assert open_jobs.list_jobs() == []
+
+    repository.failing = False
+    assert open_jobs.create("Interiorismos García", "", None).contract_number == 20260025

@@ -15,6 +15,13 @@ class JobLockedError(Exception):
     """A change to a job with a generated PDF. The message is in Spanish: the designer reads it."""
 
 
+class JobNotSavedError(Exception):
+    """The job could not be written where it is kept: no write permission, a full disk, a failing disk.
+
+    The repository raises it without the technical detail, which stays in the chained exception for the log.
+    """
+
+
 class Job:
     """A job of a client. Its attributes are read-only: every change goes through a method that checks the lock.
 
