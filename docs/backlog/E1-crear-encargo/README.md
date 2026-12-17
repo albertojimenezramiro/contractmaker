@@ -24,7 +24,7 @@ En orden de entrega. El id no indica el orden.
 | Orden | Historia | Depende de |
 |---|---|---|
 | 1 | [E1-1 · Crear un encargo](E1-1-crear-un-encargo.md) | — |
-| 2 | [E1-2 · Ver la lista de encargos](E1-2-ver-la-lista-de-encargos.md) | E1-1 |
-| 3 | [E1-3 · Completar los datos del encargo](E1-3-completar-los-datos-del-encargo.md) | E1-2 |
-| 4 | [E1-4 · Elegir los entregables](E1-4-elegir-los-entregables.md) | E1-3 |
-| 5 | [E1-5 · Elegir la documentación del cliente](E1-5-elegir-la-documentacion-del-cliente.md) | E1-3 |
+| 2 | [E1-H2 · Ver la lista de encargos](E1-H2-ver-la-lista-de-encargos.md) | E1-1 |
+| 3 | [E1-H3 · Completar los datos del encargo](E1-H3-completar-los-datos-del-encargo.md) | E1-H2 |
+| 4 | [E1-H4 · Elegir los entregables](E1-H4-elegir-los-entregables.md) | E1-H3 |
+| 5 | [E1-H5 · Elegir la documentación del cliente](E1-H5-elegir-la-documentacion-del-cliente.md) | E1-H3 |
