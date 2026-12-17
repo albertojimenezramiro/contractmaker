@@ -145,7 +145,7 @@ producen commit salvo que cambien ficheros.
   un test en `tests/ui/test_theme.py` (ADR-0017): con el tema aplicado, el campo de
   `DateField` tiene el mismo aspecto por defecto que los demás campos (`outlined dense`).
   Se verifica con `./tests.sh` en verde.
-- [ ] 4.3 Rehacer `NewJobForm` con «Cliente», «Proyecto» y «Fecha de comienzo», la
+- [x] 4.3 Rehacer `NewJobForm` con «Cliente», «Proyecto» y «Fecha de comienzo», la
   validación de la fecha y la notificación «Encargo 20260025 creado», con sus estados en
   el docstring y en el catálogo (vacío, fecha no válida) y tests en
   `tests/ui/test_job_list.py` (RF-1, RF-2, RF-43): CA-1, CA-2, CA-3, CA-4, CA-5; al

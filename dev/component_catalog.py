@@ -57,6 +57,13 @@ def _date_field(text: str = "", error: str | None = None) -> None:
         field.show_error(error)
 
 
+def _new_job_form_with_a_wrong_date() -> None:
+    form = NewJobForm(_open_jobs(), on_created=lambda: None)
+    # What the designer would write in the field; the catalog has no one to type it.
+    form._start_date.text = "31/02/2027"
+    form.create()
+
+
 CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "DateField": {
         "vacía": lambda: _date_field(),
@@ -75,6 +82,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     },
     "NewJobForm": {
         "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda: None),
+        "fecha no válida": _new_job_form_with_a_wrong_date,
     },
     "JobList": {
         "sin encargos": lambda: JobList(_open_jobs()),
