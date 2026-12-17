@@ -119,7 +119,18 @@ producen commit salvo que cambien ficheros.
   `JobNotSavedError` y el cliente guardado no cambia; el mensaje no contiene el texto de
   SQLite; una restricción rota que no es el número repetido sigue sin traducirse. Se
   verifica con `./tests.sh` en verde.
-- [ ] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DAT-1, C-DAT-2.
+- [x] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DAT-1, C-DAT-2.
+  - N-FUN-2, 17/12/2026, con `./start.sh` y un directorio de datos de prueba: una base
+    de la versión 1 creada con `main` (20260025 de «Interiorismos García») pasa a la
+    versión 2 con la copia `contractmaker-v1-…` y conserva el encargo con la fecha
+    vacía; tras crear el 20260026 de «Óscar Armendía Pérez» y `docker kill`, al volver a
+    arrancar están los dos.
+  - La pantalla aún no pide la fecha: el usuario acepta recorrer a mano la fecha de CA-9
+    y el fallo de escritura en E1-1.3 (comprobaciones de CA-1 y CA-10). La fecha tras un
+    cierre forzado la cubre `test_saved_job_survives_sigkill`.
+  - El test de cierre forzado crea el encargo con los tres datos, como CA-9, y ya no pasa
+    por `save()`: las dos operaciones escriben con una sola sentencia en autocommit.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 4. E1-1.3 · Crear el encargo con los tres datos desde la pantalla
 
