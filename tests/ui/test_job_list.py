@@ -83,8 +83,12 @@ async def test_jobs_are_listed_from_the_highest_number_with_their_status(user: U
     assert [column["label"] for column in table.columns] == ["Número", "Cliente", "Estado"]
 
 
-async def test_two_users_get_different_consecutive_numbers(user: User, create_user: Callable[[], User]) -> None:
-    """RF-2, RNF-7: two tabs creating one job each do not repeat the number, and both jobs are listed."""
+async def test_two_users_get_different_consecutive_numbers(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-2, RNF-7: two tabs creating one job each do not repeat the number, and both jobs are listed (CA-11)."""
+    existing = _first_number_of_this_year() - 25 + 40
+    _store(data_dir, Job(existing, client_name="Interiorismos García"))
     other = create_user()
     other.http_client.base_url = "http://localhost"
     await user.open("/")
@@ -93,8 +97,11 @@ async def test_two_users_get_different_consecutive_numbers(user: User, create_us
     _create(user, "Primera pestaña")
     _create(other, "Segunda pestaña")
 
-    first = _first_number_of_this_year()
-    expected = [(first + 1, "Segunda pestaña", "en preparación"), (first, "Primera pestaña", "en preparación")]
+    expected = [
+        (existing + 2, "Segunda pestaña", "en preparación"),
+        (existing + 1, "Primera pestaña", "en preparación"),
+        (existing, "Interiorismos García", "en preparación"),
+    ]
     assert _rows(other) == expected
     await user.open("/")
     assert _rows(user) == expected

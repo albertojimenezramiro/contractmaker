@@ -134,8 +134,11 @@ def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
 def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path) -> None:
     """ADR-0016: only a repeated contract number is a duplicate job."""
     repository = SqliteJobRepository(tmp_path)
+    job = Job(20260025)
+    # Behind the constructor, which would strip it: NULL breaks the NOT NULL constraint of the client.
+    job._client_name = None  # type: ignore[assignment]
     with pytest.raises(sqlite3.IntegrityError):
-        repository.add(Job(20260025, client_name=None))  # type: ignore[arg-type]
+        repository.add(job)
     repository.close()
 
 

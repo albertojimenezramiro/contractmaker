@@ -94,10 +94,16 @@ def test_invalid_quantities_say_why(quantity: str, reason: str) -> None:
 
 @pytest.mark.parametrize(
     ("last", "year", "expected"),
-    [(None, 2026, 20260025), (20260025, 2026, 20260026), (20260026, 2027, 20270027)],
+    [
+        (None, 2026, 20260025),
+        (20260025, 2026, 20260026),
+        (20260026, 2027, 20270027),
+        (20260031, 2026, 20260032),
+        (20260032, 2027, 20270033),
+    ],
 )
 def test_next_contract_number(last: int | None, year: int, expected: int) -> None:
-    """RF-2: the year plus a sequence that starts at 25 and does not restart with the year."""
+    """RF-2: the year plus a sequence that starts at 25 and does not restart with the year (CA-6, CA-7)."""
     assert next_contract_number(last, year) == expected
 
 

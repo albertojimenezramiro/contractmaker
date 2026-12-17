@@ -13,11 +13,11 @@ class JobRepository(Protocol):
     """Storage of jobs. It hands out new objects on every read."""
 
     def add(self, job: Job) -> None:
-        """Store a new job. Raises DuplicateJobError if its number is taken."""
+        """Store a new job. Raises DuplicateJobError if its number is taken, and JobNotSavedError if it cannot write."""
         ...
 
     def save(self, job: Job) -> None:
-        """Store the whole job, in a single transaction."""
+        """Store the whole job, in a single transaction. Raises JobNotSavedError if it cannot write."""
         ...
 
     def get(self, contract_number: int) -> Job:
