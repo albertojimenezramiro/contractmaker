@@ -161,7 +161,7 @@ producen commit salvo que cambien ficheros.
   su campo; y, tras un intento que va bien, el aviso desaparece. Quitar la nota
   «Pendiente de I0» de `docs/backlog/E1-crear-encargo/README.md`. Se verifica con
   `./tests.sh` en verde.
-- [ ] 4.5 Aplicar el tema en la herramienta (`setup()` llama a `apply_theme()`) y mostrar
+- [x] 4.5 Aplicar el tema en la herramienta (`setup()` llama a `apply_theme()`) y mostrar
   el aviso del modo de demostración con `Notice` `warning`, con tests en `tests/ui`
   (ADR-0017, RNF-7): la página de inicio tiene los colores del tema y el aviso del modo
   de demostración sigue con su texto. Se verifica con `./tests.sh` en verde.
