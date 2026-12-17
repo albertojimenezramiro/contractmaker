@@ -49,8 +49,9 @@ fi
 echo "Smoke test passed: 200 for localhost, 400 for a foreign Host (HTTP and WebSocket), as user 54321:54321."
 
 # The state catalog is a development tool: it must not reach the production image (ADR-0017).
-if docker run --rm contractmaker test -e /app/dev; then
-    echo "Production image check failed: it contains /app/dev, the state catalog" >&2
+# The check succeeds only if test runs and says /app/dev is missing: any other failure of docker run fails it too.
+if ! docker run --rm --entrypoint test contractmaker ! -e /app/dev; then
+    echo "Production image check failed: it contains /app/dev, the state catalog, or the check could not run" >&2
     exit 1
 fi
 echo "Production image check passed: the state catalog (/app/dev) is not in it."
