@@ -1,26 +1,30 @@
 """Job repository in SQLite, the only module that reads and writes the database (ADR-0016)."""
 
 import sqlite3
+from datetime import date
 from pathlib import Path
 
-from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.domain.repository import DuplicateJobError
 from contractmaker.persistence.migrations import DatabaseUnavailableError, migrate
 
 DATABASE_NAME = "contractmaker.sqlite3"
 
-_SELECT = "SELECT contract_number, client_name, project_name, status FROM jobs"
-_INSERT = "INSERT INTO jobs (contract_number, client_name, project_name, status) VALUES (?, ?, ?, ?)"
+_SELECT = "SELECT contract_number, client_name, project_name, status, start_date FROM jobs"
+_INSERT = "INSERT INTO jobs (contract_number, client_name, project_name, status, start_date) VALUES (?, ?, ?, ?, ?)"
 _UPSERT = f"""{_INSERT}
     ON CONFLICT (contract_number) DO UPDATE SET
         client_name = excluded.client_name,
         project_name = excluded.project_name,
-        status = excluded.status
+        status = excluded.status,
+        start_date = excluded.start_date
 """
 
 
-def _to_row(job: Job) -> tuple[int, str, str, str]:
-    return job.contract_number, job.client_name, job.project_name, job.status.value
+def _to_row(job: Job) -> tuple[int, str, str, str, str | None]:
+    # The start date as ISO text ("2027-02-05"): its alphabetical order is the chronological one.
+    start_date = None if job.start_date is None else job.start_date.isoformat()
+    return job.contract_number, job.client_name, job.project_name, job.status.value, start_date
 
 
 def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> DatabaseUnavailableError:
@@ -35,9 +39,27 @@ def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> Databas
     )
 
 
-def _to_job(row: tuple[int, str, str, str]) -> Job:
-    contract_number, client_name, project_name, status = row
-    return Job(contract_number, client_name, project_name, JobStatus(status))
+def _is_write_failure(error: sqlite3.DatabaseError) -> bool:
+    """No permission to write, a full or failing disk, a locked or damaged database: the job could not be kept.
+
+    A broken constraint, a misuse of the connection or SQL that does not match the schema is a bug and not a write
+    failure, so it is not one of them. SQLite reports wrong SQL as an OperationalError too, with the generic code
+    SQLITE_ERROR, while the write failures have codes of their own (SQLITE_READONLY, SQLITE_FULL, SQLITE_IOERR...).
+    """
+    if isinstance(error, sqlite3.OperationalError):
+        return error.sqlite_errorname != "SQLITE_ERROR"
+    return type(error) is sqlite3.DatabaseError
+
+
+def _to_job(row: tuple[int, str, str, str, str | None]) -> Job:
+    contract_number, client_name, project_name, status, start_date = row
+    return Job(
+        contract_number,
+        client_name,
+        project_name,
+        JobStatus(status),
+        None if start_date is None else date.fromisoformat(start_date),
+    )
 
 
 class SqliteJobRepository:
@@ -75,9 +97,18 @@ class SqliteJobRepository:
             if error.sqlite_errorname != "SQLITE_CONSTRAINT_PRIMARYKEY":
                 raise
             raise DuplicateJobError(job.contract_number) from error
+        except sqlite3.DatabaseError as error:
+            if not _is_write_failure(error):
+                raise
+            raise JobNotSavedError from error
 
     def save(self, job: Job) -> None:
-        self._connection.execute(_UPSERT, _to_row(job))
+        try:
+            self._connection.execute(_UPSERT, _to_row(job))
+        except sqlite3.DatabaseError as error:
+            if not _is_write_failure(error):
+                raise
+            raise JobNotSavedError from error
 
     def get(self, contract_number: int) -> Job:
         row = self._connection.execute(f"{_SELECT} WHERE contract_number = ?", (contract_number,)).fetchone()

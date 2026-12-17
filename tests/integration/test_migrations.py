@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from contractmaker.domain.job import Job
 from contractmaker.persistence.migrations import MIGRATIONS, SchemaTooNewError, migrate
 from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
+
+# The mechanism is tested on a schema fixed at version 1, so that a new migration of the tool does not change it.
+VERSION_1 = MIGRATIONS[:1]
 
 
 def _add_column(connection: sqlite3.Connection) -> None:
@@ -28,11 +30,15 @@ def _fail_halfway(connection: sqlite3.Connection) -> None:
 
 @pytest.fixture
 def database_path(tmp_path: Path) -> Path:
-    """A database at version 1 with one job."""
-    repository = SqliteJobRepository(tmp_path)
-    repository.add(Job(20260025, client_name="Interiorismos García"))
-    repository.close()
-    return tmp_path / DATABASE_NAME
+    """A database at version 1, before the start date, with the job 20260025."""
+    path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(path, autocommit=True)) as database:
+        migrate(database, path, VERSION_1)
+        database.execute(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status) VALUES (?, ?, ?, ?)",
+            (20260025, "Interiorismos García", "Reforma para baño estrecho", "draft"),
+        )
+    return path
 
 
 @pytest.fixture
@@ -53,22 +59,43 @@ def _indexes(database: sqlite3.Connection) -> list[str]:
     return [row[1] for row in database.execute("PRAGMA index_list(jobs)")]
 
 
-def test_new_database_gets_version_1_without_a_copy(database_path: Path) -> None:
-    """ADR-0016: an empty data directory gets the schema of version 1 and there is nothing to copy."""
-    with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 1
-    assert [path.name for path in database_path.parent.iterdir()] == [DATABASE_NAME]
+def test_new_database_gets_the_last_version_without_a_copy(tmp_path: Path) -> None:
+    """ADR-0016, RF-4: an empty data directory gets the schema of version 2, with the start date, and nothing to copy."""
+    SqliteJobRepository(tmp_path).close()
+    with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
+        assert _version(database) == 2
+        assert "start_date" in _columns(database)
+    assert [path.name for path in tmp_path.iterdir()] == [DATABASE_NAME]
 
 
 def test_database_up_to_date_is_not_copied(connection: sqlite3.Connection, database_path: Path) -> None:
     """ADR-0016: with no pending migrations there is no copy."""
-    migrate(connection, database_path)
+    migrate(connection, database_path, VERSION_1)
     assert [path.name for path in database_path.parent.iterdir()] == [DATABASE_NAME]
+
+
+def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_path: Path) -> None:
+    """RF-4, ADR-0016: a database at version 1 is copied, goes to version 2 and keeps 20260025 with an empty date."""
+    repository = SqliteJobRepository(database_path.parent)
+    job = repository.get(20260025)
+    repository.close()
+
+    assert (job.client_name, job.project_name, job.start_date) == (
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        None,
+    )
+    with closing(sqlite3.connect(database_path)) as database:
+        assert _version(database) == 2
+    [copy_path] = database_path.parent.glob("contractmaker-v1-*.sqlite3")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        assert _version(copy) == 1
+        assert "start_date" not in _columns(copy)
 
 
 def test_pending_migration_runs_after_copying_the_database(connection: sqlite3.Connection, database_path: Path) -> None:
     """ADR-0016: the copy keeps version 1 and the database goes to version 2 with its jobs."""
-    migrate(connection, database_path, (*MIGRATIONS, _add_column))
+    migrate(connection, database_path, (*VERSION_1, _add_column))
 
     assert _version(connection) == 2
     assert "extra" in _columns(connection)
@@ -85,7 +112,7 @@ def test_new_database_applies_every_migration_in_order(tmp_path: Path) -> None:
     """ADR-0016: from an empty database every migration runs, in order, and there is nothing to copy."""
     database_path = tmp_path / DATABASE_NAME
     with closing(sqlite3.connect(database_path, autocommit=True)) as database:
-        migrate(database, database_path, (*MIGRATIONS, _add_column, _index_extra))
+        migrate(database, database_path, (*VERSION_1, _add_column, _index_extra))
 
         assert _version(database) == 3
         assert "extra" in _columns(database)
@@ -97,7 +124,7 @@ def test_several_pending_migrations_run_after_a_single_copy(
     connection: sqlite3.Connection, database_path: Path
 ) -> None:
     """ADR-0016: with two pending migrations both run, in order, after one copy at version 1, and the jobs stay."""
-    migrate(connection, database_path, (*MIGRATIONS, _add_column, _index_extra))
+    migrate(connection, database_path, (*VERSION_1, _add_column, _index_extra))
 
     assert _version(connection) == 3
     assert "jobs_extra" in _indexes(connection)
@@ -113,7 +140,7 @@ def test_several_pending_migrations_run_after_a_single_copy(
 def test_failed_migration_leaves_the_database_as_it_was(connection: sqlite3.Connection, database_path: Path) -> None:
     """ADR-0016: each migration and its version go in one transaction."""
     with pytest.raises(RuntimeError, match="broken migration"):
-        migrate(connection, database_path, (*MIGRATIONS, _fail_halfway))
+        migrate(connection, database_path, (*VERSION_1, _fail_halfway))
     assert _version(connection) == 1
     assert "extra" not in _columns(connection)
     assert not connection.in_transaction

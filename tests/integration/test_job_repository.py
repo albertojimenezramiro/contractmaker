@@ -2,11 +2,12 @@
 
 import sqlite3
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
 
-from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.migrations import DatabaseUnavailableError
@@ -93,6 +94,39 @@ def test_unsaved_change_is_not_kept(repository: JobRepository) -> None:
     assert repository.get(20260025).client_name == ""
 
 
+@pytest.mark.parametrize("start_date", [date(2027, 2, 5), None], ids=["with a date", "without a date"])
+def test_the_start_date_is_kept_when_added(repository: JobRepository, start_date: date | None) -> None:
+    """RF-4: a job added with a start date, or with none, has it when it is obtained and when it is listed."""
+    repository.add(Job(20260025, "Interiorismos García", "Reforma para baño estrecho", start_date=start_date))
+    assert repository.get(20260025).start_date == start_date
+    assert [job.start_date for job in repository.list_jobs()] == [start_date]
+
+
+def test_a_change_of_the_start_date_is_kept(repository: JobRepository) -> None:
+    """RF-4: changing the date from 05/02/2027 to 13/02/2027 and saving keeps it; emptying it and saving leaves none."""
+    job = Job(20260025, "Interiorismos García", start_date=date(2027, 2, 5))
+    repository.add(job)
+
+    job.set_start_date(date(2027, 2, 13))
+    repository.save(job)
+    assert repository.get(20260025).start_date == date(2027, 2, 13)
+
+    job.set_start_date(None)
+    repository.save(job)
+    assert repository.get(20260025).start_date is None
+
+
+def test_the_start_date_is_stored_as_iso_text(tmp_path: Path) -> None:
+    """RF-4, ADR-0016: 05/02/2027 is stored as "2027-02-05", year, month and day, whose alphabetical order is the
+    chronological one; any other program that reads the database understands the same date."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(Job(20260025, "Interiorismos García", start_date=date(2027, 2, 5)))
+    repository.add(Job(20260026, "Óscar Armendía Pérez", start_date=date(2027, 1, 13)))
+    rows = repository._connection.execute("SELECT contract_number, start_date FROM jobs ORDER BY start_date").fetchall()
+    repository.close()
+    assert rows == [(20260026, "2027-01-13"), (20260025, "2027-02-05")]
+
+
 def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
     """RF-4: closing and opening the database again keeps every job and its data."""
     first = SqliteJobRepository(tmp_path)
@@ -127,7 +161,9 @@ def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
     """ADR-0016: the schema only admits the two statuses of a job."""
     repository = SqliteJobRepository(tmp_path)
     with pytest.raises(sqlite3.IntegrityError):
-        repository._connection.execute("INSERT INTO jobs VALUES (20260025, '', '', 'sent')")
+        repository._connection.execute(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status) VALUES (20260025, '', '', 'sent')"
+        )
     repository.close()
 
 
@@ -139,6 +175,104 @@ def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path
     job._client_name = None  # type: ignore[assignment]
     with pytest.raises(sqlite3.IntegrityError):
         repository.add(job)
+    repository.close()
+
+
+def test_a_broken_constraint_when_saving_is_not_a_job_not_saved(tmp_path: Path) -> None:
+    """ADR-0016: a broken constraint is a bug and not a write failure, so saving lets it out as it is."""
+    repository = SqliteJobRepository(tmp_path)
+    job = Job(20260025, "Interiorismos García")
+    repository.add(job)
+    # Behind the setter, which would strip it: NULL breaks the NOT NULL constraint of the client.
+    job._client_name = None  # type: ignore[assignment]
+    with pytest.raises(sqlite3.IntegrityError):
+        repository.save(job)
+    repository.close()
+
+
+@pytest.fixture
+def read_only_repository(tmp_path: Path) -> Iterator[SqliteJobRepository]:
+    """A database with 20260025 of "Interiorismos García" that no longer admits writes, as in a read-only directory.
+
+    The tests run as root in Docker, where permissions do not stop anything, so SQLite is told to refuse writes.
+    """
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(Job(20260025, "Interiorismos García"))
+    repository._connection.execute("PRAGMA query_only=ON")
+    yield repository
+    repository.close()
+
+
+def test_a_job_that_cannot_be_written_is_not_created(read_only_repository: SqliteJobRepository) -> None:
+    """RNF-7: creating fails with the job not saved error, and only the job that was there is in the database."""
+    with pytest.raises(JobNotSavedError):
+        read_only_repository.add(Job(20260026, "Óscar Armendía Pérez"))
+    assert [job.contract_number for job in read_only_repository.list_jobs()] == [20260025]
+
+
+def test_a_change_that_cannot_be_written_is_not_kept(read_only_repository: SqliteJobRepository) -> None:
+    """RNF-7: saving a new client fails with the job not saved error, and the saved client does not change."""
+    job = read_only_repository.get(20260025)
+    job.set_client_name("Estudio Pérez")
+    with pytest.raises(JobNotSavedError):
+        read_only_repository.save(job)
+    assert read_only_repository.get(20260025).client_name == "Interiorismos García"
+
+
+def test_the_job_not_saved_error_has_no_sqlite_detail(read_only_repository: SqliteJobRepository) -> None:
+    """RNF-7: the SQLite text stays in the chained exception, for the log, and not in the error itself."""
+    with pytest.raises(JobNotSavedError) as caught:
+        read_only_repository.add(Job(20260026))
+    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
+    assert str(caught.value.__cause__) not in str(caught.value)
+    assert "readonly" not in str(caught.value)
+
+
+class _FailingConnection:
+    """Answers every statement with the given SQLite error."""
+
+    def __init__(self, error: sqlite3.Error) -> None:
+        self._error = error
+
+    def execute(self, sql: str, parameters: tuple[object, ...] = ()) -> None:
+        raise self._error
+
+
+def _fail_with(repository: SqliteJobRepository, operation: str, error: sqlite3.Error) -> None:
+    connection = repository._connection
+    repository._connection = _FailingConnection(error)  # type: ignore[assignment]
+    try:
+        getattr(repository, operation)(Job(20260025))
+    finally:
+        repository._connection = connection
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_damaged_database_is_a_job_not_saved(tmp_path: Path, operation: str) -> None:
+    """RNF-7: a database damaged while the tool runs cannot keep the job, so it is a job not saved too."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(JobNotSavedError):
+        _fail_with(repository, operation, sqlite3.DatabaseError("database disk image is malformed"))
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_misused_connection_is_not_a_job_not_saved(tmp_path: Path, operation: str) -> None:
+    """ADR-0016: a programming error is a bug, not a write failure, so it comes out as it is."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.ProgrammingError):
+        _fail_with(repository, operation, sqlite3.ProgrammingError("Cannot operate on a closed database."))
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_wrong_statement_is_not_a_job_not_saved(tmp_path: Path, operation: str) -> None:
+    """ADR-0016: SQL that does not match the schema is a bug, not a write failure, although SQLite also reports it
+    as an OperationalError; it comes out as it is."""
+    repository = SqliteJobRepository(tmp_path)
+    repository._connection.execute("ALTER TABLE jobs DROP COLUMN start_date")
+    with pytest.raises(sqlite3.OperationalError, match="start_date"):
+        getattr(repository, operation)(Job(20260025))
     repository.close()
 
 

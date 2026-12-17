@@ -3,6 +3,7 @@
 import signal
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from contractmaker.domain.job import JobStatus
@@ -10,27 +11,26 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
-# Creates a job, changes it, says so and then waits to be killed without ever closing the database.
+# Creates a job with its client, project and start date, says so and then waits to be killed without ever closing
+# the database.
 CHILD = """
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 from contractmaker.domain.job import Job
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 repository = SqliteJobRepository(Path(sys.argv[1]))
-job = Job(20260025, client_name="Interiorismos García")
-repository.add(job)
-job.set_project_name("Baño")
-repository.save(job)
+repository.add(Job(20260025, "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)))
 print("saved", flush=True)
 time.sleep(60)
 """
 
 
 def test_saved_job_survives_sigkill(tmp_path: Path) -> None:
-    """RNF-7, ADR-0016: killing the process right after saving does not lose anything."""
+    """RNF-7, RF-4, ADR-0016: killing the process right after creating 20260025 keeps its client, project and date."""
     with subprocess.Popen(
         [sys.executable, "-c", CHILD, str(tmp_path)], cwd=REPOSITORY_ROOT, stdout=subprocess.PIPE, text=True
     ) as child:
@@ -41,6 +41,12 @@ def test_saved_job_survives_sigkill(tmp_path: Path) -> None:
     assert child.returncode == -signal.SIGKILL
 
     repository = SqliteJobRepository(tmp_path)
-    job = repository.get(20260025)
+    [job] = repository.list_jobs()
     repository.close()
-    assert (job.client_name, job.project_name, job.status) == ("Interiorismos García", "Baño", JobStatus.DRAFT)
+    assert job.contract_number == 20260025
+    assert (job.client_name, job.project_name, job.start_date, job.status) == (
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        date(2027, 2, 5),
+        JobStatus.DRAFT,
+    )

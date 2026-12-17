@@ -83,11 +83,13 @@ diseñador, como `InvalidQuantityError`).
   protege.
 - `SqliteJobRepository.add()` y `save()` traducen a `JobNotSavedError`, sin el texto de
   SQLite y encadenando la original (`from error`) para el registro, los errores de
-  escritura: `sqlite3.OperationalError` (sin permiso de escritura, disco lleno, fallo de
-  E/S, base de datos bloqueada) y un `sqlite3.DatabaseError` de base dañada. Los errores
-  de programación (`IntegrityError` distinto del número repetido, `ProgrammingError`)
-  siguen saliendo tal cual, como hoy comprueba
-  `test_other_broken_constraints_are_not_reported_as_a_duplicate`.
+  escritura: un `sqlite3.OperationalError` con un código propio de escritura
+  (`SQLITE_READONLY`, `SQLITE_FULL`, `SQLITE_IOERR`, `SQLITE_BUSY`…: sin permiso de
+  escritura, disco lleno, fallo de E/S, base de datos bloqueada) y un
+  `sqlite3.DatabaseError` de base dañada. Los errores de programación siguen saliendo tal
+  cual: `IntegrityError` distinto del número repetido, `ProgrammingError` y el
+  `OperationalError` con el código genérico `SQLITE_ERROR`, que es el de un SQL que no
+  encaja con el esquema.
   `DuplicateJobError` sigue igual: un número repetido no es un fallo de escritura.
 - `OpenJobs.create()` no captura nada: si `add()` falla, la excepción sube y el encargo
   no entra en `_jobs`, como ya ocurre hoy.
@@ -222,6 +224,11 @@ formato de pantalla. La migración 1 no se toca (C-DAT-1).
   con fecha.
 - [Un fallo al guardar parece un éxito (AR-5)] → test de interfaz con el repositorio que
   falla y comprobación manual con un directorio sin escritura.
+- [Un guardado que falla deja el cambio en el encargo abierto, que comparten todas las
+  pestañas: se vería como guardado y el siguiente guardado que funcione lo escribiría sin
+  avisar] → la base de datos conserva lo último que se guardó, como pide «Fallo al
+  guardar un encargo». Qué pasa con el encargo abierto se decide en E1-3, cuando se
+  puedan editar los encargos.
 - [Activar el tema cambia algo que los tests no ven] → revisión manual de C-UI-6 sobre
   todos los estados del catálogo.
 - [El test del catálogo da falsa tranquilidad: comprueba que se pinta, no que se vea

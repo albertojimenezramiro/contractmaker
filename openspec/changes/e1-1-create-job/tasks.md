@@ -94,32 +94,43 @@ producen commit salvo que cambien ficheros.
 
 ## 3. E1-1.2 · Guardar la fecha de comienzo
 
-- [ ] 3.1 Añadir la migración 2 (`start_date TEXT`, que admite `NULL`) a
+- [x] 3.1 Añadir la migración 2 (`start_date TEXT`, que admite `NULL`) a
   `contractmaker/persistence/migrations.py`, con `tests/integration/test_migrations.py`
   (RF-4): una base nueva queda en la versión 2 sin copia; una base en la versión 1 con el
   encargo 20260025 de «Interiorismos García» y «Reforma para baño estrecho» deja la copia
   en la versión 1, pasa a la 2 y conserva el encargo con la fecha vacía. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.2 Guardar y leer la fecha en `SqliteJobRepository` (texto ISO) y copiarla en
+- [x] 3.2 Guardar y leer la fecha en `SqliteJobRepository` (texto ISO) y copiarla en
   `InMemoryJobRepository`, con tests comunes a las dos implementaciones en
   `tests/integration/test_job_repository.py` (RF-4): un encargo añadido con fecha y sin
   ella la conserva al obtenerlo y al listarlo; cambiar la fecha de 05/02/2027 a
   13/02/2027 y guardar la conserva, y vaciarla y guardar la deja vacía. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.3 Llevar `tests/integration/test_durability.py` al caso de CA-9: el proceso hijo
+- [x] 3.3 Llevar `tests/integration/test_durability.py` al caso de CA-9: el proceso hijo
   crea el 20260025 de «Interiorismos García», «Reforma para baño estrecho» y 05/02/2027;
   tras `SIGKILL`, el encargo está con los tres datos (RNF-7, RF-4). Se verifica con el
   test diez veces seguidas
   (`for i in $(seq 10); do ./tests.sh tests/integration/test_durability.py || break; done`)
   y `./tests.sh` en verde.
-- [ ] 3.4 Traducir en `SqliteJobRepository.add()` y `save()` los errores de escritura a
+- [x] 3.4 Traducir en `SqliteJobRepository.add()` y `save()` los errores de escritura a
   `JobNotSavedError`, con tests en `tests/integration/test_job_repository.py` (RNF-7)
   sobre una conexión con `PRAGMA query_only=ON`: crear lanza `JobNotSavedError` y en la
   base de datos solo está el encargo que ya había; guardar un cambio de cliente lanza
   `JobNotSavedError` y el cliente guardado no cambia; el mensaje no contiene el texto de
   SQLite; una restricción rota que no es el número repetido sigue sin traducirse. Se
   verifica con `./tests.sh` en verde.
-- [ ] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DAT-1, C-DAT-2.
+- [x] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DAT-1, C-DAT-2.
+  - N-FUN-2, 17/12/2026, con `./start.sh` y un directorio de datos de prueba: una base
+    de la versión 1 creada con `main` (20260025 de «Interiorismos García») pasa a la
+    versión 2 con la copia `contractmaker-v1-…` y conserva el encargo con la fecha
+    vacía; tras crear el 20260026 de «Óscar Armendía Pérez» y `docker kill`, al volver a
+    arrancar están los dos.
+  - La pantalla aún no pide la fecha: el usuario acepta recorrer a mano la fecha de CA-9
+    y el fallo de escritura en E1-1.3 (comprobaciones de CA-1 y CA-10). La fecha tras un
+    cierre forzado la cubre `test_saved_job_survives_sigkill`.
+  - El test de cierre forzado crea el encargo con los tres datos, como CA-9, y ya no pasa
+    por `save()`: las dos operaciones escriben con una sola sentencia en autocommit.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 4. E1-1.3 · Crear el encargo con los tres datos desde la pantalla
 
