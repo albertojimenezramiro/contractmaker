@@ -116,10 +116,10 @@ su nombre y su comportamiento.
 |---|---|---|---|
 | `DateField` | Fecha «dd/mm/aaaa», escrita con máscara o elegida en un calendario | vacía, con fecha, no válida | E1-1.3 |
 | `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto | uno por tono, texto largo | E1-1.3 |
-| `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-2 |
-| `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-2 |
-| `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-3 |
-| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E1-4 |
+| `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
+| `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
+| `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
+| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E1-H4 |
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E2 |
 
@@ -151,7 +151,7 @@ la interfaz lo llama.
 - **Crear un encargo.** El formulario de la lista pide cliente, proyecto y fecha de
   comienzo, con el botón principal «Crear encargo». Ningún dato es obligatorio. Al
   crearlo, el diseñador ve su número sin buscarlo: con la notificación «Encargo 20260025
-  creado» hasta que exista la página del encargo, y desde E1-3, abriendo esa página.
+  creado» hasta que exista la página del encargo, y desde E1-H3, abriendo esa página.
 - **Editar.** No hay botón «Guardar»: un campo se guarda al salir de él (`blur`), y una
   lista o una casilla, al elegir. Si va bien, no se dice nada.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
