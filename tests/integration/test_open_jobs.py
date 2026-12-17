@@ -116,3 +116,16 @@ def test_a_job_that_cannot_be_saved_is_not_open_and_does_not_take_its_number() -
 
     repository.failing = False
     assert open_jobs.create("Interiorismos García", "", None).contract_number == 20260025
+
+
+def test_the_number_of_a_job_not_written_to_the_database_is_not_lost(
+    open_jobs: OpenJobs, repository: SqliteJobRepository
+) -> None:
+    """RNF-7: after a creation the database refused, the next job created in 2026 gets 20260026."""
+    open_jobs.create("Interiorismos García", "Reforma para baño estrecho", date(2027, 2, 5))
+    repository._connection.execute("PRAGMA query_only=ON")
+    with pytest.raises(JobNotSavedError):
+        open_jobs.create("Óscar Armendía Pérez", "", None)
+
+    repository._connection.execute("PRAGMA query_only=OFF")
+    assert open_jobs.create("Óscar Armendía Pérez", "", None).contract_number == 20260026
