@@ -19,10 +19,17 @@ _COLOR_NAMES = (
     "slate|gray|grey|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo"
     "|violet|purple|fuchsia|pink|rose|brown|black|white|light-blue|light-green|deep-orange|deep-purple|blue-grey"
 )
+# Tailwind utilities that take a color, as in "ring-red-500".
+_COLOR_UTILITIES = (
+    "text|bg|border|ring|fill|stroke|outline|divide|decoration|from|via|to|accent|caret|shadow|placeholder"
+)
 COLOR_PATTERN = re.compile(
     r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b"
-    r"|\brgba?\("
-    rf"|\b(?:text|bg|border)-(?:{_COLOR_NAMES})(?:-\d{{1,3}})?\b"
+    r"|\b(?:rgba?|hsla?)\("
+    rf"|\b(?:{_COLOR_UTILITIES})-(?:{_COLOR_NAMES})(?:-\d{{1,3}})?\b"
+    # A color name given to the color parameter, the color prop or the CSS color property: color="red",
+    # .props("color=deep-orange"), .style("color: red"). The semantic names are not in the list.
+    rf"|\bcolor\s*[=:]\s*[\"']?(?:{_COLOR_NAMES})(?:-\d{{1,3}})?\b"
 )
 
 
@@ -49,10 +56,33 @@ def find_colors(text: str) -> list[tuple[int, str]]:
     ]
 
 
-def test_the_color_finder_finds_literal_colors_and_color_classes() -> None:
-    """ADR-0017: hex values, rgb() and color classes are found with their line; semantic names are not."""
-    text = 'ui.label("Error").style("color: #b3261e")\nstyle = "rgb(0, 0, 0)"\nclasses("text-red-500 text-negative")\n'
-    assert find_colors(text) == [(1, "#b3261e"), (2, "rgb("), (3, "text-red-500")]
+@pytest.mark.parametrize(
+    ("text", "color"),
+    [
+        ('ui.label("Error").style("color: #b3261e")', "#b3261e"),
+        ('style = "rgb(0, 0, 0)"', "rgb("),
+        ('style = "hsl(0, 100%, 40%)"', "hsl("),
+        ('classes("text-red-500")', "text-red-500"),
+        ('classes("bg-grey-3")', "bg-grey-3"),
+        ('classes("border-blue")', "border-blue"),
+        ('classes("ring-red-500")', "ring-red-500"),
+        ('ui.button("Borrar", color="red")', 'color="red'),
+        ('ui.icon("warning", color="orange-8")', 'color="orange-8'),
+        ('props("color=deep-orange")', "color=deep-orange"),
+        ('style("color: red")', "color: red"),
+    ],
+)
+def test_the_color_finder_finds_literal_colors_and_color_classes(text: str, color: str) -> None:
+    """ADR-0017, C-UI-4: literal colors, color classes and color names given to color are found."""
+    assert find_colors(f"first line\n{text}\n") == [(2, color)]
+
+
+def test_the_color_finder_lets_the_semantic_names_pass() -> None:
+    """ADR-0017, C-UI-4: the semantic names of the theme are the way to write a color."""
+    text = (
+        'classes("text-negative bg-primary text-muted")\nui.button("Crear", color="primary")\nprops("color=warning")\n'
+    )
+    assert find_colors(text) == []
 
 
 def test_no_color_outside_the_theme() -> None:
