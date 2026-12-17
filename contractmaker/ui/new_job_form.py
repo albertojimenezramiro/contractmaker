@@ -8,7 +8,10 @@ from contractmaker.open_jobs import OpenJobs
 
 
 class NewJobForm(ui.row):
-    """The client's name, which may be left empty, and the button that creates the job."""
+    """The client's name, which may be left empty, and the button that creates the job.
+
+    States (in the state catalog): "vacío".
+    """
 
     def __init__(self, open_jobs: OpenJobs, on_created: Callable[[], None]) -> None:
         super().__init__()

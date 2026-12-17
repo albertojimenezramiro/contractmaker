@@ -1,0 +1,101 @@
+"""State catalog: every component in each of its states, with fixed data and the theme (ADR-0017).
+
+A development program, apart from the tool: main.py never imports it and the production image does not contain it.
+Run it with ./components.sh and open http://localhost:8081. Each state is declared once, in CATALOG.
+"""
+
+import unicodedata
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from nicegui import ui
+
+from contractmaker.domain.job import Job, JobStatus
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.memory_repository import InMemoryJobRepository
+from contractmaker.ui.home_page import HomePage
+from contractmaker.ui.job_list import JobList
+from contractmaker.ui.new_job_form import NewJobForm
+from contractmaker.ui.theme import apply_theme
+
+PORT = 8081
+FIXED_DATA_NOTICE = "Datos fijos de ejemplo: no son los encargos del diseñador."
+LONG_CLIENT_NAME = (
+    "Estudio de Arquitectura e Interiorismos García, Martínez y Asociados para la Rehabilitación de Viviendas"
+)
+
+
+def _open_jobs(*jobs: Job) -> OpenJobs:
+    """A fresh in-memory repository for each page, so that what is created in one state stays there."""
+    repository = InMemoryJobRepository()
+    for job in jobs:
+        repository.add(job)
+    return OpenJobs(repository, clock=lambda: datetime(2026, 12, 10, 12, 0, tzinfo=UTC))
+
+
+def _sample_jobs() -> list[Job]:
+    return [
+        Job(20260025, "Interiorismos García", "Reforma para baño estrecho"),
+        Job(20260026, "Óscar Armendía Pérez", "Vivienda unifamiliar", JobStatus.PDF_GENERATED),
+        Job(20260027),
+    ]
+
+
+CATALOG: dict[str, dict[str, Callable[[], None]]] = {
+    "HomePage": {
+        "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),
+        "modo de demostración": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=True),
+    },
+    "NewJobForm": {
+        "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda: None),
+    },
+    "JobList": {
+        "sin encargos": lambda: JobList(_open_jobs()),
+        "con encargos": lambda: JobList(_open_jobs(*_sample_jobs())),
+        "nombre largo": lambda: JobList(_open_jobs(Job(20260025, LONG_CLIENT_NAME))),
+    },
+}
+
+
+def slug(text: str) -> str:
+    """The text as a path segment: lower case, without accents, with hyphens for spaces."""
+    without_accents = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return without_accents.lower().replace(" ", "-")
+
+
+def state_path(component: str, state: str) -> str:
+    return f"/{slug(component)}/{slug(state)}"
+
+
+def _index() -> None:
+    with ui.column().classes("gap-4"):
+        ui.label("Catálogo de estados").classes("text-h5")
+        ui.label(FIXED_DATA_NOTICE).classes("text-muted")
+        for component, states in CATALOG.items():
+            ui.label(component).classes("text-h6")
+            for state in states:
+                ui.link(f"{component} · {state}", state_path(component, state))
+
+
+def _state_page(component: str, state: str, render: Callable[[], None]) -> Callable[[], None]:
+    def page() -> None:
+        with ui.column().classes("gap-4"):
+            ui.link("← Catálogo", "/")
+            ui.label(f"{component} · {state}").classes("text-h5")
+            render()
+
+    return page
+
+
+def register_pages() -> None:
+    ui.page("/")(_index)
+    for component, states in CATALOG.items():
+        for state, render in states.items():
+            ui.page(state_path(component, state))(_state_page(component, state, render))
+
+
+apply_theme()
+register_pages()
+
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run(host="0.0.0.0", port=PORT, reload=False, show=False, title="Catálogo de estados", language="es")

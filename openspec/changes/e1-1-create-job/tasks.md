@@ -60,7 +60,7 @@ producen commit salvo que cambien ficheros.
   `text-red-500` en un texto de ejemplo, con su línea, y no encuentra `text-negative`; y
   ningún fichero de `contractmaker/ui/` ni de `dev/`, salvo `theme.py`, tiene colores
   (C-UI-4). Se verifica con `./tests.sh` en verde.
-- [ ] 2.2 Añadir `dev/component_catalog.py` con los estados de `HomePage` (normal, modo
+- [x] 2.2 Añadir `dev/component_catalog.py` con los estados de `HomePage` (normal, modo
   de demostración), `NewJobForm` (vacío) y `JobList` (sin encargos, con encargos, nombre
   largo), con el tema, datos fijos y `InMemoryJobRepository`; listar esos estados en el
   docstring de cada componente; copiar `dev/` solo en la etapa `test` del `Dockerfile`; y

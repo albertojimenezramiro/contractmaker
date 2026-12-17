@@ -10,7 +10,10 @@ DEMO_MODE_NOTICE = "Modo de demostración: los datos no se conservan al parar la
 
 
 class HomePage(ui.column):
-    """Landing page of the tool: create a job and see them all."""
+    """Landing page of the tool: create a job and see them all.
+
+    States (in the state catalog): "normal", "modo de demostración".
+    """
 
     def __init__(self, open_jobs: OpenJobs, demo_mode: bool) -> None:
         super().__init__()
