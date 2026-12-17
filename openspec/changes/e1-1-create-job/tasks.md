@@ -41,8 +41,14 @@ producen commit salvo que cambien ficheros.
   `test_two_users_get_different_consecutive_numbers` (`tests/ui/test_job_list.py`) al
   caso de CA-11, con el encargo 20260040 ya creado y los dos nuevos 20260041 y 20260042
   (RF-2). Se verifica con `./tests.sh` en verde.
-- [ ] 1.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3,
+- [x] 1.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3,
   C-APP-1, C-APP-2.
+  - N-FUN-2 (17/12/2026): CA-6 y CA-11 recorridos a mano con `./start.sh` desde el
+    encargo 20260031 y dos pestañas (20260032 y 20260033). CA-7 y CA-8 dependen del año
+    y de la medianoche en España y no se pueden recorrer a mano con el reloj real; el
+    usuario acepta que los cubran los tests con reloj fijo (`test_next_contract_number`
+    y `test_the_year_of_a_new_job_is_the_one_in_spain`).
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 2. E1-1.4 · Tema y catálogo de estados
 
