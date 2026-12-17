@@ -5,7 +5,7 @@ from contractmaker.domain.repository import DuplicateJobError
 
 
 def _copy(job: Job) -> Job:
-    return Job(job.contract_number, job.client_name, job.project_name, job.status)
+    return Job(job.contract_number, job.client_name, job.project_name, job.status, job.start_date)
 
 
 class InMemoryJobRepository:

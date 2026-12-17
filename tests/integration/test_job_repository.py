@@ -2,6 +2,7 @@
 
 import sqlite3
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -91,6 +92,28 @@ def test_unsaved_change_is_not_kept(repository: JobRepository) -> None:
     repository.add(job)
     job.set_client_name("Interiorismos García")
     assert repository.get(20260025).client_name == ""
+
+
+@pytest.mark.parametrize("start_date", [date(2027, 2, 5), None], ids=["with a date", "without a date"])
+def test_the_start_date_is_kept_when_added(repository: JobRepository, start_date: date | None) -> None:
+    """RF-4: a job added with a start date, or with none, has it when it is obtained and when it is listed."""
+    repository.add(Job(20260025, "Interiorismos García", "Reforma para baño estrecho", start_date=start_date))
+    assert repository.get(20260025).start_date == start_date
+    assert [job.start_date for job in repository.list_jobs()] == [start_date]
+
+
+def test_a_change_of_the_start_date_is_kept(repository: JobRepository) -> None:
+    """RF-4: changing the date from 05/02/2027 to 13/02/2027 and saving keeps it; emptying it and saving leaves none."""
+    job = Job(20260025, "Interiorismos García", start_date=date(2027, 2, 5))
+    repository.add(job)
+
+    job.set_start_date(date(2027, 2, 13))
+    repository.save(job)
+    assert repository.get(20260025).start_date == date(2027, 2, 13)
+
+    job.set_start_date(None)
+    repository.save(job)
+    assert repository.get(20260025).start_date is None
 
 
 def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:

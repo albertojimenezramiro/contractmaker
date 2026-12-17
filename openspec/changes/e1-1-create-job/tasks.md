@@ -100,7 +100,7 @@ producen commit salvo que cambien ficheros.
   encargo 20260025 de «Interiorismos García» y «Reforma para baño estrecho» deja la copia
   en la versión 1, pasa a la 2 y conserva el encargo con la fecha vacía. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.2 Guardar y leer la fecha en `SqliteJobRepository` (texto ISO) y copiarla en
+- [x] 3.2 Guardar y leer la fecha en `SqliteJobRepository` (texto ISO) y copiarla en
   `InMemoryJobRepository`, con tests comunes a las dos implementaciones en
   `tests/integration/test_job_repository.py` (RF-4): un encargo añadido con fecha y sin
   ella la conserva al obtenerlo y al listarlo; cambiar la fecha de 05/02/2027 a
