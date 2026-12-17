@@ -45,10 +45,13 @@ str` e `InvalidDateError` (subclase de `ValueError`, con el mensaje en castellan
 diseñador, como `InvalidQuantityError`).
 
 - `parse_date` quita los espacios de los extremos; un texto vacío da `None`. Acepta solo
-  `^\d{2}/\d{2}/\d{4}$` y construye `date(año, mes, día)`; si el formato no encaja o la
+  `[0-9]{2}/[0-9]{2}/[0-9]{4}`, comparado con el texto entero (`fullmatch`), y construye
+  `date(año, mes, día)`; si el formato no encaja o la
   fecha no existe, lanza `InvalidDateError("La fecha no existe. Escríbela como
   dd/mm/aaaa")`. Un solo mensaje para «31/02/2027» y para «mañana»: es el de la guía y
   dice qué se espera en los dos casos.
+- `[0-9]` y no `\d`: en Python, `\d` también acepta las cifras de otras escrituras, y
+  «٠٥/٠٢/٢٠٢٧», en cifras arábigo-índicas, pasaría por el 05/02/2027.
 - No se usa `datetime.strptime`: acepta «5/2/2027» y depende de cómo se escriba el
   formato; la expresión regular deja el formato exacto a la vista.
 - `format_date` da «05/02/2027». Hoy solo lo usan los tests (ida y vuelta); lo usarán la
