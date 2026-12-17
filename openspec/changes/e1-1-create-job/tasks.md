@@ -141,8 +141,10 @@ producen commit salvo que cambien ficheros.
   calendario en un menú con `mask="DD/MM/YYYY"`, error debajo del campo), con sus
   estados en el catálogo (vacía, con fecha, no válida) y tests en `tests/ui/test_base.py`
   (RF-43, RNF-10): elegir el 5 de febrero de 2027 en el calendario escribe «05/02/2027»;
-  mostrar el error lo deja debajo del campo y conserva lo escrito; ocultarlo lo quita. Se
-  verifica con `./tests.sh` en verde.
+  mostrar el error lo deja debajo del campo y conserva lo escrito; ocultarlo lo quita; y
+  un test en `tests/ui/test_theme.py` (ADR-0017): con el tema aplicado, el campo de
+  `DateField` tiene el mismo aspecto por defecto que los demás campos (`outlined dense`).
+  Se verifica con `./tests.sh` en verde.
 - [ ] 4.3 Rehacer `NewJobForm` con «Cliente», «Proyecto» y «Fecha de comienzo», la
   validación de la fecha y la notificación «Encargo 20260025 creado», con sus estados en
   el docstring y en el catálogo (vacío, fecha no válida) y tests en
@@ -163,8 +165,11 @@ producen commit salvo que cambien ficheros.
   el aviso del modo de demostración con `Notice` `warning`, con tests en `tests/ui`
   (ADR-0017, RNF-7): la página de inicio tiene los colores del tema y el aviso del modo
   de demostración sigue con su texto. Se verifica con `./tests.sh` en verde.
-- [ ] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y CA-10 a mano con
-  `./start.sh` y un directorio de datos sin permiso de escritura.
+- [ ] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y a mano con
+  `./start.sh`: CA-10 con un directorio de datos sin permiso de escritura, y CA-9 con la
+  fecha, creando un encargo con los tres datos, matando la herramienta con
+  `docker kill contractmaker` y comprobando al volver a arrancar que conserva la fecha
+  05/02/2027.
 
 ## Workflow follow-up
 
