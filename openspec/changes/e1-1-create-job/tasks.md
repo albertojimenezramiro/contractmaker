@@ -81,8 +81,16 @@ producen commit salvo que cambien ficheros.
   no existe en la imagen de producción, con un mensaje si existe (ADR-0017). Se verifica
   con `./tests.sh` en verde y viendo que la misma comprobación falla contra la imagen
   `contractmaker:test`, que sí lo tiene.
-- [ ] 2.5 Verificar DoD P-1 a P-6, N-HAB-1, N-HAB-2, C-UI-2, C-UI-4, C-UI-5, C-ENT-1,
+- [x] 2.5 Verificar DoD P-1 a P-6, N-HAB-1, N-HAB-2, C-UI-2, C-UI-4, C-UI-5, C-ENT-1,
   C-ENT-2, C-ENT-3, y que `./components.sh` arranca desde un clon limpio.
+  - La marca `nicegui_main_file` funciona con la fixture `user` del proyecto: no hizo
+    falta el plan B de la decisión 7.
+  - 17/12/2026: desde un clon limpio de la rama, `./components.sh` arranca y el índice y
+    los estados responden 200 en `http://localhost:8081`.
+  - C-ENT-3: la §1.4 del `README.md` y «Comandos» de `CLAUDE.md` incluyen
+    `./components.sh`, y «Comprobaciones» dice que `tests.sh` comprueba que la imagen de
+    producción no lleva el catálogo.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 3. E1-1.2 · Guardar la fecha de comienzo
 

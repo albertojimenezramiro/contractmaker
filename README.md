@@ -239,8 +239,9 @@ docker run --rm --publish 127.0.0.1:8080:8080 contractmaker
 
 Construye la imagen de test y pasa, dentro del contenedor, el lint y el formato con Ruff
 y los tests de los tres niveles (`tests/domain`, `tests/integration` y `tests/ui`) con
-un informe de cobertura. Después arranca la imagen de producción y comprueba que
-responde. Lo mismo se ejecuta en GitHub Actions en cada push y cada pull request.
+un informe de cobertura. Después arranca la imagen de producción, comprueba que
+responde y que no lleva el catálogo de estados. Lo mismo se ejecuta en GitHub Actions
+en cada push y cada pull request.
 
 Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/domain`.
 
