@@ -4,7 +4,7 @@ invertidas al final de línea son intencionadas: fuerzan el salto de línea en M
 ````markdown
 ## Tickets
 
-### <id-historia>.<n> - <título>
+### <id-historia>.T<n> - <título>
 
 **Naturaleza:** <naturaleza> · **Capas:** <capas> \
 **Entrega:** <una frase>. Cierra <CA-n, CA-m>. \

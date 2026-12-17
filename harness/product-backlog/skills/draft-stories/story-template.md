@@ -1,5 +1,5 @@
 ```markdown
-# E<n>-<m> - <título corto>
+# E<n>-H<m> - <título corto>
 
 **Épica**: E<n> - <nombre de la épica> \
 **Job**: <JTBD-n> \
