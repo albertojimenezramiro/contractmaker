@@ -116,6 +116,17 @@ def test_a_change_of_the_start_date_is_kept(repository: JobRepository) -> None:
     assert repository.get(20260025).start_date is None
 
 
+def test_the_start_date_is_stored_as_iso_text(tmp_path: Path) -> None:
+    """RF-4, ADR-0016: 05/02/2027 is stored as "2027-02-05", year, month and day, whose alphabetical order is the
+    chronological one; any other program that reads the database understands the same date."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(Job(20260025, "Interiorismos García", start_date=date(2027, 2, 5)))
+    repository.add(Job(20260026, "Óscar Armendía Pérez", start_date=date(2027, 1, 13)))
+    rows = repository._connection.execute("SELECT contract_number, start_date FROM jobs ORDER BY start_date").fetchall()
+    repository.close()
+    assert rows == [(20260026, "2027-01-13"), (20260025, "2027-02-05")]
+
+
 def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
     """RF-4: closing and opening the database again keeps every job and its data."""
     first = SqliteJobRepository(tmp_path)
