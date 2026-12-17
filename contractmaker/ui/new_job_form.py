@@ -20,6 +20,7 @@ class NewJobForm(ui.row):
             ui.button("Crear encargo", on_click=self._create)
 
     def _create(self) -> None:
-        self._open_jobs.create(self._client_name.value)
+        # The project and the start date come with E1-1.3.
+        self._open_jobs.create(self._client_name.value, project_name="", start_date=None)
         self._client_name.value = ""
         self._on_created()

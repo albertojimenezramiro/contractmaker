@@ -1,7 +1,7 @@
 """A single instance of each job for every browser tab (ADR-0016)."""
 
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -38,7 +38,7 @@ def test_a_job_is_the_same_object_every_time(open_jobs: OpenJobs, repository: Sq
 
 def test_a_created_job_is_the_open_one(open_jobs: OpenJobs) -> None:
     """ADR-0016: the object returned on creation is the common instance."""
-    created = open_jobs.create("Interiorismos García")
+    created = open_jobs.create("Interiorismos García", "", None)
     assert open_jobs.get(created.contract_number) is created
     assert open_jobs.list_jobs() == [created]
 
@@ -64,14 +64,27 @@ def test_changes_from_two_tabs_do_not_overwrite_each_other(
 
 def test_two_creations_get_consecutive_numbers(open_jobs: OpenJobs, repository: SqliteJobRepository) -> None:
     """RF-2, RNF-7: two tabs creating one after the other do not repeat the number."""
-    first = open_jobs.create("Interiorismos García")
-    second = open_jobs.create("")
+    first = open_jobs.create("Interiorismos García", "", None)
+    second = open_jobs.create("", "", None)
     assert (first.contract_number, second.contract_number) == (20260025, 20260026)
     assert [job.contract_number for job in repository.list_jobs()] == [20260026, 20260025]
     assert repository.get(20260025).client_name == "Interiorismos García"
 
 
 def test_the_year_of_a_new_job_is_the_one_in_spain(repository: SqliteJobRepository) -> None:
-    """RF-2, RF-29: at 00:30 of 1 January in Madrid the job already belongs to the new year."""
+    """RF-2, RF-29: at 00:30 of 1 January in Madrid the job already belongs to the new year (CA-8)."""
+    repository.add(Job(20260032))
     open_jobs = OpenJobs(repository, _clock(2026, 12, 31, 23, 30))
-    assert open_jobs.create("").contract_number == 20270025
+    assert open_jobs.create("", "", None).contract_number == 20270033
+
+
+def test_a_job_is_created_with_the_three_data(open_jobs: OpenJobs) -> None:
+    """RF-1: the client, the project and the start date are given at once when creating the job (CA-1)."""
+    created = open_jobs.create("Interiorismos García", "Reforma para baño estrecho", date(2027, 2, 5))
+    assert (created.contract_number, created.client_name, created.project_name, created.start_date) == (
+        20260025,
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        date(2027, 2, 5),
+    )
+    assert open_jobs.get(20260025) is created

@@ -4,7 +4,7 @@ NiceGUI runs the pages and their handlers on one event loop thread, so two calls
 """
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 
 from contractmaker.domain.calculation import contract_date, next_contract_number
 from contractmaker.domain.job import Job
@@ -25,11 +25,11 @@ class OpenJobs:
             self._jobs[contract_number] = self._repository.get(contract_number)
         return self._jobs[contract_number]
 
-    def create(self, client_name: str) -> Job:
-        """Add a job with the next contract number, in the year it is now in Spain (RF-2)."""
+    def create(self, client_name: str, project_name: str, start_date: date | None) -> Job:
+        """Add a job with its three data and the next contract number, in the year it is now in Spain (RF-1, RF-2)."""
         year = contract_date(self._clock()).year
         number = next_contract_number(self._repository.last_contract_number(), year)
-        job = Job(number, client_name=client_name)
+        job = Job(number, client_name=client_name, project_name=project_name, start_date=start_date)
         self._repository.add(job)
         self._jobs[number] = job
         return job

@@ -23,7 +23,7 @@ producen commit salvo que cambien ficheros.
   espacio doble de dentro; también con los setters; cambiar la fecha de un encargo con «PDF generado» lanza
   `JobLockedError` y no la cambia, y se acepta tras `reopen()`; `start_date` no se puede
   asignar saltándose el bloqueo. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Cambiar `OpenJobs.create()` a `create(client_name, project_name, start_date)`
+- [x] 1.3 Cambiar `OpenJobs.create()` a `create(client_name, project_name, start_date)`
   y su llamada en `NewJobForm` (proyecto vacío y sin fecha, de momento), con
   `tests/integration/test_open_jobs.py` (RF-1, RF-2): el encargo creado con los tres
   datos los tiene (CA-1); con el último encargo 20260032 y el reloj en 31/12/2026 23:30
