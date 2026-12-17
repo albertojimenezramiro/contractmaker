@@ -20,6 +20,13 @@ I0 es un habilitador, no una épica: no tiene historias de usuario y se divide
 directamente en tickets técnicos. Es el primer cambio de OpenSpec, que monta el stack
 decidido de punta a punta y comprueba lo que los ADR dejaron sin verificar.
 
+## Ids de historias y tickets
+
+Desde el 17/12/2026, las historias se numeran `E<n>-H<m>` (E1-H2) y sus tickets
+`E<n>-H<m>.T<k>` (E1-H2.T1). La primera historia, E1-1, y sus tickets, E1-1.1 a E1-1.4,
+ya estaban entregados y conservan el formato anterior: E1-1 equivale a E1-H1, y E1-1.3
+a E1-H1.T3.
+
 Las épicas de los primeros puestos forman juntas una vertical que ya se puede usar: E1,
 E2 y E3 permiten preparar de principio a fin una oferta no urgente y obtener su PDF
 firmado; con E5, además, corregirla. E5 va antes que E4 para poder generar y corregir
