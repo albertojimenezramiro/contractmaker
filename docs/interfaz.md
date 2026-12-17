@@ -128,7 +128,7 @@ su nombre y su comportamiento.
 | Componente | Fichero | Estados |
 |---|---|---|
 | `HomePage` | `ui/home_page.py` | normal, modo de demostración |
-| `NewJobForm` | `ui/new_job_form.py` | vacío |
+| `NewJobForm` | `ui/new_job_form.py` | vacío, fecha no válida, no guardado |
 | `JobList` | `ui/job_list.py` | sin encargos, con encargos, nombre largo |
 
 ### Botones
