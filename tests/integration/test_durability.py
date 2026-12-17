@@ -41,8 +41,9 @@ def test_saved_job_survives_sigkill(tmp_path: Path) -> None:
     assert child.returncode == -signal.SIGKILL
 
     repository = SqliteJobRepository(tmp_path)
-    job = repository.get(20260025)
+    [job] = repository.list_jobs()
     repository.close()
+    assert job.contract_number == 20260025
     assert (job.client_name, job.project_name, job.start_date, job.status) == (
         "Interiorismos García",
         "Reforma para baño estrecho",
