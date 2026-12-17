@@ -54,6 +54,13 @@ def test_it_builds_the_test_stage(components_run: subprocess.CompletedProcess[st
     assert _option_values(build, "--target") == ["test"]
 
 
+def test_it_runs_the_image_it_builds(components_run: subprocess.CompletedProcess[str], tmp_path: Path) -> None:
+    """ADR-0017: the image it runs is the test image it has just built, the only one with the catalog."""
+    [tag] = _option_values(_docker_arguments(tmp_path, "build"), "--tag")
+    run = _docker_arguments(tmp_path, "run")
+    assert run[-4] == tag
+
+
 def test_it_runs_the_catalog_published_only_on_this_computer(
     components_run: subprocess.CompletedProcess[str], tmp_path: Path
 ) -> None:
