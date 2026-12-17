@@ -152,8 +152,13 @@ formato de pantalla. La migración 1 no se toca (C-DAT-1).
   son datos fijos y la arranca con `python -m dev.component_catalog` (con
   `python dev/component_catalog.py`, Python buscaría los módulos en `dev/` y no
   encontraría `contractmaker`), publicada en `127.0.0.1:8081` (ADR-0013).
-- `tests.sh` añade, tras la prueba de humo, `docker run --rm contractmaker test ! -e
-  /app/dev`; si `dev/` estuviera en producción, falla y lo dice.
+- `tests.sh` añade, tras la prueba de humo,
+  `docker run --rm --entrypoint test contractmaker ! -e /app/dev`. Falla si `dev/` está
+  en producción y también si la comprobación no se puede ejecutar, y lo dice.
+- El catálogo no lleva el filtro de `Host` de ADR-0013. Solo enseña datos fijos de
+  ejemplo y no monta ningún directorio, así que una web que intente un ataque de *DNS
+  rebinding* contra `localhost:8081` no ve nada del diseñador. Si algún día mostrara
+  datos reales, necesitaría el filtro.
 - **Alternativas:** una etapa `dev` aparte (la etapa `test` también necesitaría `dev/`
   para su test) o montar `dev/` como volumen (dos formas de tenerlo). Se descartaron con
   el usuario.
@@ -165,6 +170,12 @@ formato de pantalla. La migración 1 no se toca (C-DAT-1).
   mostrar u ocultar el error debajo del campo) y `Notice` (franja con tono `negative`,
   `warning` o `positive`, siempre con texto, que se puede mostrar y ocultar). Las dos ya
   están reservadas en la guía con sus estados; se añaden al catálogo.
+- Las piezas base crean los elementos de NiceGUI en lugar de heredar de ellos.
+  `DateField` contiene un `ui.input` y no es una subclase suya: el tema pone el aspecto
+  por defecto en cada clase al arrancar, y NiceGUI copia ese aspecto cuando se define
+  una subclase, así que una subclase definida antes al importar `ui/base.py` se quedaría
+  sin él. Un test del tema comprueba que `DateField` tiene el aspecto de los demás
+  campos.
 - La máscara de Quasar actúa en el navegador; quien garantiza la fecha es `parse_date`.
   Los tests de la interfaz escriben directamente el valor (por ejemplo «mañana») y
   prueban que el dominio lo rechaza.
