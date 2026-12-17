@@ -101,10 +101,11 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   para una corrección suelta.
 - **Commits:** Conventional Commits en inglés, `<type>(<scope>): <description>`. Tipos:
   `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci` y `chore`. El ámbito, si lo
-  hay, es el id del ticket: `feat(E1-1.1): add the contract number to new jobs`. En una
+  hay, es el id del ticket: `feat(E1-H2.T1): show the jobs in the list`. En una
   rama de historia, todo commit lleva el ámbito de su ticket, porque es lo que delimita
   cada ticket para la revisión adversarial.
-- Las épicas se dividen en historias y las historias en tickets
+- Las épicas se dividen en historias y las historias en tickets (ids `E1-H2` y
+  `E1-H2.T1`; ver el [backlog](docs/backlog/README.md))
   (`/product-backlog:draft-tickets`). Cada historia es un cambio de OpenSpec, con un
   grupo de tareas por ticket. Cada historia va en una rama y un pull request, que se abre
   al terminar el último ticket, con el cambio ya archivado. I0 no tiene historias: cada
