@@ -10,10 +10,12 @@ from datetime import UTC, datetime
 
 from nicegui import ui
 
-from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.formats import InvalidDateError
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.home_page import HomePage
+from contractmaker.ui.base import DateField, Notice
+from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.new_job_form import NewJobForm
 from contractmaker.ui.theme import apply_theme
@@ -30,7 +32,11 @@ def _open_jobs(*jobs: Job) -> OpenJobs:
     repository = InMemoryJobRepository()
     for job in jobs:
         repository.add(job)
-    return OpenJobs(repository, clock=lambda: datetime(2026, 12, 10, 12, 0, tzinfo=UTC))
+    return OpenJobs(repository, clock=_fixed_clock)
+
+
+def _fixed_clock() -> datetime:
+    return datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 
 
 def _sample_jobs() -> list[Job]:
@@ -41,13 +47,61 @@ def _sample_jobs() -> list[Job]:
     ]
 
 
+NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
+LONG_NOTICE = (
+    "Faltan datos para generar el PDF: el nombre del cliente, la fecha de comienzo, al menos un entregable con horas "
+    "y la tarifa de cada orden de trabajo. Complétalos en las secciones de arriba y vuelve a pulsar el botón."
+)
+
+
+def _date_field(text: str = "", error: str | None = None) -> None:
+    field = DateField("Fecha de comienzo")
+    field.text = text
+    if error is not None:
+        field.show_error(error)
+
+
+class _RefusingRepository(InMemoryJobRepository):
+    """A data directory where nothing can be written."""
+
+    def add(self, job: Job) -> None:
+        raise JobNotSavedError
+
+
+def _new_job_form_not_saved() -> None:
+    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda: None)
+    # What the designer would write in the field; the catalog has no one to type it.
+    form._client_name.value = "Interiorismos García"
+    form.create()
+
+
+def _new_job_form_with_a_wrong_date() -> None:
+    form = NewJobForm(_open_jobs(), on_created=lambda: None)
+    # What the designer would write in the field; the catalog has no one to type it.
+    form._start_date.text = "31/02/2027"
+    form.create()
+
+
 CATALOG: dict[str, dict[str, Callable[[], None]]] = {
+    "DateField": {
+        "vacía": lambda: _date_field(),
+        "con fecha": lambda: _date_field("05/02/2027"),
+        "no válida": lambda: _date_field("31/02/2027", str(InvalidDateError())),
+    },
+    "Notice": {
+        "negative": lambda: Notice(NOT_SAVED, "negative"),
+        "warning": lambda: Notice(DEMO_MODE_NOTICE, "warning"),
+        "positive": lambda: Notice("Todos los datos del contrato están completos.", "positive"),
+        "texto largo": lambda: Notice(LONG_NOTICE, "warning"),
+    },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),
         "modo de demostración": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=True),
     },
     "NewJobForm": {
         "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda: None),
+        "fecha no válida": _new_job_form_with_a_wrong_date,
+        "no guardado": _new_job_form_not_saved,
     },
     "JobList": {
         "sin encargos": lambda: JobList(_open_jobs()),

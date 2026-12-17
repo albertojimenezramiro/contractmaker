@@ -15,9 +15,10 @@ conservarse aunque el proceso se mate a la fuerza justo después o el equipo se 
 de golpe.
 
 #### Scenario: Cierre forzado
-- **GIVEN** un proceso que crea un encargo y confirma que se ha guardado
+- **GIVEN** un proceso que acaba de crear el encargo 20260025 de «Interiorismos García», con el proyecto «Reforma para baño estrecho» y la fecha de comienzo 05/02/2027, y ha confirmado que se ha guardado
 - **WHEN** el proceso se mata con `SIGKILL`
-- **THEN** al abrir de nuevo el directorio de datos, el encargo está con todos sus datos
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260025 está en la lista de encargos con ese cliente y ese proyecto
+- **AND** conserva la fecha de comienzo 05/02/2027
 
 #### Scenario: Apagado del equipo
 - **WHEN** se abre la base de datos
@@ -28,6 +29,11 @@ de golpe.
 - **WHEN** se para la herramienta y se vuelve a arrancar con el mismo directorio de datos
 - **THEN** el encargo aparece en la lista con los mismos datos
 
+#### Scenario: Un cambio de la fecha de comienzo se conserva
+- **GIVEN** un encargo guardado con la fecha de comienzo 05/02/2027
+- **WHEN** se cambia la fecha a 13/02/2027 y se guarda el encargo, y después se vacía y se vuelve a guardar
+- **THEN** al leerlo del directorio de datos tiene primero la fecha 13/02/2027 y después ninguna
+
 ### Requirement: Esquema versionado con migraciones
 La base de datos MUST guardar la versión de su esquema. Al arrancar, SHALL aplicarse en
 orden cada migración pendiente, cada una en su transacción, después de hacer una copia de
@@ -37,12 +43,17 @@ conoce la herramienta, MUST NOT arrancar.
 #### Scenario: Directorio de datos nuevo
 - **GIVEN** un directorio de datos vacío
 - **WHEN** arranca la herramienta
-- **THEN** crea la base de datos con el esquema de la versión 1
+- **THEN** crea la base de datos con el esquema de la última versión, la 2
 
 #### Scenario: Migración pendiente
 - **GIVEN** una base de datos en la versión 1 con encargos y una migración a la versión 2
 - **WHEN** arranca la herramienta
 - **THEN** queda una copia de la base de datos en la versión 1 junto a ella, la base de datos pasa a la versión 2 y conserva los encargos
+
+#### Scenario: Base de datos anterior a la fecha de comienzo
+- **GIVEN** una base de datos en la versión 1 con el encargo 20260025 de «Interiorismos García» y el proyecto «Reforma para baño estrecho»
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 1 junto a ella, y el encargo 20260025 conserva su cliente y su proyecto, con la fecha de comienzo vacía
 
 #### Scenario: Base de datos de una versión posterior
 - **GIVEN** una base de datos en una versión mayor que la última que conoce la herramienta
@@ -59,9 +70,9 @@ modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho 
 - **THEN** al leer el encargo del directorio de datos, conserva los dos cambios
 
 #### Scenario: Dos pestañas crean encargos
-- **GIVEN** dos pestañas abiertas en la lista de encargos
-- **WHEN** cada una crea un encargo
-- **THEN** los dos encargos tienen números distintos y consecutivos, y los dos están en la lista
+- **GIVEN** que existe el encargo 20260040 y la herramienta está abierta en dos pestañas
+- **WHEN** el diseñador crea un encargo en cada pestaña
+- **THEN** uno recibe el 20260041 y el otro el 20260042, y los dos están en la lista
 
 ### Requirement: Modo de demostración
 Si la aplicación arranca sin directorio de datos, SHALL usar una base de datos dentro del
@@ -87,3 +98,25 @@ de Python.
 - **GIVEN** un directorio de datos en el que no se puede crear la base de datos
 - **WHEN** arranca la herramienta
 - **THEN** termina con código 1 y dice que compruebe el directorio de datos y sus permisos, sin traza de Python
+
+### Requirement: Fallo al guardar un encargo
+Si la base de datos no admite la escritura al crear o al guardar un encargo, la
+operación MUST fallar con un error de encargo no guardado, sin el detalle técnico de la
+base de datos, y MUST NOT dejar nada a medias: el encargo nuevo no existe y el que ya
+existía conserva lo último que se guardó. Un encargo que no se ha podido crear MUST NOT
+consumir su número de contrato.
+
+#### Scenario: No se puede crear el encargo
+- **GIVEN** que existe el encargo 20260025 y la base de datos no admite escrituras
+- **WHEN** se crea un encargo
+- **THEN** falla con el error de encargo no guardado y en la base de datos solo está el 20260025
+
+#### Scenario: El número no se pierde
+- **GIVEN** que crear un encargo acaba de fallar porque la base de datos no admitía escrituras
+- **WHEN** la base de datos vuelve a admitirlas y se crea un encargo en 2026
+- **THEN** recibe el 20260026
+
+#### Scenario: No se puede guardar un cambio
+- **GIVEN** el encargo 20260025 de «Interiorismos García» y una base de datos que no admite escrituras
+- **WHEN** se cambia su cliente a «Estudio Pérez» y se guarda
+- **THEN** falla con el error de encargo no guardado y en la base de datos sigue el cliente «Interiorismos García»

@@ -134,16 +134,18 @@ producen commit salvo que cambien ficheros.
 
 ## 4. E1-1.3 · Crear el encargo con los tres datos desde la pantalla
 
-- [ ] 4.1 Añadir `Notice` a `contractmaker/ui/base.py`, con sus estados en el catálogo
+- [x] 4.1 Añadir `Notice` a `contractmaker/ui/base.py`, con sus estados en el catálogo
   (uno por tono, texto largo) y `tests/ui/test_base.py` (RNF-2): muestra su texto con el
   tono pedido, se oculta y se vuelve a mostrar. Se verifica con `./tests.sh` en verde.
-- [ ] 4.2 Añadir `DateField` a `contractmaker/ui/base.py` (máscara `##/##/####`,
+- [x] 4.2 Añadir `DateField` a `contractmaker/ui/base.py` (máscara `##/##/####`,
   calendario en un menú con `mask="DD/MM/YYYY"`, error debajo del campo), con sus
   estados en el catálogo (vacía, con fecha, no válida) y tests en `tests/ui/test_base.py`
   (RF-43, RNF-10): elegir el 5 de febrero de 2027 en el calendario escribe «05/02/2027»;
-  mostrar el error lo deja debajo del campo y conserva lo escrito; ocultarlo lo quita. Se
-  verifica con `./tests.sh` en verde.
-- [ ] 4.3 Rehacer `NewJobForm` con «Cliente», «Proyecto» y «Fecha de comienzo», la
+  mostrar el error lo deja debajo del campo y conserva lo escrito; ocultarlo lo quita; y
+  un test en `tests/ui/test_theme.py` (ADR-0017): con el tema aplicado, el campo de
+  `DateField` tiene el mismo aspecto por defecto que los demás campos (`outlined dense`).
+  Se verifica con `./tests.sh` en verde.
+- [x] 4.3 Rehacer `NewJobForm` con «Cliente», «Proyecto» y «Fecha de comienzo», la
   validación de la fecha y la notificación «Encargo 20260025 creado», con sus estados en
   el docstring y en el catálogo (vacío, fecha no válida) y tests en
   `tests/ui/test_job_list.py` (RF-1, RF-2, RF-43): CA-1, CA-2, CA-3, CA-4, CA-5; al
@@ -152,19 +154,36 @@ producen commit salvo que cambien ficheros.
   con «31/02/2027» y con «mañana», sin crear nada, y después con «28/02/2027», que lo
   crea y quita el error; CA-13 con «01/12/2026»; los tres campos quedan vacíos tras
   crear. Se verifica con `./tests.sh` en verde.
-- [ ] 4.4 Mostrar en `NewJobForm` el `Notice` negativo si el encargo no se ha guardado,
+- [x] 4.4 Mostrar en `NewJobForm` el `Notice` negativo si el encargo no se ha guardado,
   con el estado «no guardado» en el catálogo y un test en `tests/ui/test_job_list.py`
   (RNF-7) que sustituye `SqliteJobRepository.add()` por uno que lanza
   `JobNotSavedError`: CA-10, con el aviso, la lista sin el encargo y el cliente aún en
   su campo; y, tras un intento que va bien, el aviso desaparece. Quitar la nota
   «Pendiente de I0» de `docs/backlog/E1-crear-encargo/README.md`. Se verifica con
   `./tests.sh` en verde.
-- [ ] 4.5 Aplicar el tema en la herramienta (`setup()` llama a `apply_theme()`) y mostrar
+- [x] 4.5 Aplicar el tema en la herramienta (`setup()` llama a `apply_theme()`) y mostrar
   el aviso del modo de demostración con `Notice` `warning`, con tests en `tests/ui`
   (ADR-0017, RNF-7): la página de inicio tiene los colores del tema y el aviso del modo
   de demostración sigue con su texto. Se verifica con `./tests.sh` en verde.
-- [ ] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y CA-10 a mano con
-  `./start.sh` y un directorio de datos sin permiso de escritura.
+- [x] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y a mano con
+  `./start.sh`: CA-10 con un directorio de datos sin permiso de escritura, y CA-9 con la
+  fecha, creando un encargo con los tres datos, matando la herramienta con
+  `docker kill contractmaker` y comprobando al volver a arrancar que conserva la fecha
+  05/02/2027.
+  - 17/12/2026, C-UI-3, C-UI-5 y C-UI-6 con `./components.sh` a 1366 × 768: los estados
+    de `Notice`, `DateField`, `NewJobForm` y `HomePage` pasan la lista de revisión
+    manual; el calendario sale en castellano y escribe «dd/mm/aaaa». El usuario aprueba
+    `DateField` y `Notice`.
+  - 17/12/2026, N-FUN-2 con `./start.sh` y un directorio de datos de prueba: CA-1 a CA-5,
+    el error al salir del campo, CA-12 y CA-13 crean del 20260025 al 20260031 con los
+    datos y las fechas esperados. Tras `docker kill`, el 20260031 conserva la fecha
+    05/02/2027 (CA-9). Sin permiso de escritura, crear muestra el aviso, conserva el
+    cliente y no lista el encargo; el registro tiene el `OperationalError` encadenado. Al
+    devolver el permiso, el aviso desaparece y se crea el 20260032 (CA-10).
+  - El fallo al guardar se registra como `WARNING`, con la excepción: la herramienta ya lo
+    ha atendido y avisado al diseñador, y la simulación de NiceGUI da por fallido un test
+    con un registro `ERROR`.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
 

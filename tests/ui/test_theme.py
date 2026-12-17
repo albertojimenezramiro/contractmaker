@@ -9,6 +9,7 @@ import pytest
 from nicegui import app, ui
 from nicegui.testing import User
 
+from contractmaker.ui.base import DateField
 from contractmaker.ui.theme import apply_theme
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,3 +138,16 @@ async def test_elements_get_the_default_look_of_the_theme(user: User, element: t
     await user.open("/theme-check")
     [created] = user.find(element).elements
     assert props <= {name for name, value in created.props.items() if value is True}
+
+
+async def test_a_date_field_looks_like_the_other_fields(user: User) -> None:
+    """ADR-0017: DateField contains a ui.input instead of inheriting from it, so the theme reaches its field too."""
+    apply_theme()
+
+    @ui.page("/theme-check")
+    def page() -> None:
+        DateField("Fecha de comienzo")
+
+    await user.open("/theme-check")
+    [field] = user.find(ui.input).elements
+    assert {"outlined", "dense"} <= {name for name, value in field.props.items() if value is True}

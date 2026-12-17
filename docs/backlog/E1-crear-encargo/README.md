@@ -17,14 +17,6 @@ cliente)
 | RF | RF-1, RF-2, RF-4, RF-5, RF-6, RF-7 (en parte: abrir un encargo y editar los datos que se introducen en E1, siempre en preparación), RF-9, RF-10, RF-11, RF-12, RF-32, RF-43 |
 | RNF | RNF-6, RNF-7 |
 
-## Pendiente de I0
-
-- Si guardar un encargo falla (disco lleno, directorio de datos sin escritura), la
-  pantalla no dice nada y el error solo queda en el registro
-  (`contractmaker/ui/new_job_form.py`). Al rehacer la pantalla, mostrar en castellano que
-  el cambio no se ha guardado (RNF-7, RNF-10). Viene de AR-5 de la revisión adversarial de
-  I0-T2.
-
 ## Historias
 
 En orden de entrega. El id no indica el orden.

@@ -1,14 +1,15 @@
 """Creating jobs and listing them on the home page."""
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import pytest
 from nicegui import ui
 from nicegui.testing import User
 
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 
@@ -21,9 +22,30 @@ def _rows(user: User) -> list[tuple[int, str, str]]:
     return [(row["contract_number"], row["client"], row["status"]) for row in table.rows]
 
 
-def _create(user: User, client_name: str) -> None:
-    user.find(ui.input).type(client_name)
+INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
+NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
+
+
+def _field(user: User, label: str) -> ui.input:
+    [field] = user.find(kind=ui.input, content=label).elements
+    return field
+
+
+def _fill(user: User, client_name: str = "", project_name: str = "", start_date: str = "") -> None:
+    for label, text in (("Cliente", client_name), ("Proyecto", project_name), ("Fecha de comienzo", start_date)):
+        _field(user, label).value = text
+
+
+def _create(user: User, client_name: str = "", project_name: str = "", start_date: str = "") -> None:
+    _fill(user, client_name, project_name, start_date)
     user.find("Crear encargo").click()
+
+
+def _stored(data_dir: Path) -> list[tuple[int, str, str, date | None, JobStatus]]:
+    repository = SqliteJobRepository(data_dir)
+    jobs = repository.list_jobs()
+    repository.close()
+    return [(job.contract_number, job.client_name, job.project_name, job.start_date, job.status) for job in jobs]
 
 
 def _store(data_dir: Path, *jobs: Job) -> None:
@@ -45,25 +67,6 @@ async def test_created_job_appears_in_the_list_without_reloading(user: User, dat
     repository = SqliteJobRepository(data_dir)
     assert repository.get(number).client_name == "Interiorismos García"
     repository.close()
-
-
-async def test_the_client_field_is_empty_after_creating(user: User) -> None:
-    """RF-1: the next job does not take the previous client by accident."""
-    await user.open("/")
-
-    _create(user, "Interiorismos García")
-    user.find("Crear encargo").click()
-
-    assert [client for _, client, _ in _rows(user)] == ["", "Interiorismos García"]
-
-
-async def test_job_can_be_created_without_a_client(user: User) -> None:
-    """RF-1: the client may be left empty."""
-    await user.open("/")
-
-    user.find("Crear encargo").click()
-
-    assert _rows(user) == [(_first_number_of_this_year(), "", "en preparación")]
 
 
 async def test_jobs_are_listed_from_the_highest_number_with_their_status(user: User, data_dir: Path) -> None:
@@ -105,3 +108,162 @@ async def test_two_users_get_different_consecutive_numbers(
     assert _rows(other) == expected
     await user.open("/")
     assert _rows(user) == expected
+
+
+async def test_a_job_is_created_with_its_three_data(user: User, data_dir: Path) -> None:
+    """RF-1, RF-43: CA-1, the client, the project and 05/02/2027 are saved as the 5th of February, in preparation."""
+    await user.open("/")
+    _create(user, "Interiorismos García", "Reforma para baño estrecho", "05/02/2027")
+    assert _stored(data_dir) == [
+        (
+            _first_number_of_this_year(),
+            "Interiorismos García",
+            "Reforma para baño estrecho",
+            date(2027, 2, 5),
+            JobStatus.DRAFT,
+        )
+    ]
+
+
+async def test_the_designer_sees_the_number_of_the_new_job(user: User) -> None:
+    """RF-2: CA-2, the number is shown when the job is created, without looking for it."""
+    await user.open("/")
+    _create(user)
+    assert user.notify.contains(f"Encargo {_first_number_of_this_year()} creado")
+
+
+async def test_a_job_can_be_created_with_only_the_client(user: User, data_dir: Path) -> None:
+    """RF-1: CA-3, the job has no project nor start date and is in the list."""
+    await user.open("/")
+    _create(user, "Interiorismos García")
+    number = _first_number_of_this_year()
+    assert _stored(data_dir) == [(number, "Interiorismos García", "", None, JobStatus.DRAFT)]
+    assert _rows(user) == [(number, "Interiorismos García", "en preparación")]
+
+
+async def test_a_job_can_be_created_with_no_data(user: User, data_dir: Path) -> None:
+    """RF-1: CA-4, the three data may be left empty."""
+    await user.open("/")
+    _create(user)
+    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+
+
+async def test_data_made_only_of_spaces_are_empty(user: User, data_dir: Path) -> None:
+    """RF-1: CA-5, a client, a project and a start date made only of spaces are saved empty, with no error."""
+    await user.open("/")
+    _create(user, "   ", "  ", "   ")
+    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+    assert not _field(user, "Fecha de comienzo").error
+
+
+async def test_the_three_fields_are_empty_after_creating(user: User) -> None:
+    """RF-1: the form is ready for the next job, which does not take the data of the previous one by accident."""
+    await user.open("/")
+    _create(user, "Interiorismos García", "Reforma para baño estrecho", "05/02/2027")
+    assert [_field(user, label).value for label in ("Cliente", "Proyecto", "Fecha de comienzo")] == ["", "", ""]
+
+
+async def test_a_wrong_date_shows_its_error_on_leaving_the_field(user: User, data_dir: Path) -> None:
+    """RF-43, RNF-10: on leaving the field with "31/02/2027" the error shows without pressing the button, and the
+    field keeps what was written; leaving it with a valid date, or empty, takes the error away."""
+    await user.open("/")
+    start_date = _field(user, "Fecha de comienzo")
+
+    _fill(user, start_date="31/02/2027")
+    user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+    assert (start_date.error, start_date.value) == (INVALID_DATE, "31/02/2027")
+    assert _stored(data_dir) == []
+
+    for text in ("28/02/2027", "31/02/2027", ""):
+        start_date.value = text
+        user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+        assert start_date.error == (INVALID_DATE if text == "31/02/2027" else None)
+
+
+@pytest.mark.parametrize("text", ["31/02/2027", "mañana"])
+async def test_a_wrong_date_creates_nothing_until_it_is_corrected(user: User, data_dir: Path, text: str) -> None:
+    """RF-43, RNF-10: CA-12, a date that does not exist or a text that is not a date shows the error and creates
+    nothing; with "28/02/2027" the job is created and the error goes."""
+    await user.open("/")
+    start_date = _field(user, "Fecha de comienzo")
+
+    _create(user, "Interiorismos García", start_date=text)
+    assert (start_date.error, start_date.value) == (INVALID_DATE, text)
+    assert _stored(data_dir) == []
+    assert _rows(user) == []
+
+    _create(user, "Interiorismos García", start_date="28/02/2027")
+    assert [job_date for _, _, _, job_date, _ in _stored(data_dir)] == [date(2027, 2, 28)]
+    assert start_date.error is None
+
+
+async def test_a_start_date_before_today_is_accepted(user: User, data_dir: Path) -> None:
+    """RF-43: CA-13, 01/12/2026 is before today and the job is created with it, with no error."""
+    await user.open("/")
+    _create(user, "Interiorismos García", start_date="01/12/2026")
+    assert [job_date for _, _, _, job_date, _ in _stored(data_dir)] == [date(2026, 12, 1)]
+    assert _field(user, "Fecha de comienzo").error is None
+
+
+async def test_the_designer_is_told_when_the_job_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, RNF-10: CA-10, if the job cannot be written the notice says so in Spanish, the job is not listed, the
+    client stays in its field and the error goes to the log; after an attempt that goes well, the notice goes."""
+    original_add = SqliteJobRepository.add
+
+    def refuse(repository: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "add", refuse)
+    await user.open("/")
+    await user.should_not_see(NOT_SAVED)
+
+    _create(user, "Interiorismos García")
+    await user.should_see(NOT_SAVED)
+    assert _rows(user) == []
+    assert _field(user, "Cliente").value == "Interiorismos García"
+    assert not user.notify.messages
+    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.new_job_form"]
+    assert record.exc_info is not None
+    assert record.exc_info[0] is JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "add", original_add)
+    user.find("Crear encargo").click()
+    await user.should_not_see(NOT_SAVED)
+    assert _rows(user) == [(_first_number_of_this_year(), "Interiorismos García", "en preparación")]
+
+
+async def test_a_day_unselected_in_the_calendar_leaves_the_date_empty(user: User, data_dir: Path) -> None:
+    """RF-1, RF-43: choosing a day and unselecting it in the calendar empties the date, and the job is created
+    without one, with no error."""
+    await user.open("/")
+    [calendar] = user.find(ui.date).elements
+    calendar.set_value("05/02/2027")
+    # Quasar sends null when the chosen day is pressed again.
+    calendar.set_value(None)
+
+    user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+    user.find("Crear encargo").click()
+
+    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+    assert _field(user, "Fecha de comienzo").error is None
+
+
+async def test_a_bug_when_creating_is_not_reported_as_a_job_not_saved(
+    user: User, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, ADR-0016: only a job not saved shows its notice; a programming error is not blamed on the data
+    directory and comes out as an error."""
+
+    def fail(repository: SqliteJobRepository, job: Job) -> None:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(SqliteJobRepository, "add", fail)
+    await user.open("/")
+
+    _create(user, "Interiorismos García")
+    await user.should_not_see(NOT_SAVED)
+    assert [record.levelname for record in caplog.records if record.exc_info] == ["ERROR"]
+    # The error is the expected outcome here, so it must not fail the test as an unexpected one.
+    caplog.clear()

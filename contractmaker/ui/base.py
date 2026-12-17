@@ -1,0 +1,69 @@
+"""Base pieces of the interface, reused by the components (docs/interfaz.md, §4).
+
+They create the NiceGUI elements they need instead of inheriting from them: the theme sets the default look of each
+element class when the tool starts, and a subclass defined before, when this module is imported, would keep the old one.
+"""
+
+from collections.abc import Callable
+from typing import Literal
+
+from nicegui import ui
+
+NoticeTone = Literal["negative", "warning", "positive"]
+
+_NOTICE_ICONS: dict[NoticeTone, str] = {"negative": "error", "warning": "warning", "positive": "check_circle"}
+
+
+class Notice(ui.element):
+    """A strip in the page that stays while its cause lasts, in the color of its tone and always with a text (RNF-2).
+
+    It is hidden and shown again with set_visibility().
+
+    States (in the state catalog): "negative", "warning", "positive", "texto largo".
+    """
+
+    def __init__(self, text: str, tone: NoticeTone) -> None:
+        super().__init__("q-banner")
+        # The tone colors of the theme are dark: "dark" makes Quasar write the text in a light color on them.
+        self.props("dense rounded dark")
+        self.classes(f"bg-{tone}")
+        with self.add_slot("avatar"):
+            ui.icon(_NOTICE_ICONS[tone])
+        with self:
+            ui.label(text)
+
+
+class DateField(ui.element):
+    """A date as "dd/mm/aaaa": written with a mask or chosen in a calendar, with its error below the field (RF-43).
+
+    The mask only helps in the browser; the date is checked by parse_date in the domain.
+
+    States (in the state catalog): "vacía", "con fecha", "no válida".
+    """
+
+    def __init__(self, label: str, on_blur: Callable[[], None] | None = None) -> None:
+        super().__init__()
+        with self:
+            self._input = ui.input(label).props('mask="##/##/####"')
+            if on_blur is not None:
+                self._input.on("blur", on_blur)
+            with self._input.add_slot("append"), ui.icon("event").classes("cursor-pointer"), ui.menu() as menu:
+                # The calendar speaks the language of the tool (Spanish) and starts on Monday.
+                ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
+
+    @property
+    def text(self) -> str:
+        """What is written in the field, which may be empty or not a date."""
+        # The calendar sends None when the chosen day is pressed again: the field is then empty.
+        return self._input.value or ""
+
+    @text.setter
+    def text(self, text: str) -> None:
+        self._input.value = text
+
+    def show_error(self, message: str) -> None:
+        """Show the message below the field, which keeps what was written so that it can be corrected."""
+        self._input.error = message
+
+    def hide_error(self) -> None:
+        self._input.error = None
