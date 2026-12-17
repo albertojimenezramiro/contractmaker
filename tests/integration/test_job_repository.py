@@ -178,6 +178,18 @@ def test_other_broken_constraints_are_not_reported_as_a_duplicate(tmp_path: Path
     repository.close()
 
 
+def test_a_broken_constraint_when_saving_is_not_a_job_not_saved(tmp_path: Path) -> None:
+    """ADR-0016: a broken constraint is a bug and not a write failure, so saving lets it out as it is."""
+    repository = SqliteJobRepository(tmp_path)
+    job = Job(20260025, "Interiorismos García")
+    repository.add(job)
+    # Behind the setter, which would strip it: NULL breaks the NOT NULL constraint of the client.
+    job._client_name = None  # type: ignore[assignment]
+    with pytest.raises(sqlite3.IntegrityError):
+        repository.save(job)
+    repository.close()
+
+
 @pytest.fixture
 def read_only_repository(tmp_path: Path) -> Iterator[SqliteJobRepository]:
     """A database with 20260025 of "Interiorismos García" that no longer admits writes, as in a read-only directory.
