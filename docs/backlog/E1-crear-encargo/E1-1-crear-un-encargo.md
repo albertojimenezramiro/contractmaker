@@ -86,7 +86,7 @@
 ### E1-1.1 - El encargo nace con cliente, proyecto y fecha de comienzo
 
 **Naturaleza:** Funcionalidad · **Capas:** Dominio, Aplicación \
-**Entrega:** el encargo tiene fecha de comienzo, un dato de solo espacios cuenta como vacío, una fecha que no existe se rechaza, y se crea con los tres datos a la vez; los criterios de numeración, que ya se cumplen, quedan enlazados a sus scenarios y tests. Cierra CA-6, CA-7, CA-8, CA-11. \
+**Entrega:** el encargo tiene fecha de comienzo, un dato de solo espacios cuenta como vacío, una fecha que no existe se rechaza, y se crea con los tres datos a la vez; el contrato del repositorio declara el error de encargo no guardado (`JobNotSavedError`); los criterios de numeración, que ya se cumplen, quedan enlazados a sus scenarios y tests. Cierra CA-6, CA-7, CA-8, CA-11. \
 **Depende de:** — \
 **Talla:** M. Ancla de la historia: dos capas con patrón previo (el encargo y `OpenJobs`), tres reglas nuevas y cuatro criterios ya cumplidos que solo hay que enlazar; sin decisiones pendientes. \
 **Riesgo:** medio \
@@ -96,7 +96,7 @@
 ### E1-1.2 - Guardar la fecha de comienzo
 
 **Naturaleza:** Funcionalidad · **Capas:** Persistencia \
-**Entrega:** la fecha de comienzo se guarda y se recupera, también tras un cierre forzado y en una base de datos que ya existía antes del cambio. Cierra CA-9. \
+**Entrega:** la fecha de comienzo se guarda y se recupera, también tras un cierre forzado y en una base de datos que ya existía antes del cambio; y un fallo de SQLite al crear o guardar un encargo llega como `JobNotSavedError`, sin el detalle técnico. Cierra CA-9. \
 **Depende de:** E1-1.1 \
 **Talla:** S. Una capa; es la primera migración real, pero el esquema versionado, la copia previa y los tests parametrizados del repositorio ya existen. \
 **Riesgo:** medio \
@@ -138,7 +138,7 @@
 | CA-7 | E1-1.1 | — |
 | CA-8 | E1-1.1 | — |
 | CA-9 | E1-1.2 | E1-1.1, E1-1.3 |
-| CA-10 | E1-1.3 | — |
+| CA-10 | E1-1.3 | E1-1.1, E1-1.2 |
 | CA-11 | E1-1.1 | — |
 | CA-12 | E1-1.3 | E1-1.1 |
 | CA-13 | E1-1.3 | E1-1.1 |
