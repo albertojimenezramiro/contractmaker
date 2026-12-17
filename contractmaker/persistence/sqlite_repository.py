@@ -4,7 +4,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.domain.repository import DuplicateJobError
 from contractmaker.persistence.migrations import DatabaseUnavailableError, migrate
 
@@ -37,6 +37,14 @@ def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> Databas
         f"No se puede abrir ni crear la base de datos {database_path}. "
         "Comprueba que el directorio de datos existe y que tu usuario puede escribir en él."
     )
+
+
+def _is_write_failure(error: sqlite3.DatabaseError) -> bool:
+    """No permission to write, a full or failing disk, a locked or damaged database: the job could not be kept.
+
+    A broken constraint or a misuse of the connection is a bug and not a write failure, so it is not one of them.
+    """
+    return isinstance(error, sqlite3.OperationalError) or type(error) is sqlite3.DatabaseError
 
 
 def _to_job(row: tuple[int, str, str, str, str | None]) -> Job:
@@ -85,9 +93,18 @@ class SqliteJobRepository:
             if error.sqlite_errorname != "SQLITE_CONSTRAINT_PRIMARYKEY":
                 raise
             raise DuplicateJobError(job.contract_number) from error
+        except sqlite3.DatabaseError as error:
+            if not _is_write_failure(error):
+                raise
+            raise JobNotSavedError from error
 
     def save(self, job: Job) -> None:
-        self._connection.execute(_UPSERT, _to_row(job))
+        try:
+            self._connection.execute(_UPSERT, _to_row(job))
+        except sqlite3.DatabaseError as error:
+            if not _is_write_failure(error):
+                raise
+            raise JobNotSavedError from error
 
     def get(self, contract_number: int) -> Job:
         row = self._connection.execute(f"{_SELECT} WHERE contract_number = ?", (contract_number,)).fetchone()

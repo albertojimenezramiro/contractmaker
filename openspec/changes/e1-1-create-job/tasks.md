@@ -112,7 +112,7 @@ producen commit salvo que cambien ficheros.
   test diez veces seguidas
   (`for i in $(seq 10); do ./tests.sh tests/integration/test_durability.py || break; done`)
   y `./tests.sh` en verde.
-- [ ] 3.4 Traducir en `SqliteJobRepository.add()` y `save()` los errores de escritura a
+- [x] 3.4 Traducir en `SqliteJobRepository.add()` y `save()` los errores de escritura a
   `JobNotSavedError`, con tests en `tests/integration/test_job_repository.py` (RNF-7)
   sobre una conexión con `PRAGMA query_only=ON`: crear lanza `JobNotSavedError` y en la
   base de datos solo está el encargo que ya había; guardar un cambio de cliente lanza
