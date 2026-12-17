@@ -232,3 +232,19 @@ async def test_the_designer_is_told_when_the_job_is_not_saved(
     user.find("Crear encargo").click()
     await user.should_not_see(NOT_SAVED)
     assert _rows(user) == [(_first_number_of_this_year(), "Interiorismos García", "en preparación")]
+
+
+async def test_a_day_unselected_in_the_calendar_leaves_the_date_empty(user: User, data_dir: Path) -> None:
+    """RF-1, RF-43: choosing a day and unselecting it in the calendar empties the date, and the job is created
+    without one, with no error."""
+    await user.open("/")
+    [calendar] = user.find(ui.date).elements
+    calendar.set_value("05/02/2027")
+    # Quasar sends null when the chosen day is pressed again.
+    calendar.set_value(None)
+
+    user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+    user.find("Crear encargo").click()
+
+    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+    assert _field(user, "Fecha de comienzo").error is None

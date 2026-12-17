@@ -54,7 +54,8 @@ class DateField(ui.element):
     @property
     def text(self) -> str:
         """What is written in the field, which may be empty or not a date."""
-        return self._input.value
+        # The calendar sends None when the chosen day is pressed again: the field is then empty.
+        return self._input.value or ""
 
     @text.setter
     def text(self, text: str) -> None:
