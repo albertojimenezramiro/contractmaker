@@ -52,7 +52,7 @@ producen commit salvo que cambien ficheros.
 
 ## 2. E1-1.4 · Tema y catálogo de estados
 
-- [ ] 2.1 Añadir `contractmaker/ui/theme.py` (paleta, `apply_theme()` con `app.colors()`
+- [x] 2.1 Añadir `contractmaker/ui/theme.py` (paleta, `apply_theme()` con `app.colors()`
   y `default_props()`) y `tests/ui/test_theme.py` (ADR-0017): tras `apply_theme()`, los
   cinco colores semánticos tienen los valores de la guía, y un campo, un botón y una
   tabla creados sin indicar su aspecto llevan `outlined dense`, `no-caps unelevated` y
@@ -60,7 +60,7 @@ producen commit salvo que cambien ficheros.
   `text-red-500` en un texto de ejemplo, con su línea, y no encuentra `text-negative`; y
   ningún fichero de `contractmaker/ui/` ni de `dev/`, salvo `theme.py`, tiene colores
   (C-UI-4). Se verifica con `./tests.sh` en verde.
-- [ ] 2.2 Añadir `dev/component_catalog.py` con los estados de `HomePage` (normal, modo
+- [x] 2.2 Añadir `dev/component_catalog.py` con los estados de `HomePage` (normal, modo
   de demostración), `NewJobForm` (vacío) y `JobList` (sin encargos, con encargos, nombre
   largo), con el tema, datos fijos y `InMemoryJobRepository`; listar esos estados en el
   docstring de cada componente; copiar `dev/` solo en la etapa `test` del `Dockerfile`; y
@@ -69,7 +69,7 @@ producen commit salvo que cambien ficheros.
   la marca `nicegui_main_file` funciona con la fixture `user` del proyecto; si no, se
   aplica el plan B de `design.md` (decisión 7) y se anota aquí. Se verifica con
   `./tests.sh` en verde y viendo fallar el test al romper a propósito un estado.
-- [ ] 2.3 Añadir `components.sh` (construye la etapa `test`, avisa de que son datos
+- [x] 2.3 Añadir `components.sh` (construye la etapa `test`, avisa de que son datos
   fijos y arranca el catálogo publicado en `127.0.0.1:8081`) con
   `tests/integration/test_components_script.py` (ADR-0017, ADR-0013), con el `docker`
   falso de `test_start_script.py`: construye la etapa `test`, publica solo en
@@ -77,12 +77,20 @@ producen commit salvo que cambien ficheros.
   en «Comandos» de `CLAUDE.md`, y apuntar a la guía de interfaz en «Dónde está cada
   cosa» de `CLAUDE.md`. Se verifica con `./tests.sh` en verde y abriendo
   `http://localhost:8081` tras `./components.sh`.
-- [ ] 2.4 Añadir a `tests.sh`, tras la prueba de humo, la comprobación de que `/app/dev`
+- [x] 2.4 Añadir a `tests.sh`, tras la prueba de humo, la comprobación de que `/app/dev`
   no existe en la imagen de producción, con un mensaje si existe (ADR-0017). Se verifica
   con `./tests.sh` en verde y viendo que la misma comprobación falla contra la imagen
   `contractmaker:test`, que sí lo tiene.
-- [ ] 2.5 Verificar DoD P-1 a P-6, N-HAB-1, N-HAB-2, C-UI-2, C-UI-4, C-UI-5, C-ENT-1,
+- [x] 2.5 Verificar DoD P-1 a P-6, N-HAB-1, N-HAB-2, C-UI-2, C-UI-4, C-UI-5, C-ENT-1,
   C-ENT-2, C-ENT-3, y que `./components.sh` arranca desde un clon limpio.
+  - La marca `nicegui_main_file` funciona con la fixture `user` del proyecto: no hizo
+    falta el plan B de la decisión 7.
+  - 17/12/2026: desde un clon limpio de la rama, `./components.sh` arranca y el índice y
+    los estados responden 200 en `http://localhost:8081`.
+  - C-ENT-3: la §1.4 del `README.md` y «Comandos» de `CLAUDE.md` incluyen
+    `./components.sh`, y «Comprobaciones» dice que `tests.sh` comprueba que la imagen de
+    producción no lleva el catálogo.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 3. E1-1.2 · Guardar la fecha de comienzo
 

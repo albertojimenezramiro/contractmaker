@@ -2,6 +2,7 @@
 # Runs every check, the same locally and in CI:
 # 1. inside the test container: Ruff lint, Ruff format check and the three test levels with a coverage report;
 # 2. a smoke test of the production image, run as an arbitrary user (ADR-0013, ADR-0015).
+# 3. a check that the production image does not contain the state catalog (ADR-0017).
 # Extra arguments go to pytest, for example: ./tests.sh tests/domain
 set -eu
 cd "$(dirname "$0")"
@@ -46,3 +47,11 @@ if [ "$websocket_status" != 400 ]; then
     exit 1
 fi
 echo "Smoke test passed: 200 for localhost, 400 for a foreign Host (HTTP and WebSocket), as user 54321:54321."
+
+# The state catalog is a development tool: it must not reach the production image (ADR-0017).
+# The check succeeds only if test runs and says /app/dev is missing: any other failure of docker run fails it too.
+if ! docker run --rm --entrypoint test contractmaker ! -e /app/dev; then
+    echo "Production image check failed: it contains /app/dev, the state catalog, or the check could not run" >&2
+    exit 1
+fi
+echo "Production image check passed: the state catalog (/app/dev) is not in it."

@@ -15,7 +15,10 @@ COLUMNS = [
 
 
 class JobList(ui.column):
-    """Every job with its number, client and status, from the highest number to the lowest."""
+    """Every job with its number, client and status, from the highest number to the lowest.
+
+    States (in the state catalog): "sin encargos", "con encargos", "nombre largo".
+    """
 
     def __init__(self, open_jobs: OpenJobs) -> None:
         super().__init__()

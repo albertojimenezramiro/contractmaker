@@ -11,6 +11,8 @@ máster IA4Devs.
   (manda en qué significa cada término).
 - Arquitectura: `docs/architecture/decisions.md` (mapa de decisiones) y sus ADR en
   `docs/architecture/adr/`; hallazgos en `docs/architecture/hallazgos-decisiones.md`.
+- Interfaz: `docs/interfaz.md` (guía de interfaz: tema, piezas, patrones, tono y cómo se
+  prueba).
 - Entrega: `docs/backlog/README.md` (orden de entrega). I0 es un habilitador; E1 a E6
   son épicas.
 - Definición de terminado: `docs/definition-of-done.md`. Un ticket está terminado cuando
@@ -116,3 +118,5 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   salida se cambian con `CONTRACTMAKER_DATA_DIR` y `CONTRACTMAKER_OUTPUT_DIR`).
 - Lint, formato, tests y prueba de humo, dentro de Docker: `./tests.sh`. Los argumentos
   pasan a pytest, por ejemplo `./tests.sh tests/domain`.
+- Catálogo de estados: `./components.sh` (en `http://localhost:8081`, con datos fijos;
+  ADR-0017).

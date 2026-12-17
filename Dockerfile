@@ -18,8 +18,10 @@ COPY config-sample/ config-sample/
 FROM base AS test
 COPY requirements-test.txt .
 RUN pip install --no-cache-dir -r requirements-test.txt
-COPY pyproject.toml start.sh ./
+COPY pyproject.toml start.sh components.sh ./
 COPY tests/ tests/
+# The state catalog is a development tool: only in this stage, never in production (ADR-0017).
+COPY dev/ dev/
 
 # Production: the default target, used by start.sh. Last so that a plain `docker build` builds it.
 FROM base AS production
