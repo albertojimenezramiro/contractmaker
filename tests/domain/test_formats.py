@@ -7,6 +7,8 @@ import pytest
 from contractmaker.domain.formats import InvalidDateError, format_date, parse_date
 
 INVALID_DATE_MESSAGE = "La fecha no existe. Escríbela como dd/mm/aaaa"
+# "05/02/2027" in Arabic-Indic digits: Python's \d would accept them.
+ARABIC_INDIC_DATE = "\u0660\u0665/\u0660\u0662/\u0662\u0660\u0662\u0667"
 
 
 @pytest.mark.parametrize(
@@ -23,7 +25,9 @@ def test_the_day_comes_before_the_month(text: str, expected: date) -> None:
     assert parse_date(text) == expected
 
 
-@pytest.mark.parametrize("text", ["29/02/2027", "31/02/2027", "mañana", "5/2/2027", "2027-02-05", "00/01/2027"])
+@pytest.mark.parametrize(
+    "text", ["29/02/2027", "31/02/2027", "mañana", "5/2/2027", "2027-02-05", "00/01/2027", ARABIC_INDIC_DATE]
+)
 def test_a_date_that_does_not_exist_or_is_not_dd_mm_yyyy_is_rejected(text: str) -> None:
     """RF-43, RNF-10: the date is rejected with a message in Spanish that says how to write it (CA-12)."""
     with pytest.raises(InvalidDateError) as error:

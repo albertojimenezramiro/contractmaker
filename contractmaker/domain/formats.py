@@ -3,7 +3,8 @@
 import re
 from datetime import date
 
-_DATE_PATTERN = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
+# [0-9] and not \d, which in Python also matches the digits of other scripts.
+_DATE_PATTERN = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
 
 
 class InvalidDateError(ValueError):
