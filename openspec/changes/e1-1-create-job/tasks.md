@@ -8,7 +8,7 @@ producen commit salvo que cambien ficheros.
 
 ## 1. E1-1.1 · El encargo nace con cliente, proyecto y fecha de comienzo
 
-- [ ] 1.1 Añadir `contractmaker/domain/formats.py` (`parse_date`, `format_date`,
+- [x] 1.1 Añadir `contractmaker/domain/formats.py` (`parse_date`, `format_date`,
   `InvalidDateError`) con `tests/domain/test_formats.py` (RF-43): «05/02/2027» y
   «13/02/2027» son el 5 y el 13 de febrero; «29/02/2028» se acepta y «29/02/2027»,
   «31/02/2027», «mañana», «5/2/2027» y «2027-02-05» se rechazan con «La fecha no existe.
