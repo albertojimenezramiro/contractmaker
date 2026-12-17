@@ -35,7 +35,7 @@ producen commit salvo que cambien ficheros.
   `add()` la lanza: `create()` la deja pasar, el encargo no está en `list_jobs()` y, con
   el repositorio ya sano, el siguiente encargo recibe el mismo número. Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.5 Enlazar los criterios de numeración que ya se cumplen: añadir a
+- [x] 1.5 Enlazar los criterios de numeración que ya se cumplen: añadir a
   `test_next_contract_number` (`tests/domain/test_calculation.py`) los casos 20260031 →
   20260032 en 2026 (CA-6) y 20260032 → 20270033 en 2027 (CA-7), y llevar
   `test_two_users_get_different_consecutive_numbers` (`tests/ui/test_job_list.py`) al
