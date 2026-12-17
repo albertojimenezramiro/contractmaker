@@ -26,7 +26,19 @@ def test_the_day_comes_before_the_month(text: str, expected: date) -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["29/02/2027", "31/02/2027", "mañana", "5/2/2027", "2027-02-05", "00/01/2027", ARABIC_INDIC_DATE]
+    "text",
+    [
+        "29/02/2027",
+        "31/02/2027",
+        "mañana",
+        "5/2/2027",
+        "2027-02-05",
+        "00/01/2027",
+        ARABIC_INDIC_DATE,
+        "05/02/27",
+        "105/02/2027",
+        "05/02/20271",
+    ],
 )
 def test_a_date_that_does_not_exist_or_is_not_dd_mm_yyyy_is_rejected(text: str) -> None:
     """RF-43, RNF-10: the date is rejected with a message in Spanish that says how to write it (CA-12)."""
