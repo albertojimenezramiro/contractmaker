@@ -4,6 +4,7 @@ They create the NiceGUI elements they need instead of inheriting from them: the 
 element class when the tool starts, and a subclass defined before, when this module is imported, would keep the old one.
 """
 
+from collections.abc import Callable
 from typing import Literal
 
 from nicegui import ui
@@ -30,3 +31,38 @@ class Notice(ui.element):
             ui.icon(_NOTICE_ICONS[tone])
         with self:
             ui.label(text)
+
+
+class DateField(ui.element):
+    """A date as "dd/mm/aaaa": written with a mask or chosen in a calendar, with its error below the field (RF-43).
+
+    The mask only helps in the browser; the date is checked by parse_date in the domain.
+
+    States (in the state catalog): "vacía", "con fecha", "no válida".
+    """
+
+    def __init__(self, label: str, on_blur: Callable[[], None] | None = None) -> None:
+        super().__init__()
+        with self:
+            self._input = ui.input(label).props('mask="##/##/####"')
+            if on_blur is not None:
+                self._input.on("blur", on_blur)
+            with self._input.add_slot("append"), ui.icon("event").classes("cursor-pointer"), ui.menu() as menu:
+                # The calendar speaks the language of the tool (Spanish) and starts on Monday.
+                ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
+
+    @property
+    def text(self) -> str:
+        """What is written in the field, which may be empty or not a date."""
+        return self._input.value
+
+    @text.setter
+    def text(self, text: str) -> None:
+        self._input.value = text
+
+    def show_error(self, message: str) -> None:
+        """Show the message below the field, which keeps what was written so that it can be corrected."""
+        self._input.error = message
+
+    def hide_error(self) -> None:
+        self._input.error = None

@@ -4,8 +4,9 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
-from contractmaker.ui.base import Notice
+from contractmaker.ui.base import DateField, Notice
 
+INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
 
 
@@ -37,3 +38,43 @@ async def test_a_notice_can_be_hidden_and_shown_again(user: User) -> None:
     await user.should_not_see(NOT_SAVED)
     notice.set_visibility(True)
     await user.should_see(NOT_SAVED)
+
+
+async def _open_date_field(user: User) -> DateField:
+    fields: list[DateField] = []
+
+    @ui.page("/date-field-check")
+    def page() -> None:
+        fields.append(DateField("Fecha de comienzo"))
+
+    await user.open("/date-field-check")
+    [field] = fields
+    return field
+
+
+async def test_a_date_field_writes_the_day_chosen_in_the_calendar(user: User) -> None:
+    """RF-43: choosing 5 February 2027 in the calendar writes "05/02/2027", day first, in the field."""
+    field = await _open_date_field(user)
+    [text] = user.find("Fecha de comienzo").elements
+    [calendar] = user.find(ui.date).elements
+    assert text.props["mask"] == "##/##/####"
+    assert calendar.props["mask"] == "DD/MM/YYYY"
+
+    # Quasar gives the chosen day in the format of the calendar mask.
+    calendar.set_value("05/02/2027")
+    assert field.text == "05/02/2027"
+
+
+async def test_a_date_field_shows_its_error_below_and_keeps_what_was_written(user: User) -> None:
+    """RF-43, RNF-10: the error goes below the field, in Spanish, and the date written stays to be corrected."""
+    field = await _open_date_field(user)
+    user.find("Fecha de comienzo").type("31/02/2027")
+
+    field.show_error(INVALID_DATE)
+    [text] = user.find("Fecha de comienzo").elements
+    assert (text.props["error"], text.props["error-message"]) == (True, INVALID_DATE)
+    assert field.text == "31/02/2027"
+
+    field.hide_error()
+    assert not text.props["error"]
+    assert field.text == "31/02/2027"

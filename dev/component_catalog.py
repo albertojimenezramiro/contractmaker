@@ -10,10 +10,11 @@ from datetime import UTC, datetime
 
 from nicegui import ui
 
+from contractmaker.domain.formats import InvalidDateError
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import Notice
+from contractmaker.ui.base import DateField, Notice
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.new_job_form import NewJobForm
@@ -48,7 +49,20 @@ LONG_NOTICE = (
     "y la tarifa de cada orden de trabajo. Complétalos en las secciones de arriba y vuelve a pulsar el botón."
 )
 
+
+def _date_field(text: str = "", error: str | None = None) -> None:
+    field = DateField("Fecha de comienzo")
+    field.text = text
+    if error is not None:
+        field.show_error(error)
+
+
 CATALOG: dict[str, dict[str, Callable[[], None]]] = {
+    "DateField": {
+        "vacía": lambda: _date_field(),
+        "con fecha": lambda: _date_field("05/02/2027"),
+        "no válida": lambda: _date_field("31/02/2027", str(InvalidDateError())),
+    },
     "Notice": {
         "negative": lambda: Notice(NOT_SAVED, "negative"),
         "warning": lambda: Notice(DEMO_MODE_NOTICE, "warning"),

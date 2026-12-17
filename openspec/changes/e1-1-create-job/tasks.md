@@ -137,7 +137,7 @@ producen commit salvo que cambien ficheros.
 - [x] 4.1 Añadir `Notice` a `contractmaker/ui/base.py`, con sus estados en el catálogo
   (uno por tono, texto largo) y `tests/ui/test_base.py` (RNF-2): muestra su texto con el
   tono pedido, se oculta y se vuelve a mostrar. Se verifica con `./tests.sh` en verde.
-- [ ] 4.2 Añadir `DateField` a `contractmaker/ui/base.py` (máscara `##/##/####`,
+- [x] 4.2 Añadir `DateField` a `contractmaker/ui/base.py` (máscara `##/##/####`,
   calendario en un menú con `mask="DD/MM/YYYY"`, error debajo del campo), con sus
   estados en el catálogo (vacía, con fecha, no válida) y tests en `tests/ui/test_base.py`
   (RF-43, RNF-10): elegir el 5 de febrero de 2027 en el calendario escribe «05/02/2027»;
