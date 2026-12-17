@@ -1,4 +1,4 @@
-# E1-2 - Ver la lista de encargos
+# E1-H2 - Ver la lista de encargos
 
 **Épica**: E1 - Crear un encargo y elegir lo que incluye \
 **Job**: JTBD-4 \

@@ -705,7 +705,7 @@ que termina en el 20240024 (RF-2): por eso el primer encargo de 2026 recibe el 2
 
 **Historia de Usuario 2**
 
-**[E1-2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-2-ver-la-lista-de-encargos.md)**
+**[E1-H2 · Ver la lista de encargos](docs/backlog/E1-crear-encargo/E1-H2-ver-la-lista-de-encargos.md)**
 (JTBD-4 · RF-5, RF-6 · RNF-6; 8 criterios)
 
 > **Como** diseñador que vuelve a la herramienta para seguir con una oferta, **quiero**
@@ -730,7 +730,7 @@ que termina en el 20240024 (RF-2): por eso el primer encargo de 2026 recibe el 2
 
 **Historia de Usuario 3**
 
-**[E1-3 · Completar los datos del encargo](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)**
+**[E1-H3 · Completar los datos del encargo](docs/backlog/E1-crear-encargo/E1-H3-completar-los-datos-del-encargo.md)**
 (JTBD-1 · RF-7 en parte, RF-1, RF-43; 11 criterios)
 
 > **Como** diseñador que vuelve a un encargo a medio preparar, **quiero** abrirlo y

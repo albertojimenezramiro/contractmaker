@@ -154,11 +154,11 @@ continúen la numeración del fichero. **No edites el PRD.**
 
 Solo con aprobación explícita, y **sin cambiar la redacción acordada**:
 
-1. **Ids.** `E<n>-<m>`, numerando en el orden de los pasos del recorrido. Las descartadas
+1. **Ids.** `E<n>-H<m>` (E1-H2), numerando en el orden de los pasos del recorrido. Las descartadas
    no reciben número. Los ids son estables: no indican orden, no se renumeran, no se
    reutilizan. Una historia nueva en una épica que ya tiene historias toma el siguiente
    número libre.
-2. **Un fichero por historia:** `docs/backlog/<carpeta-épica>/E<n>-<m>-<slug>.md`, donde
+2. **Un fichero por historia:** `docs/backlog/<carpeta-épica>/E<n>-H<m>-<slug>.md`, donde
    el slug es el título corto en minúsculas, sin tildes y con guiones. Formato literal de
    [story-template.md](story-template.md). El disparador no va al fichero: ya está en la
    situación.

@@ -38,7 +38,7 @@ operations:
     guidance:
       - After finishing each task, run tests.sh; if it passes, make one commit for that
         task with a Conventional Commits message in English, scoped with the ticket id
-        (for example feat(E1-1.1) followed by the description). Push only as CLAUDE.md
+        (for example feat(E1-H2.T1) followed by the description). Push only as CLAUDE.md
         says, at the end of a ticket.
       - If tests.sh fails, fix it before moving on; do not commit a red state.
       - Implement one ticket group per session, on the story's branch; stop at the end

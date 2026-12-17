@@ -568,7 +568,7 @@ CA-7 pasó a usar el 20270033, un número sin parecido con el año.
 
 De ahí salió el criterio CA-8, «El número de contrato no se puede cambiar».
 
-- Resultado: [E1-3](docs/backlog/E1-crear-encargo/E1-3-completar-los-datos-del-encargo.md)
+- Resultado: [E1-H3](docs/backlog/E1-crear-encargo/E1-H3-completar-los-datos-del-encargo.md)
 
 ---
 
@@ -671,5 +671,5 @@ Momentos en los que mi decisión cambió lo que proponía la IA:
 | [P167](docs/prompts.md#prompt-167) | El requisito de no acceso desde la red obligaba a imponer una versión de Docker | Lo relajé a «sin acceso desde internet» (§2.5) |
 | [P308](docs/prompts.md#prompt-308) | La comprobación de RNF-8 necesitaba un acceso real desde fuera | La hice yo con el móvil: no carga ni con wifi ni con datos |
 | [P324](docs/prompts.md#prompt-324) | Un ejemplo de un criterio sugería una relación falsa entre año y correlativo | Cambiamos el ejemplo (§5) |
-| [P333](docs/prompts.md#prompt-333) | CA-5 de E1-2 no dejaba claro si «se ve completa» era tiempo de carga o caber en una pantalla | Ahora dice «aunque haya que desplazarse» |
+| [P333](docs/prompts.md#prompt-333) | CA-5 de E1-H2 no dejaba claro si «se ve completa» era tiempo de carga o caber en una pantalla | Ahora dice «aunque haya que desplazarse» |
 | [P399](docs/prompts.md#prompt-399) | La definición de terminado explicaba las marcas `[CI]`, `[revisión]`… al final, después de las condiciones que las usan | La explicación va antes, y cambié también la plantilla de la skill (§6) |

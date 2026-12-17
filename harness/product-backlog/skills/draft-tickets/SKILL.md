@@ -142,7 +142,7 @@ fichero**:
    - la cobertura;
    - el grafo de dependencias;
    - el orden de implementación.
-2. **Ids:** `<id-historia>.<n>` (E2-1.1, E2-1.2…), numerados según el orden de
+2. **Ids:** `<id-historia>.T<n>` (E2-H1.T1, E2-H1.T2…), numerados según el orden de
    implementación actual. Son definitivos: si el orden cambia, cambia la tabla de orden, no
    los ids. Un ticket nuevo toma el siguiente número libre; el de uno descartado no se
    reutiliza.
