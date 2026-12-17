@@ -15,7 +15,7 @@ producen commit salvo que cambien ficheros.
   Escríbela como dd/mm/aaaa»; «» y «   » dan `None`; « 05/02/2027 » se acepta;
   «01/12/2026» se acepta (CA-13); `format_date(parse_date(texto)) == texto`. Se verifica
   con `./tests.sh` en verde.
-- [ ] 1.2 Añadir a `Job` la fecha de comienzo (`start_date`, `set_start_date`) y quitar
+- [x] 1.2 Añadir a `Job` la fecha de comienzo (`start_date`, `set_start_date`) y quitar
   los espacios de los extremos del cliente y del proyecto, en el constructor y en los
   setters, con `tests/domain/test_job.py` (RF-1, RF-40): un encargo nuevo no tiene
   fecha; un cliente y un proyecto de solo espacios quedan vacíos (CA-5); «  Interiorismos
