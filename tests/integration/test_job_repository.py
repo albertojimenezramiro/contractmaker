@@ -265,6 +265,17 @@ def test_a_misused_connection_is_not_a_job_not_saved(tmp_path: Path, operation: 
     repository.close()
 
 
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_wrong_statement_is_not_a_job_not_saved(tmp_path: Path, operation: str) -> None:
+    """ADR-0016: SQL that does not match the schema is a bug, not a write failure, although SQLite also reports it
+    as an OperationalError; it comes out as it is."""
+    repository = SqliteJobRepository(tmp_path)
+    repository._connection.execute("ALTER TABLE jobs DROP COLUMN start_date")
+    with pytest.raises(sqlite3.OperationalError, match="start_date"):
+        getattr(repository, operation)(Job(20260025))
+    repository.close()
+
+
 def test_damaged_database_is_explained(tmp_path: Path) -> None:
     """RNF-7, ADR-0016: a file that is not a database gives a message in Spanish that names it."""
     database_path = tmp_path / DATABASE_NAME

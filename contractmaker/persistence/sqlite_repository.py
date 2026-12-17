@@ -42,9 +42,13 @@ def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> Databas
 def _is_write_failure(error: sqlite3.DatabaseError) -> bool:
     """No permission to write, a full or failing disk, a locked or damaged database: the job could not be kept.
 
-    A broken constraint or a misuse of the connection is a bug and not a write failure, so it is not one of them.
+    A broken constraint, a misuse of the connection or SQL that does not match the schema is a bug and not a write
+    failure, so it is not one of them. SQLite reports wrong SQL as an OperationalError too, with the generic code
+    SQLITE_ERROR, while the write failures have codes of their own (SQLITE_READONLY, SQLITE_FULL, SQLITE_IOERR...).
     """
-    return isinstance(error, sqlite3.OperationalError) or type(error) is sqlite3.DatabaseError
+    if isinstance(error, sqlite3.OperationalError):
+        return error.sqlite_errorname != "SQLITE_ERROR"
+    return type(error) is sqlite3.DatabaseError
 
 
 def _to_job(row: tuple[int, str, str, str, str | None]) -> Job:
