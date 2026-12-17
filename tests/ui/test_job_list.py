@@ -248,3 +248,22 @@ async def test_a_day_unselected_in_the_calendar_leaves_the_date_empty(user: User
 
     assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
     assert _field(user, "Fecha de comienzo").error is None
+
+
+async def test_a_bug_when_creating_is_not_reported_as_a_job_not_saved(
+    user: User, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, ADR-0016: only a job not saved shows its notice; a programming error is not blamed on the data
+    directory and comes out as an error."""
+
+    def fail(repository: SqliteJobRepository, job: Job) -> None:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(SqliteJobRepository, "add", fail)
+    await user.open("/")
+
+    _create(user, "Interiorismos García")
+    await user.should_not_see(NOT_SAVED)
+    assert [record.levelname for record in caplog.records if record.exc_info] == ["ERROR"]
+    # The error is the expected outcome here, so it must not fail the test as an unexpected one.
+    caplog.clear()
