@@ -141,7 +141,9 @@ formato de pantalla. La migración 1 no se toca (C-DAT-1).
   `InMemoryJobRepository` con un reloj fijo. Registra una página índice (`/`) y una por
   estado (`/{componente}/{estado}`), aplica el tema y arranca en el puerto 8081.
 - El test (`tests/ui/test_component_catalog.py`) usa la marca `nicegui_main_file` para
-  arrancar el catálogo en lugar de `main.py`, recorre el diccionario y abre cada página.
+  arrancar el catálogo en lugar de `main.py`, lee los enlaces del índice y abre cada
+  página. No importa el módulo del catálogo: registraría sus páginas fuera de la
+  simulación de NiceGUI, y así los estados siguen declarándose una sola vez.
   ADR-0017 dejó sin comprobar que esa marca funcione con la fixture `user` del proyecto:
   es lo primero que se prueba en E1-1.4. Si no funcionara, el test importa el módulo del
   catálogo y registra sus páginas en el `user` de siempre; se cuenta en la tarea.
