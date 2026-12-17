@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from nicegui import ui
 
 from contractmaker.domain.formats import InvalidDateError
-from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import DateField, Notice
@@ -32,7 +32,11 @@ def _open_jobs(*jobs: Job) -> OpenJobs:
     repository = InMemoryJobRepository()
     for job in jobs:
         repository.add(job)
-    return OpenJobs(repository, clock=lambda: datetime(2026, 12, 10, 12, 0, tzinfo=UTC))
+    return OpenJobs(repository, clock=_fixed_clock)
+
+
+def _fixed_clock() -> datetime:
+    return datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 
 
 def _sample_jobs() -> list[Job]:
@@ -55,6 +59,20 @@ def _date_field(text: str = "", error: str | None = None) -> None:
     field.text = text
     if error is not None:
         field.show_error(error)
+
+
+class _RefusingRepository(InMemoryJobRepository):
+    """A data directory where nothing can be written."""
+
+    def add(self, job: Job) -> None:
+        raise JobNotSavedError
+
+
+def _new_job_form_not_saved() -> None:
+    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda: None)
+    # What the designer would write in the field; the catalog has no one to type it.
+    form._client_name.value = "Interiorismos García"
+    form.create()
 
 
 def _new_job_form_with_a_wrong_date() -> None:
@@ -83,6 +101,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "NewJobForm": {
         "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda: None),
         "fecha no válida": _new_job_form_with_a_wrong_date,
+        "no guardado": _new_job_form_not_saved,
     },
     "JobList": {
         "sin encargos": lambda: JobList(_open_jobs()),

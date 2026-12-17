@@ -9,7 +9,7 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
-from contractmaker.domain.job import Job, JobStatus
+from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 
@@ -23,6 +23,7 @@ def _rows(user: User) -> list[tuple[int, str, str]]:
 
 
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
+NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
 
 
 def _field(user: User, label: str) -> ui.input:
@@ -202,3 +203,32 @@ async def test_a_start_date_before_today_is_accepted(user: User, data_dir: Path)
     _create(user, "Interiorismos García", start_date="01/12/2026")
     assert [job_date for _, _, _, job_date, _ in _stored(data_dir)] == [date(2026, 12, 1)]
     assert _field(user, "Fecha de comienzo").error is None
+
+
+async def test_the_designer_is_told_when_the_job_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, RNF-10: CA-10, if the job cannot be written the notice says so in Spanish, the job is not listed, the
+    client stays in its field and the error goes to the log; after an attempt that goes well, the notice goes."""
+    original_add = SqliteJobRepository.add
+
+    def refuse(repository: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "add", refuse)
+    await user.open("/")
+    await user.should_not_see(NOT_SAVED)
+
+    _create(user, "Interiorismos García")
+    await user.should_see(NOT_SAVED)
+    assert _rows(user) == []
+    assert _field(user, "Cliente").value == "Interiorismos García"
+    assert not user.notify.messages
+    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.new_job_form"]
+    assert record.exc_info is not None
+    assert record.exc_info[0] is JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "add", original_add)
+    user.find("Crear encargo").click()
+    await user.should_not_see(NOT_SAVED)
+    assert _rows(user) == [(_first_number_of_this_year(), "Interiorismos García", "en preparación")]

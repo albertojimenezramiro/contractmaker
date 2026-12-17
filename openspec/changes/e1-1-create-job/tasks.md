@@ -154,7 +154,7 @@ producen commit salvo que cambien ficheros.
   con «31/02/2027» y con «mañana», sin crear nada, y después con «28/02/2027», que lo
   crea y quita el error; CA-13 con «01/12/2026»; los tres campos quedan vacíos tras
   crear. Se verifica con `./tests.sh` en verde.
-- [ ] 4.4 Mostrar en `NewJobForm` el `Notice` negativo si el encargo no se ha guardado,
+- [x] 4.4 Mostrar en `NewJobForm` el `Notice` negativo si el encargo no se ha guardado,
   con el estado «no guardado» en el catálogo y un test en `tests/ui/test_job_list.py`
   (RNF-7) que sustituye `SqliteJobRepository.add()` por uno que lanza
   `JobNotSavedError`: CA-10, con el aviso, la lista sin el encargo y el cliente aún en
