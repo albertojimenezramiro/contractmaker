@@ -152,3 +152,5 @@ producen commit salvo que cambien ficheros.
 - En cada ticket, tras su grupo: `/openspec-verify-change`, `/adversarial-review` y el
   pull request.
 - En el último ticket (E1-1.3), `/openspec-archive-change` antes del pull request.
+- El pull request de E1-1.3 no se fusiona en `main` antes que el de E1-1.2: hasta
+  entonces, la fecha de comienzo no se guarda.
