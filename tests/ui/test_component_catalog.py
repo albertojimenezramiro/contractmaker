@@ -1,7 +1,7 @@
 """The state catalog opens every state it declares (ADR-0017)."""
 
 import pytest
-from nicegui import ui
+from nicegui import app, ui
 from nicegui.testing import User
 
 pytestmark = pytest.mark.nicegui_main_file("dev/component_catalog.py")
@@ -33,6 +33,16 @@ async def test_every_state_of_the_catalog_opens(user: User) -> None:
         assert response.status_code == 200, f"{name} ({path}) could not be drawn: {response.status_code}"
         await user.open(path)
         await user.should_see(name)
+
+
+async def test_a_state_is_drawn_with_its_data_and_the_theme(user: User) -> None:
+    """ADR-0017: the "nombre largo" state of JobList shows the long client name, with the colors of the theme."""
+    await user.open("/joblist/nombre-largo")
+    [table] = user.find(ui.table).elements
+    assert [row["client"] for row in table.rows] == [
+        "Estudio de Arquitectura e Interiorismos García, Martínez y Asociados para la Rehabilitación de Viviendas"
+    ]
+    assert app.config.quasar_config["brand"]["primary"] == "#1f5f8b"
 
 
 @pytest.mark.nicegui_main_file("main.py")
