@@ -134,7 +134,7 @@ producen commit salvo que cambien ficheros.
 
 ## 4. E1-1.3 · Crear el encargo con los tres datos desde la pantalla
 
-- [ ] 4.1 Añadir `Notice` a `contractmaker/ui/base.py`, con sus estados en el catálogo
+- [x] 4.1 Añadir `Notice` a `contractmaker/ui/base.py`, con sus estados en el catálogo
   (uno por tono, texto largo) y `tests/ui/test_base.py` (RNF-2): muestra su texto con el
   tono pedido, se oculta y se vuelve a mostrar. Se verifica con `./tests.sh` en verde.
 - [ ] 4.2 Añadir `DateField` a `contractmaker/ui/base.py` (máscara `##/##/####`,

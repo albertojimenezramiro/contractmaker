@@ -13,7 +13,8 @@ from nicegui import ui
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.home_page import HomePage
+from contractmaker.ui.base import Notice
+from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.new_job_form import NewJobForm
 from contractmaker.ui.theme import apply_theme
@@ -41,7 +42,19 @@ def _sample_jobs() -> list[Job]:
     ]
 
 
+NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
+LONG_NOTICE = (
+    "Faltan datos para generar el PDF: el nombre del cliente, la fecha de comienzo, al menos un entregable con horas "
+    "y la tarifa de cada orden de trabajo. Complétalos en las secciones de arriba y vuelve a pulsar el botón."
+)
+
 CATALOG: dict[str, dict[str, Callable[[], None]]] = {
+    "Notice": {
+        "negative": lambda: Notice(NOT_SAVED, "negative"),
+        "warning": lambda: Notice(DEMO_MODE_NOTICE, "warning"),
+        "positive": lambda: Notice("Todos los datos del contrato están completos.", "positive"),
+        "texto largo": lambda: Notice(LONG_NOTICE, "warning"),
+    },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),
         "modo de demostración": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=True),
