@@ -147,8 +147,9 @@ formato de pantalla. La migración 1 no se toca (C-DAT-1).
   catálogo y registra sus páginas en el `user` de siempre; se cuenta en la tarea.
 - El `Dockerfile` copia `dev/` solo en la etapa `test`, así que Ruff, los tests y el
   catálogo lo ven y producción no. `./components.sh` construye esa etapa, avisa de que
-  son datos fijos y la arranca con `python dev/component_catalog.py`, publicada en
-  `127.0.0.1:8081` (ADR-0013).
+  son datos fijos y la arranca con `python -m dev.component_catalog` (con
+  `python dev/component_catalog.py`, Python buscaría los módulos en `dev/` y no
+  encontraría `contractmaker`), publicada en `127.0.0.1:8081` (ADR-0013).
 - `tests.sh` añade, tras la prueba de humo, `docker run --rm contractmaker test ! -e
   /app/dev`; si `dev/` estuviera en producción, falla y lo dice.
 - **Alternativas:** una etapa `dev` aparte (la etapa `test` también necesitaría `dev/`

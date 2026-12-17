@@ -244,6 +244,18 @@ responde. Lo mismo se ejecuta en GitHub Actions en cada push y cada pull request
 
 Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/domain`.
 
+#### Catálogo de estados
+
+```sh
+./components.sh
+```
+
+Arranca en <http://localhost:8081> el catálogo de estados: cada componente de la interfaz
+en cada uno de sus estados, con datos fijos de ejemplo y el tema de la
+[guía de interfaz](docs/interfaz.md). No toca los encargos del diseñador y solo se puede
+abrir desde el propio equipo. Sirve para revisar a mano cómo se ve la interfaz (guía de
+interfaz, §7). Para pararlo, pulsa Ctrl+C.
+
 #### Entorno del editor (opcional)
 
 Las comprobaciones de verdad son las de `./tests.sh`, dentro de Docker. Para que VS Code

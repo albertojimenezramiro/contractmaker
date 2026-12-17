@@ -69,7 +69,7 @@ producen commit salvo que cambien ficheros.
   la marca `nicegui_main_file` funciona con la fixture `user` del proyecto; si no, se
   aplica el plan B de `design.md` (decisión 7) y se anota aquí. Se verifica con
   `./tests.sh` en verde y viendo fallar el test al romper a propósito un estado.
-- [ ] 2.3 Añadir `components.sh` (construye la etapa `test`, avisa de que son datos
+- [x] 2.3 Añadir `components.sh` (construye la etapa `test`, avisa de que son datos
   fijos y arranca el catálogo publicado en `127.0.0.1:8081`) con
   `tests/integration/test_components_script.py` (ADR-0017, ADR-0013), con el `docker`
   falso de `test_start_script.py`: construye la etapa `test`, publica solo en
