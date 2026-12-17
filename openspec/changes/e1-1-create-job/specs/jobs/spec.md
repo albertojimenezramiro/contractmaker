@@ -1,0 +1,110 @@
+# Spec Delta
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Crear un encargo con el nombre del cliente`
+- TO: `### Requirement: Crear un encargo con cliente, proyecto y fecha de comienzo`
+
+## MODIFIED Requirements
+
+### Requirement: Crear un encargo con cliente, proyecto y fecha de comienzo
+La página de inicio SHALL permitir crear un encargo con el cliente, el proyecto y la
+fecha de comienzo, y cualquiera de los tres puede quedar vacío. Los espacios del
+principio y del final de cada dato MUST quitarse, así que un dato formado solo por
+espacios cuenta como vacío. El encargo nuevo MUST recibir su número de contrato y
+quedar «en preparación», y el diseñador SHALL ver ese número al crearlo, sin buscarlo
+(RF-1, RF-2).
+
+#### Scenario: Crear un encargo
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador crea un encargo con el cliente «Interiorismos García», el proyecto «Reforma para baño estrecho» y la fecha de comienzo 05/02/2027
+- **THEN** existe el encargo con el cliente «Interiorismos García», el proyecto «Reforma para baño estrecho» y la fecha de comienzo 5 de febrero de 2027, en preparación
+
+#### Scenario: El diseñador ve el número que le corresponde al crearlo
+- **GIVEN** que no hay ningún encargo y es 2026
+- **WHEN** el diseñador crea un encargo
+- **THEN** ve en pantalla «Encargo 20260025 creado»
+
+#### Scenario: Se puede crear solo con el cliente
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador crea un encargo solo con el cliente «Interiorismos García»
+- **THEN** existe el encargo 20260025 de «Interiorismos García», sin proyecto ni fecha de comienzo
+- **AND** aparece en la lista de encargos
+
+#### Scenario: Cliente vacío
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador crea un encargo sin cliente, sin proyecto y sin fecha de comienzo
+- **THEN** existe el encargo 20260025 con el cliente, el proyecto y la fecha de comienzo vacíos
+
+#### Scenario: Un dato de solo espacios cuenta como vacío
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador crea un encargo con un cliente, un proyecto y una fecha de comienzo formados solo por espacios
+- **THEN** existe el encargo 20260025 con el cliente, el proyecto y la fecha de comienzo vacíos
+
+#### Scenario: Se quitan los espacios de los extremos
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador crea un encargo con el cliente «  Interiorismos García » y el proyecto «Reforma  para baño estrecho »
+- **THEN** existe el encargo con el cliente «Interiorismos García» y el proyecto «Reforma  para baño estrecho», con los espacios de dentro tal como se escribieron
+
+#### Scenario: El formulario queda listo para el siguiente encargo
+- **GIVEN** que el diseñador acaba de crear un encargo con los tres datos
+- **WHEN** termina la creación
+- **THEN** los tres campos del formulario quedan vacíos
+
+## ADDED Requirements
+
+### Requirement: Solo fechas de comienzo válidas
+La fecha de comienzo MUST escribirse como «dd/mm/aaaa», con el día antes que el mes, y
+SHALL aceptarse solo si existe en el calendario; una fecha anterior a hoy es válida. Si
+no es válida, el diseñador MUST ver debajo del campo, en castellano, que la fecha no
+existe y cómo se escribe, al salir del campo y al intentar crear el encargo, y el encargo MUST NOT crearse hasta que la corrija o la deje
+vacía (RF-43).
+
+#### Scenario: Una fecha que no existe no se acepta
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador intenta crear un encargo con la fecha de comienzo «31/02/2027»
+- **THEN** ve «La fecha no existe. Escríbela como dd/mm/aaaa»
+- **AND** no se crea ningún encargo
+
+#### Scenario: Un texto que no es una fecha no se acepta
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador intenta crear un encargo con la fecha de comienzo «mañana»
+- **THEN** ve «La fecha no existe. Escríbela como dd/mm/aaaa»
+- **AND** no se crea ningún encargo
+
+#### Scenario: El aviso sale al salir del campo
+- **GIVEN** que no hay ningún encargo
+- **WHEN** el diseñador escribe «31/02/2027» en la fecha de comienzo y sale del campo
+- **THEN** ve «La fecha no existe. Escríbela como dd/mm/aaaa» debajo del campo, sin haber pulsado «Crear encargo»
+- **AND** el campo conserva «31/02/2027»
+
+#### Scenario: Corregida la fecha, el encargo se crea
+- **GIVEN** que el diseñador ha intentado crear un encargo con la fecha «31/02/2027» y ha visto el aviso
+- **WHEN** cambia la fecha a «28/02/2027» y crea el encargo
+- **THEN** existe el encargo con la fecha de comienzo 28 de febrero de 2027 y el aviso desaparece
+
+#### Scenario: Se acepta una fecha anterior a hoy
+- **GIVEN** que hoy es 12/12/2026
+- **WHEN** el diseñador crea un encargo con la fecha de comienzo 01/12/2026
+- **THEN** existe el encargo con la fecha de comienzo 1 de diciembre de 2026, sin ningún aviso
+
+#### Scenario: El día va antes que el mes
+- **WHEN** se interpretan las fechas «05/02/2027» y «13/02/2027»
+- **THEN** son el 5 y el 13 de febrero de 2027
+
+#### Scenario: 29 de febrero de un año no bisiesto
+- **WHEN** se interpreta la fecha «29/02/2027»
+- **THEN** se rechaza porque no existe, y «29/02/2028» se acepta
+
+### Requirement: Aviso si el encargo no se ha guardado
+Si el encargo no se puede guardar, el diseñador MUST ver en pantalla, en castellano, un
+aviso de que el encargo no se ha guardado y qué puede hacer, que se queda hasta el
+siguiente intento. El formulario MUST conservar lo escrito, el encargo MUST NOT aparecer
+en la lista y el detalle técnico SHALL ir solo al registro (RNF-7, RNF-10).
+
+#### Scenario: Si no se puede guardar, se avisa
+- **GIVEN** que el directorio de datos no admite escritura
+- **WHEN** el diseñador crea un encargo de «Interiorismos García»
+- **THEN** ve «No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos.»
+- **AND** el encargo no aparece en la lista de encargos
+- **AND** el campo del cliente sigue teniendo «Interiorismos García»
