@@ -1,0 +1,109 @@
+"""The interface theme: one place for colors and default looks, and no colors anywhere else (ADR-0017)."""
+
+import re
+from collections.abc import Iterator
+from copy import copy
+from pathlib import Path
+
+import pytest
+from nicegui import app, ui
+from nicegui.testing import User
+
+from contractmaker.ui.theme import apply_theme
+
+ROOT = Path(__file__).resolve().parents[2]
+SCANNED_DIRS = (ROOT / "contractmaker" / "ui", ROOT / "dev")
+THEME_FILE = ROOT / "contractmaker" / "ui" / "theme.py"
+
+_COLOR_NAMES = (
+    "slate|gray|grey|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo"
+    "|violet|purple|fuchsia|pink|rose|brown|black|white|light-blue|light-green|deep-orange|deep-purple|blue-grey"
+)
+COLOR_PATTERN = re.compile(
+    r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b"
+    r"|\brgba?\("
+    rf"|\b(?:text|bg|border)-(?:{_COLOR_NAMES})(?:-\d{{1,3}})?\b"
+)
+
+
+THEMED_ELEMENTS = (ui.input, ui.number, ui.select, ui.textarea, ui.button, ui.table)
+
+
+@pytest.fixture(autouse=True)
+def restore_the_default_theme() -> Iterator[None]:
+    """apply_theme() changes process-wide state; put it back so that other tests see NiceGUI's defaults."""
+    brand = copy(app.config.quasar_config["brand"])
+    props = {element: copy(element._default_props) for element in THEMED_ELEMENTS}
+    yield
+    app.config.quasar_config["brand"] = brand
+    for element, default_props in props.items():
+        element._default_props = default_props
+
+
+def find_colors(text: str) -> list[tuple[int, str]]:
+    """Every literal color or Tailwind/Quasar color class in the text, with its line number."""
+    return [
+        (number, match.group())
+        for number, line in enumerate(text.splitlines(), start=1)
+        for match in COLOR_PATTERN.finditer(line)
+    ]
+
+
+def test_the_color_finder_finds_literal_colors_and_color_classes() -> None:
+    """ADR-0017: hex values, rgb() and color classes are found with their line; semantic names are not."""
+    text = 'ui.label("Error").style("color: #b3261e")\nstyle = "rgb(0, 0, 0)"\nclasses("text-red-500 text-negative")\n'
+    assert find_colors(text) == [(1, "#b3261e"), (2, "rgb("), (3, "text-red-500")]
+
+
+def test_no_color_outside_the_theme() -> None:
+    """ADR-0017, C-UI-4: only theme.py writes colors; components and the catalog use the semantic names."""
+    found = [
+        f"{path.relative_to(ROOT)}:{line}: {color}"
+        for directory in SCANNED_DIRS
+        for path in sorted(directory.rglob("*.py"))
+        if path != THEME_FILE
+        for line, color in find_colors(path.read_text(encoding="utf-8"))
+    ]
+    assert not found, "\n".join(found)
+
+
+def test_semantic_colors_have_the_values_of_the_guide() -> None:
+    """ADR-0017: primary, negative, warning, positive and muted are the colors of the interface guide."""
+    apply_theme()
+    brand = app.config.quasar_config["brand"]
+    assert {name: brand[name] for name in ("primary", "negative", "warning", "positive", "muted")} == {
+        "primary": "#1f5f8b",
+        "negative": "#b3261e",
+        "warning": "#8a5a00",
+        "positive": "#2e7d32",
+        "muted": "#5f6b76",
+    }
+
+
+@pytest.mark.parametrize(
+    ("element", "props"),
+    [
+        (ui.input, {"outlined", "dense"}),
+        (ui.number, {"outlined", "dense"}),
+        (ui.select, {"outlined", "dense"}),
+        (ui.textarea, {"outlined", "dense"}),
+        (ui.button, {"no-caps", "unelevated"}),
+        (ui.table, {"flat", "bordered", "dense"}),
+    ],
+)
+async def test_elements_get_the_default_look_of_the_theme(user: User, element: type, props: set[str]) -> None:
+    """ADR-0017: fields, buttons and tables created without a look get the one of the guide."""
+    apply_theme()
+
+    @ui.page("/theme-check")
+    def page() -> None:
+        if element is ui.table:
+            ui.table(columns=[], rows=[])
+        elif element is ui.select:
+            ui.select([])
+        else:
+            element()
+
+    await user.open("/theme-check")
+    [created] = user.find(element).elements
+    assert props <= {name for name, value in created.props.items() if value is True}

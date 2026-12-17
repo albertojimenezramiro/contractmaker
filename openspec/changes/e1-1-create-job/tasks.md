@@ -52,7 +52,7 @@ producen commit salvo que cambien ficheros.
 
 ## 2. E1-1.4 · Tema y catálogo de estados
 
-- [ ] 2.1 Añadir `contractmaker/ui/theme.py` (paleta, `apply_theme()` con `app.colors()`
+- [x] 2.1 Añadir `contractmaker/ui/theme.py` (paleta, `apply_theme()` con `app.colors()`
   y `default_props()`) y `tests/ui/test_theme.py` (ADR-0017): tras `apply_theme()`, los
   cinco colores semánticos tienen los valores de la guía, y un campo, un botón y una
   tabla creados sin indicar su aspecto llevan `outlined dense`, `no-caps unelevated` y
