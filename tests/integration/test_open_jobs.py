@@ -105,12 +105,14 @@ class _FailingAddRepository(InMemoryJobRepository):
 
 
 def test_a_job_that_cannot_be_saved_is_not_open_and_does_not_take_its_number() -> None:
-    """RNF-7: if adding fails, the error reaches the caller, the job is not listed and its number is still free."""
+    """RNF-7: if adding fails, the error reaches the caller, the job is neither open nor listed and its number is free."""
     repository = _FailingAddRepository()
     open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0))
     with pytest.raises(JobNotSavedError):
         open_jobs.create("Interiorismos García", "", None)
     assert open_jobs.list_jobs() == []
+    with pytest.raises(KeyError):
+        open_jobs.get(20260025)
 
     repository.failing = False
     assert open_jobs.create("Interiorismos García", "", None).contract_number == 20260025
