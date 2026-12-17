@@ -127,7 +127,9 @@ def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
     """ADR-0016: the schema only admits the two statuses of a job."""
     repository = SqliteJobRepository(tmp_path)
     with pytest.raises(sqlite3.IntegrityError):
-        repository._connection.execute("INSERT INTO jobs VALUES (20260025, '', '', 'sent')")
+        repository._connection.execute(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status) VALUES (20260025, '', '', 'sent')"
+        )
     repository.close()
 
 

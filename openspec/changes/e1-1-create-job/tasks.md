@@ -94,7 +94,7 @@ producen commit salvo que cambien ficheros.
 
 ## 3. E1-1.2 · Guardar la fecha de comienzo
 
-- [ ] 3.1 Añadir la migración 2 (`start_date TEXT`, que admite `NULL`) a
+- [x] 3.1 Añadir la migración 2 (`start_date TEXT`, que admite `NULL`) a
   `contractmaker/persistence/migrations.py`, con `tests/integration/test_migrations.py`
   (RF-4): una base nueva queda en la versión 2 sin copia; una base en la versión 1 con el
   encargo 20260025 de «Interiorismos García» y «Reforma para baño estrecho» deja la copia

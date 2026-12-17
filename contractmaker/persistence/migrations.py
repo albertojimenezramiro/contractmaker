@@ -30,8 +30,13 @@ def _create_jobs(connection: sqlite3.Connection) -> None:
     )
 
 
+def _add_start_date(connection: sqlite3.Connection) -> None:
+    """The start date of a job, as ISO text ("2027-02-05"); NULL while it is empty, as in every job before it."""
+    connection.execute("ALTER TABLE jobs ADD COLUMN start_date TEXT")
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
-MIGRATIONS: tuple[Migration, ...] = (_create_jobs,)
+MIGRATIONS: tuple[Migration, ...] = (_create_jobs, _add_start_date)
 
 
 @contextmanager
