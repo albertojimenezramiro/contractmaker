@@ -165,11 +165,25 @@ producen commit salvo que cambien ficheros.
   el aviso del modo de demostración con `Notice` `warning`, con tests en `tests/ui`
   (ADR-0017, RNF-7): la página de inicio tiene los colores del tema y el aviso del modo
   de demostración sigue con su texto. Se verifica con `./tests.sh` en verde.
-- [ ] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y a mano con
+- [x] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y a mano con
   `./start.sh`: CA-10 con un directorio de datos sin permiso de escritura, y CA-9 con la
   fecha, creando un encargo con los tres datos, matando la herramienta con
   `docker kill contractmaker` y comprobando al volver a arrancar que conserva la fecha
   05/02/2027.
+  - 17/12/2026, C-UI-3, C-UI-5 y C-UI-6 con `./components.sh` a 1366 × 768: los estados
+    de `Notice`, `DateField`, `NewJobForm` y `HomePage` pasan la lista de revisión
+    manual; el calendario sale en castellano y escribe «dd/mm/aaaa». El usuario aprueba
+    `DateField` y `Notice`.
+  - 17/12/2026, N-FUN-2 con `./start.sh` y un directorio de datos de prueba: CA-1 a CA-5,
+    el error al salir del campo, CA-12 y CA-13 crean del 20260025 al 20260031 con los
+    datos y las fechas esperados. Tras `docker kill`, el 20260031 conserva la fecha
+    05/02/2027 (CA-9). Sin permiso de escritura, crear muestra el aviso, conserva el
+    cliente y no lista el encargo; el registro tiene el `OperationalError` encadenado. Al
+    devolver el permiso, el aviso desaparece y se crea el 20260032 (CA-10).
+  - El fallo al guardar se registra como `WARNING`, con la excepción: la herramienta ya lo
+    ha atendido y avisado al diseñador, y la simulación de NiceGUI da por fallido un test
+    con un registro `ERROR`.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
 
