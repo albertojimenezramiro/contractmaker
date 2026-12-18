@@ -140,6 +140,20 @@ async def test_elements_get_the_default_look_of_the_theme(user: User, element: t
     assert props <= {name for name, value in created.props.items() if value is True}
 
 
+async def test_the_theme_brings_the_rule_of_the_sticky_header(user: User) -> None:
+    """ADR-0017, RF-5: the rule, with its color, comes from the theme to every page; components only name the class."""
+    apply_theme()
+
+    @ui.page("/theme-check")
+    def page() -> None:
+        ui.label("any page")
+
+    await user.open("/theme-check")
+    response = await user.http_client.get("/theme-check")
+    assert ".sticky-header" in response.text
+    assert "position: sticky" in response.text
+
+
 async def test_a_date_field_looks_like_the_other_fields(user: User) -> None:
     """ADR-0017: DateField contains a ui.input instead of inheriting from it, so the theme reaches its field too."""
     apply_theme()

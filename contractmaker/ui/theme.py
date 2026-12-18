@@ -5,20 +5,29 @@ Components use the semantic names (primary, negative, warning, positive, muted),
 
 from nicegui import app, ui
 
-# Palette: each value written once. Every color has a contrast of at least 4.5:1 with white.
+# Palette: each value written once. Every color used on text has a contrast of at least 4.5:1 with white.
 STEEL_BLUE = "#1f5f8b"
 BRICK_RED = "#b3261e"
 DARK_OCHRE = "#8a5a00"
 DARK_GREEN = "#2e7d32"
 SLATE_GREY = "#5f6b76"
+# The background of a fixed table header, so that the rows are not seen through it.
+WHITE = "#ffffff"
 
 FIELD_PROPS = "outlined dense"
 BUTTON_PROPS = "no-caps unelevated"
 TABLE_PROPS = "flat bordered dense"
 
+# A table with this class keeps its header in place while its rows scroll (docs/interfaz.md, §5). The height is a
+# maximum: a short list takes only what it needs.
+STICKY_HEADER_CSS = f"""
+.sticky-header {{ max-height: 70vh; }}
+.sticky-header thead tr th {{ position: sticky; top: 0; z-index: 1; background-color: {WHITE}; }}
+"""
+
 
 def apply_theme() -> None:
-    """Set the semantic colors and the default look of fields, buttons and tables for the whole application."""
+    """Set the semantic colors and the default look of fields, buttons and tables, for the whole application."""
     app.colors(
         primary=STEEL_BLUE,
         negative=BRICK_RED,
@@ -31,3 +40,4 @@ def apply_theme() -> None:
         field.default_props(FIELD_PROPS)
     ui.button.default_props(BUTTON_PROPS)
     ui.table.default_props(TABLE_PROPS)
+    ui.add_css(STICKY_HEADER_CSS, shared=True)

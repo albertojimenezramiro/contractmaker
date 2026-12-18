@@ -390,3 +390,41 @@ async def test_a_list_with_jobs_has_no_notice_of_an_empty_one(user: User, data_d
     await user.open("/")
     await user.should_not_see(NO_JOBS)
     await user.should_see(kind=ui.table)
+
+
+async def test_the_header_of_the_list_stays_while_the_rows_scroll(user: User) -> None:
+    """RF-5: the table has the class whose header stays in place (the rule is in the theme)."""
+    await user.open("/")
+    _create(user)
+    assert "sticky-header" in _table(user).classes
+
+
+async def test_500_jobs_are_all_in_the_list_with_their_six_data(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-6: CA-5, no paging: every job is a row. The time is measured by hand (docs/prd/mediciones-rnf.md)."""
+    numbers = range(20260001, 20260501)
+    _store(data_dir, *(Job(number, "Interiorismos García", "Reforma para baño estrecho") for number in numbers))
+
+    await user.open("/")
+
+    table = _table(user)
+    assert table.rows == [
+        _row(number, "Interiorismos García", "Reforma para baño estrecho") for number in reversed(numbers)
+    ]
+    assert table.props["pagination"] == {"rowsPerPage": 0}
+
+
+async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_again(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-5, RNF-7: CA-7, the second tab, open before the job was created, lists it when it loads the list again."""
+    existing = _first_number_of_this_year() - 25 + 31
+    _store(data_dir, Job(existing))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/")
+    await other.open("/")
+
+    _create(user)
+    await other.open("/")
+
+    assert [row["contract_number"] for row in _table(other).rows] == [existing + 1, existing]

@@ -51,6 +51,7 @@ class JobList(ui.column):
             self._empty = EmptyState(NO_JOBS)
             # Long texts are split in lines, never cut nor scrolled sideways.
             self._table = ui.table(columns=COLUMNS, rows=[], row_key="contract_number").props("wrap-cells")
+            self._table.classes("sticky-header")
             self._table.add_slot("body-cell-last_pdf", LAST_PDF_CELL)
             self._table.add_slot("body-cell-status", STATUS_CELL)
         self.refresh()

@@ -64,7 +64,7 @@ cambien ficheros.
   tabla en cuanto hay uno, con tests en `tests/ui/test_job_list.py` (RF-6): CA-3, con
   el aviso y el formulario en la misma página; CA-4, sin recargar. Se verifica con
   `./tests.sh` en verde.
-- [ ] 2.5 Fijar la cabecera de la tabla (la regla de CSS en `theme.py`, la clase
+- [x] 2.5 Fijar la cabecera de la tabla (la regla de CSS en `theme.py`, la clase
   `sticky-header` en `JobList`), con tests en `tests/ui` (RF-5, ADR-0017): la tabla
   tiene la clase y `theme.py` sigue siendo el único sitio con colores; y en
   `tests/ui/test_job_list.py` (RF-5, RNF-6): CA-5, con 500 encargos guardados, la lista
