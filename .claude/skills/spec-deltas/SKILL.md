@@ -28,8 +28,8 @@ Argumento: $ARGUMENTS
    Añade `--store <id>` si el cambio vive en un store de OpenSpec. Si el script falla,
    enseña el error y para.
 3. **Presenta la salida tal cual**, sin resumirla, reordenarla ni reescribirla: copia el
-   Markdown entero en tu respuesta. Los colores solo existen dentro de los bloques `diff`,
-   así que no los cambies por otro formato.
+   Markdown entero en tu respuesta, también los `>` de las citas. Los colores solo existen
+   dentro de los bloques `diff`, así que no los cambies por otro formato.
 4. **Después, y solo si hace falta, añade notas breves:**
    - un scenario marcado `RENAMED (probable)` que, al leerlo, no sea el mismo con otro
      nombre: dilo, porque el emparejamiento es una heurística de parecido;
@@ -45,17 +45,19 @@ Argumento: $ARGUMENTS
   capability nueva lleva `ADDED` y nada más: se lee en su fichero.
 - Por cada requisito con cambios de una capability modificada, su título con la etiqueta
   de OpenSpec y el enlace a su línea:
-  - `ADDED`: solo el título y el enlace.
+  - `ADDED`: la descripción y todos sus scenarios, enteros y en verde, para no tener que
+    abrir el fichero.
   - `REMOVED`: el requisito entero de la spec consolidada, en rojo, porque no está en
     ningún fichero del cambio.
   - `RENAMED`: «antiguo» → «nuevo»; si además cambia, también `MODIFIED`.
   - `MODIFIED`: la descripción, solo si cambia, entera y frase a frase (las líneas cortadas
     a mano no cuentan como cambio); después, sus scenarios con cambios y, al final, la
     lista de los que no cambian.
-- Cada scenario con cambios: `ADDED` con título y enlace; `REMOVED` entero en rojo (en
-  OpenSpec, un scenario que el MODIFIED no copia desaparece sin avisar); `MODIFIED` entero,
-  con los pasos sin cambios en color normal; `RENAMED (probable)` si se parece lo bastante
-  a uno que sale.
+- Los scenarios van en una cita (`>`) debajo de su requisito, para que se vea de quién
+  cuelgan. Cada scenario con cambios: `ADDED` entero en verde; `REMOVED` entero en rojo
+  (en OpenSpec, un scenario que el MODIFIED no copia desaparece sin avisar); `MODIFIED`
+  entero, con los pasos sin cambios en color normal; `RENAMED (probable)` si se parece lo
+  bastante a uno que sale.
 - En una línea que cambia, las palabras distintas van entre `⟦` y `⟧`, en la roja y en la
   verde.
 

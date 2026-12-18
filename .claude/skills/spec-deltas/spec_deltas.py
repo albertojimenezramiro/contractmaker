@@ -4,7 +4,7 @@ The facts come from the OpenSpec CLI: the change and the main specs are read wit
 `openspec show --json`, so this script never parses Markdown on its own. It prints Markdown
 for the conversation: one line per capability with changes and, for each modified
 capability, one block per requirement with changes. Changed lines go in `diff` blocks, with
-the changed words between ⟦ and ⟧.
+the changed words between ⟦ and ⟧. Each scenario goes in a quote, under its requirement.
 
 Usage: python3 spec_deltas.py <change> [--store <id>]
 """
@@ -148,8 +148,21 @@ def diff_block(lines: list[str]) -> str:
     return "```diff\n" + "\n".join(lines) + "\n```"
 
 
+def quote(text: str) -> str:
+    """Put a block of Markdown in a quote, so that it hangs from the requirement above it."""
+    return "\n".join(f"> {line}" if line else ">" for line in text.splitlines())
+
+
+def scenario_block(title: str, lines: list[str] | None = None) -> str:
+    """A scenario in a quote: its title and, if there are lines, its diff block."""
+    return quote(title if lines is None else f"{title}\n\n{diff_block(lines)}")
+
+
 def line_numbers(path: Path) -> tuple[dict[str, int], dict[tuple[str, str], int]]:
-    """Line of each requirement and of each scenario within its requirement, in a delta spec."""
+    """Line of each requirement and of each scenario within its requirement, in a delta spec.
+
+    A requirement that is only renamed has no heading of its own: its line is the one of its TO.
+    """
     requirements: dict[str, int] = {}
     scenarios: dict[tuple[str, str], int] = {}
     current = ""
@@ -157,6 +170,8 @@ def line_numbers(path: Path) -> tuple[dict[str, int], dict[tuple[str, str], int]
         if match := re.match(r"^###\s+Requirement:\s*(.+?)\s*$", line):
             current = match.group(1)
             requirements.setdefault(current, number)
+        elif match := re.match(r"^\s*-\s*TO:\s*`?###\s+Requirement:\s*(.+?)`?\s*$", line):
+            requirements.setdefault(match.group(1), number)
         elif match := re.match(r"^####\s+Scenario:\s*(.+?)\s*$", line):
             scenarios.setdefault((current, match.group(1)), number)
     return requirements, scenarios
@@ -174,7 +189,17 @@ class CapabilityReport:
 
     def added(self, requirement: Requirement) -> None:
         line = self.requirement_lines.get(requirement.name)
-        self.blocks.append(f"**Requisito «{requirement.name}»** · ADDED · {self.link(line)}")
+        parts = [f"**Requisito «{requirement.name}»** · ADDED · {self.link(line)}"]
+        if requirement.sentences:
+            parts.append(diff_block([f"+ {s}" for s in requirement.sentences]))
+        for scenario in requirement.scenarios:
+            parts.append(self.added_scenario(requirement.name, scenario))
+        self.blocks.append("\n\n".join(parts))
+
+    def added_scenario(self, requirement_name: str, scenario: Scenario) -> str:
+        line = self.scenario_lines.get((requirement_name, scenario.name))
+        title = f"**Scenario «{scenario.name}»** · ADDED · {self.link(line)}"
+        return scenario_block(title, [f"+ {step}" for step in scenario.steps])
 
     def removed(self, name: str) -> None:
         old = self.main.get(name)
@@ -183,8 +208,9 @@ class CapabilityReport:
             return
         parts = [f"**Requisito «{name}»** · REMOVED", diff_block([f"- {s}" for s in old.sentences])]
         for scenario in old.scenarios:
-            parts.append(f"**Scenario «{scenario.name}»** · REMOVED")
-            parts.append(diff_block([f"- {step}" for step in scenario.steps]))
+            parts.append(
+                scenario_block(f"**Scenario «{scenario.name}»** · REMOVED", [f"- {step}" for step in scenario.steps])
+            )
         self.blocks.append("\n\n".join(parts))
 
     def renamed_only(self, old_name: str, new_name: str) -> None:
@@ -226,22 +252,23 @@ class CapabilityReport:
             line = self.scenario_lines.get((new.name, scenario.name))
             previous = old_by_name.get(scenario.name) or renamed_from.get(scenario.name)
             if previous is None:
-                parts.append(f"**Scenario «{scenario.name}»** · ADDED · {self.link(line)}")
+                parts.append(self.added_scenario(new.name, scenario))
             elif previous.name != scenario.name:
                 tags = "RENAMED (probable)" + (" · MODIFIED" if previous.steps != scenario.steps else "")
-                parts.append(f"**Scenario «{previous.name}» → «{scenario.name}»** · {tags} · {self.link(line)}")
-                if previous.steps != scenario.steps:
-                    parts.append(diff_block(diff_lines(previous.steps, scenario.steps)))
+                title = f"**Scenario «{previous.name}» → «{scenario.name}»** · {tags} · {self.link(line)}"
+                changed = previous.steps != scenario.steps
+                parts.append(scenario_block(title, diff_lines(previous.steps, scenario.steps) if changed else None))
             elif previous.steps != scenario.steps:
-                parts.append(f"**Scenario «{scenario.name}»** · MODIFIED · {self.link(line)}")
-                parts.append(diff_block(diff_lines(previous.steps, scenario.steps)))
+                title = f"**Scenario «{scenario.name}»** · MODIFIED · {self.link(line)}"
+                parts.append(scenario_block(title, diff_lines(previous.steps, scenario.steps)))
             else:
                 unchanged.append(f"«{scenario.name}»")
         for scenario in gone:
-            parts.append(f"**Scenario «{scenario.name}»** · REMOVED")
-            parts.append(diff_block([f"- {step}" for step in scenario.steps]))
+            parts.append(
+                scenario_block(f"**Scenario «{scenario.name}»** · REMOVED", [f"- {step}" for step in scenario.steps])
+            )
         if unchanged and parts:
-            parts.append("Sin cambios: " + ", ".join(unchanged) + ".")
+            parts.append(quote("Sin cambios: " + ", ".join(unchanged) + "."))
         return parts
 
 
