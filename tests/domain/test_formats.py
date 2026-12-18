@@ -76,7 +76,8 @@ def test_an_amount_is_written_the_spanish_way(value: str, text: str) -> None:
     assert format_amount(Decimal(value)) == text
 
 
-def test_an_amount_that_is_not_rounded_to_the_cent_is_rejected() -> None:
+@pytest.mark.parametrize("value", ["0.674", "0.675"], ids=["would round down", "would round up"])
+def test_an_amount_that_is_not_rounded_to_the_cent_is_rejected(value: str) -> None:
     """RNF-10, ADR-0012: writing an amount never rounds it, so more than two decimals is an error."""
     with pytest.raises(ValueError, match="cent"):
-        format_amount(Decimal("0.675"))
+        format_amount(Decimal(value))
