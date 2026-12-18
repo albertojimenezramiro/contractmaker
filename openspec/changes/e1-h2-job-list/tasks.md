@@ -14,7 +14,7 @@ cambien ficheros.
   `Decimal("1234.56")` da «1.234,56 €»; `Decimal("1234567.8")` da «1.234.567,80 €»;
   `Decimal("0.675")` se rechaza con `ValueError`, sin redondear. Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.2 Añadir `job_total` a `contractmaker/domain/calculation.py`, con tests en
+- [x] 1.2 Añadir `job_total` a `contractmaker/domain/calculation.py`, con tests en
   `tests/domain/test_calculation.py` (RF-5, ADR-0014): el encargo 20260031, sin
   entregables, da `Decimal("0.00")`, que es `Decimal` y tiene dos decimales. Se verifica
   con `./tests.sh` en verde.

@@ -8,6 +8,8 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, DefaultContext, FloatOperation, InvalidOperation, getcontext
 from zoneinfo import ZoneInfo
 
+from contractmaker.domain.job import Job
+
 # DefaultContext covers the contexts created from now on; getcontext(), the one already in use.
 DefaultContext.traps[FloatOperation] = True
 getcontext().traps[FloatOperation] = True
@@ -33,6 +35,14 @@ def round_to_cent(value: Decimal) -> Decimal:
 def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
     """Amount of a work order: hours by rate, rounded to the cent."""
     return round_to_cent(hours * rate)
+
+
+def job_total(job: Job) -> Decimal:
+    """Total of a job, VAT included, calculated every time it is asked for and never stored (ADR-0014).
+
+    A job has no deliverables yet, so there is nothing to add up.
+    """
+    return round_to_cent(Decimal(0))
 
 
 def validate_quantity(value: Decimal) -> None:
