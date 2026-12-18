@@ -159,7 +159,10 @@ def scenario_block(title: str, lines: list[str] | None = None) -> str:
 
 
 def line_numbers(path: Path) -> tuple[dict[str, int], dict[tuple[str, str], int]]:
-    """Line of each requirement and of each scenario within its requirement, in a delta spec."""
+    """Line of each requirement and of each scenario within its requirement, in a delta spec.
+
+    A requirement that is only renamed has no heading of its own: its line is the one of its TO.
+    """
     requirements: dict[str, int] = {}
     scenarios: dict[tuple[str, str], int] = {}
     current = ""
@@ -167,6 +170,8 @@ def line_numbers(path: Path) -> tuple[dict[str, int], dict[tuple[str, str], int]
         if match := re.match(r"^###\s+Requirement:\s*(.+?)\s*$", line):
             current = match.group(1)
             requirements.setdefault(current, number)
+        elif match := re.match(r"^\s*-\s*TO:\s*`?###\s+Requirement:\s*(.+?)`?\s*$", line):
+            requirements.setdefault(match.group(1), number)
         elif match := re.match(r"^####\s+Scenario:\s*(.+?)\s*$", line):
             scenarios.setdefault((current, match.group(1)), number)
     return requirements, scenarios
