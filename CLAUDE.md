@@ -80,8 +80,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   - Un dato con estructura o reglas propias es un objeto de valor inmutable, no un `int`
     ni un `str` sueltos. Un dato sin reglas que no cambia es una
     `@dataclass(frozen=True)`.
-  - Una clase por cada rol de un patrón (un repositorio, un reloj, una estrategia) y para
-    un algoritmo con pasos y estado. Las transformaciones sin estado son funciones.
+  - Una clase por cada rol de un patrón (un repositorio, una estrategia) y para un
+    algoritmo con pasos y estado; un rol de un solo método, como el reloj, puede ser un
+    `Callable`. Las transformaciones sin estado son funciones.
   - Composición antes que herencia.
   - SOLID como guía para repartir el código: cada clase tiene una sola razón para cambiar;
     lo que varía (otra fuente de datos, otra regla) entra como una implementación nueva
