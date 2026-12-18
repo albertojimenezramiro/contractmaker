@@ -78,6 +78,16 @@ cambien ficheros.
   `./start.sh`: CA-1 a CA-8 de punta a punta, y C-UI-3 y C-UI-6 con `./components.sh` a
   1366 × 768 sobre los estados de `EmptyState`, `StatusBadge`, `Amount` y `JobList`. El
   usuario aprueba las tres piezas base nuevas (C-UI-5).
+  - N-FUN-2 (18/12/2026), con `./start.sh`, directorios de datos de prueba y Google
+    Chrome 156 sin interfaz a 1366 × 768: CA-3 y CA-4 desde una base vacía, sin recargar;
+    CA-1, CA-7 (dos pestañas), CA-2, CA-6 y CA-8 desde el encargo 20260031, con los demás
+    creados en la herramienta o cargados con un script; CA-5, con 500 encargos (ver
+    `docs/prd/mediciones-rnf.md`), con la cabecera fija al desplazarse hasta el final.
+  - C-UI-3 y C-UI-6 (18/12/2026), con `./components.sh` a 1366 × 768 sobre los estados de
+    `EmptyState`, `StatusBadge`, `Amount` y `JobList`: sin desplazamiento horizontal, sin
+    botones de solo icono, cada estado con su texto y los textos según la guía.
+  - P-5: el diff no tiene emails ni IBAN.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
   - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
