@@ -72,6 +72,22 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `PascalCase`; constantes en `UPPER_CASE`.
 - **Tipos:** anotaciones en todas las funciones y métodos, públicos y privados,
   parámetros y valor de retorno.
+- **Clases y funciones:**
+  - Dominio rico: una entidad con reglas guarda su estado y hace cumplir sus invariantes,
+    y solo se cambia con métodos que hablan el idioma del negocio (`Job` y su bloqueo). Lo
+    que un agregado contiene solo se cambia a través de él. Una regla que cruza varios
+    agregados va en un servicio (`OpenJobs`).
+  - Un dato con estructura o reglas propias es un objeto de valor inmutable, no un `int`
+    ni un `str` sueltos. Un dato sin reglas que no cambia es una
+    `@dataclass(frozen=True)`.
+  - Una clase por cada rol de un patrón (un repositorio, un reloj, una estrategia) y para
+    un algoritmo con pasos y estado. Las transformaciones sin estado son funciones.
+  - Composición antes que herencia.
+  - SOLID como guía para repartir el código: cada clase tiene una sola razón para cambiar;
+    lo que varía (otra fuente de datos, otra regla) entra como una implementación nueva
+    de un rol, no como otra rama de un `if`; una clase depende de roles (`Protocol`) que
+    recibe en el constructor, no de las implementaciones que crea, y cada rol pide solo
+    lo que usan sus clientes.
 - **Formato y lint:** los decide Ruff con la configuración de `pyproject.toml`; no se
   discute ni se ajusta a mano.
 
