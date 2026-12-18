@@ -72,13 +72,8 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `PascalCase`; constantes en `UPPER_CASE`.
 - **Tipos:** anotaciones en todas las funciones y métodos, públicos y privados,
   parámetros y valor de retorno.
-- **Formato:** lo decide `ruff format`, con líneas de hasta 120 caracteres
-  (`line-length = 120`); no se discute ni se ajusta a mano.
-- **Reglas de Ruff:** además de las de por defecto, `I` (orden de imports), `B` (fallos
-  frecuentes), `UP` (sintaxis moderna), `N` (nombres PEP 8), `ANN` (anotaciones de
-  tipo), `SIM` (simplificaciones), `C4` (comprensiones), `PT` (estilo de pytest) y
-  `RUF` (reglas propias de Ruff), con `allowed-confusables = ["–", "×"]` porque los
-  textos del catálogo los usan. La configuración va en `pyproject.toml` (I0).
+- **Formato y lint:** los decide Ruff con la configuración de `pyproject.toml`; no se
+  discute ni se ajusta a mano.
 
 ## Flujo de trabajo
 
@@ -128,6 +123,14 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `/openspec-archive-change` y el pull request de la historia. Con un veredicto FAIL no
   se pasa al ticket siguiente, ni se archiva, ni se abre el pull request. El ticket está
   terminado cuando cumple su definición de terminado.
+- Si, con un cambio de OpenSpec en implementación y antes de archivarlo, el usuario pide
+  algo que cambia lo que el cambio debe hacer (un caso nuevo, un criterio que estaba
+  mal, otro comportamiento), el agente actualiza primero los artefactos con
+  `/openspec-update-change` y le presenta el resultado con `/spec-deltas`. Las tareas
+  nuevas van en el grupo de su ticket, antes de sus tareas de verificación, y no en una
+  lista de arreglos al final. El código viene después, como cualquier otra tarea. Un
+  arreglo que solo hace que el código cumpla lo que ya dicen las specs (los de la
+  verificación o la revisión adversarial) no toca los artefactos.
 - Cada cosa se registra en un solo sitio: la comprobación a mano y la definición de
   terminado, en las notas de la última tarea del ticket; la revisión adversarial, en su
   informe. El pull request remite a ellos y cuenta solo qué entrega y qué criterios
