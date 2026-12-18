@@ -27,3 +27,12 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
   comprobar que la firma es una imagen PNG que se puede usar y, si no, no generar el
   contrato y decir en castellano qué pasa con `firma.png` (RF-30, RNF-10). Viene de AR-6
   de la revisión adversarial de I0-T2.
+
+## Pendiente de E1-H2
+
+- La fecha del último PDF solo existe en el dominio: E1-H2 no la guarda, porque hasta E3
+  ningún encargo tiene PDF. Al generar el PDF, el encargo debe quedarse con esa fecha, y
+  el repositorio, guardarla y recuperarla con su migración (C-DAT-1). Si no, la lista
+  seguiría mostrando «sin generar» después de generar el PDF, y ningún test fallaría. Al
+  guardarla, comprobar en la lista que una fecha real se ve como «dd/mm/aaaa» (RF-5), que
+  E1-H2 no pudo probar.
