@@ -1,10 +1,11 @@
-"""Dates written as the designer reads them, "dd/mm/aaaa", and back (RF-43, RNF-10)."""
+"""Dates, "dd/mm/aaaa" and back, and amounts, "1.234,56 €", as the designer reads them (RF-43, RNF-10)."""
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.formats import InvalidDateError, format_date, parse_date
+from contractmaker.domain.formats import InvalidDateError, format_amount, format_date, parse_date
 
 INVALID_DATE_MESSAGE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 # "05/02/2027" in Arabic-Indic digits: Python's \d would accept them.
@@ -64,3 +65,18 @@ def test_a_formatted_date_reads_back_the_same(text: str) -> None:
     parsed = parse_date(text)
     assert parsed is not None
     assert format_date(parsed) == text
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [("0", "0,00 €"), ("1234.56", "1.234,56 €"), ("1234567.8", "1.234.567,80 €")],
+)
+def test_an_amount_is_written_the_spanish_way(value: str, text: str) -> None:
+    """RNF-10: a dot for the thousands, a comma for the decimals, two decimals and the euro after a space."""
+    assert format_amount(Decimal(value)) == text
+
+
+def test_an_amount_that_is_not_rounded_to_the_cent_is_rejected() -> None:
+    """RNF-10, ADR-0012: writing an amount never rounds it, so more than two decimals is an error."""
+    with pytest.raises(ValueError, match="cent"):
+        format_amount(Decimal("0.675"))

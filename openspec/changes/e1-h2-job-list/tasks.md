@@ -9,7 +9,7 @@ cambien ficheros.
 
 ## 1. E1-H2.T1 · El encargo da su importe total y la fecha de su último PDF
 
-- [ ] 1.1 Añadir `format_amount` a `contractmaker/domain/formats.py`, con tests en
+- [x] 1.1 Añadir `format_amount` a `contractmaker/domain/formats.py`, con tests en
   `tests/domain/test_formats.py` (RNF-10): `Decimal("0")` da «0,00 €»;
   `Decimal("1234.56")` da «1.234,56 €»; `Decimal("1234567.8")` da «1.234.567,80 €»;
   `Decimal("0.675")` se rechaza con `ValueError`, sin redondear. Se verifica con
