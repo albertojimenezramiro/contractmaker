@@ -662,7 +662,7 @@ con SQLite (`SqliteJobRepository`). Para los tests hay una versión en memoria
 | `save(job)` | Guarda el encargo entero, en una sola transacción |
 | `get(contract_number) -> Job` | El encargo con ese número; `KeyError` si no existe. Cada lectura da un objeto nuevo |
 | `list_jobs() -> list[Job]` | Todos los encargos, del número más alto al más bajo |
-| `last_contract_number() -> int \| None` | El último número de la serie de RF-2, o `None` si no hay encargos |
+| `last_contract_number() -> ContractNumber \| None` | El último número de la serie de RF-2, o `None` si no hay encargos |
 
 ---
 
