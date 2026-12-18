@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -428,3 +429,11 @@ async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_aga
     await other.open("/")
 
     assert [row["contract_number"] for row in _table(other).rows] == [existing + 1, existing]
+
+
+def test_the_row_writes_the_total_the_domain_calculates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RF-5, RNF-10: every job totals 0,00 € until it has deliverables, so another total is given to the row: the one
+    of the domain is what it writes."""
+    # In the globals of job_row and not by module name: the NiceGUI tests unload the modules of the application.
+    monkeypatch.setitem(job_row.__globals__, "job_total", lambda job: Decimal("1234.56"))
+    assert job_row(Job(20260031))["total"] == "1.234,56 €"
