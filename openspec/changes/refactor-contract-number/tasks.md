@@ -40,7 +40,7 @@ final no produce commit salvo que cambie ficheros.
 
 ## 3. Convenciones
 
-- [ ] 3.1 Añadir a «Ramas» de `CLAUDE.md` el tipo `refactor/`, para una refactorización
+- [x] 3.1 Añadir a «Ramas» de `CLAUDE.md` el tipo `refactor/`, para una refactorización
   fuera del backlog, y a «En código» de Encargo, en `docs/glossary.md`, que el número de
   contrato es de tipo `ContractNumber` (DoD P-6), con el texto aprobado por el usuario:
   «**En código:** `Job`, `jobs`; el proyecto es `project_name` y el número de contrato,
