@@ -437,3 +437,11 @@ def test_the_row_writes_the_total_the_domain_calculates(monkeypatch: pytest.Monk
     # In the globals of job_row and not by module name: the NiceGUI tests unload the modules of the application.
     monkeypatch.setitem(job_row.__globals__, "job_total", lambda job: Decimal("1234.56"))
     assert job_row(Job(20260031))["total"] == "1.234,56 €"
+
+
+async def test_the_date_of_the_last_pdf_is_never_split_in_lines(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: neither "sin generar", a date nor the title of the column wraps, however long the other texts."""
+    _store(data_dir, Job(20260031))
+    await user.open("/")
+    [last_pdf] = [column for column in _table(user).columns if column["name"] == "last_pdf"]
+    assert (last_pdf["classes"], last_pdf["headerClasses"]) == ("whitespace-nowrap", "whitespace-nowrap")

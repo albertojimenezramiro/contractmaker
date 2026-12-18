@@ -16,7 +16,15 @@ COLUMNS = [
     {"name": "client", "label": "Cliente", "field": "client", "align": "left"},
     {"name": "project", "label": "Proyecto", "field": "project", "align": "left"},
     {"name": "total", "label": "Importe total", "field": "total", "align": "right", "classes": AMOUNT_CLASSES},
-    {"name": "last_pdf", "label": "Último PDF", "field": "last_pdf", "align": "left"},
+    {
+        "name": "last_pdf",
+        "label": "Último PDF",
+        "field": "last_pdf",
+        "align": "left",
+        # "sin generar" or a date: split in two lines, it would double the height of every row.
+        "classes": "whitespace-nowrap",
+        "headerClasses": "whitespace-nowrap",
+    },
     {"name": "status", "label": "Estado", "field": "status", "align": "left"},
 ]
 
