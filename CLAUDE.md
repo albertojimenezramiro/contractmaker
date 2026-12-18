@@ -123,6 +123,14 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `/openspec-archive-change` y el pull request de la historia. Con un veredicto FAIL no
   se pasa al ticket siguiente, ni se archiva, ni se abre el pull request. El ticket está
   terminado cuando cumple su definición de terminado.
+- Si, con un cambio de OpenSpec en implementación y antes de archivarlo, el usuario pide
+  algo que cambia lo que el cambio debe hacer (un caso nuevo, un criterio que estaba
+  mal, otro comportamiento), el agente actualiza primero los artefactos con
+  `/openspec-update-change` y le presenta el resultado con `/spec-deltas`. Las tareas
+  nuevas van en el grupo de su ticket, antes de sus tareas de verificación, y no en una
+  lista de arreglos al final. El código viene después, como cualquier otra tarea. Un
+  arreglo que solo hace que el código cumpla lo que ya dicen las specs (los de la
+  verificación o la revisión adversarial) no toca los artefactos.
 - Cada cosa se registra en un solo sitio: la comprobación a mano y la definición de
   terminado, en las notas de la última tarea del ticket; la revisión adversarial, en su
   informe. El pull request remite a ellos y cuenta solo qué entrega y qué criterios
