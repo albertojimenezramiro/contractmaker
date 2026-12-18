@@ -5,13 +5,18 @@ element class when the tool starts, and a subclass defined before, when this mod
 """
 
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Literal
 
 from nicegui import ui
 
+from contractmaker.domain.formats import format_amount
+
 NoticeTone = Literal["negative", "warning", "positive"]
 
 _NOTICE_ICONS: dict[NoticeTone, str] = {"negative": "error", "warning": "warning", "positive": "check_circle"}
+# The look of an amount, for the Amount piece and for the columns of amounts of the tables.
+AMOUNT_CLASSES = "text-right tabular-nums whitespace-nowrap"
 
 
 class Notice(ui.element):
@@ -67,3 +72,32 @@ class DateField(ui.element):
 
     def hide_error(self) -> None:
         self._input.error = None
+
+
+class Amount(ui.element):
+    """An amount as "1.234,56 €", aligned to the right and with figures of the same width.
+
+    States (in the state catalog): "cero", "con miles", "negrita".
+    """
+
+    def __init__(self, value: Decimal, *, bold: bool = False) -> None:
+        super().__init__()
+        # Stretched to the width of its column, so that there is room to align it to the right.
+        self.classes(f"{AMOUNT_CLASSES} self-stretch")
+        if bold:
+            self.classes("font-bold")
+        with self:
+            ui.label(format_amount(value))
+
+
+class EmptyState(ui.element):
+    """What is missing and where it is added, in the place of the content (docs/interfaz.md, §5).
+
+    States (in the state catalog): "texto corto", "texto largo".
+    """
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.classes("text-muted")
+        with self:
+            ui.label(text)

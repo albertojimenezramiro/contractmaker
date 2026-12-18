@@ -7,6 +7,7 @@ Run it with ./components.sh and open http://localhost:8081. Each state is declar
 import unicodedata
 from collections.abc import Callable
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from nicegui import ui
 
@@ -14,7 +15,7 @@ from contractmaker.domain.formats import InvalidDateError
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import DateField, Notice
+from contractmaker.ui.base import Amount, DateField, EmptyState, Notice
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.new_job_form import NewJobForm
@@ -51,6 +52,12 @@ NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir
 LONG_NOTICE = (
     "Faltan datos para generar el PDF: el nombre del cliente, la fecha de comienzo, al menos un entregable con horas "
     "y la tarifa de cada orden de trabajo. Complétalos en las secciones de arriba y vuelve a pulsar el botón."
+)
+
+
+LONG_EMPTY_STATE = (
+    "Este encargo aún no tiene documentación requerida. Añade desde el catálogo cada documento que el cliente tiene que "
+    "entregar antes de la fecha de comienzo: planos, fotografías del estado actual, referencias y materiales."
 )
 
 
@@ -93,6 +100,15 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "warning": lambda: Notice(DEMO_MODE_NOTICE, "warning"),
         "positive": lambda: Notice("Todos los datos del contrato están completos.", "positive"),
         "texto largo": lambda: Notice(LONG_NOTICE, "warning"),
+    },
+    "Amount": {
+        "cero": lambda: Amount(Decimal("0.00")),
+        "con miles": lambda: Amount(Decimal("1234.56")),
+        "negrita": lambda: Amount(Decimal("1234.56"), bold=True),
+    },
+    "EmptyState": {
+        "texto corto": lambda: EmptyState("Este encargo aún no tiene entregables."),
+        "texto largo": lambda: EmptyState(LONG_EMPTY_STATE),
     },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),

@@ -37,7 +37,7 @@ cambien ficheros.
 
 ## 2. E1-H2.T2 · La lista de encargos con sus seis datos
 
-- [ ] 2.1 Añadir `Amount` y `EmptyState` a `contractmaker/ui/base.py`, con sus estados
+- [x] 2.1 Añadir `Amount` y `EmptyState` a `contractmaker/ui/base.py`, con sus estados
   en el docstring y en el catálogo (`Amount`: cero, con miles, negrita; `EmptyState`:
   texto corto, texto largo) y tests en `tests/ui/test_base.py` (RNF-10, RF-6): `Amount`
   con 1234,56 muestra «1.234,56 €» con `AMOUNT_CLASSES`, y en negrita si se pide;
