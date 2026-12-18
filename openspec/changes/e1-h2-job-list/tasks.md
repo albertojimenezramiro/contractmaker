@@ -25,8 +25,14 @@ cambien ficheros.
   añadido con el 16/12/2026 se lee sin fecha, al obtenerlo y al listarlo. Añadir al
   glosario «Fecha del último PDF», con `last_pdf_date` en código. Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3.
-  - N-FUN-2: este ticket no cierra ningún criterio; CA-1 se recorre a mano en E1-H2.T2.
+- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3.
+  - N-FUN-1 y N-FUN-2: este ticket no cierra ningún criterio; CA-1 se recorre a mano en
+    E1-H2.T2.
+  - C-DOM-1 a C-DOM-3 (18/12/2026): `test_layers` en verde; importe y formato con
+    `Decimal`, sin más redondeo que `round_to_cent`; el dominio no lee el reloj para la
+    fecha del último PDF, que recibe al construir el encargo.
+  - P-5: el diff no tiene emails ni IBAN.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
   - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 2. E1-H2.T2 · La lista de encargos con sus seis datos
