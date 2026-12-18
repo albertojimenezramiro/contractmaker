@@ -110,7 +110,11 @@ Interfaz. Ningún componente de la interfaz cambia de estados (C-UI-5).
 - [Una aserción reescrita cambia también el número y oculta un fallo] → Reescritura
   mecánica (D6), comprobada en la revisión adversarial.
 - [Una base de datos con un número que `from_int` rechaza, por ejemplo un correlativo
-  0] → Solo la escribe la herramienta, que nunca ha generado uno así. Si pasara, leer ese
-  encargo fallaría con `ValueError` en vez de mostrar un número equivocado.
+  0] → Solo la escribe la herramienta, que nunca ha generado uno así. Si pasara, no
+  fallaría solo ese encargo: la lista entera daría `ValueError`, en vez de mostrar un
+  número equivocado.
+- [Crear un encargo detrás del correlativo 9999] → `following` lanza `ValueError` (D3),
+  que el formulario no captura: el diseñador no vería ningún aviso. Harían falta casi
+  10 000 encargos; se acepta.
 - [Diff grande en los tests] → Los commits separan el objeto nuevo, la regla y el cambio
   de tipo, para que cada uno se revise por sí mismo.
