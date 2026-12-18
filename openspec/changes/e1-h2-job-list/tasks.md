@@ -70,7 +70,7 @@ cambien ficheros.
   `tests/ui/test_job_list.py` (RF-5, RNF-6): CA-5, con 500 encargos guardados, la lista
   tiene 500 filas con sus seis datos; CA-7, con dos pestañas, la segunda ve el 20260032
   al volver a abrir la lista. Se verifica con `./tests.sh` en verde.
-- [ ] 2.6 Medir RNF-6 con los seis datos, como en I0 (500 encargos de prueba, `./start.sh`
+- [x] 2.6 Medir RNF-6 con los seis datos, como en I0 (500 encargos de prueba, `./start.sh`
   y el navegador sin interfaz con la caché vacía), y anotarlo en
   `docs/prd/mediciones-rnf.md`. Si pasa de 2 segundos, activar el desplazamiento virtual
   de Quasar y volver a medir. Se verifica con la fila nueva de la tabla de RNF-6.
