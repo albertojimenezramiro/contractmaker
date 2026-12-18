@@ -8,7 +8,7 @@ final no produce commit salvo que cambie ficheros.
 
 ## 1. ContractNumber
 
-- [ ] 1.1 Crear `contractmaker/domain/contract_number.py` con `ContractNumber` (D1 a D4):
+- [x] 1.1 Crear `contractmaker/domain/contract_number.py` con `ContractNumber` (D1 a D4):
   `year`, `sequence`, `following(last, year)`, `from_int`, `int()` y `str()`, y
   `FIRST_SEQUENCE_NUMBER`. Tests en `tests/domain/test_contract_number.py` (RF-2):
   `following(None, 2026)` es `ContractNumber(2026, 25)`; los casos de
