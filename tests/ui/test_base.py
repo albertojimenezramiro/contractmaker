@@ -1,4 +1,4 @@
-"""Base pieces of the interface: Notice, DateField, Amount and EmptyState (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, Amount, EmptyState and StatusBadge (docs/interfaz.md, ADR-0017)."""
 
 from decimal import Decimal
 
@@ -6,7 +6,8 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
-from contractmaker.ui.base import AMOUNT_CLASSES, Amount, DateField, EmptyState, Notice
+from contractmaker.domain.job import JobStatus
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, Amount, DateField, EmptyState, Notice, StatusBadge
 
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
@@ -109,3 +110,28 @@ async def test_an_empty_state_says_what_is_missing_as_secondary_text(user: User)
     await user.should_see(text)
     [empty] = user.find(EmptyState).elements
     assert "text-muted" in empty.classes
+
+
+@pytest.mark.parametrize(
+    ("status", "text", "color"),
+    [(JobStatus.DRAFT, "en preparación", "primary"), (JobStatus.PDF_GENERATED, "PDF generado", "positive")],
+)
+async def test_a_status_badge_shows_the_status_in_spanish_with_its_color(
+    user: User, status: JobStatus, text: str, color: str
+) -> None:
+    """RF-5, RNF-10: each status has its color and always its text, so the color is never alone."""
+
+    @ui.page("/status-check")
+    def page() -> None:
+        StatusBadge(status)
+
+    await user.open("/status-check")
+    await user.should_see(text)
+    [badge] = user.find(ui.badge).elements
+    assert (badge.text, badge.props["color"]) == (text, color)
+
+
+def test_the_status_cell_of_a_table_names_the_color_of_each_status() -> None:
+    """RF-5: the badge inside a table has the same colors as the piece, and shows the text of the cell."""
+    assert "{'en preparación': 'primary', 'PDF generado': 'positive'}[props.value]" in STATUS_CELL
+    assert ':label="props.value"' in STATUS_CELL

@@ -11,12 +11,24 @@ from typing import Literal
 from nicegui import ui
 
 from contractmaker.domain.formats import format_amount
+from contractmaker.domain.job import JobStatus
 
 NoticeTone = Literal["negative", "warning", "positive"]
 
 _NOTICE_ICONS: dict[NoticeTone, str] = {"negative": "error", "warning": "warning", "positive": "check_circle"}
 # The look of an amount, for the Amount piece and for the columns of amounts of the tables.
 AMOUNT_CLASSES = "text-right tabular-nums whitespace-nowrap"
+
+STATUS_LABELS = {JobStatus.DRAFT: "en preparación", JobStatus.PDF_GENERATED: "PDF generado"}
+STATUS_COLORS = {JobStatus.DRAFT: "primary", JobStatus.PDF_GENERATED: "positive"}
+_COLORS_BY_LABEL = ", ".join(f"'{STATUS_LABELS[status]}': '{color}'" for status, color in STATUS_COLORS.items())
+# StatusBadge as the cell of a table, where no Python element fits: a Quasar slot whose value is the status label.
+# Generated from the same colors as the piece, so that the two cannot drift apart.
+STATUS_CELL = f"""
+<q-td :props="props">
+    <q-badge :color="{{{_COLORS_BY_LABEL}}}[props.value]" :label="props.value" />
+</q-td>
+"""
 
 
 class Notice(ui.element):
@@ -101,3 +113,15 @@ class EmptyState(ui.element):
         self.classes("text-muted")
         with self:
             ui.label(text)
+
+
+class StatusBadge(ui.element):
+    """The status of a job in its color, always with its text. In a table, use STATUS_CELL.
+
+    States (in the state catalog): "en preparación", "PDF generado".
+    """
+
+    def __init__(self, status: JobStatus) -> None:
+        super().__init__()
+        with self:
+            ui.badge(STATUS_LABELS[status], color=STATUS_COLORS[status])

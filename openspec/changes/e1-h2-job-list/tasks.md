@@ -43,7 +43,7 @@ cambien ficheros.
   con 1234,56 muestra «1.234,56 €» con `AMOUNT_CLASSES`, y en negrita si se pide;
   `EmptyState` muestra su texto en `text-muted`. En la guía de interfaz, la «Primera
   vez» de `Amount` pasa a E1-H2. Se verifica con `./tests.sh` en verde.
-- [ ] 2.2 Añadir `StatusBadge` a `contractmaker/ui/base.py`, con `STATUS_COLORS`
+- [x] 2.2 Añadir `StatusBadge` a `contractmaker/ui/base.py`, con `STATUS_COLORS`
   («en preparación» en `primary`, «PDF generado» en `positive`) y la plantilla de celda
   generada a partir de ellos, sus estados en el docstring y en el catálogo (en
   preparación, PDF generado) y tests en `tests/ui/test_base.py` (RF-5, RNF-10): cada

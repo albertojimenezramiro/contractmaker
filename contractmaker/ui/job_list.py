@@ -2,10 +2,8 @@
 
 from nicegui import ui
 
-from contractmaker.domain.job import JobStatus
 from contractmaker.open_jobs import OpenJobs
-
-STATUS_LABELS = {JobStatus.DRAFT: "en preparación", JobStatus.PDF_GENERATED: "PDF generado"}
+from contractmaker.ui.base import STATUS_LABELS
 
 COLUMNS = [
     {"name": "contract_number", "label": "Número", "field": "contract_number", "align": "left"},

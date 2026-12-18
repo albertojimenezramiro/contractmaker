@@ -123,6 +123,9 @@ su nombre y su comportamiento.
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
+`StatusBadge` pinta «en preparación» en `primary` y «PDF generado» en `positive`, siempre
+con su texto.
+
 ### Componentes del dominio que ya existen
 
 | Componente | Fichero | Estados |
