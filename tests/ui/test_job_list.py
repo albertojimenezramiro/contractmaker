@@ -11,8 +11,8 @@ from nicegui.testing import User
 
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL
-from contractmaker.ui.job_list import job_row
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState
+from contractmaker.ui.job_list import JobList, job_row
 
 
 def _first_number_of_this_year() -> int:
@@ -20,10 +20,13 @@ def _first_number_of_this_year() -> int:
 
 
 def _rows(user: User) -> list[tuple[int, str, str]]:
-    [table] = user.find(ui.table).elements
+    # Through JobList and not user.find(ui.table): with no jobs the table is hidden, and find() skips it.
+    [job_list] = user.find(JobList).elements
+    [table] = [element for element in job_list if isinstance(element, ui.table)]
     return [(row["contract_number"], row["client"], row["status"]) for row in table.rows]
 
 
+NO_JOBS = "Todavía no hay encargos. Crea el primero con el formulario de arriba."
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
 
@@ -355,3 +358,35 @@ async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_
 def test_the_row_of_a_job_with_a_pdf_gives_its_date() -> None:
     """RF-5, RNF-10: the date of the last PDF is written "dd/mm/aaaa"; no stored job has one until PDFs exist."""
     assert job_row(Job(20260031, last_pdf_date=date(2026, 12, 16)))["last_pdf"] == "16/12/2026"
+
+
+async def test_with_no_jobs_the_list_says_so_and_points_to_the_form(user: User) -> None:
+    """RF-6: CA-3, the notice is where the list goes, on the same page as the form and below it."""
+    await user.open("/")
+
+    await user.should_see(NO_JOBS)
+    await user.should_not_see(kind=ui.table)
+    [empty] = user.find(EmptyState).elements
+    [button] = user.find("Crear encargo").elements
+    # Elements are numbered as they are created, top to bottom.
+    assert button.id < empty.id
+
+
+async def test_creating_the_first_job_replaces_the_notice_with_the_list(user: User) -> None:
+    """RF-6: CA-4, the notice goes and the job is listed, without reloading the page."""
+    await user.open("/")
+    await user.should_see(NO_JOBS)
+
+    _create(user, "Interiorismos García")
+
+    await user.should_not_see(NO_JOBS)
+    await user.should_see(kind=ui.table)
+    assert _rows(user) == [(_first_number_of_this_year(), "Interiorismos García", "en preparación")]
+
+
+async def test_a_list_with_jobs_has_no_notice_of_an_empty_one(user: User, data_dir: Path) -> None:
+    """RF-6: with a job stored, the list is opened without the notice."""
+    _store(data_dir, Job(20260031))
+    await user.open("/")
+    await user.should_not_see(NO_JOBS)
+    await user.should_see(kind=ui.table)

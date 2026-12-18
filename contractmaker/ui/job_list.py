@@ -6,9 +6,10 @@ from contractmaker.domain.calculation import job_total
 from contractmaker.domain.formats import format_amount, format_date
 from contractmaker.domain.job import Job
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, STATUS_LABELS
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, STATUS_LABELS, EmptyState
 
 NOT_GENERATED = "sin generar"
+NO_JOBS = "Todavía no hay encargos. Crea el primero con el formulario de arriba."
 
 COLUMNS = [
     {"name": "contract_number", "label": "Número", "field": "contract_number", "align": "left"},
@@ -47,13 +48,19 @@ class JobList(ui.column):
         super().__init__()
         self._open_jobs = open_jobs
         with self:
+            self._empty = EmptyState(NO_JOBS)
             # Long texts are split in lines, never cut nor scrolled sideways.
-            self._table = ui.table(columns=COLUMNS, rows=self._rows(), row_key="contract_number").props("wrap-cells")
+            self._table = ui.table(columns=COLUMNS, rows=[], row_key="contract_number").props("wrap-cells")
             self._table.add_slot("body-cell-last_pdf", LAST_PDF_CELL)
             self._table.add_slot("body-cell-status", STATUS_CELL)
+        self.refresh()
 
     def refresh(self) -> None:
-        self._table.rows = self._rows()
+        """Read the jobs again and show them, or the notice that there are none."""
+        rows = self._rows()
+        self._table.rows = rows
+        self._table.set_visibility(bool(rows))
+        self._empty.set_visibility(not rows)
 
     def _rows(self) -> list[dict[str, str | int]]:
         return [job_row(job) for job in self._open_jobs.list_jobs()]

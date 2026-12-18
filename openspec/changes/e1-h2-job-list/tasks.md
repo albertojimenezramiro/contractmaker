@@ -59,7 +59,7 @@ cambien ficheros.
   150 caracteres entero en su fila; `job_row` de un encargo con el 16/12/2026 da
   «16/12/2026». Ajustar `test_jobs_are_listed_from_the_highest_number_with_their_status`
   a las seis columnas. Se verifica con `./tests.sh` en verde.
-- [ ] 2.4 Mostrar en `JobList` el `EmptyState` «Todavía no hay encargos. Crea el primero
+- [x] 2.4 Mostrar en `JobList` el `EmptyState` «Todavía no hay encargos. Crea el primero
   con el formulario de arriba.» en el sitio de la tabla cuando no hay encargos, y la
   tabla en cuanto hay uno, con tests en `tests/ui/test_job_list.py` (RF-6): CA-3, con
   el aviso y el formulario en la misma página; CA-4, sin recargar. Se verifica con
