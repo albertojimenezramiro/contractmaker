@@ -37,7 +37,7 @@ LAST_PDF_CELL = f"""
 def job_row(job: Job) -> dict[str, str | int]:
     """The six data of a job in the list, already written as the designer reads them."""
     return {
-        "contract_number": job.contract_number,
+        "contract_number": int(job.contract_number),
         "client": job.client_name,
         "project": job.project_name,
         "total": format_amount(job_total(job)),

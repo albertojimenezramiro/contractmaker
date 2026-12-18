@@ -6,7 +6,8 @@ NiceGUI runs the pages and their handlers on one event loop thread, so two calls
 from collections.abc import Callable
 from datetime import date, datetime
 
-from contractmaker.domain.calculation import contract_date, next_contract_number
+from contractmaker.domain.calculation import contract_date
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 from contractmaker.domain.repository import JobRepository
 
@@ -18,9 +19,9 @@ class OpenJobs:
         """`clock` returns the current instant, with its time zone."""
         self._repository = repository
         self._clock = clock
-        self._jobs: dict[int, Job] = {}
+        self._jobs: dict[ContractNumber, Job] = {}
 
-    def get(self, contract_number: int) -> Job:
+    def get(self, contract_number: ContractNumber) -> Job:
         if contract_number not in self._jobs:
             self._jobs[contract_number] = self._repository.get(contract_number)
         return self._jobs[contract_number]
@@ -28,7 +29,7 @@ class OpenJobs:
     def create(self, client_name: str, project_name: str, start_date: date | None) -> Job:
         """Add a job with its three data and the next contract number, in the year it is now in Spain (RF-1, RF-2)."""
         year = contract_date(self._clock()).year
-        number = next_contract_number(self._repository.last_contract_number(), year)
+        number = ContractNumber.following(self._repository.last_contract_number(), year)
         job = Job(number, client_name=client_name, project_name=project_name, start_date=start_date)
         self._repository.add(job)
         self._jobs[number] = job

@@ -110,7 +110,7 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   principio (`e1/e1-1-create-job`); `i0/` para los tickets de I0 (`i0/t1-skeleton`);
   `harness/` para el arnés y
   las herramientas; `docs/` para la documentación de producto o de arquitectura; `fix/`
-  para una corrección suelta.
+  para una corrección suelta; `refactor/` para una refactorización fuera del backlog.
 - **Commits:** Conventional Commits en inglés, `<type>(<scope>): <description>`. Tipos:
   `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci` y `chore`. El ámbito, si lo
   hay, es el id del ticket: `feat(E1-H2.T1): show the jobs in the list`. En una

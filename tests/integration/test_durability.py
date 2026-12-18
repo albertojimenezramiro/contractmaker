@@ -6,6 +6,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
@@ -19,11 +20,12 @@ import time
 from datetime import date
 from pathlib import Path
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 repository = SqliteJobRepository(Path(sys.argv[1]))
-repository.add(Job(20260025, "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)))
+repository.add(Job(ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)))
 print("saved", flush=True)
 time.sleep(60)
 """
@@ -43,7 +45,7 @@ def test_saved_job_survives_sigkill(tmp_path: Path) -> None:
     repository = SqliteJobRepository(tmp_path)
     [job] = repository.list_jobs()
     repository.close()
-    assert job.contract_number == 20260025
+    assert job.contract_number == ContractNumber(2026, 25)
     assert (job.client_name, job.project_name, job.start_date, job.status) == (
         "Interiorismos García",
         "Reforma para baño estrecho",

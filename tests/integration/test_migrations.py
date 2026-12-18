@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.persistence.migrations import MIGRATIONS, SchemaTooNewError, migrate
 from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
 
@@ -77,7 +78,7 @@ def test_database_up_to_date_is_not_copied(connection: sqlite3.Connection, datab
 def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_path: Path) -> None:
     """RF-4, ADR-0016: a database at version 1 is copied, goes to version 2 and keeps 20260025 with an empty date."""
     repository = SqliteJobRepository(database_path.parent)
-    job = repository.get(20260025)
+    job = repository.get(ContractNumber(2026, 25))
     repository.close()
 
     assert (job.client_name, job.project_name, job.start_date) == (

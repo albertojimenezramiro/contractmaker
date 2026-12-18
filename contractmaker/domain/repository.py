@@ -2,6 +2,7 @@
 
 from typing import Protocol
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 
 
@@ -20,7 +21,7 @@ class JobRepository(Protocol):
         """Store the whole job, in a single transaction. Raises JobNotSavedError if it cannot write."""
         ...
 
-    def get(self, contract_number: int) -> Job:
+    def get(self, contract_number: ContractNumber) -> Job:
         """The job with that number. Raises KeyError if there is none."""
         ...
 
@@ -28,6 +29,6 @@ class JobRepository(Protocol):
         """Every job, from the highest contract number to the lowest."""
         ...
 
-    def last_contract_number(self) -> int | None:
+    def last_contract_number(self) -> ContractNumber | None:
         """Number of the last job in the sequence of RF-2, or None if there are no jobs."""
         ...

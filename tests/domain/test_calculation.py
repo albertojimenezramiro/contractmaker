@@ -1,4 +1,4 @@
-"""Calculation rules of the domain: rounding, quantities, contract number and contract date (ADR-0012)."""
+"""Calculation rules of the domain: rounding, quantities and contract date (ADR-0012)."""
 
 import threading
 from datetime import UTC, date, datetime
@@ -13,11 +13,11 @@ from contractmaker.domain.calculation import (
     InvalidQuantityError,
     contract_date,
     job_total,
-    next_contract_number,
     round_to_cent,
     validate_quantity,
     work_order_amount,
 )
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 
 
@@ -95,21 +95,6 @@ def test_invalid_quantities_say_why(quantity: str, reason: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("last", "year", "expected"),
-    [
-        (None, 2026, 20260025),
-        (20260025, 2026, 20260026),
-        (20260026, 2027, 20270027),
-        (20260031, 2026, 20260032),
-        (20260032, 2027, 20270033),
-    ],
-)
-def test_next_contract_number(last: int | None, year: int, expected: int) -> None:
-    """RF-2: the year plus a sequence that starts at 25 and does not restart with the year (CA-6, CA-7)."""
-    assert next_contract_number(last, year) == expected
-
-
-@pytest.mark.parametrize(
     ("instant", "expected"),
     [
         (datetime(2026, 12, 8, 23, 30, tzinfo=UTC), date(2026, 12, 9)),
@@ -129,6 +114,6 @@ def test_contract_date_rejects_an_instant_without_time_zone() -> None:
 
 def test_the_total_of_a_job_without_deliverables_is_zero() -> None:
     """RF-5, ADR-0014: the domain calculates the total, an exact quantity to the cent."""
-    total = job_total(Job(20260031))
+    total = job_total(Job(ContractNumber(2026, 31)))
     assert isinstance(total, Decimal)
     assert str(total) == "0.00"

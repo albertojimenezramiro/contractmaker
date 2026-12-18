@@ -131,7 +131,7 @@ documentos).
 **Relacionado:** [Encargo](#encargo), [Catálogo](#catálogo)
 
 ### Encargo
-**En código:** `Job`, `jobs`; el proyecto es `project_name` y el número de contrato, `contract_number`
+**En código:** `Job`, `jobs`; el proyecto es `project_name` y el número de contrato, `contract_number`, de tipo `ContractNumber`
 
 Trabajo concreto que un cliente pide al diseñador y que se registra para preparar su
 oferta. Incluye los datos del cliente y del proyecto, los entregables, la documentación
