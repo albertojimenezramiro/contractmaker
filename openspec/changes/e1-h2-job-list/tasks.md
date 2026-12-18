@@ -74,7 +74,7 @@ cambien ficheros.
   y el navegador sin interfaz con la caché vacía), y anotarlo en
   `docs/prd/mediciones-rnf.md`. Si pasa de 2 segundos, activar el desplazamiento virtual
   de Quasar y volver a medir. Se verifica con la fila nueva de la tabla de RNF-6.
-- [ ] 2.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y a mano con
+- [x] 2.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y a mano con
   `./start.sh`: CA-1 a CA-8 de punta a punta, y C-UI-3 y C-UI-6 con `./components.sh` a
   1366 × 768 sobre los estados de `EmptyState`, `StatusBadge`, `Amount` y `JobList`. El
   usuario aprueba las tres piezas base nuevas (C-UI-5).
@@ -87,6 +87,7 @@ cambien ficheros.
     `EmptyState`, `StatusBadge`, `Amount` y `JobList`: sin desplazamiento horizontal, sin
     botones de solo icono, cada estado con su texto y los textos según la guía.
   - P-5: el diff no tiene emails ni IBAN.
+  - C-UI-5 (18/12/2026): el usuario aprueba `EmptyState`, `StatusBadge` y `Amount`.
   - P-1 se comprueba con la integración continua tras el push del ticket.
   - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
