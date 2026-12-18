@@ -110,6 +110,11 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
+- Al proponer el cambio de una historia (`/openspec-propose` u `/openspec-ff-change`), el
+  agente, con los artefactos completos y `openspec validate --strict` en verde, ejecuta
+  `/spec-deltas` sin preguntar y presenta su salida al final, detrás del resumen de los
+  artefactos: el usuario lee primero `proposal.md`, `design.md` y `tasks.md`, y después
+  las diferencias de las specs.
 - Al implementar un ticket, el agente encadena estos pasos sin pedir permiso:
   1. `/openspec-apply-change`, con las tareas del grupo del ticket;
   2. `/openspec-verify-change`, sobre ese grupo: el agente arregla lo que no es crítico
