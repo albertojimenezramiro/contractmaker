@@ -50,7 +50,7 @@ cambien ficheros.
   estado muestra su texto en castellano con su color, y la plantilla de celda nombra el
   color de cada estado. Añadir los colores de `StatusBadge` a la guía de interfaz. Se
   verifica con `./tests.sh` en verde.
-- [ ] 2.3 Llevar `JobList` a las seis columnas («Número», «Cliente», «Proyecto»,
+- [x] 2.3 Llevar `JobList` a las seis columnas («Número», «Cliente», «Proyecto»,
   «Importe total», «Último PDF», «Estado»), con `job_row`, `wrap-cells`, la columna del
   importe con `AMOUNT_CLASSES`, «sin generar» en `text-muted` y `StatusBadge` en la
   celda del estado; los estados «con encargos» y «nombre largo» del catálogo con los

@@ -48,6 +48,11 @@ def _sample_jobs() -> list[Job]:
     ]
 
 
+# 150 characters, the longest project the list is expected to show whole (CA-8 of E1-H2).
+LONG_PROJECT_NAME = (
+    "Rehabilitación integral de una vivienda unifamiliar entre medianeras con ampliación del ático, "
+    "nueva cocina abierta al comedor y dos baños reformados."
+)
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
 LONG_NOTICE = (
     "Faltan datos para generar el PDF: el nombre del cliente, la fecha de comienzo, al menos un entregable con horas "
@@ -126,7 +131,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "JobList": {
         "sin encargos": lambda: JobList(_open_jobs()),
         "con encargos": lambda: JobList(_open_jobs(*_sample_jobs())),
-        "nombre largo": lambda: JobList(_open_jobs(Job(20260025, LONG_CLIENT_NAME))),
+        "nombre largo": lambda: JobList(_open_jobs(Job(20260025, LONG_CLIENT_NAME, LONG_PROJECT_NAME))),
     },
 }
 

@@ -2,18 +2,43 @@
 
 from nicegui import ui
 
+from contractmaker.domain.calculation import job_total
+from contractmaker.domain.formats import format_amount, format_date
+from contractmaker.domain.job import Job
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import STATUS_LABELS
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, STATUS_LABELS
+
+NOT_GENERATED = "sin generar"
 
 COLUMNS = [
     {"name": "contract_number", "label": "Número", "field": "contract_number", "align": "left"},
     {"name": "client", "label": "Cliente", "field": "client", "align": "left"},
+    {"name": "project", "label": "Proyecto", "field": "project", "align": "left"},
+    {"name": "total", "label": "Importe total", "field": "total", "align": "right", "classes": AMOUNT_CLASSES},
+    {"name": "last_pdf", "label": "Último PDF", "field": "last_pdf", "align": "left"},
     {"name": "status", "label": "Estado", "field": "status", "align": "left"},
 ]
 
+# A job with no PDF says so in secondary text (docs/interfaz.md, §5).
+LAST_PDF_CELL = f"""
+<q-td :props="props" :class="props.value === '{NOT_GENERATED}' ? 'text-muted' : ''">{{{{ props.value }}}}</q-td>
+"""
+
+
+def job_row(job: Job) -> dict[str, str | int]:
+    """The six data of a job in the list, already written as the designer reads them."""
+    return {
+        "contract_number": job.contract_number,
+        "client": job.client_name,
+        "project": job.project_name,
+        "total": format_amount(job_total(job)),
+        "last_pdf": NOT_GENERATED if job.last_pdf_date is None else format_date(job.last_pdf_date),
+        "status": STATUS_LABELS[job.status],
+    }
+
 
 class JobList(ui.column):
-    """Every job with its number, client and status, from the highest number to the lowest.
+    """Every job with its six data, from the highest number to the lowest.
 
     States (in the state catalog): "sin encargos", "con encargos", "nombre largo".
     """
@@ -22,13 +47,13 @@ class JobList(ui.column):
         super().__init__()
         self._open_jobs = open_jobs
         with self:
-            self._table = ui.table(columns=COLUMNS, rows=self._rows(), row_key="contract_number")
+            # Long texts are split in lines, never cut nor scrolled sideways.
+            self._table = ui.table(columns=COLUMNS, rows=self._rows(), row_key="contract_number").props("wrap-cells")
+            self._table.add_slot("body-cell-last_pdf", LAST_PDF_CELL)
+            self._table.add_slot("body-cell-status", STATUS_CELL)
 
     def refresh(self) -> None:
         self._table.rows = self._rows()
 
-    def _rows(self) -> list[dict[str, int | str]]:
-        return [
-            {"contract_number": job.contract_number, "client": job.client_name, "status": STATUS_LABELS[job.status]}
-            for job in self._open_jobs.list_jobs()
-        ]
+    def _rows(self) -> list[dict[str, str | int]]:
+        return [job_row(job) for job in self._open_jobs.list_jobs()]

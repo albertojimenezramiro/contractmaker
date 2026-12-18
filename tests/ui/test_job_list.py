@@ -11,6 +11,8 @@ from nicegui.testing import User
 
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL
+from contractmaker.ui.job_list import job_row
 
 
 def _first_number_of_this_year() -> int:
@@ -83,7 +85,8 @@ async def test_jobs_are_listed_from_the_highest_number_with_their_status(user: U
         (20260025, "Interiorismos García", "en preparación"),
     ]
     [table] = user.find(ui.table).elements
-    assert [column["label"] for column in table.columns] == ["Número", "Cliente", "Estado"]
+    labels = ["Número", "Cliente", "Proyecto", "Importe total", "Último PDF", "Estado"]
+    assert [column["label"] for column in table.columns] == labels
 
 
 async def test_two_users_get_different_consecutive_numbers(
@@ -267,3 +270,88 @@ async def test_a_bug_when_creating_is_not_reported_as_a_job_not_saved(
     assert [record.levelname for record in caplog.records if record.exc_info] == ["ERROR"]
     # The error is the expected outcome here, so it must not fail the test as an unexpected one.
     caplog.clear()
+
+
+def _row(number: int, client: str = "", project: str = "", status: str = "en preparación") -> dict[str, str | int]:
+    """The row of a job with no deliverables and no PDF generated."""
+    return {
+        "contract_number": number,
+        "client": client,
+        "project": project,
+        "total": "0,00 €",
+        "last_pdf": "sin generar",
+        "status": status,
+    }
+
+
+def _table(user: User) -> ui.table:
+    [table] = user.find(ui.table).elements
+    return table
+
+
+async def test_each_job_shows_its_six_data_without_opening_it(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: CA-1, the number, the client, the project, the total, the last PDF and the status."""
+    _store(data_dir, Job(20260031, "Interiorismos García", "Reforma para baño estrecho"))
+
+    await user.open("/")
+
+    table = _table(user)
+    assert table.rows == [_row(20260031, "Interiorismos García", "Reforma para baño estrecho")]
+    assert [column["field"] for column in table.columns] == list(table.rows[0])
+
+
+async def test_the_jobs_go_from_the_highest_number_whatever_their_year(user: User, data_dir: Path) -> None:
+    """RF-5: CA-2, 20270033, 20260032 and 20260031."""
+    _store(data_dir, Job(20260031), Job(20260032), Job(20270033))
+    await user.open("/")
+    assert [row["contract_number"] for row in _table(user).rows] == [20270033, 20260032, 20260031]
+
+
+async def test_the_status_of_each_job_is_shown_in_spanish_with_its_badge(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: 20260031 is "en preparación" and 20260032, "PDF generado", each drawn as a status badge."""
+    generated = Job(20260032)
+    generated.mark_pdf_generated()
+    _store(data_dir, Job(20260031), generated)
+
+    await user.open("/")
+
+    table = _table(user)
+    assert [row["status"] for row in table.rows] == ["PDF generado", "en preparación"]
+    assert table.slots["body-cell-status"].template == STATUS_CELL
+
+
+async def test_an_empty_datum_is_shown_blank(user: User, data_dir: Path) -> None:
+    """RF-5: CA-6, no client and no project leave their cells blank, and the rest is shown."""
+    _store(data_dir, Job(20260031))
+    await user.open("/")
+    assert _table(user).rows == [_row(20260031)]
+
+
+async def test_a_long_text_is_shown_whole(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: CA-8, a project of 150 characters is whole in its row and the table wraps it in lines."""
+    project = ("Reforma integral de la vivienda unifamiliar " * 4)[:149] + "."
+    assert len(project) == 150
+    _store(data_dir, Job(20260031, project_name=project))
+
+    await user.open("/")
+
+    table = _table(user)
+    assert table.rows[0]["project"] == project
+    assert table.props["wrap-cells"] is True
+
+
+async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_text(user: User) -> None:
+    """RF-5, RNF-10: the total goes to the right like every amount, and "sin generar" in the muted color."""
+    await user.open("/")
+    _create(user)
+    table = _table(user)
+    [total] = [column for column in table.columns if column["name"] == "total"]
+    assert (total["align"], total["classes"]) == ("right", AMOUNT_CLASSES)
+    template = table.slots["body-cell-last_pdf"].template
+    assert "props.value === 'sin generar' ? 'text-muted'" in template
+    assert "{{ props.value }}" in template
+
+
+def test_the_row_of_a_job_with_a_pdf_gives_its_date() -> None:
+    """RF-5, RNF-10: the date of the last PDF is written "dd/mm/aaaa"; no stored job has one until PDFs exist."""
+    assert job_row(Job(20260031, last_pdf_date=date(2026, 12, 16)))["last_pdf"] == "16/12/2026"
