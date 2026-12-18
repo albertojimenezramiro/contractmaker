@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from nicegui import ui
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
@@ -42,9 +43,9 @@ def _fixed_clock() -> datetime:
 
 def _sample_jobs() -> list[Job]:
     return [
-        Job(20260025, "Interiorismos García", "Reforma para baño estrecho"),
-        Job(20260026, "Óscar Armendía Pérez", "Vivienda unifamiliar", JobStatus.PDF_GENERATED),
-        Job(20260027),
+        Job(ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho"),
+        Job(ContractNumber(2026, 26), "Óscar Armendía Pérez", "Vivienda unifamiliar", JobStatus.PDF_GENERATED),
+        Job(ContractNumber(2026, 27)),
     ]
 
 
@@ -131,7 +132,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "JobList": {
         "sin encargos": lambda: JobList(_open_jobs()),
         "con encargos": lambda: JobList(_open_jobs(*_sample_jobs())),
-        "nombre largo": lambda: JobList(_open_jobs(Job(20260025, LONG_CLIENT_NAME, LONG_PROJECT_NAME))),
+        "nombre largo": lambda: JobList(_open_jobs(Job(ContractNumber(2026, 25), LONG_CLIENT_NAME, LONG_PROJECT_NAME))),
     },
 }
 

@@ -28,7 +28,7 @@ final no produce commit salvo que cambie ficheros.
 
 ## 2. El número de contrato es un ContractNumber
 
-- [ ] 2.1 `Job.contract_number`, los parámetros y resultados de `JobRepository`, de los
+- [x] 2.1 `Job.contract_number`, los parámetros y resultados de `JobRepository`, de los
   dos repositorios y de `OpenJobs` pasan a ser `ContractNumber` (D4). Los repositorios
   convierten al escribir y al leer; el de memoria ordena por `sequence`; el de SQLite
   conserva `% 10000` con un comentario que remite a `ContractNumber` (D5). `JobList` pone

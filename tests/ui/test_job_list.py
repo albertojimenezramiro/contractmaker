@@ -10,6 +10,7 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState
@@ -47,7 +48,7 @@ def _create(user: User, client_name: str = "", project_name: str = "", start_dat
     user.find("Crear encargo").click()
 
 
-def _stored(data_dir: Path) -> list[tuple[int, str, str, date | None, JobStatus]]:
+def _stored(data_dir: Path) -> list[tuple[ContractNumber, str, str, date | None, JobStatus]]:
     repository = SqliteJobRepository(data_dir)
     jobs = repository.list_jobs()
     repository.close()
@@ -71,15 +72,17 @@ async def test_created_job_appears_in_the_list_without_reloading(user: User, dat
     number = _first_number_of_this_year()
     assert _rows(user) == [(number, "Interiorismos García", "en preparación")]
     repository = SqliteJobRepository(data_dir)
-    assert repository.get(number).client_name == "Interiorismos García"
+    assert repository.get(ContractNumber.from_int(number)).client_name == "Interiorismos García"
     repository.close()
 
 
 async def test_jobs_are_listed_from_the_highest_number_with_their_status(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: the stored jobs are shown in descending order with their status in Spanish."""
-    sent = Job(20260026, client_name="Óscar Armendía Pérez")
+    sent = Job(ContractNumber(2026, 26), client_name="Óscar Armendía Pérez")
     sent.mark_pdf_generated()
-    _store(data_dir, Job(20260025, client_name="Interiorismos García"), Job(20260027), sent)
+    _store(
+        data_dir, Job(ContractNumber(2026, 25), client_name="Interiorismos García"), Job(ContractNumber(2026, 27)), sent
+    )
 
     await user.open("/")
 
@@ -98,7 +101,7 @@ async def test_two_users_get_different_consecutive_numbers(
 ) -> None:
     """RF-2, RNF-7: two tabs creating one job each do not repeat the number, and both jobs are listed (CA-11)."""
     existing = _first_number_of_this_year() - 25 + 40
-    _store(data_dir, Job(existing, client_name="Interiorismos García"))
+    _store(data_dir, Job(ContractNumber.from_int(existing), client_name="Interiorismos García"))
     other = create_user()
     other.http_client.base_url = "http://localhost"
     await user.open("/")
@@ -123,7 +126,7 @@ async def test_a_job_is_created_with_its_three_data(user: User, data_dir: Path) 
     _create(user, "Interiorismos García", "Reforma para baño estrecho", "05/02/2027")
     assert _stored(data_dir) == [
         (
-            _first_number_of_this_year(),
+            ContractNumber.from_int(_first_number_of_this_year()),
             "Interiorismos García",
             "Reforma para baño estrecho",
             date(2027, 2, 5),
@@ -144,7 +147,7 @@ async def test_a_job_can_be_created_with_only_the_client(user: User, data_dir: P
     await user.open("/")
     _create(user, "Interiorismos García")
     number = _first_number_of_this_year()
-    assert _stored(data_dir) == [(number, "Interiorismos García", "", None, JobStatus.DRAFT)]
+    assert _stored(data_dir) == [(ContractNumber.from_int(number), "Interiorismos García", "", None, JobStatus.DRAFT)]
     assert _rows(user) == [(number, "Interiorismos García", "en preparación")]
 
 
@@ -152,14 +155,14 @@ async def test_a_job_can_be_created_with_no_data(user: User, data_dir: Path) -> 
     """RF-1: CA-4, the three data may be left empty."""
     await user.open("/")
     _create(user)
-    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+    assert _stored(data_dir) == [(ContractNumber.from_int(_first_number_of_this_year()), "", "", None, JobStatus.DRAFT)]
 
 
 async def test_data_made_only_of_spaces_are_empty(user: User, data_dir: Path) -> None:
     """RF-1: CA-5, a client, a project and a start date made only of spaces are saved empty, with no error."""
     await user.open("/")
     _create(user, "   ", "  ", "   ")
-    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+    assert _stored(data_dir) == [(ContractNumber.from_int(_first_number_of_this_year()), "", "", None, JobStatus.DRAFT)]
     assert not _field(user, "Fecha de comienzo").error
 
 
@@ -253,7 +256,7 @@ async def test_a_day_unselected_in_the_calendar_leaves_the_date_empty(user: User
     user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
     user.find("Crear encargo").click()
 
-    assert _stored(data_dir) == [(_first_number_of_this_year(), "", "", None, JobStatus.DRAFT)]
+    assert _stored(data_dir) == [(ContractNumber.from_int(_first_number_of_this_year()), "", "", None, JobStatus.DRAFT)]
     assert _field(user, "Fecha de comienzo").error is None
 
 
@@ -295,7 +298,7 @@ def _table(user: User) -> ui.table:
 
 async def test_each_job_shows_its_six_data_without_opening_it(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: CA-1, the number, the client, the project, the total, the last PDF and the status."""
-    _store(data_dir, Job(20260031, "Interiorismos García", "Reforma para baño estrecho"))
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García", "Reforma para baño estrecho"))
 
     await user.open("/")
 
@@ -306,16 +309,16 @@ async def test_each_job_shows_its_six_data_without_opening_it(user: User, data_d
 
 async def test_the_jobs_go_from_the_highest_number_whatever_their_year(user: User, data_dir: Path) -> None:
     """RF-5: CA-2, 20270033, 20260032 and 20260031."""
-    _store(data_dir, Job(20260031), Job(20260032), Job(20270033))
+    _store(data_dir, Job(ContractNumber(2026, 31)), Job(ContractNumber(2026, 32)), Job(ContractNumber(2027, 33)))
     await user.open("/")
     assert [row["contract_number"] for row in _table(user).rows] == [20270033, 20260032, 20260031]
 
 
 async def test_the_status_of_each_job_is_shown_in_spanish_with_its_badge(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: 20260031 is "en preparación" and 20260032, "PDF generado", each drawn as a status badge."""
-    generated = Job(20260032)
+    generated = Job(ContractNumber(2026, 32))
     generated.mark_pdf_generated()
-    _store(data_dir, Job(20260031), generated)
+    _store(data_dir, Job(ContractNumber(2026, 31)), generated)
 
     await user.open("/")
 
@@ -326,7 +329,7 @@ async def test_the_status_of_each_job_is_shown_in_spanish_with_its_badge(user: U
 
 async def test_an_empty_datum_is_shown_blank(user: User, data_dir: Path) -> None:
     """RF-5: CA-6, no client and no project leave their cells blank, and the rest is shown."""
-    _store(data_dir, Job(20260031))
+    _store(data_dir, Job(ContractNumber(2026, 31)))
     await user.open("/")
     assert _table(user).rows == [_row(20260031)]
 
@@ -335,7 +338,7 @@ async def test_a_long_text_is_shown_whole(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: CA-8, a project of 150 characters is whole in its row and the table wraps it in lines."""
     project = ("Reforma integral de la vivienda unifamiliar " * 4)[:149] + "."
     assert len(project) == 150
-    _store(data_dir, Job(20260031, project_name=project))
+    _store(data_dir, Job(ContractNumber(2026, 31), project_name=project))
 
     await user.open("/")
 
@@ -358,7 +361,7 @@ async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_
 
 def test_the_row_of_a_job_with_a_pdf_gives_its_date() -> None:
     """RF-5, RNF-10: the date of the last PDF is written "dd/mm/aaaa"; no stored job has one until PDFs exist."""
-    assert job_row(Job(20260031, last_pdf_date=date(2026, 12, 16)))["last_pdf"] == "16/12/2026"
+    assert job_row(Job(ContractNumber(2026, 31), last_pdf_date=date(2026, 12, 16)))["last_pdf"] == "16/12/2026"
 
 
 async def test_with_no_jobs_the_list_says_so_and_points_to_the_form(user: User) -> None:
@@ -387,7 +390,7 @@ async def test_creating_the_first_job_replaces_the_notice_with_the_list(user: Us
 
 async def test_a_list_with_jobs_has_no_notice_of_an_empty_one(user: User, data_dir: Path) -> None:
     """RF-6: with a job stored, the list is opened without the notice."""
-    _store(data_dir, Job(20260031))
+    _store(data_dir, Job(ContractNumber(2026, 31)))
     await user.open("/")
     await user.should_not_see(NO_JOBS)
     await user.should_see(kind=ui.table)
@@ -403,7 +406,13 @@ async def test_the_header_of_the_list_stays_while_the_rows_scroll(user: User) ->
 async def test_500_jobs_are_all_in_the_list_with_their_six_data(user: User, data_dir: Path) -> None:
     """RF-5, RNF-6: CA-5, no paging: every job is a row. The time is measured by hand (docs/prd/mediciones-rnf.md)."""
     numbers = range(20260001, 20260501)
-    _store(data_dir, *(Job(number, "Interiorismos García", "Reforma para baño estrecho") for number in numbers))
+    _store(
+        data_dir,
+        *(
+            Job(ContractNumber.from_int(number), "Interiorismos García", "Reforma para baño estrecho")
+            for number in numbers
+        ),
+    )
 
     await user.open("/")
 
@@ -419,7 +428,7 @@ async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_aga
 ) -> None:
     """RF-5, RNF-7: CA-7, the second tab, open before the job was created, lists it when it loads the list again."""
     existing = _first_number_of_this_year() - 25 + 31
-    _store(data_dir, Job(existing))
+    _store(data_dir, Job(ContractNumber.from_int(existing)))
     other = create_user()
     other.http_client.base_url = "http://localhost"
     await user.open("/")
@@ -436,12 +445,12 @@ def test_the_row_writes_the_total_the_domain_calculates(monkeypatch: pytest.Monk
     of the domain is what it writes."""
     # In the globals of job_row and not by module name: the NiceGUI tests unload the modules of the application.
     monkeypatch.setitem(job_row.__globals__, "job_total", lambda job: Decimal("1234.56"))
-    assert job_row(Job(20260031))["total"] == "1.234,56 €"
+    assert job_row(Job(ContractNumber(2026, 31)))["total"] == "1.234,56 €"
 
 
 async def test_the_date_of_the_last_pdf_is_never_split_in_lines(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: neither "sin generar", a date nor the title of the column wraps, however long the other texts."""
-    _store(data_dir, Job(20260031))
+    _store(data_dir, Job(ContractNumber(2026, 31)))
     await user.open("/")
     [last_pdf] = [column for column in _table(user).columns if column["name"] == "last_pdf"]
     assert (last_pdf["classes"], last_pdf["headerClasses"]) == ("whitespace-nowrap", "whitespace-nowrap")

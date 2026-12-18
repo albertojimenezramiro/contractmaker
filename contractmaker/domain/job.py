@@ -3,6 +3,8 @@
 from datetime import date
 from enum import StrEnum
 
+from contractmaker.domain.contract_number import ContractNumber
+
 
 class JobStatus(StrEnum):
     """Where a job stands with respect to its PDF."""
@@ -30,7 +32,7 @@ class Job:
 
     def __init__(
         self,
-        contract_number: int,
+        contract_number: ContractNumber,
         client_name: str = "",
         project_name: str = "",
         status: JobStatus = JobStatus.DRAFT,
@@ -45,7 +47,7 @@ class Job:
         self._last_pdf_date = last_pdf_date
 
     @property
-    def contract_number(self) -> int:
+    def contract_number(self) -> ContractNumber:
         return self._contract_number
 
     @property

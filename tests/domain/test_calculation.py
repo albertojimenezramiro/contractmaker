@@ -17,6 +17,7 @@ from contractmaker.domain.calculation import (
     validate_quantity,
     work_order_amount,
 )
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 
 
@@ -113,6 +114,6 @@ def test_contract_date_rejects_an_instant_without_time_zone() -> None:
 
 def test_the_total_of_a_job_without_deliverables_is_zero() -> None:
     """RF-5, ADR-0014: the domain calculates the total, an exact quantity to the cent."""
-    total = job_total(Job(20260031))
+    total = job_total(Job(ContractNumber(2026, 31)))
     assert isinstance(total, Decimal)
     assert str(total) == "0.00"
