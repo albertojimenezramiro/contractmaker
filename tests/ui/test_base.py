@@ -1,10 +1,13 @@
-"""Base pieces of the interface: Notice and DateField (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, Amount, EmptyState and StatusBadge (docs/interfaz.md, ADR-0017)."""
+
+from decimal import Decimal
 
 import pytest
 from nicegui import ui
 from nicegui.testing import User
 
-from contractmaker.ui.base import DateField, Notice
+from contractmaker.domain.job import JobStatus
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, Amount, DateField, EmptyState, Notice, StatusBadge
 
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
@@ -78,3 +81,58 @@ async def test_a_date_field_shows_its_error_below_and_keeps_what_was_written(use
     field.hide_error()
     assert not text.props["error"]
     assert field.text == "31/02/2027"
+
+
+@pytest.mark.parametrize("bold", [False, True])
+async def test_an_amount_is_shown_the_spanish_way_aligned_to_the_right(user: User, bold: bool) -> None:
+    """RNF-10: "1.234,56 €", to the right and with figures of the same width; in bold only if asked."""
+
+    @ui.page("/amount-check")
+    def page() -> None:
+        Amount(Decimal("1234.56"), bold=bold)
+
+    await user.open("/amount-check")
+    await user.should_see("1.234,56 €")
+    [amount] = user.find(Amount).elements
+    assert {"text-right", "tabular-nums", "whitespace-nowrap"} <= set(AMOUNT_CLASSES.split()) <= set(amount.classes)
+    assert ("font-bold" in amount.classes) is bold
+
+
+async def test_an_empty_state_says_what_is_missing_as_secondary_text(user: User) -> None:
+    """RF-6: what has no content says so, in the muted color of secondary text."""
+    text = "Todavía no hay encargos. Crea el primero con el formulario de arriba."
+
+    @ui.page("/empty-state-check")
+    def page() -> None:
+        EmptyState(text)
+
+    await user.open("/empty-state-check")
+    await user.should_see(text)
+    [empty] = user.find(EmptyState).elements
+    assert "text-muted" in empty.classes
+
+
+@pytest.mark.parametrize(
+    ("status", "text", "color"),
+    [(JobStatus.DRAFT, "en preparación", "primary"), (JobStatus.PDF_GENERATED, "PDF generado", "positive")],
+)
+async def test_a_status_badge_shows_the_status_in_spanish_with_its_color(
+    user: User, status: JobStatus, text: str, color: str
+) -> None:
+    """RF-5, RNF-10: each status has its color and always its text, so the color is never alone."""
+
+    @ui.page("/status-check")
+    def page() -> None:
+        StatusBadge(status)
+
+    await user.open("/status-check")
+    await user.should_see(text)
+    [badge] = user.find(ui.badge).elements
+    assert (badge.text, badge.props["color"]) == (text, color)
+
+
+def test_the_status_cell_of_a_table_names_the_color_of_each_status() -> None:
+    """RF-5: the badge inside a table has the same colors as the piece, and shows the text of the cell."""
+    # The whole binding: without the leading colon, Vue would pass the expression as the name of a color.
+    assert ''':color="{'en preparación': 'primary', 'PDF generado': 'positive'}[props.value]"''' in STATUS_CELL
+    assert ':label="props.value"' in STATUS_CELL

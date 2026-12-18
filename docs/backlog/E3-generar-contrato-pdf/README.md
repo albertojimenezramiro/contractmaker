@@ -32,7 +32,8 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
 
 - La fecha del último PDF solo existe en el dominio: E1-H2 no la guarda, porque hasta E3
   ningún encargo tiene PDF. Al generar el PDF, el encargo debe quedarse con esa fecha, y
-  el repositorio, guardarla y recuperarla con su migración (C-DAT-1). Si no, la lista
-  seguiría mostrando «sin generar» después de generar el PDF, y ningún test fallaría. Al
-  guardarla, comprobar en la lista que una fecha real se ve como «dd/mm/aaaa» (RF-5), que
-  E1-H2 no pudo probar.
+  el repositorio, guardarla y recuperarla con su migración (C-DAT-1). Si no se guarda, la
+  lista la mostraría mientras la herramienta siga abierta, porque usa el encargo que
+  tiene cargado, y volvería a «sin generar» al reiniciarla: hay que comprobar la fecha
+  con un repositorio nuevo sobre la misma base de datos. Al guardarla, comprobar en la
+  lista que una fecha real se ve como «dd/mm/aaaa» (RF-5), que E1-H2 no pudo probar.

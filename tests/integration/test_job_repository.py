@@ -116,6 +116,13 @@ def test_a_change_of_the_start_date_is_kept(repository: JobRepository) -> None:
     assert repository.get(20260025).start_date is None
 
 
+def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None:
+    """RF-5: no PDF is generated yet, so a job is read without the date of a last one, obtained or listed."""
+    repository.add(Job(20260025, "Interiorismos García", last_pdf_date=date(2026, 12, 16)))
+    assert repository.get(20260025).last_pdf_date is None
+    assert [job.last_pdf_date for job in repository.list_jobs()] == [None]
+
+
 def test_the_start_date_is_stored_as_iso_text(tmp_path: Path) -> None:
     """RF-4, ADR-0016: 05/02/2027 is stored as "2027-02-05", year, month and day, whose alphabetical order is the
     chronological one; any other program that reads the database understands the same date."""

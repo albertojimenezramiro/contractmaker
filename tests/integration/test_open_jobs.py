@@ -44,6 +44,13 @@ def test_a_created_job_is_the_open_one(open_jobs: OpenJobs) -> None:
     assert open_jobs.list_jobs() == [created]
 
 
+def test_a_created_job_has_no_date_of_a_last_pdf(open_jobs: OpenJobs) -> None:
+    """RF-5: no PDF of a job just created has been generated, as returned and as listed."""
+    created = open_jobs.create("Interiorismos García", "Reforma para baño estrecho", None)
+    assert created.last_pdf_date is None
+    assert [job.last_pdf_date for job in open_jobs.list_jobs()] == [None]
+
+
 def test_changes_from_two_tabs_do_not_overwrite_each_other(
     open_jobs: OpenJobs, repository: SqliteJobRepository, tmp_path: Path
 ) -> None:

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,8 @@ from nicegui.testing import User
 
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState
+from contractmaker.ui.job_list import JobList, job_row
 
 
 def _first_number_of_this_year() -> int:
@@ -18,10 +21,13 @@ def _first_number_of_this_year() -> int:
 
 
 def _rows(user: User) -> list[tuple[int, str, str]]:
-    [table] = user.find(ui.table).elements
+    # Through JobList and not user.find(ui.table): with no jobs the table is hidden, and find() skips it.
+    [job_list] = user.find(JobList).elements
+    [table] = [element for element in job_list if isinstance(element, ui.table)]
     return [(row["contract_number"], row["client"], row["status"]) for row in table.rows]
 
 
+NO_JOBS = "Todavía no hay encargos. Crea el primero con el formulario de arriba."
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
 
@@ -83,7 +89,8 @@ async def test_jobs_are_listed_from_the_highest_number_with_their_status(user: U
         (20260025, "Interiorismos García", "en preparación"),
     ]
     [table] = user.find(ui.table).elements
-    assert [column["label"] for column in table.columns] == ["Número", "Cliente", "Estado"]
+    labels = ["Número", "Cliente", "Proyecto", "Importe total", "Último PDF", "Estado"]
+    assert [column["label"] for column in table.columns] == labels
 
 
 async def test_two_users_get_different_consecutive_numbers(
@@ -267,3 +274,174 @@ async def test_a_bug_when_creating_is_not_reported_as_a_job_not_saved(
     assert [record.levelname for record in caplog.records if record.exc_info] == ["ERROR"]
     # The error is the expected outcome here, so it must not fail the test as an unexpected one.
     caplog.clear()
+
+
+def _row(number: int, client: str = "", project: str = "", status: str = "en preparación") -> dict[str, str | int]:
+    """The row of a job with no deliverables and no PDF generated."""
+    return {
+        "contract_number": number,
+        "client": client,
+        "project": project,
+        "total": "0,00 €",
+        "last_pdf": "sin generar",
+        "status": status,
+    }
+
+
+def _table(user: User) -> ui.table:
+    [table] = user.find(ui.table).elements
+    return table
+
+
+async def test_each_job_shows_its_six_data_without_opening_it(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: CA-1, the number, the client, the project, the total, the last PDF and the status."""
+    _store(data_dir, Job(20260031, "Interiorismos García", "Reforma para baño estrecho"))
+
+    await user.open("/")
+
+    table = _table(user)
+    assert table.rows == [_row(20260031, "Interiorismos García", "Reforma para baño estrecho")]
+    assert [column["field"] for column in table.columns] == list(table.rows[0])
+
+
+async def test_the_jobs_go_from_the_highest_number_whatever_their_year(user: User, data_dir: Path) -> None:
+    """RF-5: CA-2, 20270033, 20260032 and 20260031."""
+    _store(data_dir, Job(20260031), Job(20260032), Job(20270033))
+    await user.open("/")
+    assert [row["contract_number"] for row in _table(user).rows] == [20270033, 20260032, 20260031]
+
+
+async def test_the_status_of_each_job_is_shown_in_spanish_with_its_badge(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: 20260031 is "en preparación" and 20260032, "PDF generado", each drawn as a status badge."""
+    generated = Job(20260032)
+    generated.mark_pdf_generated()
+    _store(data_dir, Job(20260031), generated)
+
+    await user.open("/")
+
+    table = _table(user)
+    assert [row["status"] for row in table.rows] == ["PDF generado", "en preparación"]
+    assert table.slots["body-cell-status"].template == STATUS_CELL
+
+
+async def test_an_empty_datum_is_shown_blank(user: User, data_dir: Path) -> None:
+    """RF-5: CA-6, no client and no project leave their cells blank, and the rest is shown."""
+    _store(data_dir, Job(20260031))
+    await user.open("/")
+    assert _table(user).rows == [_row(20260031)]
+
+
+async def test_a_long_text_is_shown_whole(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: CA-8, a project of 150 characters is whole in its row and the table wraps it in lines."""
+    project = ("Reforma integral de la vivienda unifamiliar " * 4)[:149] + "."
+    assert len(project) == 150
+    _store(data_dir, Job(20260031, project_name=project))
+
+    await user.open("/")
+
+    table = _table(user)
+    assert table.rows[0]["project"] == project
+    assert table.props["wrap-cells"] is True
+
+
+async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_text(user: User) -> None:
+    """RF-5, RNF-10: the total goes to the right like every amount, and "sin generar" in the muted color."""
+    await user.open("/")
+    _create(user)
+    table = _table(user)
+    [total] = [column for column in table.columns if column["name"] == "total"]
+    assert (total["align"], total["classes"]) == ("right", AMOUNT_CLASSES)
+    template = table.slots["body-cell-last_pdf"].template
+    assert "props.value === 'sin generar' ? 'text-muted'" in template
+    assert "{{ props.value }}" in template
+
+
+def test_the_row_of_a_job_with_a_pdf_gives_its_date() -> None:
+    """RF-5, RNF-10: the date of the last PDF is written "dd/mm/aaaa"; no stored job has one until PDFs exist."""
+    assert job_row(Job(20260031, last_pdf_date=date(2026, 12, 16)))["last_pdf"] == "16/12/2026"
+
+
+async def test_with_no_jobs_the_list_says_so_and_points_to_the_form(user: User) -> None:
+    """RF-6: CA-3, the notice is where the list goes, on the same page as the form and below it."""
+    await user.open("/")
+
+    await user.should_see(NO_JOBS)
+    await user.should_not_see(kind=ui.table)
+    [empty] = user.find(EmptyState).elements
+    [button] = user.find("Crear encargo").elements
+    # Elements are numbered as they are created, top to bottom.
+    assert button.id < empty.id
+
+
+async def test_creating_the_first_job_replaces_the_notice_with_the_list(user: User) -> None:
+    """RF-6: CA-4, the notice goes and the job is listed, without reloading the page."""
+    await user.open("/")
+    await user.should_see(NO_JOBS)
+
+    _create(user, "Interiorismos García")
+
+    await user.should_not_see(NO_JOBS)
+    await user.should_see(kind=ui.table)
+    assert _rows(user) == [(_first_number_of_this_year(), "Interiorismos García", "en preparación")]
+
+
+async def test_a_list_with_jobs_has_no_notice_of_an_empty_one(user: User, data_dir: Path) -> None:
+    """RF-6: with a job stored, the list is opened without the notice."""
+    _store(data_dir, Job(20260031))
+    await user.open("/")
+    await user.should_not_see(NO_JOBS)
+    await user.should_see(kind=ui.table)
+
+
+async def test_the_header_of_the_list_stays_while_the_rows_scroll(user: User) -> None:
+    """RF-5: the table has the class whose header stays in place (the rule is in the theme)."""
+    await user.open("/")
+    _create(user)
+    assert "sticky-header" in _table(user).classes
+
+
+async def test_500_jobs_are_all_in_the_list_with_their_six_data(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-6: CA-5, no paging: every job is a row. The time is measured by hand (docs/prd/mediciones-rnf.md)."""
+    numbers = range(20260001, 20260501)
+    _store(data_dir, *(Job(number, "Interiorismos García", "Reforma para baño estrecho") for number in numbers))
+
+    await user.open("/")
+
+    table = _table(user)
+    assert table.rows == [
+        _row(number, "Interiorismos García", "Reforma para baño estrecho") for number in reversed(numbers)
+    ]
+    assert table.props["pagination"] == {"rowsPerPage": 0}
+
+
+async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_again(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-5, RNF-7: CA-7, the second tab, open before the job was created, lists it when it loads the list again."""
+    existing = _first_number_of_this_year() - 25 + 31
+    _store(data_dir, Job(existing))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/")
+    await other.open("/")
+
+    _create(user)
+    await other.open("/")
+
+    assert [row["contract_number"] for row in _table(other).rows] == [existing + 1, existing]
+
+
+def test_the_row_writes_the_total_the_domain_calculates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RF-5, RNF-10: every job totals 0,00 € until it has deliverables, so another total is given to the row: the one
+    of the domain is what it writes."""
+    # In the globals of job_row and not by module name: the NiceGUI tests unload the modules of the application.
+    monkeypatch.setitem(job_row.__globals__, "job_total", lambda job: Decimal("1234.56"))
+    assert job_row(Job(20260031))["total"] == "1.234,56 €"
+
+
+async def test_the_date_of_the_last_pdf_is_never_split_in_lines(user: User, data_dir: Path) -> None:
+    """RF-5, RNF-10: neither "sin generar", a date nor the title of the column wraps, however long the other texts."""
+    _store(data_dir, Job(20260031))
+    await user.open("/")
+    [last_pdf] = [column for column in _table(user).columns if column["name"] == "last_pdf"]
+    assert (last_pdf["classes"], last_pdf["headerClasses"]) == ("whitespace-nowrap", "whitespace-nowrap")
