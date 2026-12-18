@@ -151,7 +151,9 @@ async def test_the_theme_brings_the_rule_of_the_sticky_header(user: User) -> Non
     await user.open("/theme-check")
     response = await user.http_client.get("/theme-check")
     assert ".sticky-header" in response.text
-    assert "position: sticky" in response.text
+    # Without the maximum height the table has no scroll of its own, and the header would leave with the page.
+    assert "max-height: 70vh" in response.text
+    assert "position: sticky; top: 0" in response.text
 
 
 async def test_a_date_field_looks_like_the_other_fields(user: User) -> None:
