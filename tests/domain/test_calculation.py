@@ -1,4 +1,4 @@
-"""Calculation rules of the domain: rounding, quantities, contract number and contract date (ADR-0012)."""
+"""Calculation rules of the domain: rounding, quantities and contract date (ADR-0012)."""
 
 import threading
 from datetime import UTC, date, datetime
@@ -13,7 +13,6 @@ from contractmaker.domain.calculation import (
     InvalidQuantityError,
     contract_date,
     job_total,
-    next_contract_number,
     round_to_cent,
     validate_quantity,
     work_order_amount,
@@ -92,21 +91,6 @@ def test_invalid_quantities_say_why(quantity: str, reason: str) -> None:
     """ADR-0012, RNF-10: a rejected quantity explains the reason in Spanish."""
     with pytest.raises(InvalidQuantityError, match=reason):
         validate_quantity(Decimal(quantity))
-
-
-@pytest.mark.parametrize(
-    ("last", "year", "expected"),
-    [
-        (None, 2026, 20260025),
-        (20260025, 2026, 20260026),
-        (20260026, 2027, 20270027),
-        (20260031, 2026, 20260032),
-        (20260032, 2027, 20270033),
-    ],
-)
-def test_next_contract_number(last: int | None, year: int, expected: int) -> None:
-    """RF-2: the year plus a sequence that starts at 25 and does not restart with the year (CA-6, CA-7)."""
-    assert next_contract_number(last, year) == expected
 
 
 @pytest.mark.parametrize(

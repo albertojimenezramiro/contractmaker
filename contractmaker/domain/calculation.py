@@ -20,7 +20,6 @@ DEPOSIT_RATE = Decimal("0.50")
 CENT = Decimal("0.01")
 
 CONTRACT_TIME_ZONE = ZoneInfo("Europe/Madrid")
-FIRST_SEQUENCE_NUMBER = 25
 
 
 class InvalidQuantityError(ValueError):
@@ -58,12 +57,6 @@ def validate_quantity(value: Decimal) -> None:
     # Not normalize(): it rounds to the context precision first, and would hide decimals beyond it.
     if value != rounded:
         raise InvalidQuantityError("admite como mucho 2 decimales")
-
-
-def next_contract_number(last: int | None, year: int) -> int:
-    """Contract number of a new job: the year and a 4-digit sequence that continues across years (RF-2)."""
-    sequence = FIRST_SEQUENCE_NUMBER if last is None else last % 10_000 + 1
-    return year * 10_000 + sequence
 
 
 def contract_date(instant: datetime) -> date:

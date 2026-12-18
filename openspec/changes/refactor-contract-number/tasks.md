@@ -19,7 +19,7 @@ final no produce commit salvo que cambie ficheros.
   ContractNumber(2027, 1)`; un año fuera de 1000–9999, un correlativo 0 o 10000 y
   `following` detrás del 9999 se rechazan con `ValueError`. Nadie usa todavía el objeto.
   Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 `OpenJobs.create` calcula el número con `ContractNumber.following` (convirtiendo
+- [x] 1.2 `OpenJobs.create` calcula el número con `ContractNumber.following` (convirtiendo
   el último con `from_int` y el resultado con `int()` mientras `Job` siga con enteros) y
   se quitan `next_contract_number` y `FIRST_SEQUENCE_NUMBER` de `calculation.py`, con
   `test_next_contract_number`, cuyos casos ya están en 1.1 (D2). Los tests de
