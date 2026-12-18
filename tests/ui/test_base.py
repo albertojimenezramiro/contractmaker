@@ -133,5 +133,6 @@ async def test_a_status_badge_shows_the_status_in_spanish_with_its_color(
 
 def test_the_status_cell_of_a_table_names_the_color_of_each_status() -> None:
     """RF-5: the badge inside a table has the same colors as the piece, and shows the text of the cell."""
-    assert "{'en preparación': 'primary', 'PDF generado': 'positive'}[props.value]" in STATUS_CELL
+    # The whole binding: without the leading colon, Vue would pass the expression as the name of a color.
+    assert ''':color="{'en preparación': 'primary', 'PDF generado': 'positive'}[props.value]"''' in STATUS_CELL
     assert ':label="props.value"' in STATUS_CELL
