@@ -10,6 +10,7 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP", "N", "ANN", "SIM", "C4", "PT", "RUF"]
+# The catalog texts use these characters.
 allowed-confusables = ["–", "×"]
 
 [tool.pytest.ini_options]
