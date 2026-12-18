@@ -18,7 +18,7 @@ cambien ficheros.
   `tests/domain/test_calculation.py` (RF-5, ADR-0014): el encargo 20260031, sin
   entregables, da `Decimal("0.00")`, que es `Decimal` y tiene dos decimales. Se verifica
   con `./tests.sh` en verde.
-- [ ] 1.3 Añadir a `Job` la fecha del último PDF (`last_pdf_date`, solo lectura, vacía
+- [x] 1.3 Añadir a `Job` la fecha del último PDF (`last_pdf_date`, solo lectura, vacía
   por defecto), con tests en `tests/domain/test_job.py` (RF-5): un encargo nuevo no la
   tiene; uno construido con el 16/12/2026 la da; no se puede asignar. Y un test común a
   los dos repositorios en `tests/integration/test_job_repository.py` (RF-5): un encargo

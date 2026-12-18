@@ -226,6 +226,16 @@ el que da el año del número de contrato. **No usar:** *fecha de redacción* (s
 texto fijo del contrato, que conserva esa forma).
 **Relacionado:** [Contrato](#contrato), [Validez del presupuesto](#validez-del-presupuesto)
 
+### Fecha del último PDF
+**En código:** `last_pdf_date`
+
+Día en que se generó el PDF más reciente de un encargo. Un encargo del que todavía no se
+ha generado ningún PDF no la tiene. Ejemplo: 16/12/2026, si ese día se generó por última
+vez el PDF del encargo 20260031.
+
+**Relacionado:** [Encargo](#encargo), [Estado del encargo](#estado-del-encargo),
+[Fecha del contrato](#fecha-del-contrato)
+
 ### Importe
 **En código:** `amount`; el subtotal es `subtotal`, el IVA `vat` y el importe total `total`
 

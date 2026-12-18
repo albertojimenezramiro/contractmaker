@@ -28,6 +28,22 @@ def test_job_is_created_with_its_start_date() -> None:
     assert job.start_date == date(2027, 2, 5)
 
 
+def test_a_new_job_has_no_date_of_a_last_pdf() -> None:
+    """RF-5: no PDF has been generated, so there is no date of the last one."""
+    assert Job(20260025).last_pdf_date is None
+
+
+def test_a_job_gives_the_date_of_its_last_pdf() -> None:
+    """RF-5: the date of the last PDF is one of the data of a job in the list."""
+    assert Job(20260025, last_pdf_date=date(2026, 12, 16)).last_pdf_date == date(2026, 12, 16)
+
+
+def test_the_date_of_the_last_pdf_cannot_be_assigned() -> None:
+    """RF-5: nobody writes the date by hand: it will come from generating the PDF."""
+    with pytest.raises(AttributeError):
+        Job(20260025).last_pdf_date = date(2026, 12, 16)  # type: ignore[misc]
+
+
 def test_text_made_only_of_spaces_is_empty() -> None:
     """RF-1: a client and a project made only of spaces count as empty (CA-5)."""
     job = Job(20260025, client_name="   ", project_name=" ")

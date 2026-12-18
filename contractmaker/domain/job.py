@@ -1,4 +1,4 @@
-"""The job, with the client, the project, the start date, its contract number and its status."""
+"""The job, with the client, the project, its dates, its contract number and its status."""
 
 from datetime import date
 from enum import StrEnum
@@ -35,12 +35,14 @@ class Job:
         project_name: str = "",
         status: JobStatus = JobStatus.DRAFT,
         start_date: date | None = None,
+        last_pdf_date: date | None = None,
     ) -> None:
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
         self._start_date = start_date
         self._status = status
+        self._last_pdf_date = last_pdf_date
 
     @property
     def contract_number(self) -> int:
@@ -61,6 +63,11 @@ class Job:
     @property
     def status(self) -> JobStatus:
         return self._status
+
+    @property
+    def last_pdf_date(self) -> date | None:
+        """Day the last PDF of the job was generated, or None. The repositories do not keep it until PDFs exist."""
+        return self._last_pdf_date
 
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()
