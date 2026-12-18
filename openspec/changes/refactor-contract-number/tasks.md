@@ -48,10 +48,26 @@ final no produce commit salvo que cambie ficheros.
 
 ## 4. Verificación
 
-- [ ] 4.1 Verificar DoD P-1 a P-6, N-REF-1 (con la excepción de D6), N-REF-2, C-DOM-1 a
+- [x] 4.1 Verificar DoD P-1 a P-6, N-REF-1 (con la excepción de D6), N-REF-2, C-DOM-1 a
   C-DOM-3, C-APP-1, C-APP-2, C-DAT-1, C-DAT-2 y C-UI-1 a C-UI-6, y a mano con
   `./start.sh`: crear un encargo y ver su número en el aviso y en la lista, igual que
   antes del cambio. Anotar el resultado en las notas de esta tarea.
+  - A mano (19/12/2026), con `./start.sh`, directorios de datos de prueba y Google Chrome
+    156 sin interfaz a 1366 × 768: con el código anterior (`3267f31`) se crea el encargo
+    20260025; con el nuevo, sobre la misma base de datos, se lista igual y el siguiente es
+    el 20260026. El aviso («Encargo 20260026 creado») y las filas son como antes.
+  - C-UI-3 y C-UI-6 (19/12/2026), con `./components.sh` a 1366 × 768 sobre `JobList`
+    («con encargos», «nombre largo») y `HomePage` («normal»): sin desplazamiento
+    horizontal ni cambios de texto, color o piezas.
+  - N-REF-1: deshaciendo `ContractNumber(año, correlativo)` y `from_int` en los tests
+    cambiados en 2.1, su árbol sintáctico es el de antes, salvo el `import`. Los cinco
+    casos de `test_next_contract_number` están en `test_contract_number.py`.
+  - N-REF-2: `openspec/specs/` no cambia. C-DAT-1: el esquema no cambia. C-APP-2: no hay
+    operaciones nuevas. P-5: el diff no tiene emails ni IBAN.
+  - El `grep` de 2.1 solo encuentra el SQL de SQLite; `ContractNumber` escribe su factor
+    como `10**4`, a partir de las 4 cifras de cada parte.
+  - P-1 se comprueba con la integración continua tras el push.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
 
