@@ -39,7 +39,7 @@ def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
 def job_total(job: Job) -> Decimal:
     """Total of a job, VAT included, calculated every time it is asked for and never stored (ADR-0014).
 
-    A job has no deliverables yet, so there is nothing to add up.
+    The deliverables of a job have no work orders yet, so there is nothing to add up.
     """
     return round_to_cent(Decimal(0))
 
