@@ -1,0 +1,144 @@
+# Tasks
+
+Cada tarea es un commit (Conventional Commits en inglés, con el id del ticket como
+ámbito) que deja `./tests.sh` en verde. Los tests se escriben antes que el código y se ve
+que fallan. Cada grupo es un ticket, en el orden de implementación de la historia; la
+historia va en una rama, `e1/e1-h4-choose-deliverables`, con un pull request al terminar el
+último ticket. Las tareas de verificación del final de cada grupo no producen commit salvo
+que cambien ficheros.
+
+## 1. E1-H4.T1 · El encargo tiene entregables, con su nota
+
+- [ ] 1.1 Añadir `Deliverable` y, en `Job`, `deliverables`, `add_deliverable` y
+  `remove_deliverable` (design, decisión 1). Tests en `tests/domain/test_job.py` (RF-9,
+  RF-11, RF-39, RF-40): un entregable copia los dos textos de su tipo y nace sin nota; dos
+  del mismo tipo son distintos; el orden es el de añadir; al quitar uno de dos iguales se
+  va ese; quitar uno que no está es un `UnknownDeliverableError`; con «PDF generado» no se
+  añade ni se quita. Se verifica con `./tests.sh` en verde.
+- [ ] 1.2 Añadir `set_deliverable_note` y `NOTE_MAX_LENGTH` (decisión 1). Tests en
+  `tests/domain/test_job.py` (RF-10, RF-40): cada uno de dos iguales conserva su nota; se
+  quitan los espacios de los extremos y una de solo espacios queda vacía; 140 caracteres
+  se aceptan enteros y 141 se rechazan, sin cambiar la nota anterior; anotar uno quitado es
+  un error; con «PDF generado» no se anota. Se verifica con `./tests.sh` en verde.
+- [ ] 1.3 Apuntar en el README de E2 que los entregables creados en E1 no tienen órdenes
+  habituales (RF-41), para decidir allí qué se hace con ellos. Se verifica leyendo la nota.
+- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+  C-DOM-3 y la condición propia del ticket (la nota en el README de E2).
+
+## 2. E1-H4.T2 · Guardar los entregables
+
+- [ ] 2.1 Llevar `transaction()` a `persistence/transaction.py` y hacer que se recupere de
+  un fallo al confirmar y de una transacción que SQLite ya ha deshecho (decisión 3). Tests
+  en `tests/integration/test_transaction.py` (RNF-7, ADR-0016): en los dos casos sale el
+  error original, no queda nada a medias y la transacción siguiente funciona. Se verifica
+  con `./tests.sh` en verde.
+- [ ] 2.2 Añadir la migración 3, con la tabla `deliverables` (decisión 2). Tests en
+  `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo queda en la
+  versión 3; una base de datos en la versión 2 con el 20260025 se copia, pasa a la 3 y
+  conserva sus datos. Se verifica con `./tests.sh` en verde.
+- [ ] 2.3 Guardar y leer los entregables en los dos repositorios, con `add` y `save` en una
+  transacción (decisiones 2 y 3). Tests en `tests/integration/test_job_repository.py`
+  (RF-4, RF-9, RF-10, RF-11, RF-39, RNF-7, ADR-0018): comunes a los dos, el orden, los
+  textos y las notas, con `get` y con `list_jobs`; quitar uno y guardar; cada encargo, los
+  suyos; un cambio de nota sin guardar no queda. Solo en SQLite: un fallo al insertar un
+  entregable da `JobNotSavedError` si es de escritura, deja el cliente y los entregables
+  anteriores y permite guardar después. Se verifica con `./tests.sh` en verde.
+- [ ] 2.4 Poner al día el modelo de datos del `README.md` (§3) con lo que ha quedado en la
+  base de datos: en §3.1, que están implementados `Job`, con la fecha de comienzo (versión
+  2), y `Deliverable` (versión 3), en lugar de solo `Job` en la versión 1; en §3.1 y §3.2,
+  que el `id` de `Deliverable` da también el orden en que se añadieron (RF-9) y cambia en
+  cada guardado, así que nada fuera de la persistencia lo usa. Se verifica comparando el
+  diagrama y la tabla de atributos con el esquema de una base de datos nueva
+  (`PRAGMA table_info`) y pintando el diagrama.
+- [ ] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de
+  añadir y anotar un entregable con `OpenJobs` (RNF-7, RF-4, ADR-0016; CA-9). Se comprueba
+  que el test falla si el proceso no llama a `save`. Se verifica con `./tests.sh` en verde.
+- [ ] 2.6 Medir la lista con 500 encargos de 10 entregables, en Chrome y como las
+  mediciones anteriores, y añadir la fila a RNF-6 en `docs/prd/mediciones-rnf.md`. Se
+  verifica con un resultado de 2 segundos o menos; si no cumple, se para y se aplica lo que
+  dice ADR-0016.
+- [ ] 2.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y
+  C-DAT-2. A mano, con `./start.sh`, abrir una copia de un directorio de datos en la
+  versión 2 y comprobar la copia previa y los encargos.
+
+## 3. E1-H4.T3 · Los 8 tipos de entregable en el catálogo
+
+- [ ] 3.1 Añadir a `config-sample/catalogos.toml` los 7 tipos que faltan, en el orden de la
+  plantilla, con sus órdenes habituales de la 140-100 a la 140-111. Tests en
+  `tests/integration/test_configuration.py` (RF-32, RF-33, ADR-0009): los 8 nombres cortos
+  en orden; cada descripción, entera y escrita en el test, con «*.JPG» en la nocturna
+  interior; cada nombre corto es el principio de su descripción, hasta «a una resolución»;
+  las órdenes habituales de cada uno. Se verifica con `./tests.sh` en verde y comparando
+  los 8 textos con los de `docs/flujo actual/plantillas/tipos de entregables.odt` con un
+  script de un solo uso: la única diferencia es la errata.
+- [ ] 3.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-CFG-1 y
+  C-CFG-2.
+
+## 4. E1-H4.T4 · Añadir y ver los entregables en la página
+
+- [ ] 4.1 Sacar de `JobDataForm` a `JobSaver` el aviso, el guardado y el reintento, y
+  crearlo en `JobPage`, a la vista al desplazarse (decisión 4). El estado «no guardado»
+  pasa a `JobSaver`, en el docstring, en el catálogo de estados y en la guía (§4), que en
+  «Editar» dice que el aviso es uno por página y se queda a la vista. Los tests de
+  `tests/ui/test_job_page.py` sobre el aviso y el reintento siguen pasando sin cambiar sus
+  aserciones; uno nuevo (RNF-7) comprueba que hay un solo aviso, hijo directo de la página.
+  Se verifica con `./tests.sh` en verde.
+- [ ] 4.2 Añadir `DeliverablePicker` (decisión 5), con sus estados en el docstring y en el
+  catálogo. Tests en `tests/ui/test_deliverable_picker.py` (RF-9, RF-32, RNF-2): los tipos
+  en el orden del catálogo; sin elegir, el botón está deshabilitado; al elegir cada uno se
+  ve su descripción completa y no se avisa; al pulsar se avisa con el tipo, que sigue
+  elegido. Añadirlo a la guía (§4) con el patrón de añadir desde el catálogo (§5). Se
+  verifica con `./tests.sh` en verde.
+- [ ] 4.3 Añadir `DeliverableList`, que muestra el nombre corto de cada entregable, y
+  ponerla en `JobPage` con `DeliverablePicker`, con el `Catalog` que pasa `setup()`
+  (decisiones 5 y 6). Estados en el docstring, en el catálogo y en la guía (§4). Tests en
+  `tests/ui/test_job_page.py`, leyendo la base de datos (RF-9, RF-32, RNF-7, RNF-10,
+  ADR-0018): CA-1, CA-2 y CA-8, también al volver a abrir; CA-7, con los 8 tipos del
+  catálogo de ejemplo; sin entregables, lo dice; elegir sin pulsar no guarda; CA-10, con el
+  entregable a la vista; salir del cliente sin cambiarlo guarda el entregable pendiente y
+  quita el aviso; dos pestañas añaden uno cada una y quedan los dos. Añadir la ruta del
+  encargo a la superficie HTTP del `README.md` (§4.1). Se verifica con `./tests.sh` en
+  verde.
+- [ ] 4.4 Apuntar en el README de E3 que, con «PDF generado», los entregables no se pueden
+  añadir, quitar ni anotar desde la página. Se verifica leyendo la nota.
+- [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y
+  la condición propia del ticket (la nota en el README de E3). A mano, con `./start.sh` y
+  Chrome a 1366 × 768: CA-1, CA-2, CA-7, con los 8 tipos, y CA-8; elegir y añadir solo con
+  el teclado; CA-10, con un directorio de datos de prueba sin escritura, 10 entregables y
+  la página desplazada hasta abajo, donde el aviso tiene que verse, y su reintento. Con
+  `./components.sh`, los estados de `JobSaver`, `DeliverablePicker`, `DeliverableList`,
+  `JobDataForm` y `JobPage`.
+
+## 5. E1-H4.T5 · Escribir la nota y quitar un entregable
+
+- [ ] 5.1 Llevar el campo que se guarda al salir de él de `JobDataForm` a `job_saver.py`
+  (decisión 6), sin cambiar su comportamiento. Los tests de `tests/ui/test_job_page.py`
+  siguen pasando sin cambios. Se verifica con `./tests.sh` en verde.
+- [ ] 5.2 Añadir la nota a cada fila de `DeliverableList` (decisión 6). Tests en
+  `tests/ui/test_job_page.py`, leyendo la base de datos (RF-10, RNF-7): CA-3 y CA-4, con el
+  campo vacío al salir; CA-5, con 140 caracteres guardados enteros y el límite del campo en
+  140; salir sin cambiarla no guarda; si no se puede guardar, sale el aviso y la nota sigue
+  en el campo. Se verifica con `./tests.sh` en verde.
+- [ ] 5.3 Añadir «Quitar» a cada fila, sin repintar las demás (decisión 6). Tests en
+  `tests/ui/test_job_page.py`, leyendo la base de datos (RF-11, RF-10, RNF-7): CA-6, con
+  dos iguales; al quitar el último, lo dice; quitar uno con la nota de otro escrita y sin
+  salir de su campo conserva esa nota, llegue antes el clic o el `blur`; si no se puede
+  guardar, sale el aviso. Con dos pestañas: anotar o quitar en una el que ya se quitó en la
+  otra no cambia el que queda y hace desaparecer la fila. Se verifica con `./tests.sh` en
+  verde.
+- [ ] 5.4 En la guía de interfaz (§4), pasar la «Primera vez» de `ConfirmDialog` de E1-H4 a
+  E2. Se verifica leyendo la tabla.
+- [ ] 5.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia
+  del ticket (`ConfirmDialog` en E2). A mano, con `./start.sh` y Chrome a 1366 × 768: CA-3,
+  CA-4 y CA-6; CA-5, tecleando y pegando más de 140 caracteres; CA-9, matando el contenedor
+  con `docker kill`; quitar uno nada más escribir la nota de otro, varias veces, con clic
+  instantáneo y de 80 ms; dos pestañas. Con `./components.sh`, los estados de
+  `DeliverableList`, `JobDataForm` y `JobPage`. Recorrer también los criterios que los
+  tickets T1, T2 y T3 dejan para el final de la historia (N-FUN-2).
+
+## Workflow follow-up
+
+- En cada ticket, tras su grupo: `/openspec-verify-change`, `/adversarial-review` y el push
+  de la rama.
+- En el último ticket (E1-H4.T5), `/openspec-archive-change` y el pull request de la
+  historia.
