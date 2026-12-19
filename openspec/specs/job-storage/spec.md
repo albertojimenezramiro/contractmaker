@@ -34,6 +34,11 @@ de golpe.
 - **WHEN** se cambia la fecha a 13/02/2027 y se guarda el encargo, y después se vacía y se vuelve a guardar
 - **THEN** al leerlo del directorio de datos tiene primero la fecha 13/02/2027 y después ninguna
 
+#### Scenario: Cierre forzado después de un cambio
+- **GIVEN** un proceso que acaba de cambiar a «Reforma para baño estrecho» el proyecto del encargo 20260031, que ya estaba guardado, y ha confirmado que el cambio se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 tiene el proyecto «Reforma para baño estrecho»
+
 ### Requirement: Esquema versionado con migraciones
 La base de datos MUST guardar la versión de su esquema. Al arrancar, SHALL aplicarse en
 orden cada migración pendiente, cada una en su transacción, después de hacer una copia de
@@ -73,6 +78,11 @@ modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho 
 - **GIVEN** que existe el encargo 20260040 y la herramienta está abierta en dos pestañas
 - **WHEN** el diseñador crea un encargo en cada pestaña
 - **THEN** uno recibe el 20260041 y el otro el 20260042, y los dos están en la lista
+
+#### Scenario: Una pestaña con un dato antiguo no lo devuelve
+- **GIVEN** el encargo 20260031 de «Interiorismos Garcia» abierto en dos pestañas, y que en la primera se ha corregido el cliente a «Interiorismos García»
+- **WHEN** en la segunda, que sigue mostrando «Interiorismos Garcia», el diseñador sale del campo del cliente sin cambiarlo y después cambia el proyecto a «Reforma para baño estrecho»
+- **THEN** al leer el encargo del directorio de datos, el cliente es «Interiorismos García» y el proyecto, «Reforma para baño estrecho»
 
 ### Requirement: Modo de demostración
 Si la aplicación arranca sin directorio de datos, SHALL usar una base de datos dentro del
