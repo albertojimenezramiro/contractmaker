@@ -453,8 +453,8 @@ técnico. Algunos ejemplos:
 - **Integración:** un encargo guardado sobrevive a matar el proceso con `SIGKILL`
   (RNF-7); una migración que falla deja la base de datos como estaba; un `Host` ajeno
   recibe `400`.
-- **Interfaz:** un encargo creado aparece en la lista sin recargar; dos usuarios a la
-  vez reciben números consecutivos distintos.
+- **Interfaz:** un encargo creado abre su página y está en la lista al volver; dos usuarios
+  a la vez reciben números consecutivos distintos.
 - **Arquitectura y reglas del proyecto:** el dominio no importa nada de la interfaz, la
   persistencia, NiceGUI ni `sqlite3` (ADR-0003); la interfaz no importa la persistencia;
   cada test cita lo que prueba; solo entran datos de ejemplo del diseñador; cada
