@@ -94,3 +94,15 @@ async def test_the_way_back_of_a_job_goes_to_the_list(user: User, data_dir: Path
     user.find("← Encargos").trigger("click")
 
     await user.should_see("Preparación de ofertas y contratos")
+
+
+async def test_the_page_of_a_job_with_a_pdf_says_so(user: User, data_dir: Path) -> None:
+    """RF-7, RNF-10: the status shown is that of the job."""
+    generated = Job(ContractNumber(2026, 31))
+    generated.mark_pdf_generated()
+    _store(data_dir, generated)
+
+    await user.open("/encargo/20260031")
+
+    await user.should_see("PDF generado")
+    await user.should_not_see("en preparación")
