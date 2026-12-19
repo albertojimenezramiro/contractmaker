@@ -158,6 +158,9 @@ la interfaz lo llama.
   crearlo se abre su página, donde el diseñador ve su número sin buscarlo.
 - **Editar.** No hay botón «Guardar»: un campo se guarda al salir de él (`blur`), y una
   lista o una casilla, al elegir. Si va bien, no se dice nada.
+  - Solo se guarda lo que se ha cambiado en esa página: salir de un campo sin tocarlo no
+    guarda nada, así que una pestaña con un dato antiguo no deshace lo que se cambió en
+    otra.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
     clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
     lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.

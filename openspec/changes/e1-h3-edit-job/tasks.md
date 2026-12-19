@@ -59,7 +59,7 @@ cambien ficheros.
 
 ## 2. E1-H3.T2 · El cliente y el proyecto se cambian en la página y se guardan al salir del campo
 
-- [ ] 2.1 Hacer editables el cliente y el proyecto en `JobDataForm`, guardándolos al salir
+- [x] 2.1 Hacer editables el cliente y el proyecto en `JobDataForm`, guardándolos al salir
   del campo solo si han cambiado (decisión 5). Tests en `tests/ui/test_job_page.py` (RF-7,
   RF-1, RNF-7), leyendo la base de datos: CA-2, de la página a la lista; el proyecto
   vacío; CA-4, con el campo vacío al salir; salir sin cambiar no llama a `save`; CA-11, con

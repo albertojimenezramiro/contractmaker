@@ -1,5 +1,6 @@
-"""The page of a job: its data, and the way back to the list."""
+"""The page of a job: its data, the changes made to them and the way back to the list."""
 
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import EmptyState
+from contractmaker.ui.job_list import JobList
 
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 
@@ -22,9 +24,40 @@ def _store(data_dir: Path, *jobs: Job) -> None:
     repository.close()
 
 
+def _stored(data_dir: Path) -> tuple[str, str, date | None]:
+    """The client, the project and the start date of the job 20260031 as they are on disk."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return job.client_name, job.project_name, job.start_date
+
+
 def _field(user: User, label: str) -> ui.input:
     [field] = user.find(kind=ui.input, content=label).elements
     return field
+
+
+def _leave(user: User, label: str) -> None:
+    user.find(kind=ui.input, content=label).trigger("blur")
+
+
+def _write(user: User, label: str, text: str) -> None:
+    """Write the text in the field and leave it."""
+    _field(user, label).value = text
+    _leave(user, label)
+
+
+def _count_saves(monkeypatch: pytest.MonkeyPatch) -> list[Job]:
+    """Every job saved from now on."""
+    saved: list[Job] = []
+    original = SqliteJobRepository.save
+
+    def save(repository: SqliteJobRepository, job: Job) -> None:
+        original(repository, job)
+        saved.append(job)
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+    return saved
 
 
 async def test_the_page_of_a_job_shows_its_number_its_data_and_its_status(user: User, data_dir: Path) -> None:
@@ -51,12 +84,13 @@ async def test_the_page_of_a_job_shows_its_project_and_its_start_date(user: User
     assert [_field(user, label).value for label in FIELDS] == ["", "Reforma para baño estrecho", "05/02/2027"]
 
 
-async def test_the_data_of_a_job_are_read_only(user: User, data_dir: Path) -> None:
-    """RF-7: no field takes a change that would not be kept, and the calendar, which would write one, is not there."""
+async def test_the_start_date_of_a_job_is_read_only(user: User, data_dir: Path) -> None:
+    """RF-7: the client and the project take changes; the start date takes none that would not be kept, and the
+    calendar, which would write one, is not there."""
     _store(data_dir, Job(ContractNumber(2026, 31)))
     await user.open("/encargo/20260031")
 
-    assert [_field(user, label).props.get("readonly") for label in FIELDS] == [True, True, True]
+    assert [bool(_field(user, label).props.get("readonly")) for label in FIELDS] == [False, False, True]
     await user.should_not_see(kind=ui.date)
 
 
@@ -106,3 +140,102 @@ async def test_the_page_of_a_job_with_a_pdf_says_so(user: User, data_dir: Path) 
 
     await user.should_see("PDF generado")
     await user.should_not_see("en preparación")
+
+
+async def test_a_change_is_saved_on_leaving_the_field_and_is_in_the_list(user: User, data_dir: Path) -> None:
+    """RF-7, RNF-7: CA-2, the client is corrected and the project written; each is saved on leaving its field, saying
+    nothing, and the list shows both."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos Garcia"))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Cliente", "Interiorismos García")
+    assert _stored(data_dir) == ("Interiorismos García", "", None)
+    _write(user, "Proyecto", "Reforma para baño estrecho")
+    assert _stored(data_dir) == ("Interiorismos García", "Reforma para baño estrecho", None)
+    assert not user.notify.messages
+
+    user.find("← Encargos").trigger("click")
+    await user.should_see("Preparación de ofertas y contratos")
+    [job_list] = user.find(JobList).elements
+    [table] = [element for element in job_list if isinstance(element, ui.table)]
+    assert [(row["client"], row["project"]) for row in table.rows] == [
+        ("Interiorismos García", "Reforma para baño estrecho")
+    ]
+
+
+async def test_the_project_can_be_left_empty(user: User, data_dir: Path) -> None:
+    """RF-7, RF-1: a deleted project is saved empty."""
+    _store(data_dir, Job(ContractNumber(2026, 31), project_name="Reforma para baño estrecho"))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Proyecto", "")
+
+    assert _stored(data_dir) == ("", "", None)
+
+
+async def test_a_datum_of_only_spaces_is_left_empty(user: User, data_dir: Path) -> None:
+    """RF-7, RF-1: CA-4, the spaces at the ends are taken away, also from the field."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Cliente", "   ")
+
+    assert _field(user, "Cliente").value == ""
+    assert _stored(data_dir) == ("", "", None)
+
+    _write(user, "Proyecto", "  Ático ")
+
+    assert _field(user, "Proyecto").value == "Ático"
+    assert _stored(data_dir) == ("", "Ático", None)
+
+
+async def test_leaving_a_field_without_changing_it_saves_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-7, RNF-7: only a change is saved, also after one has been saved."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    saved = _count_saves(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _leave(user, "Cliente")
+    _leave(user, "Proyecto")
+    assert saved == []
+
+    _write(user, "Cliente", "Estudio Martín")
+    _leave(user, "Cliente")
+    assert len(saved) == 1
+
+
+async def test_changes_made_in_two_tabs_are_both_kept(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-7, RNF-7: CA-11, one tab changes the client and another the project of the same job."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos Garcia"))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+
+    _write(user, "Cliente", "Interiorismos García")
+    _write(other, "Proyecto", "Reforma para baño estrecho")
+
+    assert _stored(data_dir) == ("Interiorismos García", "Reforma para baño estrecho", None)
+
+
+async def test_a_tab_with_an_old_datum_does_not_bring_it_back(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-7, RNF-7, ADR-0016: CA-11, leaving the field that still shows the client of before, without changing it,
+    and then changing the project keeps the client corrected in the other tab."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos Garcia"))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    _write(user, "Cliente", "Interiorismos García")
+
+    assert _field(other, "Cliente").value == "Interiorismos Garcia"
+    _leave(other, "Cliente")
+    _write(other, "Proyecto", "Reforma para baño estrecho")
+
+    assert _stored(data_dir) == ("Interiorismos García", "Reforma para baño estrecho", None)
