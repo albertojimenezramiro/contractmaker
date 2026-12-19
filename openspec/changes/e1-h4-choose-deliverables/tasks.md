@@ -22,8 +22,19 @@ que cambien ficheros.
   un error; con «PDF generado» no se anota. Se verifica con `./tests.sh` en verde.
 - [x] 1.3 Apuntar en el README de E2 que los entregables creados en E1 no tienen órdenes
   habituales (RF-41), para decidir allí qué se hace con ellos. Se verifica leyendo la nota.
-- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (la nota en el README de E2).
+  - N-FUN-1: el ticket no cierra ningún criterio. Las reglas del dominio en las que se
+    apoyan CA-2, CA-3, CA-4, CA-5, CA-6 y CA-8 tienen sus tests en
+    `tests/domain/test_job.py`.
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
+  - C-DOM-1 y P-2: `test_layers` y `test_test_citations` en verde. C-DOM-2 y C-DOM-3: el
+    ticket no añade cantidades, redondeos ni fechas.
+  - P-5: el diff no tiene emails ni IBAN. P-6: `Deliverable`, `deliverables`, `note` y
+    `DeliverableType` son los del glosario; no hay términos del dominio nuevos.
+  - Condición propia: la nota está en el README de E2, en «Pendiente de E1-H4».
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 2. E1-H4.T2 · Guardar los entregables
 
