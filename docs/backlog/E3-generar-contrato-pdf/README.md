@@ -37,3 +37,11 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
   tiene cargado, y volvería a «sin generar» al reiniciarla: hay que comprobar la fecha
   con un repositorio nuevo sobre la misma base de datos. Al guardarla, comprobar en la
   lista que una fecha real se ve como «dd/mm/aaaa» (RF-5), que E1-H2 no pudo probar.
+
+## Pendiente de E1-H3
+
+- La página del encargo deja editar el cliente y el proyecto aunque el encargo tenga «PDF
+  generado»: el cambio se pierde sin avisar. Hoy no puede pasar, porque ningún encargo
+  llega a ese estado. Desde que se genere el primer PDF, los campos de la página tienen
+  que ir en solo lectura (guía de interfaz, §5; RF-40). Viene de AR-1 de la revisión
+  adversarial de E1-H3.T2.
