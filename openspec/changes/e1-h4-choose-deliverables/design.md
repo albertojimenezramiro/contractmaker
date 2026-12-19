@@ -36,7 +36,8 @@ tests, NiceGUI 4.1.0 y Google Chrome sin interfaz), que no se conserva:
 
 **Non-Goals:**
 
-- Órdenes habituales y horas (E2). El total de un encargo con entregables sigue en 0,00 €.
+- Órdenes habituales y horas (E2). El total de un encargo con entregables sigue en 0,00 €,
+  y la spec `calculations` lo dice (AR-2 de la revisión adversarial de E1-H4.T1).
 - Mostrar la descripción en los entregables ya añadidos: se ve al elegir el tipo.
 - La página con «PDF generado» en solo lectura. Ningún encargo llega a ese estado hasta
   E3, y el dominio rechaza el cambio; queda apuntado en el README de E3.
@@ -58,6 +59,12 @@ solo lectura. Solo cambia a través de `Job`, que comprueba antes el bloqueo:
 Dos entregables iguales se distinguen por ser objetos distintos, no por sus datos:
 `Deliverable` se compara por identidad. Basta, porque todas las pestañas comparten la misma
 instancia del encargo. Anotar o quitar uno que ya no está lanza `UnknownDeliverableError`.
+
+Los entregables ya guardados no entran con `add_deliverable`, que pide un tipo del catálogo
+y rechaza un encargo con «PDF generado». `Job` los recibe en su constructor, como sus demás
+datos, y `Deliverable`, su nota, con las mismas reglas que al anotarlo. Así, un encargo
+bloqueado se carga con sus entregables sin saltarse el bloqueo (AR-1 de la revisión
+adversarial de E1-H4.T1).
 
 - **Alternativa:** señalarlos por su posición. Al quitar uno en otra pestaña, la posición
   pasa a ser de otro y se anotaría el que no es.

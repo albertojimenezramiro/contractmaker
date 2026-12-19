@@ -22,7 +22,11 @@ que cambien ficheros.
   un error; con «PDF generado» no se anota. Se verifica con `./tests.sh` en verde.
 - [x] 1.3 Apuntar en el README de E2 que los entregables creados en E1 no tienen órdenes
   habituales (RF-41), para decidir allí qué se hace con ellos. Se verifica leyendo la nota.
-- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [ ] 1.4 Fijar que el total de un encargo con entregables sin órdenes de trabajo es 0,00 €
+  (AR-2). Test en `tests/domain/test_calculation.py` (RF-5, ADR-0014), con un entregable, y
+  corregir el docstring de `tests/ui/test_job_list.py` que lo contradice. El código ya lo
+  cumple. Se verifica con `./tests.sh` en verde.
+- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (la nota en el README de E2).
   - N-FUN-1: el ticket no cierra ningún criterio. Las reglas del dominio en las que se
     apoyan CA-2, CA-3, CA-4, CA-5, CA-6 y CA-8 tienen sus tests en
@@ -48,10 +52,12 @@ que cambien ficheros.
   versión 3; una base de datos en la versión 2 con el 20260025 se copia, pasa a la 3 y
   conserva sus datos. Se verifica con `./tests.sh` en verde.
 - [ ] 2.3 Guardar y leer los entregables en los dos repositorios, con `add` y `save` en una
-  transacción (decisiones 2 y 3). Tests en `tests/integration/test_job_repository.py`
+  transacción (decisiones 2 y 3), y hacer que `Job` y `Deliverable` reciban en su
+  constructor los entregables y la nota ya guardados (decisión 1). Tests en `tests/integration/test_job_repository.py`
   (RF-4, RF-9, RF-10, RF-11, RF-39, RNF-7, ADR-0018): comunes a los dos, el orden, los
   textos y las notas, con `get` y con `list_jobs`; quitar uno y guardar; cada encargo, los
-  suyos; un cambio de nota sin guardar no queda. Solo en SQLite: un fallo al insertar un
+  suyos; un cambio de nota sin guardar no queda; un encargo con «PDF generado» y
+  entregables anotados se lee entero y sigue bloqueado (AR-1). Solo en SQLite: un fallo al insertar un
   entregable da `JobNotSavedError` si es de escritura, deja el cliente y los entregables
   anteriores y permite guardar después. Se verifica con `./tests.sh` en verde.
 - [ ] 2.4 Poner al día el modelo de datos del `README.md` (§3) con lo que ha quedado en la

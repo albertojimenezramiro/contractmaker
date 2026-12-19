@@ -41,6 +41,8 @@ Ninguna.
   sobreviven a un cierre forzado y no se pisan entre pestañas; el esquema pasa a la
   versión 3.
 - `configuration`: el catálogo de ejemplo tiene los 8 tipos de entregable.
+- `calculations`: el importe total también es 0,00 € con entregables, mientras no tengan
+  órdenes de trabajo.
 
 ## Impact
 
