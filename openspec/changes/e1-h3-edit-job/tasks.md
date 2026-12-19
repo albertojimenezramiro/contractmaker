@@ -126,10 +126,35 @@ cambien ficheros.
   CA-7, sin aviso; un día elegido en el calendario se guarda sin salir del campo, y al
   quitarlo la fecha queda vacía. Añadir a la guía («Editar») la regla del calendario. Se
   verifica con `./tests.sh` en verde.
-- [ ] 3.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 3.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-3, CA-5, CA-6 y CA-7; elegir un día en el
   calendario y volver a abrir el encargo sin tocar nada más. Con `./components.sh`, los
   estados de `DateField`, `JobDataForm` y `NewJobForm`.
+  - N-FUN-1: CA-3, CA-5, CA-6 y CA-7 tienen sus scenarios en `jobs` y sus tests en
+    `tests/ui/test_job_page.py`.
+  - N-FUN-2 (19/12/2026), con `./start.sh`, un directorio de datos de prueba y Google
+    Chrome 156 sin interfaz a 1366 × 768, con ratón y teclado del navegador, leyendo cada
+    resultado en la base de datos:
+    - CA-5, sin guardarse nada mientras se escribe; CA-6, con «31/02/2027» y con una
+      fecha a medias; CA-7, volviendo a la lista nada más escribir; CA-3.
+    - Calendario: el día elegido queda guardado sin tocar nada más y sigue al volver a
+      abrir el encargo; pulsarlo otra vez deja la fecha vacía; elegir quita el error;
+      abrirlo con una fecha no válida y cerrarlo no cambia nada; elegir y volver a la
+      lista al momento conserva el día.
+    - En el formulario de nuevo encargo, elegir un día quita el error de la fecha.
+  - C-UI-3, C-UI-5 y C-UI-6 (19/12/2026), con `./components.sh` a 1366 × 768 sobre los
+    estados de `DateField`, `JobDataForm` y `NewJobForm`: sin desplazamiento horizontal,
+    cada campo con su etiqueta, el error de la fecha con icono y texto y los textos según
+    la guía. «fecha no válida» está en el docstring, en el catálogo y en la guía; no hay
+    piezas base nuevas.
+  - C-UI-1 y C-UI-2: el error de la fecha es el que ya existía, en castellano, y los
+    cambios tienen sus tests con la fixture `user`.
+  - C-UI-4 y P-2: `test_theme` y `test_test_citations` en verde.
+  - P-5: el diff no tiene emails ni IBAN. P-6: no hay términos del dominio nuevos.
+  - El test de «elegir un día quita el error» del formulario de nuevo encargo (tarea 3.1)
+    ya pasaba antes del cambio: NiceGUI quita el error de un campo cuando cambia su valor.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
 
