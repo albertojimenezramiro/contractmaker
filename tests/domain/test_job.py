@@ -7,7 +7,14 @@ import pytest
 
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job, JobLockedError, JobStatus, UnknownDeliverableError
+from contractmaker.domain.job import (
+    NOTE_MAX_LENGTH,
+    Job,
+    JobLockedError,
+    JobStatus,
+    NoteTooLongError,
+    UnknownDeliverableError,
+)
 
 INTERIOR = DeliverableType(
     "Perspectiva peatonal interior",
@@ -23,7 +30,7 @@ def _locked_job() -> Job:
     job = Job(
         ContractNumber(2026, 25), client_name="Interiorismos García", project_name="Baño", start_date=date(2027, 2, 5)
     )
-    job.add_deliverable(INTERIOR)
+    job.set_deliverable_note(job.add_deliverable(INTERIOR), "Vista de zona de baño")
     job.mark_pdf_generated()
     return job
 
@@ -101,8 +108,9 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.set_start_date(date(2027, 2, 13)),
         lambda job: job.add_deliverable(EXTERIOR),
         lambda job: job.remove_deliverable(job.deliverables[0]),
+        lambda job: job.set_deliverable_note(job.deliverables[0], "Otra"),
     ],
-    ids=["client", "project", "start_date", "add deliverable", "remove deliverable"],
+    ids=["client", "project", "start_date", "add deliverable", "remove deliverable", "note"],
 )
 def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -> None:
     """RF-40: with "PDF generado" any change is an error and nothing changes."""
@@ -112,6 +120,7 @@ def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -
         change(job)
     assert (job.client_name, job.project_name, job.start_date) == ("Interiorismos García", "Baño", date(2027, 2, 5))
     assert job.deliverables == deliverables
+    assert [each.note for each in deliverables] == ["Vista de zona de baño"]
     assert job.status is JobStatus.PDF_GENERATED
 
 
@@ -187,3 +196,49 @@ def test_removing_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
     with pytest.raises(UnknownDeliverableError):
         job.remove_deliverable(removed)
     assert job.deliverables == (left,)
+
+
+def test_each_deliverable_keeps_its_own_note() -> None:
+    """RF-10: two deliverables of the same type can have different notes (CA-3)."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(INTERIOR), job.add_deliverable(INTERIOR)
+    job.set_deliverable_note(second, "Vista de zona privada")
+    job.set_deliverable_note(first, "Vista de zona de baño")
+    assert [each.note for each in job.deliverables] == ["Vista de zona de baño", "Vista de zona privada"]
+
+
+@pytest.mark.parametrize(
+    ("written", "kept"),
+    [("  Vista  de zona de baño ", "Vista  de zona de baño"), ("   ", ""), ("", "")],
+    ids=["spaces at the ends", "only spaces", "empty"],
+)
+def test_the_spaces_at_the_ends_of_a_note_are_removed(written: str, kept: str) -> None:
+    """RF-10: as in the other data of a job, a note made only of spaces is no note (CA-4)."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(INTERIOR)
+    job.set_deliverable_note(deliverable, "Vista de zona privada")
+    job.set_deliverable_note(deliverable, written)
+    assert deliverable.note == kept
+
+
+def test_a_note_takes_140_characters_and_not_one_more() -> None:
+    """RF-10: 140 characters are kept whole; with 141 it is an error and the note does not change (CA-5)."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(INTERIOR)
+    longest = "ñ" * 140
+    job.set_deliverable_note(deliverable, f" {longest} ")
+    assert deliverable.note == longest
+    with pytest.raises(NoteTooLongError):
+        job.set_deliverable_note(deliverable, "a" * 141)
+    assert deliverable.note == longest
+    assert NOTE_MAX_LENGTH == 140
+
+
+def test_the_note_of_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
+    """RF-10, ADR-0016: another tab may have removed it; the one that is left, equal to it, does not get the note."""
+    job = Job(ContractNumber(2026, 31))
+    removed, left = job.add_deliverable(INTERIOR), job.add_deliverable(INTERIOR)
+    job.remove_deliverable(removed)
+    with pytest.raises(UnknownDeliverableError):
+        job.set_deliverable_note(removed, "Vista de zona de baño")
+    assert (removed.note, left.note) == ("", "")

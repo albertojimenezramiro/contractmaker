@@ -6,6 +6,9 @@ from enum import StrEnum
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 
+# The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
+NOTE_MAX_LENGTH = 140
+
 
 class JobStatus(StrEnum):
     """Where a job stands with respect to its PDF."""
@@ -27,6 +30,10 @@ class JobNotSavedError(Exception):
 
 class UnknownDeliverableError(Exception):
     """The deliverable is not in the job, for example because it was removed in another tab."""
+
+
+class NoteTooLongError(ValueError):
+    """A note with more than NOTE_MAX_LENGTH characters."""
 
 
 class Deliverable:
@@ -53,6 +60,13 @@ class Deliverable:
     def note(self) -> str:
         """What tells it from others of its type, or empty."""
         return self._note
+
+    def _set_note(self, note: str) -> None:
+        """For its job only. The note loses the spaces at its ends, so one made only of spaces is empty."""
+        note = note.strip()
+        if len(note) > NOTE_MAX_LENGTH:
+            raise NoteTooLongError(f"{len(note)} characters, and the most is {NOTE_MAX_LENGTH}")
+        self._note = note
 
 
 class Job:
@@ -126,6 +140,13 @@ class Job:
         deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description)
         self._deliverables.append(deliverable)
         return deliverable
+
+    def set_deliverable_note(self, deliverable: Deliverable, note: str) -> None:
+        """Change the note of that deliverable and of no other. Raises UnknownDeliverableError if it is not in the job,
+        and NoteTooLongError if the note is too long."""
+        self._check_unlocked()
+        self._check_contains(deliverable)
+        deliverable._set_note(note)
 
     def remove_deliverable(self, deliverable: Deliverable) -> None:
         """Remove that deliverable and no other. Raises UnknownDeliverableError if it is not in the job."""

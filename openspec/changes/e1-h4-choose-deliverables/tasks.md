@@ -15,7 +15,7 @@ que cambien ficheros.
   del mismo tipo son distintos; el orden es el de añadir; al quitar uno de dos iguales se
   va ese; quitar uno que no está es un `UnknownDeliverableError`; con «PDF generado» no se
   añade ni se quita. Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Añadir `set_deliverable_note` y `NOTE_MAX_LENGTH` (decisión 1). Tests en
+- [x] 1.2 Añadir `set_deliverable_note` y `NOTE_MAX_LENGTH` (decisión 1). Tests en
   `tests/domain/test_job.py` (RF-10, RF-40): cada uno de dos iguales conserva su nota; se
   quitan los espacios de los extremos y una de solo espacios queda vacía; 140 caracteres
   se aceptan enteros y 141 se rechazan, sin cambiar la nota anterior; anotar uno quitado es
