@@ -209,6 +209,19 @@ async def test_a_wrong_date_shows_its_error_on_leaving_the_field(user: User, dat
         assert start_date.error == (INVALID_DATE if text == "31/02/2027" else None)
 
 
+async def test_choosing_a_day_in_the_calendar_takes_the_date_error_away(user: User) -> None:
+    """RF-43: a day chosen in the calendar is checked at once, without leaving the field."""
+    await user.open("/")
+    start_date = _field(user, "Fecha de comienzo")
+    _fill(user, start_date="31/02/2027")
+    user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+    assert start_date.error == INVALID_DATE
+
+    user.find(ui.date).trigger("update:model-value", "28/02/2027")
+
+    assert (start_date.error, start_date.value) == (None, "28/02/2027")
+
+
 @pytest.mark.parametrize("text", ["31/02/2027", "mañana"])
 async def test_a_wrong_date_creates_nothing_until_it_is_corrected(user: User, data_dir: Path, text: str) -> None:
     """RF-43, RNF-10: CA-12, a date that does not exist or a text that is not a date shows the error and creates

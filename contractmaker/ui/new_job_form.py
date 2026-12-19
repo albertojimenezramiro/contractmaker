@@ -38,7 +38,7 @@ class NewJobForm(ui.column):
             with ui.row().classes("items-start"):
                 self._client_name = ui.input("Cliente")
                 self._project_name = ui.input("Proyecto")
-                self._start_date = DateField("Fecha de comienzo", on_blur=self._check_start_date)
+                self._start_date = DateField("Fecha de comienzo", on_commit=self._check_start_date)
                 ui.button("Crear encargo", on_click=self.create)
 
     def create(self) -> None:
@@ -59,7 +59,7 @@ class NewJobForm(ui.column):
         self._on_created(job.contract_number)
 
     def _check_start_date(self) -> None:
-        # On leaving the field the error is shown or taken away; nothing else happens.
+        # On committing the field the error is shown or taken away; nothing else happens.
         with contextlib.suppress(InvalidDateError):
             self._read_start_date()
 

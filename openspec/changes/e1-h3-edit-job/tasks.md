@@ -114,7 +114,7 @@ cambien ficheros.
 
 ## 3. E1-H3.T3 · La fecha de comienzo se cambia en la página
 
-- [ ] 3.1 Cambiar `on_blur` por `on_commit` en `DateField`, que salta también al elegir en
+- [x] 3.1 Cambiar `on_blur` por `on_commit` en `DateField`, que salta también al elegir en
   el calendario (decisión 7), y usarlo en `NewJobForm`. Tests en `tests/ui/test_base.py`
   (RF-43): salta al salir del campo y al elegir un día, con el texto ya cambiado; no salta
   mientras se escribe. En `tests/ui/test_job_list.py` (RF-43): elegir un día quita el error

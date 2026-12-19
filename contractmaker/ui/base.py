@@ -65,18 +65,23 @@ class DateField(ui.element):
 
     The mask only helps in the browser; the date is checked by parse_date in the domain.
 
+    `on_commit` is called when what the field has is to be taken: on leaving it and on choosing a day in the calendar.
+
     States (in the state catalog): "vacía", "con fecha", "no válida".
     """
 
-    def __init__(self, label: str, on_blur: Callable[[], None] | None = None) -> None:
+    def __init__(self, label: str, on_commit: Callable[[], None] | None = None) -> None:
         super().__init__()
         with self:
             self._input = ui.input(label).props('mask="##/##/####"')
-            if on_blur is not None:
-                self._input.on("blur", on_blur)
             with self._input.add_slot("append"), ui.icon("event").classes("cursor-pointer"), ui.menu() as menu:
                 # The calendar speaks the language of the tool (Spanish) and starts on Monday.
-                ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
+                calendar = ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
+            if on_commit is not None:
+                self._input.on("blur", on_commit)
+                # Choosing a day does not leave the field. This runs after the calendar's own handler, so the field
+                # already has the day. on_change would not do: it also fires while the date is being written.
+                calendar.on("update:model-value", on_commit)
 
     @property
     def text(self) -> str:
