@@ -18,6 +18,9 @@ def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
         contract_number = ContractNumber.from_int(int(number))
     except ValueError:
         return None
+    # int() also reads "+20260031", "2026_0031" or "020260031": only the number as it is written opens its job.
+    if str(contract_number) != number:
+        return None
     try:
         return open_jobs.get(contract_number)
     except KeyError:

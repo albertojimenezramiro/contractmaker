@@ -71,10 +71,10 @@ async def test_the_contract_number_is_text_and_is_in_no_field(user: User, data_d
     assert not [field for field in fields if "20260031" in field.value]
 
 
-@pytest.mark.parametrize("number", ["20269999", "abc", "31"])
+@pytest.mark.parametrize("number", ["20269999", "abc", "31", "2026_0031", "020260031", "+20260031"])
 async def test_a_number_that_does_not_exist_says_so_with_the_way_back(user: User, data_dir: Path, number: str) -> None:
-    """RF-7, RNF-10: a number with no job, a text and a number that is not a contract number say in Spanish that the
-    job does not exist, with no fields and with the link to the list."""
+    """RF-7, RNF-10: a number with no job, a text, a number that is not a contract number and one written otherwise
+    than its 8 digits say in Spanish that the job does not exist, with no fields and with the link to the list."""
     _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
 
     await user.open(f"/encargo/{number}")
