@@ -341,6 +341,17 @@ async def test_the_start_date_is_saved_on_leaving_its_field(user: User, data_dir
     assert _field(user, "Fecha de comienzo").value == "05/02/2027"
 
 
+async def test_the_start_date_of_before_can_be_written_again(user: User, data_dir: Path) -> None:
+    """RF-7, RF-43: after a change is saved, writing the date of before is a new change and is saved too."""
+    _store(data_dir, Job(ContractNumber(2026, 31), start_date=date(2027, 2, 5)))
+    await user.open("/encargo/20260031")
+    _write(user, "Fecha de comienzo", "13/02/2027")
+
+    _write(user, "Fecha de comienzo", "05/02/2027")
+
+    assert _stored(data_dir) == ("", "", date(2027, 2, 5))
+
+
 async def test_the_project_and_the_start_date_can_be_left_empty(user: User, data_dir: Path) -> None:
     """RF-7, RF-43: CA-3, both are deleted and saved empty, with no error."""
     _store(
