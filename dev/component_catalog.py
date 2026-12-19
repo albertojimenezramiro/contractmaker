@@ -16,7 +16,7 @@ from contractmaker.domain.formats import InvalidDateError
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, StatusBadge
+from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.new_job_form import NewJobForm
@@ -119,6 +119,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "StatusBadge": {
         "en preparación": lambda: StatusBadge(JobStatus.DRAFT),
         "PDF generado": lambda: StatusBadge(JobStatus.PDF_GENERATED),
+    },
+    "PageHeader": {
+        "con enlace de vuelta": lambda: PageHeader("Encargo 20260025", back=True),
+        "sin enlace de vuelta": lambda: PageHeader("ContractMaker"),
     },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),

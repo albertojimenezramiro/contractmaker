@@ -3,7 +3,7 @@
 from nicegui import ui
 
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import Notice
+from contractmaker.ui.base import Notice, PageHeader
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.new_job_form import NewJobForm
 
@@ -19,7 +19,7 @@ class HomePage(ui.column):
     def __init__(self, open_jobs: OpenJobs, demo_mode: bool) -> None:
         super().__init__()
         with self:
-            ui.label("ContractMaker").classes("text-h4")
+            PageHeader("ContractMaker")
             ui.label("Preparación de ofertas y contratos de 3DMagister")
             if demo_mode:
                 Notice(DEMO_MODE_NOTICE, "warning")

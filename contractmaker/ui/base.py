@@ -18,6 +18,11 @@ NoticeTone = Literal["negative", "warning", "positive"]
 _NOTICE_ICONS: dict[NoticeTone, str] = {"negative": "error", "warning": "warning", "positive": "check_circle"}
 # The look of an amount, for the Amount piece and for the columns of amounts of the tables.
 AMOUNT_CLASSES = "text-right tabular-nums whitespace-nowrap"
+BACK_TO_JOBS = "← Encargos"
+# A plain click on the way back is not followed by the browser: it tells the server, which navigates. The message goes
+# on the same connection as the saving of a field and after it, so the list is drawn with the change already made.
+# With Ctrl, Shift or Command the browser is left to open the link its own way.
+_NAVIGATE_FROM_THE_SERVER = "(e) => { if (!e.ctrlKey && !e.shiftKey && !e.metaKey) { e.preventDefault(); emit(); } }"
 
 STATUS_LABELS = {JobStatus.DRAFT: "en preparación", JobStatus.PDF_GENERATED: "PDF generado"}
 STATUS_COLORS = {JobStatus.DRAFT: "primary", JobStatus.PDF_GENERATED: "positive"}
@@ -125,3 +130,18 @@ class StatusBadge(ui.element):
         super().__init__()
         with self:
             ui.badge(STATUS_LABELS[status], color=STATUS_COLORS[status])
+
+
+class PageHeader(ui.element):
+    """The title of a page and, if asked, the link back to the list of jobs above it (docs/interfaz.md, §2).
+
+    States (in the state catalog): "con enlace de vuelta", "sin enlace de vuelta".
+    """
+
+    def __init__(self, title: str, *, back: bool = False) -> None:
+        super().__init__()
+        with self:
+            if back:
+                link = ui.link(BACK_TO_JOBS, "/")
+                link.on("click", lambda: ui.navigate.to("/"), js_handler=_NAVIGATE_FROM_THE_SERVER)
+            ui.label(title).classes("text-h5")

@@ -9,7 +9,7 @@ cambien ficheros.
 
 ## 1. E1-H3.T1 · La página del encargo, que se abre desde la lista
 
-- [ ] 1.1 Añadir `PageHeader` a `contractmaker/ui/base.py` (design, decisión 3), con sus
+- [x] 1.1 Añadir `PageHeader` a `contractmaker/ui/base.py` (design, decisión 3), con sus
   estados en el docstring y en el catálogo (con y sin enlace de vuelta), y usarla en
   `HomePage` sin enlace. Tests en `tests/ui/test_base.py` (RF-7, RNF-2): muestra su
   título; con `back`, «← Encargos» tiene `href` a `/` y un clic navega desde el servidor;
