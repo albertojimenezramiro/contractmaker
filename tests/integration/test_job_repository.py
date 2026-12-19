@@ -261,6 +261,18 @@ def test_the_job_not_saved_error_has_no_sqlite_detail(read_only_repository: Sqli
     assert "readonly" not in str(caught.value)
 
 
+def _missing_collation_error() -> sqlite3.OperationalError:
+    """A real SQLite error with an extended code of the SQLITE_ERROR family (SQLITE_ERROR_MISSING_COLLSEQ)."""
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.execute("SELECT 1 WHERE 'a' = 'b' COLLATE missing")
+    except sqlite3.OperationalError as error:
+        return error
+    finally:
+        connection.close()
+    raise AssertionError("SQLite accepted a collation that does not exist")
+
+
 class _FailingConnection:
     """Answers every statement with the given SQLite error."""
 
@@ -306,6 +318,18 @@ def test_a_wrong_statement_is_not_a_job_not_saved(tmp_path: Path, operation: str
     repository._connection.execute("ALTER TABLE jobs DROP COLUMN start_date")
     with pytest.raises(sqlite3.OperationalError, match="start_date"):
         getattr(repository, operation)(Job(ContractNumber(2026, 25)))
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_an_extended_generic_error_is_not_a_job_not_saved(tmp_path: Path, operation: str) -> None:
+    """ADR-0018: a programming error with an extended code of the generic SQLITE_ERROR is a bug, not a write
+    failure, so it comes out as it is."""
+    repository = SqliteJobRepository(tmp_path)
+    error = _missing_collation_error()
+    assert error.sqlite_errorname == "SQLITE_ERROR_MISSING_COLLSEQ"
+    with pytest.raises(sqlite3.OperationalError, match="collation"):
+        _fail_with(repository, operation, error)
     repository.close()
 
 
