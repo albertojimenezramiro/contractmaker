@@ -202,7 +202,8 @@ async def test_a_datum_of_only_spaces_is_left_empty(user: User, data_dir: Path) 
 async def test_leaving_a_field_without_changing_it_saves_nothing(
     user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RF-7, RNF-7: only a change is saved, also after one has been saved."""
+    """RF-7, RF-43, RNF-7: only a change is saved, also after one has been saved; a date that does not exist is not
+    one."""
     _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
     saved = _count_saves(monkeypatch)
     await user.open("/encargo/20260031")
@@ -213,6 +214,9 @@ async def test_leaving_a_field_without_changing_it_saves_nothing(
 
     _write(user, "Cliente", "Estudio Martín")
     _leave(user, "Cliente")
+    assert len(saved) == 1
+
+    _write(user, "Fecha de comienzo", "31/02/2027")
     assert len(saved) == 1
 
 
