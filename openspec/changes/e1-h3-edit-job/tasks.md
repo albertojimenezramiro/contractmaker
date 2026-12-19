@@ -25,7 +25,7 @@ cambien ficheros.
   (decisión 2). Tests en `tests/ui/test_job_list.py` (RF-7): CA-1 completo, de la fila a la
   página; la plantilla del número enlaza a la ruta de `job_path` y detiene el clic. Se
   verifica con `./tests.sh` en verde.
-- [ ] 1.4 Abrir la página del encargo al crearlo, sin notificación (decisión 4), y quitar
+- [x] 1.4 Abrir la página del encargo al crearlo, sin notificación (decisión 4), y quitar
   el vaciado del formulario y `JobList.refresh()`. Tests en `tests/ui/test_job_list.py`
   (RF-1, RF-2, RF-5, RF-6): al crear, se ve «Encargo 20260025» con el año en curso; al
   volver, el encargo está en la lista, no está el aviso de lista vacía y el formulario está

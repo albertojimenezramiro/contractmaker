@@ -50,7 +50,7 @@ Quasar, fijados con `app.colors()`, y es la única que se usa fuera de `theme.py
 | `primary` | La acción principal, los enlaces y el foco | #1f5f8b, azul acero oscuro | 6,84 |
 | `negative` | Errores: un dato no válido, no se ha podido guardar | #b3261e, rojo ladrillo | 6,54 |
 | `warning` | Avisos que no son errores: modo de demostración, PDF generado | #8a5a00, ocre oscuro | 5,93 |
-| `positive` | Confirmaciones: encargo creado, PDF generado | #2e7d32, verde oscuro | 5,13 |
+| `positive` | Confirmaciones: PDF generado | #2e7d32, verde oscuro | 5,13 |
 | `muted` | Texto secundario: subtítulos, «sin generar», ayudas | #5f6b76, gris pizarra | 5,45 |
 
 - Todos superan el 4,5:1 de contraste con el blanco, el mínimo para texto normal.
@@ -155,10 +155,12 @@ la interfaz lo llama.
 
 - **Crear un encargo.** El formulario de la lista pide cliente, proyecto y fecha de
   comienzo, con el botón principal «Crear encargo». Ningún dato es obligatorio. Al
-  crearlo, el diseñador ve su número sin buscarlo: con la notificación «Encargo 20260025
-  creado» hasta que exista la página del encargo, y desde E1-H3, abriendo esa página.
+  crearlo se abre su página, donde el diseñador ve su número sin buscarlo.
 - **Editar.** No hay botón «Guardar»: un campo se guarda al salir de él (`blur`), y una
   lista o una casilla, al elegir. Si va bien, no se dice nada.
+  - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
+    clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
+    lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
   en castellano y diciendo qué se espera: «La fecha no existe. Escríbela como
   dd/mm/aaaa». El valor no se guarda, pero el campo conserva lo escrito para corregirlo.
@@ -172,7 +174,7 @@ la interfaz lo llama.
 |---|---|---|
 | Error de campo | Texto `negative` debajo del campo | Un dato no válido |
 | Aviso en pantalla (`Notice`) | Franja en línea que se queda mientras dura la causa | Modo de demostración, encargo con PDF generado, el encargo no se ha guardado, lo que falta para generar el PDF (RF-22) |
-| Notificación (`ui.notify`) | Mensaje pasajero | Solo la confirmación de una acción hecha: «Encargo 20260025 creado», «PDF generado: 20260025 - Interiorismos García.pdf» |
+| Notificación (`ui.notify`) | Mensaje pasajero | Solo la confirmación de una acción hecha: «PDF generado: 20260025 - Interiorismos García.pdf» |
 
 Un error nunca es una notificación, porque desaparece sola. Si guardar falla, el
 formulario conserva lo escrito y aparece un aviso en pantalla `negative`; el detalle

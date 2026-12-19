@@ -62,29 +62,19 @@ class JobList(ui.column):
 
     def __init__(self, open_jobs: OpenJobs) -> None:
         super().__init__()
-        self._open_jobs = open_jobs
+        rows = [job_row(job) for job in open_jobs.list_jobs()]
         with self:
-            self._empty = EmptyState(NO_JOBS)
+            EmptyState(NO_JOBS).set_visibility(not rows)
             # Long texts are split in lines, never cut nor scrolled sideways.
-            self._table = ui.table(columns=COLUMNS, rows=[], row_key="contract_number").props("wrap-cells")
-            self._table.classes("sticky-header")
-            self._table.add_slot("body-cell-contract_number", NUMBER_CELL)
-            self._table.add_slot("body-cell-last_pdf", LAST_PDF_CELL)
-            self._table.add_slot("body-cell-status", STATUS_CELL)
+            table = ui.table(columns=COLUMNS, rows=rows, row_key="contract_number").props("wrap-cells")
+            table.classes("sticky-header")
+            table.add_slot("body-cell-contract_number", NUMBER_CELL)
+            table.add_slot("body-cell-last_pdf", LAST_PDF_CELL)
+            table.add_slot("body-cell-status", STATUS_CELL)
             # Of what Quasar sends, the event, the row and its index, only the number of the row is asked for.
-            self._table.on("rowClick", self._open_job, args=[[], ["contract_number"]])
-        self.refresh()
-
-    def refresh(self) -> None:
-        """Read the jobs again and show them, or the notice that there are none."""
-        rows = self._rows()
-        self._table.rows = rows
-        self._table.set_visibility(bool(rows))
-        self._empty.set_visibility(not rows)
+            table.on("rowClick", self._open_job, args=[[], ["contract_number"]])
+            table.set_visibility(bool(rows))
 
     def _open_job(self, event: events.GenericEventArguments) -> None:
         _, row = event.args
         ui.navigate.to(job_path(row["contract_number"]))
-
-    def _rows(self) -> list[dict[str, str | int]]:
-        return [job_row(job) for job in self._open_jobs.list_jobs()]

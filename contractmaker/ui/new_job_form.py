@@ -7,6 +7,7 @@ from datetime import date
 
 from nicegui import ui
 
+from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError, parse_date
 from contractmaker.domain.job import JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
@@ -20,12 +21,13 @@ logger = logging.getLogger(__name__)
 class NewJobForm(ui.column):
     """The client, the project and the start date, any of them may be left empty, and the button that creates the job.
 
-    If the job cannot be saved, a notice says so until the next attempt and what was written stays (RNF-7).
+    Once the job is created, `on_created` gets its number. If the job cannot be saved, a notice says so until the next
+    attempt and what was written stays (RNF-7).
 
     States (in the state catalog): "vacío", "fecha no válida", "no guardado".
     """
 
-    def __init__(self, open_jobs: OpenJobs, on_created: Callable[[], None]) -> None:
+    def __init__(self, open_jobs: OpenJobs, on_created: Callable[[ContractNumber], None]) -> None:
         super().__init__()
         self._open_jobs = open_jobs
         self._on_created = on_created
@@ -54,11 +56,7 @@ class NewJobForm(ui.column):
             self._not_saved.set_visibility(True)
             return
         self._not_saved.set_visibility(False)
-        self._client_name.value = ""
-        self._project_name.value = ""
-        self._start_date.text = ""
-        ui.notify(f"Encargo {job.contract_number} creado", type="positive")
-        self._on_created()
+        self._on_created(job.contract_number)
 
     def _check_start_date(self) -> None:
         # On leaving the field the error is shown or taken away; nothing else happens.

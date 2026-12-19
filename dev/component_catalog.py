@@ -94,14 +94,14 @@ class _RefusingRepository(InMemoryJobRepository):
 
 
 def _new_job_form_not_saved() -> None:
-    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda: None)
+    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda number: None)
     # What the designer would write in the field; the catalog has no one to type it.
     form._client_name.value = "Interiorismos García"
     form.create()
 
 
 def _new_job_form_with_a_wrong_date() -> None:
-    form = NewJobForm(_open_jobs(), on_created=lambda: None)
+    form = NewJobForm(_open_jobs(), on_created=lambda number: None)
     # What the designer would write in the field; the catalog has no one to type it.
     form._start_date.text = "31/02/2027"
     form.create()
@@ -141,7 +141,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "modo de demostración": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=True),
     },
     "NewJobForm": {
-        "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda: None),
+        "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda number: None),
         "fecha no válida": _new_job_form_with_a_wrong_date,
         "no guardado": _new_job_form_not_saved,
     },
