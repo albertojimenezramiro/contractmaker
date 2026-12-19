@@ -1,0 +1,93 @@
+# Tasks
+
+Cada tarea es un commit (Conventional Commits en inglés, con el id del ticket como
+ámbito) que deja `./tests.sh` en verde. Los tests se escriben antes que el código y se ve
+que fallan. Cada grupo es un ticket, en el orden de implementación de la historia; la
+historia va en una rama, `e1/e1-h3-edit-job`, con un pull request al terminar el último
+ticket. Las tareas de verificación del final de cada grupo no producen commit salvo que
+cambien ficheros.
+
+## 1. E1-H3.T1 · La página del encargo, que se abre desde la lista
+
+- [ ] 1.1 Añadir `PageHeader` a `contractmaker/ui/base.py` (design, decisión 3), con sus
+  estados en el docstring y en el catálogo (con y sin enlace de vuelta), y usarla en
+  `HomePage` sin enlace. Tests en `tests/ui/test_base.py` (RF-7, RNF-2): muestra su
+  título; con `back`, «← Encargos» tiene `href` a `/` y un clic navega desde el servidor;
+  sin él, no hay enlace. Se verifica con `./tests.sh` en verde.
+- [ ] 1.2 Añadir `JobPage` y `JobDataForm`, con los tres campos en solo lectura, la ruta
+  `/encargo/{number}` en `contractmaker/app.py` y `job_path` (decisión 1), con sus estados
+  en el catálogo. Tests en `tests/ui/test_job_page.py` (RF-7, RNF-10): los datos de CA-1 al
+  abrir `/encargo/20260031`; una fecha guardada se ve «05/02/2027»; CA-8, con el número en
+  el título y en ningún campo; 20269999 y `abc` dicen que no existe, con el enlace de
+  vuelta. Añadir los dos componentes a la tabla de la guía de interfaz (§4). Se verifica
+  con `./tests.sh` en verde.
+- [ ] 1.3 Abrir un encargo desde `JobList`, pulsando su fila o con el enlace de su número
+  (decisión 2). Tests en `tests/ui/test_job_list.py` (RF-7): CA-1 completo, de la fila a la
+  página; la plantilla del número enlaza a la ruta de `job_path` y detiene el clic. Se
+  verifica con `./tests.sh` en verde.
+- [ ] 1.4 Abrir la página del encargo al crearlo, sin notificación (decisión 4), y quitar
+  el vaciado del formulario y `JobList.refresh()`. Tests en `tests/ui/test_job_list.py`
+  (RF-1, RF-2, RF-5, RF-6): al crear, se ve «Encargo 20260025» con el año en curso; al
+  volver, el encargo está en la lista, no está el aviso de lista vacía y el formulario está
+  vacío. Adaptar los tests que miraban la lista sin volver a abrirla. En la guía de
+  interfaz: «Crear un encargo» sin la etapa de la notificación, «Encargo 20260025 creado»
+  fuera de la tabla de avisos, y en «Editar» la regla de que se vuelve a la lista desde el
+  servidor. Se verifica con `./tests.sh` en verde.
+- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-UI-1 a C-UI-6 y la
+  condición propia del ticket (al crear se abre la página). A mano, con `./start.sh` y
+  Chrome a 1366 × 768: CA-1 y CA-8; abrir con la fila, con el teclado y en otra pestaña con
+  Ctrl, sin que cambie la actual; crear y volver. Con `./components.sh`, los estados de
+  `PageHeader`, `JobPage`, `JobDataForm`, `HomePage` y `JobList`. El usuario aprueba
+  `PageHeader` (C-UI-5).
+
+## 2. E1-H3.T2 · El cliente y el proyecto se cambian en la página y se guardan al salir del campo
+
+- [ ] 2.1 Hacer editables el cliente y el proyecto en `JobDataForm`, guardándolos al salir
+  del campo solo si han cambiado (decisión 5). Tests en `tests/ui/test_job_page.py` (RF-7,
+  RF-1, RNF-7), leyendo la base de datos: CA-2, de la página a la lista; el proyecto
+  vacío; CA-4, con el campo vacío al salir; salir sin cambiar no llama a `save`; CA-11, con
+  dos usuarios que cambian cada uno un dato, y con el segundo saliendo antes de un cliente
+  antiguo sin cambiarlo. Añadir a la guía de interfaz («Editar») la regla de guardar solo
+  lo cambiado. Se verifica con `./tests.sh` en verde.
+- [ ] 2.2 Avisar si el cambio no se guarda, y reintentarlo (decisión 6), con el estado «no
+  guardado» de `JobDataForm` en el catálogo. Tests en `tests/ui/test_job_page.py` (RNF-7,
+  RNF-10, ADR-0018): CA-10, con el aviso, el campo con «Estudio Martín» y el error en el
+  registro; el reintento al salir de otro campo sin cambiarlo quita el aviso y guarda; un
+  segundo fallo lo deja; un error de programación no muestra el aviso. Añadir a la guía
+  («Editar») la regla del reintento. Se verifica con `./tests.sh` en verde.
+- [ ] 2.3 Añadir a `tests/integration/test_durability.py` el cierre forzado después de un
+  cambio (RNF-7, RF-4, ADR-0016): CA-9, un proceso cambia con `OpenJobs` el proyecto del
+  20260031, ya guardado, y muere con `SIGKILL`; al reabrir, el cambio está. El código ya
+  lo cumple: se comprueba que el test falla si el proceso no llama a `save`. Se verifica
+  con `./tests.sh` en verde.
+- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6. A
+  mano, con `./start.sh` y Chrome a 1366 × 768: CA-2, pulsando «← Encargos» nada más
+  escribir, varias veces, y con el botón Atrás; CA-4; CA-9, matando el contenedor con
+  `docker kill`; CA-10, con un directorio de datos de prueba sin escritura, y su reintento;
+  CA-11, con dos pestañas. Con `./components.sh`, los estados de `JobDataForm` y `JobPage`.
+
+## 3. E1-H3.T3 · La fecha de comienzo se cambia en la página
+
+- [ ] 3.1 Cambiar `on_blur` por `on_commit` en `DateField`, que salta también al elegir en
+  el calendario (decisión 7), y usarlo en `NewJobForm`. Tests en `tests/ui/test_base.py`
+  (RF-43): salta al salir del campo y al elegir un día, con el texto ya cambiado; no salta
+  mientras se escribe. En `tests/ui/test_job_list.py` (RF-43): elegir un día quita el error
+  de la fecha del formulario. Se verifica con `./tests.sh` en verde.
+- [ ] 3.2 Hacer editable la fecha de comienzo en `JobDataForm`, con el estado «fecha no
+  válida» en el catálogo. Tests en `tests/ui/test_job_page.py` (RF-7, RF-43, RNF-10),
+  leyendo la base de datos: CA-3, con el proyecto y la fecha; CA-5; CA-6, con el error, el
+  campo con «31/02/2027» y 05/02/2027 guardada; el error desaparece al volver a 05/02/2027;
+  CA-7, sin aviso; un día elegido en el calendario se guarda sin salir del campo, y al
+  quitarlo la fecha queda vacía. Añadir a la guía («Editar») la regla del calendario. Se
+  verifica con `./tests.sh` en verde.
+- [ ] 3.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+  `./start.sh` y Chrome a 1366 × 768: CA-3, CA-5, CA-6 y CA-7; elegir un día en el
+  calendario y volver a abrir el encargo sin tocar nada más. Con `./components.sh`, los
+  estados de `DateField`, `JobDataForm` y `NewJobForm`.
+
+## Workflow follow-up
+
+- En cada ticket, tras su grupo: `/openspec-verify-change`, `/adversarial-review` y el
+  push de la rama.
+- En el último ticket (E1-H3.T3), `/openspec-archive-change` y el pull request de la
+  historia.
