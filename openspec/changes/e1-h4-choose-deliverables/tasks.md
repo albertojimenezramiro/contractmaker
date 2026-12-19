@@ -20,7 +20,7 @@ que cambien ficheros.
   quitan los espacios de los extremos y una de solo espacios queda vacía; 140 caracteres
   se aceptan enteros y 141 se rechazan, sin cambiar la nota anterior; anotar uno quitado es
   un error; con «PDF generado» no se anota. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Apuntar en el README de E2 que los entregables creados en E1 no tienen órdenes
+- [x] 1.3 Apuntar en el README de E2 que los entregables creados en E1 no tienen órdenes
   habituales (RF-41), para decidir allí qué se hace con ellos. Se verifica leyendo la nota.
 - [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (la nota en el README de E2).
