@@ -72,7 +72,7 @@ cambien ficheros.
   registro; el reintento al salir de otro campo sin cambiarlo quita el aviso y guarda; un
   segundo fallo lo deja; un error de programación no muestra el aviso. Añadir a la guía
   («Editar») la regla del reintento. Se verifica con `./tests.sh` en verde.
-- [ ] 2.3 Añadir a `tests/integration/test_durability.py` el cierre forzado después de un
+- [x] 2.3 Añadir a `tests/integration/test_durability.py` el cierre forzado después de un
   cambio (RNF-7, RF-4, ADR-0016): CA-9, un proceso cambia con `OpenJobs` el proyecto del
   20260031, ya guardado, y muere con `SIGKILL`; al reabrir, el cambio está. El código ya
   lo cumple: se comprueba que el test falla si el proceso no llama a `save`. Se verifica
