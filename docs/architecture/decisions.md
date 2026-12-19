@@ -45,6 +45,7 @@ decisión está en su ADR.
 | D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Decidida → [ADR-0011](adr/0011-integracion-continua-github-actions.md) | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
 | D-13 | Coherencia de la interfaz: dónde vive el tema, cómo se vigila y cómo se declaran y se miran los estados de cada componente | Transversal | Decidida → [ADR-0017](adr/0017-tema-y-catalogo-de-estados.md) | D-4, D-10 | antes de E1-1.3 | que el producto no muestre nada de desarrollo y que todo corra dentro del contenedor |
 | D-14 | Cómo se informa de un fallo al guardar: qué error cruza las capas y qué ve el diseñador | Transversal | Dada (existente) → [ADR-0018](adr/0018-fallo-al-guardar-error-del-dominio.md) | D-3, D-5 | antes de E1-H3 | que la interfaz no dependa del mecanismo de persistencia (ADR-0016) |
+| D-15 | Cómo se guardan las fechas | Transversal | Dada (existente) → [ADR-0019](adr/0019-fechas-como-texto-iso.md) | D-5 | antes de E3 | que la fecha guardada no dependa del formato de pantalla |
 
 Notas del mapa:
 
