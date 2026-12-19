@@ -6,7 +6,7 @@ Run it with ./components.sh and open http://localhost:8081. Each state is declar
 
 import unicodedata
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from nicegui import ui
@@ -16,9 +16,11 @@ from contractmaker.domain.formats import InvalidDateError
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, StatusBadge
+from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
+from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
+from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.new_job_form import NewJobForm
 from contractmaker.ui.theme import apply_theme
 
@@ -67,6 +69,16 @@ LONG_EMPTY_STATE = (
 )
 
 
+def _job_with_data() -> Job:
+    return Job(
+        ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)
+    )
+
+
+def _job_data_form(job: Job) -> None:
+    JobDataForm(_open_jobs(job), job.contract_number)
+
+
 def _date_field(text: str = "", error: str | None = None) -> None:
     field = DateField("Fecha de comienzo")
     field.text = text
@@ -80,16 +92,37 @@ class _RefusingRepository(InMemoryJobRepository):
     def add(self, job: Job) -> None:
         raise JobNotSavedError
 
+    def save(self, job: Job) -> None:
+        raise JobNotSavedError
+
+
+def _job_data_form_not_saved() -> None:
+    job = _job_with_data()
+    repository = _RefusingRepository()
+    # The job was there before the data directory stopped taking writes.
+    InMemoryJobRepository.add(repository, job)
+    form = JobDataForm(OpenJobs(repository, clock=_fixed_clock), job.contract_number)
+    # What leaving a changed field does; the catalog has no one to leave it.
+    form._save()
+
+
+def _job_data_form_with_a_wrong_date() -> None:
+    job = _job_with_data()
+    form = JobDataForm(_open_jobs(job), job.contract_number)
+    # What the designer would write in the field; the catalog has no one to type it.
+    form._start_date.text = "31/02/2027"
+    form._commit_start_date()
+
 
 def _new_job_form_not_saved() -> None:
-    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda: None)
+    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda number: None)
     # What the designer would write in the field; the catalog has no one to type it.
     form._client_name.value = "Interiorismos García"
     form.create()
 
 
 def _new_job_form_with_a_wrong_date() -> None:
-    form = NewJobForm(_open_jobs(), on_created=lambda: None)
+    form = NewJobForm(_open_jobs(), on_created=lambda number: None)
     # What the designer would write in the field; the catalog has no one to type it.
     form._start_date.text = "31/02/2027"
     form.create()
@@ -120,12 +153,16 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "en preparación": lambda: StatusBadge(JobStatus.DRAFT),
         "PDF generado": lambda: StatusBadge(JobStatus.PDF_GENERATED),
     },
+    "PageHeader": {
+        "con enlace de vuelta": lambda: PageHeader("Encargo 20260025", back=True),
+        "sin enlace de vuelta": lambda: PageHeader("ContractMaker"),
+    },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),
         "modo de demostración": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=True),
     },
     "NewJobForm": {
-        "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda: None),
+        "vacío": lambda: NewJobForm(_open_jobs(), on_created=lambda number: None),
         "fecha no válida": _new_job_form_with_a_wrong_date,
         "no guardado": _new_job_form_not_saved,
     },
@@ -133,6 +170,17 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "sin encargos": lambda: JobList(_open_jobs()),
         "con encargos": lambda: JobList(_open_jobs(*_sample_jobs())),
         "nombre largo": lambda: JobList(_open_jobs(Job(ContractNumber(2026, 25), LONG_CLIENT_NAME, LONG_PROJECT_NAME))),
+    },
+    "JobPage": {
+        "con datos": lambda: JobPage(_open_jobs(_job_with_data()), "20260025"),
+        "sin datos": lambda: JobPage(_open_jobs(Job(ContractNumber(2026, 27))), "20260027"),
+        "encargo que no existe": lambda: JobPage(_open_jobs(), "20269999"),
+    },
+    "JobDataForm": {
+        "con datos": lambda: _job_data_form(_job_with_data()),
+        "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
+        "no guardado": _job_data_form_not_saved,
+        "fecha no válida": _job_data_form_with_a_wrong_date,
     },
 }
 

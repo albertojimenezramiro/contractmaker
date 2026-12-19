@@ -1,4 +1,4 @@
-"""Base pieces of the interface: Notice, DateField, Amount, EmptyState and StatusBadge (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
 
 from decimal import Decimal
 
@@ -7,7 +7,16 @@ from nicegui import ui
 from nicegui.testing import User
 
 from contractmaker.domain.job import JobStatus
-from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, Amount, DateField, EmptyState, Notice, StatusBadge
+from contractmaker.ui.base import (
+    AMOUNT_CLASSES,
+    STATUS_CELL,
+    Amount,
+    DateField,
+    EmptyState,
+    Notice,
+    PageHeader,
+    StatusBadge,
+)
 
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 NOT_SAVED = "No se ha podido guardar el encargo. Comprueba que se puede escribir en el directorio de datos."
@@ -43,12 +52,14 @@ async def test_a_notice_can_be_hidden_and_shown_again(user: User) -> None:
     await user.should_see(NOT_SAVED)
 
 
-async def _open_date_field(user: User) -> DateField:
+async def _open_date_field(user: User, commits: list[str] | None = None) -> DateField:
+    """A DateField on its own page. With `commits`, it keeps there the text the field has each time it is committed."""
     fields: list[DateField] = []
 
     @ui.page("/date-field-check")
     def page() -> None:
-        fields.append(DateField("Fecha de comienzo"))
+        on_commit = None if commits is None else lambda: commits.append(fields[0].text)
+        fields.append(DateField("Fecha de comienzo", on_commit=on_commit))
 
     await user.open("/date-field-check")
     [field] = fields
@@ -66,6 +77,22 @@ async def test_a_date_field_writes_the_day_chosen_in_the_calendar(user: User) ->
     # Quasar gives the chosen day in the format of the calendar mask.
     calendar.set_value("05/02/2027")
     assert field.text == "05/02/2027"
+
+
+async def test_a_date_field_is_committed_on_leaving_it_and_on_choosing_a_day(user: User) -> None:
+    """RF-43: what was written is committed on leaving the field and not while writing; a day chosen in the calendar,
+    which does not leave the field, is committed at once, with the day already in the field."""
+    commits: list[str] = []
+    field = await _open_date_field(user, commits)
+
+    # As while writing: the field and the calendar bound to it change, and nothing is committed.
+    field.text = "05/02/2027"
+    assert commits == []
+    user.find(kind=ui.input).trigger("blur")
+    assert commits == ["05/02/2027"]
+    # What Quasar sends when a day is pressed.
+    user.find(ui.date).trigger("update:model-value", "13/02/2027")
+    assert commits == ["05/02/2027", "13/02/2027"]
 
 
 async def test_a_date_field_shows_its_error_below_and_keeps_what_was_written(user: User) -> None:
@@ -136,3 +163,43 @@ def test_the_status_cell_of_a_table_names_the_color_of_each_status() -> None:
     # The whole binding: without the leading colon, Vue would pass the expression as the name of a color.
     assert ''':color="{'en preparación': 'primary', 'PDF generado': 'positive'}[props.value]"''' in STATUS_CELL
     assert ':label="props.value"' in STATUS_CELL
+
+
+async def _open_page_header(user: User, *, back: bool) -> None:
+    @ui.page("/page-header-check")
+    def page() -> None:
+        PageHeader("Encargo 20260031", back=back)
+
+    await user.open("/page-header-check")
+
+
+async def test_a_page_header_shows_its_title(user: User) -> None:
+    """RF-7, RNF-2: each page says what it is, with the size of a page title."""
+    await _open_page_header(user, back=False)
+    await user.should_see("Encargo 20260031")
+    [title] = user.find("Encargo 20260031").elements
+    assert "text-h5" in title.classes
+
+
+async def test_the_way_back_of_a_page_header_is_a_link_that_navigates_from_the_server(user: User) -> None:
+    """RF-7, RNF-2: "← Encargos" is a real link to the list, but a plain click is handled by the server, which goes
+    there after whatever the page had already sent; with Ctrl, Shift or Command the browser acts."""
+    await _open_page_header(user, back=True)
+    [link] = user.find(ui.link).elements
+    assert (link.text, link.props["href"]) == ("← Encargos", "/")
+    # The browser part, which the simulated user does not run: only the text of the handler can be checked.
+    [listener] = [each for each in link._event_listeners.values() if each.type == "click"]
+    assert listener.js_handler == (
+        "(e) => { if (!e.ctrlKey && !e.shiftKey && !e.metaKey) { e.preventDefault(); emit(); } }"
+    )
+
+    # trigger() and not click(): click() would also follow the href, as if the browser had done it.
+    user.find("← Encargos").trigger("click")
+
+    await user.should_see("Preparación de ofertas y contratos")
+
+
+async def test_a_page_header_without_a_way_back_has_no_link(user: User) -> None:
+    """RF-7: the list of jobs is the first page, with nowhere to go back to."""
+    await _open_page_header(user, back=False)
+    await user.should_not_see(kind=ui.link)

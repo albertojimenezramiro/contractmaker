@@ -12,8 +12,8 @@ La página de inicio SHALL permitir crear un encargo con el cliente, el proyecto
 fecha de comienzo, y cualquiera de los tres puede quedar vacío. Los espacios del
 principio y del final de cada dato MUST quitarse, así que un dato formado solo por
 espacios cuenta como vacío. El encargo nuevo MUST recibir su número de contrato y
-quedar «en preparación», y el diseñador SHALL ver ese número al crearlo, sin buscarlo
-(RF-1, RF-2).
+quedar «en preparación», y al crearlo SHALL abrirse su página, donde el diseñador ve ese
+número sin buscarlo (RF-1, RF-2).
 
 #### Scenario: Crear un encargo
 - **GIVEN** que no hay ningún encargo
@@ -23,13 +23,13 @@ quedar «en preparación», y el diseñador SHALL ver ese número al crearlo, si
 #### Scenario: El diseñador ve el número que le corresponde al crearlo
 - **GIVEN** que no hay ningún encargo y es 2026
 - **WHEN** el diseñador crea un encargo
-- **THEN** ve en pantalla «Encargo 20260025 creado»
+- **THEN** se abre la página del encargo, con el título «Encargo 20260025»
 
 #### Scenario: Se puede crear solo con el cliente
 - **GIVEN** que no hay ningún encargo
 - **WHEN** el diseñador crea un encargo solo con el cliente «Interiorismos García»
 - **THEN** existe el encargo 20260025 de «Interiorismos García», sin proyecto ni fecha de comienzo
-- **AND** aparece en la lista de encargos
+- **AND** aparece en la lista de encargos al volver a ella
 
 #### Scenario: Cliente vacío
 - **GIVEN** que no hay ningún encargo
@@ -48,8 +48,8 @@ quedar «en preparación», y el diseñador SHALL ver ese número al crearlo, si
 
 #### Scenario: El formulario queda listo para el siguiente encargo
 - **GIVEN** que el diseñador acaba de crear un encargo con los tres datos
-- **WHEN** termina la creación
-- **THEN** los tres campos del formulario quedan vacíos
+- **WHEN** vuelve a la lista de encargos
+- **THEN** los tres campos del formulario están vacíos
 
 ### Requirement: Lista de encargos
 La página de inicio SHALL mostrar todos los encargos con su número de contrato, cliente,
@@ -73,8 +73,9 @@ vacío MUST verse en blanco y un texto largo MUST verse entero (RF-5, RNF-6, RNF
 - **THEN** el estado del 20260031 es «en preparación» y el del 20260032, «PDF generado»
 
 #### Scenario: Encargo recién creado
-- **WHEN** se crea un encargo desde la página de inicio
-- **THEN** aparece en la lista sin recargar la página
+- **GIVEN** que el diseñador acaba de crear un encargo y está en su página
+- **WHEN** vuelve a la lista con «← Encargos»
+- **THEN** el encargo aparece en la lista
 
 #### Scenario: La lista tiene los 500 encargos en 2 segundos o menos
 - **GIVEN** que existen 500 encargos
@@ -170,8 +171,8 @@ en la lista y el detalle técnico SHALL ir solo al registro (RNF-7, RNF-10).
 ### Requirement: Lista vacía
 Sin encargos, en el sitio de la lista el diseñador SHALL ver «Todavía no hay encargos.
 Crea el primero con el formulario de arriba.», que remite al formulario de crear un
-encargo de la misma página. Al crear el primer encargo, el aviso MUST desaparecer y la
-lista mostrarlo, sin recargar la página (RF-6).
+encargo de la misma página. Creado el primer encargo, al volver a la lista el aviso MUST
+haber desaparecido y la lista SHALL mostrarlo (RF-6).
 
 #### Scenario: Sin encargos, la lista lo indica y ofrece crear uno
 - **GIVEN** que no hay ningún encargo
@@ -181,8 +182,8 @@ lista mostrarlo, sin recargar la página (RF-6).
 
 #### Scenario: Al crear el primer encargo, la lista deja de estar vacía
 - **GIVEN** que no hay ningún encargo y es 2026
-- **WHEN** el diseñador crea desde la lista vacía un encargo de «Interiorismos García»
-- **THEN** el aviso de que no hay encargos desaparece
+- **WHEN** el diseñador crea desde la lista vacía un encargo de «Interiorismos García» y vuelve a la lista
+- **THEN** ya no está el aviso de que no hay encargos
 - **AND** la lista muestra el encargo 20260025 de «Interiorismos García»
 
 ### Requirement: Fecha del último PDF
@@ -194,3 +195,123 @@ encargo leído de los datos guardados la tiene siempre vacía.
 - **GIVEN** que no hay ningún encargo
 - **WHEN** el diseñador crea un encargo
 - **THEN** el encargo no tiene fecha del último PDF
+
+### Requirement: Abrir un encargo desde la lista
+Cada encargo SHALL abrirse desde la lista, pulsando su fila o el enlace de su número, en
+una página propia que muestra su número de contrato, su estado, su cliente, su proyecto y
+su fecha de comienzo («dd/mm/aaaa»), con los datos vacíos en blanco, y un enlace para
+volver a la lista. El número MUST NOT poder cambiarse. Un número que no existe MUST
+decirlo en castellano (RF-7, RNF-2, RNF-10).
+
+#### Scenario: Un encargo se abre desde la lista y muestra sus datos
+- **GIVEN** que existe el encargo 20260031 de «Interiorismos García», sin proyecto y sin fecha de comienzo
+- **WHEN** el diseñador pulsa su fila en la lista de encargos
+- **THEN** ve «Encargo 20260031», el cliente «Interiorismos García», el proyecto y la fecha de comienzo vacíos, y el estado «en preparación»
+
+#### Scenario: El número es un enlace al encargo
+- **GIVEN** que existe el encargo 20260031
+- **WHEN** el diseñador sigue el enlace de su número en la lista, con el teclado o en otra pestaña
+- **THEN** se abre la página del encargo 20260031
+
+#### Scenario: El número de contrato no se puede cambiar
+- **GIVEN** que existe el encargo 20260031
+- **WHEN** el diseñador abre su página
+- **THEN** ve el número 20260031 como texto, y ningún campo de la página lo contiene
+
+#### Scenario: Volver a la lista
+- **GIVEN** que el diseñador tiene abierto el encargo 20260031
+- **WHEN** pulsa «← Encargos»
+- **THEN** ve la lista de encargos
+
+#### Scenario: Un encargo que no existe
+- **GIVEN** que no existe el encargo 20269999
+- **WHEN** el diseñador abre la dirección `/encargo/20269999`
+- **THEN** ve «No existe el encargo 20269999.» y el enlace para volver a la lista
+
+#### Scenario: Una dirección que no lleva un número de contrato
+- **WHEN** el diseñador abre la dirección `/encargo/abc`
+- **THEN** ve «No existe el encargo abc.» y el enlace para volver a la lista
+
+### Requirement: Cambiar el cliente y el proyecto de un encargo
+La página del encargo SHALL permitir cambiar su cliente y su proyecto, y dejarlos vacíos.
+Cada dato SHALL guardarse al salir de su campo, sin botón y sin decir nada si va bien, y
+solo si el diseñador lo ha cambiado en ese campo. Los espacios de los extremos MUST
+quitarse: un dato de solo espacios queda vacío (RF-7, RF-1, RNF-7).
+
+#### Scenario: Un dato se completa o se corrige, y el cambio se ve en la lista
+- **GIVEN** que el encargo 20260031 tiene el cliente «Interiorismos Garcia» y no tiene proyecto
+- **WHEN** el diseñador lo abre, corrige el cliente a «Interiorismos García», escribe el proyecto «Reforma para baño estrecho» y vuelve a la lista
+- **THEN** la lista muestra el 20260031 con el cliente «Interiorismos García» y el proyecto «Reforma para baño estrecho»
+
+#### Scenario: El proyecto se puede dejar vacío
+- **GIVEN** que el encargo 20260031 tiene el proyecto «Reforma para baño estrecho»
+- **WHEN** el diseñador borra el proyecto y sale del campo
+- **THEN** al volver a abrir el encargo, el proyecto está vacío
+
+#### Scenario: Un dato cambiado a solo espacios cuenta como vacío
+- **GIVEN** que el encargo 20260031 tiene el cliente «Interiorismos García»
+- **WHEN** el diseñador cambia el cliente a un texto formado solo por espacios y sale del campo
+- **THEN** el campo del cliente queda vacío
+- **AND** al volver a abrir el encargo, el cliente está vacío
+
+#### Scenario: Salir de un campo sin cambiarlo no guarda nada
+- **GIVEN** que el diseñador tiene abierto el encargo 20260031
+- **WHEN** entra en el campo del cliente y sale sin cambiarlo
+- **THEN** el encargo no se guarda
+
+### Requirement: Aviso si un cambio no se ha guardado
+Si un cambio no se puede guardar, el diseñador MUST ver en la página del encargo, en
+castellano, un aviso de que el cambio no se ha guardado y qué puede hacer. El campo MUST
+conservar lo escrito y el detalle técnico SHALL ir solo al registro. El guardado SHALL
+reintentarse al salir de cualquier campo, y el aviso MUST quedarse hasta que un guardado
+vaya bien (RNF-7, RNF-10).
+
+#### Scenario: Si no se puede guardar un cambio, se avisa
+- **GIVEN** que el encargo 20260031 tiene el cliente «Interiorismos García» y el directorio de datos no admite escritura
+- **WHEN** el diseñador cambia el cliente a «Estudio Martín» y sale del campo
+- **THEN** ve «No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos.»
+- **AND** el campo del cliente sigue teniendo «Estudio Martín»
+
+#### Scenario: El cambio se guarda al reintentarlo
+- **GIVEN** que el cambio del cliente a «Estudio Martín» no se ha podido guardar y el directorio de datos vuelve a admitir escritura
+- **WHEN** el diseñador entra en un campo y sale de él, aunque no lo cambie
+- **THEN** el aviso desaparece
+- **AND** al volver a abrir el encargo, el cliente es «Estudio Martín»
+
+### Requirement: Cambiar la fecha de comienzo de un encargo
+La página del encargo SHALL permitir escribir, corregir y borrar la fecha de comienzo, y
+guardarla al salir del campo o al elegir un día en el calendario. Una fecha que no existe
+MUST NOT guardarse: el diseñador ve debajo del campo, en castellano, que no existe, el
+campo conserva lo escrito y el encargo, la fecha anterior. Una fecha anterior a hoy se
+acepta sin aviso (RF-7, RF-43, RNF-10).
+
+#### Scenario: La fecha de comienzo se completa cuando ya se conoce
+- **GIVEN** que el encargo 20260031 no tiene fecha de comienzo
+- **WHEN** el diseñador escribe la fecha de comienzo 05/02/2027 y sale del campo
+- **THEN** al volver a abrir el encargo, su fecha de comienzo es 05/02/2027
+
+#### Scenario: El proyecto y la fecha se pueden dejar vacíos
+- **GIVEN** que el encargo 20260031 tiene el proyecto «Reforma para baño estrecho» y la fecha de comienzo 05/02/2027
+- **WHEN** el diseñador borra el proyecto y la fecha de comienzo
+- **THEN** al volver a abrir el encargo, el proyecto y la fecha de comienzo están vacíos
+
+#### Scenario: Una fecha elegida en el calendario se guarda al elegirla
+- **GIVEN** que el encargo 20260031 tiene la fecha de comienzo 05/02/2027
+- **WHEN** el diseñador elige el 13 de febrero de 2027 en el calendario, sin hacer nada más
+- **THEN** al volver a abrir el encargo, su fecha de comienzo es 13/02/2027
+
+#### Scenario: Una fecha no válida no se acepta y se conserva la anterior
+- **GIVEN** que el encargo 20260031 tiene la fecha de comienzo 05/02/2027
+- **WHEN** el diseñador la cambia a «31/02/2027» y sale del campo
+- **THEN** ve «La fecha no existe. Escríbela como dd/mm/aaaa» debajo del campo, que conserva «31/02/2027»
+- **AND** al volver a abrir el encargo, su fecha de comienzo sigue siendo 05/02/2027
+
+#### Scenario: El error de la fecha desaparece al corregirla
+- **GIVEN** que el encargo 20260031 tiene la fecha de comienzo 05/02/2027 y el diseñador ve el error de «31/02/2027»
+- **WHEN** vuelve a escribir 05/02/2027 y sale del campo
+- **THEN** el error desaparece
+
+#### Scenario: Se acepta cambiar a una fecha anterior a hoy
+- **GIVEN** que hoy es 13/12/2026 y el encargo 20260031 no tiene fecha de comienzo
+- **WHEN** el diseñador escribe la fecha de comienzo 01/12/2026 y sale del campo
+- **THEN** la fecha se guarda, sin ningún aviso

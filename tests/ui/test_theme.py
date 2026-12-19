@@ -156,6 +156,20 @@ async def test_the_theme_brings_the_rule_of_the_sticky_header(user: User) -> Non
     assert "position: sticky; top: 0" in response.text
 
 
+async def test_the_theme_gives_the_links_the_primary_color(user: User) -> None:
+    """ADR-0017, RNF-2: NiceGUI paints its links with a fixed blue; every page gets the rule that takes the color of
+    the theme."""
+    apply_theme()
+
+    @ui.page("/theme-check")
+    def page() -> None:
+        ui.link("any link", "/")
+
+    await user.open("/theme-check")
+    response = await user.http_client.get("/theme-check")
+    assert ".nicegui-link { color: var(--q-primary); }" in response.text
+
+
 async def test_a_date_field_looks_like_the_other_fields(user: User) -> None:
     """ADR-0017: DateField contains a ui.input instead of inheriting from it, so the theme reaches its field too."""
     apply_theme()

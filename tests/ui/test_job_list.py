@@ -1,4 +1,4 @@
-"""Creating jobs and listing them on the home page."""
+"""Creating jobs, listing them on the home page and opening them from the list."""
 
 from collections.abc import Callable
 from datetime import date, datetime
@@ -13,7 +13,7 @@ from nicegui.testing import User
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState
+from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState, Notice
 from contractmaker.ui.job_list import JobList, job_row
 
 
@@ -48,6 +48,14 @@ def _create(user: User, client_name: str = "", project_name: str = "", start_dat
     user.find("Crear encargo").click()
 
 
+async def _back_to_the_list(user: User) -> None:
+    """From the page that creating a job opens, back to the list with "← Encargos"."""
+    # Waiting for the page first: the navigation to it is still pending right after the click that creates the job.
+    await user.should_see("← Encargos")
+    user.find("← Encargos").trigger("click")
+    await user.should_see("Preparación de ofertas y contratos")
+
+
 def _stored(data_dir: Path) -> list[tuple[ContractNumber, str, str, date | None, JobStatus]]:
     repository = SqliteJobRepository(data_dir)
     jobs = repository.list_jobs()
@@ -62,12 +70,13 @@ def _store(data_dir: Path, *jobs: Job) -> None:
     repository.close()
 
 
-async def test_created_job_appears_in_the_list_without_reloading(user: User, data_dir: Path) -> None:
-    """RF-1, RF-2, RF-5: a new job shows its number, its client and "en preparación", and is saved."""
+async def test_a_created_job_is_in_the_list_on_going_back(user: User, data_dir: Path) -> None:
+    """RF-1, RF-2, RF-5: a new job is listed with its number, its client and "en preparación", and is saved."""
     await user.open("/")
     assert _rows(user) == []
 
     _create(user, "Interiorismos García")
+    await _back_to_the_list(user)
 
     number = _first_number_of_this_year()
     assert _rows(user) == [(number, "Interiorismos García", "en preparación")]
@@ -108,13 +117,16 @@ async def test_two_users_get_different_consecutive_numbers(
     await other.open("/")
 
     _create(user, "Primera pestaña")
+    await user.should_see(f"Encargo {existing + 1}")
     _create(other, "Segunda pestaña")
+    await other.should_see(f"Encargo {existing + 2}")
 
     expected = [
         (existing + 2, "Segunda pestaña", "en preparación"),
         (existing + 1, "Primera pestaña", "en preparación"),
         (existing, "Interiorismos García", "en preparación"),
     ]
+    await other.open("/")
     assert _rows(other) == expected
     await user.open("/")
     assert _rows(user) == expected
@@ -135,17 +147,23 @@ async def test_a_job_is_created_with_its_three_data(user: User, data_dir: Path) 
     ]
 
 
-async def test_the_designer_sees_the_number_of_the_new_job(user: User) -> None:
-    """RF-2: CA-2, the number is shown when the job is created, without looking for it."""
+async def test_creating_a_job_opens_its_page_with_its_number(user: User) -> None:
+    """RF-2: CA-2, creating a job opens its page, where the number is seen without looking for it, and there is no
+    notification."""
     await user.open("/")
-    _create(user)
-    assert user.notify.contains(f"Encargo {_first_number_of_this_year()} creado")
+    _create(user, "Interiorismos García", "Reforma para baño estrecho", "05/02/2027")
+
+    await user.should_see(f"Encargo {_first_number_of_this_year()}")
+    fields = [_field(user, label).value for label in ("Cliente", "Proyecto", "Fecha de comienzo")]
+    assert fields == ["Interiorismos García", "Reforma para baño estrecho", "05/02/2027"]
+    assert not user.notify.messages
 
 
 async def test_a_job_can_be_created_with_only_the_client(user: User, data_dir: Path) -> None:
     """RF-1: CA-3, the job has no project nor start date and is in the list."""
     await user.open("/")
     _create(user, "Interiorismos García")
+    await _back_to_the_list(user)
     number = _first_number_of_this_year()
     assert _stored(data_dir) == [(ContractNumber.from_int(number), "Interiorismos García", "", None, JobStatus.DRAFT)]
     assert _rows(user) == [(number, "Interiorismos García", "en preparación")]
@@ -166,10 +184,11 @@ async def test_data_made_only_of_spaces_are_empty(user: User, data_dir: Path) ->
     assert not _field(user, "Fecha de comienzo").error
 
 
-async def test_the_three_fields_are_empty_after_creating(user: User) -> None:
+async def test_the_three_fields_are_empty_on_going_back_after_creating(user: User) -> None:
     """RF-1: the form is ready for the next job, which does not take the data of the previous one by accident."""
     await user.open("/")
     _create(user, "Interiorismos García", "Reforma para baño estrecho", "05/02/2027")
+    await _back_to_the_list(user)
     assert [_field(user, label).value for label in ("Cliente", "Proyecto", "Fecha de comienzo")] == ["", "", ""]
 
 
@@ -188,6 +207,19 @@ async def test_a_wrong_date_shows_its_error_on_leaving_the_field(user: User, dat
         start_date.value = text
         user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
         assert start_date.error == (INVALID_DATE if text == "31/02/2027" else None)
+
+
+async def test_choosing_a_day_in_the_calendar_takes_the_date_error_away(user: User) -> None:
+    """RF-43: a day chosen in the calendar is checked at once, without leaving the field."""
+    await user.open("/")
+    start_date = _field(user, "Fecha de comienzo")
+    _fill(user, start_date="31/02/2027")
+    user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+    assert start_date.error == INVALID_DATE
+
+    user.find(ui.date).trigger("update:model-value", "28/02/2027")
+
+    assert (start_date.error, start_date.value) == (None, "28/02/2027")
 
 
 @pytest.mark.parametrize("text", ["31/02/2027", "mañana"])
@@ -239,7 +271,10 @@ async def test_the_designer_is_told_when_the_job_is_not_saved(
     assert record.exc_info[0] is JobNotSavedError
 
     monkeypatch.setattr(SqliteJobRepository, "add", original_add)
+    [notice] = user.find(Notice).elements
     user.find("Crear encargo").click()
+    assert not notice.visible
+    await _back_to_the_list(user)
     await user.should_not_see(NOT_SAVED)
     assert _rows(user) == [(_first_number_of_this_year(), "Interiorismos García", "en preparación")]
 
@@ -347,10 +382,12 @@ async def test_a_long_text_is_shown_whole(user: User, data_dir: Path) -> None:
     assert table.props["wrap-cells"] is True
 
 
-async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_text(user: User) -> None:
+async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_text(
+    user: User, data_dir: Path
+) -> None:
     """RF-5, RNF-10: the total goes to the right like every amount, and "sin generar" in the muted color."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
     await user.open("/")
-    _create(user)
     table = _table(user)
     [total] = [column for column in table.columns if column["name"] == "total"]
     assert (total["align"], total["classes"]) == ("right", AMOUNT_CLASSES)
@@ -376,12 +413,13 @@ async def test_with_no_jobs_the_list_says_so_and_points_to_the_form(user: User) 
     assert button.id < empty.id
 
 
-async def test_creating_the_first_job_replaces_the_notice_with_the_list(user: User) -> None:
-    """RF-6: CA-4, the notice goes and the job is listed, without reloading the page."""
+async def test_after_creating_the_first_job_the_list_replaces_the_notice(user: User) -> None:
+    """RF-6: CA-4, on going back the notice is gone and the job is listed."""
     await user.open("/")
     await user.should_see(NO_JOBS)
 
     _create(user, "Interiorismos García")
+    await _back_to_the_list(user)
 
     await user.should_not_see(NO_JOBS)
     await user.should_see(kind=ui.table)
@@ -396,10 +434,10 @@ async def test_a_list_with_jobs_has_no_notice_of_an_empty_one(user: User, data_d
     await user.should_see(kind=ui.table)
 
 
-async def test_the_header_of_the_list_stays_while_the_rows_scroll(user: User) -> None:
+async def test_the_header_of_the_list_stays_while_the_rows_scroll(user: User, data_dir: Path) -> None:
     """RF-5: the table has the class whose header stays in place (the rule is in the theme)."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
     await user.open("/")
-    _create(user)
     assert "sticky-header" in _table(user).classes
 
 
@@ -435,6 +473,7 @@ async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_aga
     await other.open("/")
 
     _create(user)
+    await user.should_see(f"Encargo {existing + 1}")
     await other.open("/")
 
     assert [row["contract_number"] for row in _table(other).rows] == [existing + 1, existing]
@@ -454,3 +493,48 @@ async def test_the_date_of_the_last_pdf_is_never_split_in_lines(user: User, data
     await user.open("/")
     [last_pdf] = [column for column in _table(user).columns if column["name"] == "last_pdf"]
     assert (last_pdf["classes"], last_pdf["headerClasses"]) == ("whitespace-nowrap", "whitespace-nowrap")
+
+
+def _press_row(user: User, number: int) -> None:
+    # What the browser sends with the arguments the list asks for: nothing of the event, and only the number of the row.
+    user.find(ui.table).trigger("rowClick", [{}, {"contract_number": number}])
+
+
+async def test_pressing_the_row_of_a_job_opens_it(user: User, data_dir: Path) -> None:
+    """RF-7: CA-1 of E1-H3, from the list to the page of the job of the row pressed, with its data."""
+    _store(
+        data_dir,
+        Job(ContractNumber(2026, 31), "Interiorismos García"),
+        Job(ContractNumber(2026, 32), "Óscar Armendía Pérez"),
+    )
+    await user.open("/")
+
+    _press_row(user, 20260031)
+
+    await user.should_see("Encargo 20260031")
+    await user.should_see("en preparación")
+    fields = [_field(user, label).value for label in ("Cliente", "Proyecto", "Fecha de comienzo")]
+    assert fields == ["Interiorismos García", "", ""]
+
+
+async def test_the_list_asks_the_browser_only_for_the_number_of_the_pressed_row(user: User, data_dir: Path) -> None:
+    """RF-7: the event of the row brings only what opening the job needs."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/")
+    [listener] = [each for each in _table(user)._event_listeners.values() if each.type == "rowClick"]
+    assert listener.args == [[], ["contract_number"]]
+
+
+async def test_the_number_of_a_job_is_a_link_to_its_page(user: User, data_dir: Path) -> None:
+    """RF-7, RNF-2: the number is a real link, reached with the keyboard and opened in another tab, to the address of
+    the page; it stops the click, so that opening it in another tab does not open the job in this one too."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/")
+
+    template = _table(user).slots["body-cell-contract_number"].template
+
+    link = """<a class="nicegui-link" :href="'/encargo/' + props.value" @click.stop>{{ props.value }}</a>"""
+    assert link in template
+    assert """<q-td :props="props">""" in template
+    await user.open("/encargo/20260031")
+    await user.should_see("Encargo 20260031")

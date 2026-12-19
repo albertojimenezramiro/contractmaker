@@ -25,6 +25,9 @@ STICKY_HEADER_CSS = f"""
 .sticky-header thead tr th {{ position: sticky; top: 0; z-index: 1; background-color: {WHITE}; }}
 """
 
+# NiceGUI paints its links with a fixed blue: a link, also one written in a table cell, takes the primary color.
+LINK_CSS = ".nicegui-link { color: var(--q-primary); }"
+
 
 def apply_theme() -> None:
     """Set the semantic colors and the default look of fields, buttons and tables, for the whole application."""
@@ -41,3 +44,4 @@ def apply_theme() -> None:
     ui.button.default_props(BUTTON_PROPS)
     ui.table.default_props(TABLE_PROPS)
     ui.add_css(STICKY_HEADER_CSS, shared=True)
+    ui.add_css(LINK_CSS, shared=True)
