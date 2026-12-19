@@ -17,6 +17,7 @@ from contractmaker.domain.calculation import (
     validate_quantity,
     work_order_amount,
 )
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 
@@ -115,5 +116,14 @@ def test_contract_date_rejects_an_instant_without_time_zone() -> None:
 def test_the_total_of_a_job_without_deliverables_is_zero() -> None:
     """RF-5, ADR-0014: the domain calculates the total, an exact quantity to the cent."""
     total = job_total(Job(ContractNumber(2026, 31)))
+    assert isinstance(total, Decimal)
+    assert str(total) == "0.00"
+
+
+def test_the_total_of_a_job_whose_deliverables_have_no_work_orders_is_zero() -> None:
+    """RF-5, ADR-0014: adding a deliverable does not change the total, because it has no work orders yet."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(DeliverableType("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", ()))
+    total = job_total(job)
     assert isinstance(total, Decimal)
     assert str(total) == "0.00"

@@ -22,11 +22,11 @@ que cambien ficheros.
   un error; con «PDF generado» no se anota. Se verifica con `./tests.sh` en verde.
 - [x] 1.3 Apuntar en el README de E2 que los entregables creados en E1 no tienen órdenes
   habituales (RF-41), para decidir allí qué se hace con ellos. Se verifica leyendo la nota.
-- [ ] 1.4 Fijar que el total de un encargo con entregables sin órdenes de trabajo es 0,00 €
+- [x] 1.4 Fijar que el total de un encargo con entregables sin órdenes de trabajo es 0,00 €
   (AR-2). Test en `tests/domain/test_calculation.py` (RF-5, ADR-0014), con un entregable, y
   corregir el docstring de `tests/ui/test_job_list.py` que lo contradice. El código ya lo
   cumple. Se verifica con `./tests.sh` en verde.
-- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [x] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (la nota en el README de E2).
   - N-FUN-1: el ticket no cierra ningún criterio. Las reglas del dominio en las que se
     apoyan CA-2, CA-3, CA-4, CA-5, CA-6 y CA-8 tienen sus tests en
