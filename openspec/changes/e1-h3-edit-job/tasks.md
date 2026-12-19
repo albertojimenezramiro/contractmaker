@@ -39,6 +39,22 @@ cambien ficheros.
   Ctrl, sin que cambie la actual; crear y volver. Con `./components.sh`, los estados de
   `PageHeader`, `JobPage`, `JobDataForm`, `HomePage` y `JobList`. El usuario aprueba
   `PageHeader` (C-UI-5).
+  - N-FUN-1: CA-1 y CA-8 tienen su scenario en `jobs` y sus tests en
+    `tests/ui/test_job_list.py` y `tests/ui/test_job_page.py`.
+  - N-FUN-2 (19/12/2026), con `./start.sh`, un directorio de datos de prueba y Google
+    Chrome 156 sin interfaz a 1366 × 768, con ratón y teclado del navegador: CA-1 desde la
+    fila y CA-8; la fila, Tab e Intro sobre el número, y Ctrl sobre el número y sobre
+    «← Encargos», que abren otra pestaña sin cambiar la actual; el botón Atrás; 20269999 y
+    `abc`; crear un encargo, ver su página sin notificación y volver a la lista con el
+    formulario vacío.
+  - C-UI-3 y C-UI-6 (19/12/2026), con `./components.sh` a 1366 × 768 sobre los estados de
+    `PageHeader`, `JobPage`, `JobDataForm`, `HomePage` y `JobList`: sin desplazamiento
+    horizontal, sin botones de solo icono nuevos, cada estado con su texto y los textos
+    según la guía.
+  - C-APP-1, C-UI-4, P-2: `test_layers`, `test_theme` y `test_test_citations` en verde.
+  - P-5: el diff no tiene emails ni IBAN.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 2. E1-H3.T2 · El cliente y el proyecto se cambian en la página y se guardan al salir del campo
 
