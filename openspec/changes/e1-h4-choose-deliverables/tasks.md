@@ -9,7 +9,7 @@ que cambien ficheros.
 
 ## 1. E1-H4.T1 · El encargo tiene entregables, con su nota
 
-- [ ] 1.1 Añadir `Deliverable` y, en `Job`, `deliverables`, `add_deliverable` y
+- [x] 1.1 Añadir `Deliverable` y, en `Job`, `deliverables`, `add_deliverable` y
   `remove_deliverable` (design, decisión 1). Tests en `tests/domain/test_job.py` (RF-9,
   RF-11, RF-39, RF-40): un entregable copia los dos textos de su tipo y nace sin nota; dos
   del mismo tipo son distintos; el orden es el de añadir; al quitar uno de dos iguales se

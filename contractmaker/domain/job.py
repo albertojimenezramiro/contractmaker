@@ -1,8 +1,9 @@
-"""The job, with the client, the project, its dates, its contract number and its status."""
+"""The job, with the client, the project, its dates, its deliverables, its contract number and its status."""
 
 from datetime import date
 from enum import StrEnum
 
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 
 
@@ -22,6 +23,36 @@ class JobNotSavedError(Exception):
 
     The repository raises it without the technical detail, which stays in the chained exception for the log.
     """
+
+
+class UnknownDeliverableError(Exception):
+    """The deliverable is not in the job, for example because it was removed in another tab."""
+
+
+class Deliverable:
+    """One of the things the job delivers. It keeps the texts its type had in the catalog when it was added (RF-39).
+
+    Its attributes are read-only: it is changed only through its job, which checks the lock. Two deliverables with the
+    same data are different ones, so they are compared by identity.
+    """
+
+    def __init__(self, short_name: str, description: str) -> None:
+        self._short_name = short_name
+        self._description = description
+        self._note = ""
+
+    @property
+    def short_name(self) -> str:
+        return self._short_name
+
+    @property
+    def description(self) -> str:
+        return self._description
+
+    @property
+    def note(self) -> str:
+        """What tells it from others of its type, or empty."""
+        return self._note
 
 
 class Job:
@@ -45,6 +76,7 @@ class Job:
         self._start_date = start_date
         self._status = status
         self._last_pdf_date = last_pdf_date
+        self._deliverables: list[Deliverable] = []
 
     @property
     def contract_number(self) -> ContractNumber:
@@ -71,6 +103,11 @@ class Job:
         """Day the last PDF of the job was generated, or None. The repositories do not keep it until PDFs exist."""
         return self._last_pdf_date
 
+    @property
+    def deliverables(self) -> tuple[Deliverable, ...]:
+        """The deliverables, in the order in which they were added (RF-9)."""
+        return tuple(self._deliverables)
+
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()
         self._client_name = client_name.strip()
@@ -82,6 +119,19 @@ class Job:
     def set_start_date(self, start_date: date | None) -> None:
         self._check_unlocked()
         self._start_date = start_date
+
+    def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
+        """Add at the end a new deliverable of that type, without a note. The same type can be added several times."""
+        self._check_unlocked()
+        deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description)
+        self._deliverables.append(deliverable)
+        return deliverable
+
+    def remove_deliverable(self, deliverable: Deliverable) -> None:
+        """Remove that deliverable and no other. Raises UnknownDeliverableError if it is not in the job."""
+        self._check_unlocked()
+        self._check_contains(deliverable)
+        self._deliverables.remove(deliverable)
 
     def mark_pdf_generated(self) -> None:
         """Lock the job: it stays as it went out in the PDF (RF-40)."""
@@ -97,3 +147,7 @@ class Job:
                 f"El encargo {self._contract_number} tiene el PDF generado: "
                 "vuelve a ponerlo en preparación para cambiarlo."
             )
+
+    def _check_contains(self, deliverable: Deliverable) -> None:
+        if deliverable not in self._deliverables:
+            raise UnknownDeliverableError(deliverable.short_name)

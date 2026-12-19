@@ -5,14 +5,25 @@ from datetime import date
 
 import pytest
 
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job, JobLockedError, JobStatus
+from contractmaker.domain.job import Job, JobLockedError, JobStatus, UnknownDeliverableError
+
+INTERIOR = DeliverableType(
+    "Perspectiva peatonal interior",
+    "Perspectiva peatonal interior a una resolución de 2160 px de alto",
+    ("140-100",),
+)
+EXTERIOR = DeliverableType(
+    "Perspectiva peatonal exterior", "Perspectiva peatonal exterior a una resolución de 2160 px de alto", ("140-100",)
+)
 
 
 def _locked_job() -> Job:
     job = Job(
         ContractNumber(2026, 25), client_name="Interiorismos García", project_name="Baño", start_date=date(2027, 2, 5)
     )
+    job.add_deliverable(INTERIOR)
     job.mark_pdf_generated()
     return job
 
@@ -88,19 +99,25 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.set_client_name("Otro"),
         lambda job: job.set_project_name("Otro"),
         lambda job: job.set_start_date(date(2027, 2, 13)),
+        lambda job: job.add_deliverable(EXTERIOR),
+        lambda job: job.remove_deliverable(job.deliverables[0]),
     ],
-    ids=["client", "project", "start_date"],
+    ids=["client", "project", "start_date", "add deliverable", "remove deliverable"],
 )
 def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -> None:
     """RF-40: with "PDF generado" any change is an error and nothing changes."""
     job = _locked_job()
+    deliverables = job.deliverables
     with pytest.raises(JobLockedError, match="20260025"):
         change(job)
     assert (job.client_name, job.project_name, job.start_date) == ("Interiorismos García", "Baño", date(2027, 2, 5))
+    assert job.deliverables == deliverables
     assert job.status is JobStatus.PDF_GENERATED
 
 
-@pytest.mark.parametrize("attribute", ["contract_number", "client_name", "project_name", "start_date", "status"])
+@pytest.mark.parametrize(
+    "attribute", ["contract_number", "client_name", "project_name", "start_date", "status", "deliverables"]
+)
 def test_job_attributes_cannot_be_assigned_around_the_lock(attribute: str) -> None:
     """RF-40: the lock holds wherever the order comes from, so there is no direct assignment."""
     with pytest.raises(AttributeError):
@@ -115,3 +132,58 @@ def test_reopened_job_accepts_changes_again() -> None:
     job.set_start_date(date(2027, 2, 13))
     assert (job.client_name, job.start_date) == ("Óscar Armendía Pérez", date(2027, 2, 13))
     assert job.status is JobStatus.DRAFT
+
+
+def test_a_new_job_has_no_deliverables() -> None:
+    """RF-9: the deliverables are chosen after creating the job."""
+    assert Job(ContractNumber(2026, 31)).deliverables == ()
+
+
+def test_a_deliverable_takes_the_texts_of_its_type_and_has_no_note() -> None:
+    """RF-9, RF-39: it copies the short name and the description the catalog has when it is added, and nothing else."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(INTERIOR)
+    assert job.deliverables == (added,)
+    assert (added.short_name, added.description, added.note) == (INTERIOR.short_name, INTERIOR.description, "")
+
+
+@pytest.mark.parametrize("attribute", ["short_name", "description", "note"])
+def test_a_deliverable_cannot_be_changed_around_its_job(attribute: str) -> None:
+    """RF-40: a deliverable is changed only through its job, which checks the lock."""
+    with pytest.raises(AttributeError):
+        setattr(_locked_job().deliverables[0], attribute, "Otro")
+
+
+def test_two_deliverables_of_the_same_type_are_different() -> None:
+    """RF-9: the same type can be added several times, and each time it is another deliverable (CA-2)."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(INTERIOR), job.add_deliverable(INTERIOR)
+    assert job.deliverables == (first, second)
+    assert first != second
+
+
+def test_deliverables_keep_the_order_in_which_they_are_added() -> None:
+    """RF-9: the order is that of adding them, whatever their type (CA-8)."""
+    job = Job(ContractNumber(2026, 31))
+    added = tuple(job.add_deliverable(each) for each in (INTERIOR, EXTERIOR, INTERIOR))
+    assert job.deliverables == added
+
+
+@pytest.mark.parametrize("removed", [0, 1, 2])
+def test_removing_one_of_several_equal_deliverables_removes_that_one(removed: int) -> None:
+    """RF-11: with the same type and no notes, the one removed is the one asked for, and the rest keep their order
+    (CA-6)."""
+    job = Job(ContractNumber(2026, 31))
+    added = [job.add_deliverable(INTERIOR) for _ in range(3)]
+    job.remove_deliverable(added.pop(removed))
+    assert job.deliverables == tuple(added)
+
+
+def test_removing_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
+    """RF-11, ADR-0016: another tab may have removed it already; the one that is left, equal to it, is not touched."""
+    job = Job(ContractNumber(2026, 31))
+    removed, left = job.add_deliverable(INTERIOR), job.add_deliverable(INTERIOR)
+    job.remove_deliverable(removed)
+    with pytest.raises(UnknownDeliverableError):
+        job.remove_deliverable(removed)
+    assert job.deliverables == (left,)
