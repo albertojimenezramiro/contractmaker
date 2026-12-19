@@ -77,11 +77,40 @@ cambien ficheros.
   20260031, ya guardado, y muere con `SIGKILL`; al reabrir, el cambio está. El código ya
   lo cumple: se comprueba que el test falla si el proceso no llama a `save`. Se verifica
   con `./tests.sh` en verde.
-- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6. A
+- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6. A
   mano, con `./start.sh` y Chrome a 1366 × 768: CA-2, pulsando «← Encargos» nada más
   escribir, varias veces, y con el botón Atrás; CA-4; CA-9, matando el contenedor con
   `docker kill`; CA-10, con un directorio de datos de prueba sin escritura, y su reintento;
   CA-11, con dos pestañas. Con `./components.sh`, los estados de `JobDataForm` y `JobPage`.
+  - N-FUN-1: CA-2 y CA-4 tienen sus scenarios en `jobs` y sus tests en
+    `tests/ui/test_job_page.py`; CA-10, igual; CA-9, en `job-storage` y
+    `tests/integration/test_durability.py`; CA-11, en `job-storage` y los dos tests de dos
+    pestañas de `tests/ui/test_job_page.py`.
+  - N-FUN-2 (19/12/2026), con `./start.sh`, un directorio de datos de prueba y Google
+    Chrome 156 sin interfaz a 1366 × 768, con ratón y teclado del navegador:
+    - CA-2: «← Encargos» pulsado nada más escribir, sin salir antes del campo, 10 veces
+      con un clic instantáneo y 10 con uno de 80 ms: la lista salió al día las 20.
+    - Botón Atrás: sin interfaz no hay barra que pulsar, así que se usó `history.back()`.
+      Saliendo antes del campo, o a la vez (10 veces), el cambio se guardó y la lista
+      salió al día. Sin salir del campo se pierde lo escrito en él, como acepta el diseño.
+    - CA-4, con solo espacios; CA-9, con `docker kill` tras salir del campo y arrancando
+      de nuevo.
+    - CA-10, quitando el permiso de escritura al directorio de datos: aviso, campo con lo
+      escrito, aviso que sigue tras un reintento fallido y error en el registro; devuelto
+      el permiso, salir del campo de la fecha sin cambiarlo quitó el aviso y guardó.
+    - CA-11, con dos pestañas, y la segunda saliendo del cliente antiguo sin cambiarlo.
+  - C-UI-3, C-UI-5 y C-UI-6 (19/12/2026), con `./components.sh` a 1366 × 768 sobre los
+    estados de `JobDataForm` y `JobPage`: sin desplazamiento horizontal, cada campo con su
+    etiqueta, sin botones, el aviso con icono y texto y los textos según la guía. «no
+    guardado» está en el docstring, en el catálogo y en la guía; no hay piezas base nuevas.
+  - C-UI-1 y C-UI-2: el único texto nuevo es el aviso, en castellano, y tiene sus tests
+    con la fixture `user`.
+  - C-APP-1, C-UI-4, P-2: `test_layers`, `test_theme` y `test_test_citations` en verde.
+  - C-APP-2: `OpenJobs` no tiene operaciones nuevas; los tests de dos pestañas se hacen
+    igual.
+  - P-5: el diff no tiene emails ni IBAN. P-6: no hay términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 3. E1-H3.T3 · La fecha de comienzo se cambia en la página
 
