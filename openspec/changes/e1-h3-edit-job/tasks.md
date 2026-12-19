@@ -33,7 +33,7 @@ cambien ficheros.
   interfaz: «Crear un encargo» sin la etapa de la notificación, «Encargo 20260025 creado»
   fuera de la tabla de avisos, y en «Editar» la regla de que se vuelve a la lista desde el
   servidor. Se verifica con `./tests.sh` en verde.
-- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-UI-1 a C-UI-6 y la
+- [x] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-UI-1 a C-UI-6 y la
   condición propia del ticket (al crear se abre la página). A mano, con `./start.sh` y
   Chrome a 1366 × 768: CA-1 y CA-8; abrir con la fila, con el teclado y en otra pestaña con
   Ctrl, sin que cambie la actual; crear y volver. Con `./components.sh`, los estados de
@@ -55,6 +55,7 @@ cambien ficheros.
   - P-5: el diff no tiene emails ni IBAN.
   - P-1 se comprueba con la integración continua tras el push del ticket.
   - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
+  - C-UI-5 (19/12/2026): el usuario aprueba `PageHeader`.
 
 ## 2. E1-H3.T2 · El cliente y el proyecto se cambian en la página y se guardan al salir del campo
 
