@@ -127,6 +127,14 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
   términos de TDD, BDD y SDD se quedan en inglés y con sus mayúsculas
   (`openspec/config.yaml`).
+- Al escribir un `design.md`, el agente comprueba cada decisión con los niveles de
+  `/arch-decisions:map-decisions` (cuánto cuesta deshacerla y cuántas historias dependen
+  de ella). Una decisión no se queda en el `design.md` si contradice o amplía un ADR
+  aceptado, resuelve una decisión del mapa, cuesta deshacerla (un formato de datos
+  guardados o de los ficheros que edita el diseñador, una dependencia externa) o fija una
+  regla que seguirán las historias siguientes: el agente para y propone un ADR con
+  `/arch-decisions:make-decision` o, si es un patrón de interfaz, añadirlo a la guía de
+  interfaz. Si ninguna sale, el `design.md` lo dice en una línea.
 - Al proponer el cambio de una historia (`/openspec-propose` u `/openspec-ff-change`), el
   agente, con los artefactos completos y `openspec validate --strict` en verde, ejecuta
   `/spec-deltas` sin preguntar y presenta su salida al final, detrás del resumen de los

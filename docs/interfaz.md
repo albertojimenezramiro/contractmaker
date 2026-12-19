@@ -209,6 +209,12 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
   encargos pasa de 2 segundos, se activa el desplazamiento virtual de Quasar.
 - El texto largo se parte en varias líneas (`wrap-cells`), nunca se recorta ni obliga a
   desplazarse en horizontal.
+- Una pieza base no cabe en una celda: la fila lleva sus datos ya escritos como texto
+  por el dominio («0,00 €», «16/12/2026», «en preparación»), y el aspecto lo pone la
+  columna, con las clases de la pieza (`AMOUNT_CLASSES` de `Amount`), o una plantilla de
+  celda de Quasar (`body-cell-<columna>`). Una plantilla que repite una pieza se genera
+  desde los mismos datos que la pieza (`STATUS_CELL` desde `STATUS_COLORS` de
+  `StatusBadge`), para que las dos no se separen.
 - El texto, alineado a la izquierda; los números y los importes, a la derecha.
 - El orden es fijo, del número más alto al más bajo. No hay ordenación por columna ni
   buscador.
