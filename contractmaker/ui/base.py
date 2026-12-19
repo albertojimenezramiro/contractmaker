@@ -36,6 +36,11 @@ STATUS_CELL = f"""
 """
 
 
+def job_path(number: int | str) -> str:
+    """The address of the page of a job. With an empty number, what comes before the number."""
+    return f"/encargo/{number}"
+
+
 class Notice(ui.element):
     """A strip in the page that stays while its cause lasts, in the color of its tone and always with a text (RNF-2).
 

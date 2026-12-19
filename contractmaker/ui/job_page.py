@@ -1,0 +1,43 @@
+"""The page of a job."""
+
+from nicegui import ui
+
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.job import Job
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.ui.base import EmptyState, PageHeader, StatusBadge
+from contractmaker.ui.job_data_form import JobDataForm
+
+NO_SUCH_JOB = "No existe el encargo {number}."
+
+
+def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
+    """The job of that number, or None if the text is not a contract number or there is no job with it."""
+    # Each except covers its own call only, so that a programming error is not taken for a job that does not exist.
+    try:
+        contract_number = ContractNumber.from_int(int(number))
+    except ValueError:
+        return None
+    try:
+        return open_jobs.get(contract_number)
+    except KeyError:
+        return None
+
+
+class JobPage(ui.column):
+    """A job, from the number in its address: its contract number, its status and its data, with the way back.
+
+    States (in the state catalog): "con datos", "sin datos", "encargo que no existe".
+    """
+
+    def __init__(self, open_jobs: OpenJobs, number: str) -> None:
+        super().__init__()
+        job = _find_job(open_jobs, number)
+        with self:
+            if job is None:
+                PageHeader("Encargo", back=True)
+                EmptyState(NO_SUCH_JOB.format(number=number))
+                return
+            PageHeader(f"Encargo {job.contract_number}", back=True)
+            StatusBadge(job.status)
+            JobDataForm(open_jobs, job.contract_number)

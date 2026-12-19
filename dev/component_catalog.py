@@ -6,7 +6,7 @@ Run it with ./components.sh and open http://localhost:8081. Each state is declar
 
 import unicodedata
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from nicegui import ui
@@ -18,7 +18,9 @@ from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
+from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
+from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.new_job_form import NewJobForm
 from contractmaker.ui.theme import apply_theme
 
@@ -65,6 +67,16 @@ LONG_EMPTY_STATE = (
     "Este encargo aún no tiene documentación requerida. Añade desde el catálogo cada documento que el cliente tiene que "
     "entregar antes de la fecha de comienzo: planos, fotografías del estado actual, referencias y materiales."
 )
+
+
+def _job_with_data() -> Job:
+    return Job(
+        ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)
+    )
+
+
+def _job_data_form(job: Job) -> None:
+    JobDataForm(_open_jobs(job), job.contract_number)
 
 
 def _date_field(text: str = "", error: str | None = None) -> None:
@@ -137,6 +149,15 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "sin encargos": lambda: JobList(_open_jobs()),
         "con encargos": lambda: JobList(_open_jobs(*_sample_jobs())),
         "nombre largo": lambda: JobList(_open_jobs(Job(ContractNumber(2026, 25), LONG_CLIENT_NAME, LONG_PROJECT_NAME))),
+    },
+    "JobPage": {
+        "con datos": lambda: JobPage(_open_jobs(_job_with_data()), "20260025"),
+        "sin datos": lambda: JobPage(_open_jobs(Job(ContractNumber(2026, 27))), "20260027"),
+        "encargo que no existe": lambda: JobPage(_open_jobs(), "20269999"),
+    },
+    "JobDataForm": {
+        "con datos": lambda: _job_data_form(_job_with_data()),
+        "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
     },
 }
 

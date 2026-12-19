@@ -133,6 +133,8 @@ con su texto.
 | `HomePage` | `ui/home_page.py` | normal, modo de demostración |
 | `NewJobForm` | `ui/new_job_form.py` | vacío, fecha no válida, no guardado |
 | `JobList` | `ui/job_list.py` | sin encargos, con encargos, nombre largo |
+| `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
+| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío |
 
 ### Botones
 

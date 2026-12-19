@@ -14,7 +14,7 @@ cambien ficheros.
   `HomePage` sin enlace. Tests en `tests/ui/test_base.py` (RF-7, RNF-2): muestra su
   título; con `back`, «← Encargos» tiene `href` a `/` y un clic navega desde el servidor;
   sin él, no hay enlace. Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Añadir `JobPage` y `JobDataForm`, con los tres campos en solo lectura, la ruta
+- [x] 1.2 Añadir `JobPage` y `JobDataForm`, con los tres campos en solo lectura, la ruta
   `/encargo/{number}` en `contractmaker/app.py` y `job_path` (decisión 1), con sus estados
   en el catálogo. Tests en `tests/ui/test_job_page.py` (RF-7, RNF-10): los datos de CA-1 al
   abrir `/encargo/20260031`; una fecha guardada se ve «05/02/2027»; CA-8, con el número en
