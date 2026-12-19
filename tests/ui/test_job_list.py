@@ -454,3 +454,48 @@ async def test_the_date_of_the_last_pdf_is_never_split_in_lines(user: User, data
     await user.open("/")
     [last_pdf] = [column for column in _table(user).columns if column["name"] == "last_pdf"]
     assert (last_pdf["classes"], last_pdf["headerClasses"]) == ("whitespace-nowrap", "whitespace-nowrap")
+
+
+def _press_row(user: User, number: int) -> None:
+    # What the browser sends with the arguments the list asks for: nothing of the event, and only the number of the row.
+    user.find(ui.table).trigger("rowClick", [{}, {"contract_number": number}])
+
+
+async def test_pressing_the_row_of_a_job_opens_it(user: User, data_dir: Path) -> None:
+    """RF-7: CA-1 of E1-H3, from the list to the page of the job of the row pressed, with its data."""
+    _store(
+        data_dir,
+        Job(ContractNumber(2026, 31), "Interiorismos García"),
+        Job(ContractNumber(2026, 32), "Óscar Armendía Pérez"),
+    )
+    await user.open("/")
+
+    _press_row(user, 20260031)
+
+    await user.should_see("Encargo 20260031")
+    await user.should_see("en preparación")
+    fields = [_field(user, label).value for label in ("Cliente", "Proyecto", "Fecha de comienzo")]
+    assert fields == ["Interiorismos García", "", ""]
+
+
+async def test_the_list_asks_the_browser_only_for_the_number_of_the_pressed_row(user: User, data_dir: Path) -> None:
+    """RF-7: the event of the row brings only what opening the job needs."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/")
+    [listener] = [each for each in _table(user)._event_listeners.values() if each.type == "rowClick"]
+    assert listener.args == [[], ["contract_number"]]
+
+
+async def test_the_number_of_a_job_is_a_link_to_its_page(user: User, data_dir: Path) -> None:
+    """RF-7, RNF-2: the number is a real link, reached with the keyboard and opened in another tab, to the address of
+    the page; it stops the click, so that opening it in another tab does not open the job in this one too."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/")
+
+    template = _table(user).slots["body-cell-contract_number"].template
+
+    link = """<a class="nicegui-link" :href="'/encargo/' + props.value" @click.stop>{{ props.value }}</a>"""
+    assert link in template
+    assert """<q-td :props="props">""" in template
+    await user.open("/encargo/20260031")
+    await user.should_see("Encargo 20260031")

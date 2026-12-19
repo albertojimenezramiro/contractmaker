@@ -21,7 +21,7 @@ cambien ficheros.
   el título y en ningún campo; 20269999 y `abc` dicen que no existe, con el enlace de
   vuelta. Añadir los dos componentes a la tabla de la guía de interfaz (§4). Se verifica
   con `./tests.sh` en verde.
-- [ ] 1.3 Abrir un encargo desde `JobList`, pulsando su fila o con el enlace de su número
+- [x] 1.3 Abrir un encargo desde `JobList`, pulsando su fila o con el enlace de su número
   (decisión 2). Tests en `tests/ui/test_job_list.py` (RF-7): CA-1 completo, de la fila a la
   página; la plantilla del número enlaza a la ruta de `job_path` y detiene el clic. Se
   verifica con `./tests.sh` en verde.
