@@ -92,6 +92,19 @@ class _RefusingRepository(InMemoryJobRepository):
     def add(self, job: Job) -> None:
         raise JobNotSavedError
 
+    def save(self, job: Job) -> None:
+        raise JobNotSavedError
+
+
+def _job_data_form_not_saved() -> None:
+    job = _job_with_data()
+    repository = _RefusingRepository()
+    # The job was there before the data directory stopped taking writes.
+    InMemoryJobRepository.add(repository, job)
+    form = JobDataForm(OpenJobs(repository, clock=_fixed_clock), job.contract_number)
+    # What leaving a changed field does; the catalog has no one to leave it.
+    form._save()
+
 
 def _new_job_form_not_saved() -> None:
     form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda number: None)
@@ -158,6 +171,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),
         "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
+        "no guardado": _job_data_form_not_saved,
     },
 }
 

@@ -9,12 +9,13 @@ from nicegui import ui
 from nicegui.testing import User
 
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import EmptyState
+from contractmaker.ui.base import EmptyState, Notice
 from contractmaker.ui.job_list import JobList
 
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
+CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 
 
 def _store(data_dir: Path, *jobs: Job) -> None:
@@ -58,6 +59,18 @@ def _count_saves(monkeypatch: pytest.MonkeyPatch) -> list[Job]:
 
     monkeypatch.setattr(SqliteJobRepository, "save", save)
     return saved
+
+
+def _refuse_to_save(monkeypatch: pytest.MonkeyPatch) -> list[Job]:
+    """Make every save fail as with a data directory without write permission. Returns the jobs it was asked to save."""
+    refused: list[Job] = []
+
+    def save(repository: SqliteJobRepository, job: Job) -> None:
+        refused.append(job)
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+    return refused
 
 
 async def test_the_page_of_a_job_shows_its_number_its_data_and_its_status(user: User, data_dir: Path) -> None:
@@ -239,3 +252,82 @@ async def test_a_tab_with_an_old_datum_does_not_bring_it_back(
     _write(other, "Proyecto", "Reforma para baño estrecho")
 
     assert _stored(data_dir) == ("Interiorismos García", "Reforma para baño estrecho", None)
+
+
+async def test_the_designer_is_told_when_a_change_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, RNF-10, ADR-0018: CA-10, the notice says so in Spanish, the client stays in its field and the error goes
+    to the log."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+    await user.should_not_see(CHANGE_NOT_SAVED)
+
+    _write(user, "Cliente", "Estudio Martín")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _field(user, "Cliente").value == "Estudio Martín"
+    assert _stored(data_dir) == ("Interiorismos García", "", None)
+    assert not user.notify.messages
+    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.job_data_form"]
+    assert record.exc_info is not None
+    assert record.exc_info[0] is JobNotSavedError
+
+
+@pytest.mark.parametrize("label", FIELDS)
+async def test_a_change_not_saved_is_saved_on_leaving_any_field(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, label: str
+) -> None:
+    """RNF-7: leaving any field, without changing it, tries again; once saved, the notice goes and nothing else is
+    saved."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write(user, "Cliente", "Estudio Martín")
+    [notice] = user.find(Notice).elements
+    saved = _count_saves(monkeypatch)
+
+    _leave(user, label)
+
+    assert not notice.visible
+    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    _leave(user, label)
+    assert len(saved) == 1
+
+
+async def test_a_change_that_still_cannot_be_saved_keeps_the_notice(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7: each attempt that fails leaves the notice, and the next leaving of a field tries once more."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    refused = _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+    _write(user, "Cliente", "Estudio Martín")
+
+    _leave(user, "Proyecto")
+    _leave(user, "Proyecto")
+
+    assert len(refused) == 3
+    await user.should_see(CHANGE_NOT_SAVED)
+
+
+async def test_a_bug_when_saving_a_change_is_not_reported_as_a_change_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, ADR-0018: a programming error is not blamed on the data directory and comes out as an error."""
+
+    def fail(repository: SqliteJobRepository, job: Job) -> None:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(SqliteJobRepository, "save", fail)
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Cliente", "Estudio Martín")
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert [record.levelname for record in caplog.records if record.exc_info] == ["ERROR"]
+    # The error was expected: without this, the fixture would fail the test for it.
+    caplog.clear()

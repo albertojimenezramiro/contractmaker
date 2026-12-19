@@ -134,7 +134,7 @@ con su texto.
 | `NewJobForm` | `ui/new_job_form.py` | vacío, fecha no válida, no guardado |
 | `JobList` | `ui/job_list.py` | sin encargos, con encargos, nombre largo |
 | `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
-| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío |
+| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, no guardado |
 
 ### Botones
 
@@ -161,6 +161,9 @@ la interfaz lo llama.
   - Solo se guarda lo que se ha cambiado en esa página: salir de un campo sin tocarlo no
     guarda nada, así que una pestaña con un dato antiguo no deshace lo que se cambió en
     otra.
+  - Si no se puede guardar, sale un aviso en pantalla `negative` encima de los campos, el
+    campo conserva lo escrito y se reintenta al salir de cualquier campo. El aviso se
+    queda hasta que un guardado vaya bien.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
     clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
     lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.

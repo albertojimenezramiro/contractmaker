@@ -66,7 +66,7 @@ cambien ficheros.
   dos usuarios que cambian cada uno un dato, y con el segundo saliendo antes de un cliente
   antiguo sin cambiarlo. Añadir a la guía de interfaz («Editar») la regla de guardar solo
   lo cambiado. Se verifica con `./tests.sh` en verde.
-- [ ] 2.2 Avisar si el cambio no se guarda, y reintentarlo (decisión 6), con el estado «no
+- [x] 2.2 Avisar si el cambio no se guarda, y reintentarlo (decisión 6), con el estado «no
   guardado» de `JobDataForm` en el catálogo. Tests en `tests/ui/test_job_page.py` (RNF-7,
   RNF-10, ADR-0018): CA-10, con el aviso, el campo con «Estudio Martín» y el error en el
   registro; el reintento al salir de otro campo sin cambiarlo quita el aviso y guarda; un
