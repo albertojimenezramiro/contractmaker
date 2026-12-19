@@ -2,38 +2,45 @@
 
 import logging
 from collections.abc import Callable
+from datetime import date
 
 from nicegui import ui
 
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import format_date
+from contractmaker.domain.formats import InvalidDateError, format_date, parse_date
 from contractmaker.domain.job import JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import Notice
+from contractmaker.ui.base import DateField, Notice
 
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 
 logger = logging.getLogger(__name__)
 
 
+def _written(day: date | None) -> str:
+    """What a date field has for that day: empty for none."""
+    return "" if day is None else format_date(day)
+
+
 class JobDataForm(ui.column):
-    """The client, the project and the start date of a job. The client and the project are changed here and each is
-    saved on leaving its field; the start date is read only for now.
+    """The client, the project and the start date of a job, changed here. Each is saved on leaving its field, and the
+    start date also on choosing a day in its calendar.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows an old value never undoes a change made in another one (ADR-0016).
 
+    A start date that does not exist shows its error below the field and is not given to the job (RF-43).
+
     If a change cannot be saved, a notice says so and what was written stays, in the field and in the job. Leaving any
     field tries again, and the notice stays until a save goes well (RNF-7).
 
-    States (in the state catalog): "con datos", "vacío", "no guardado".
+    States (in the state catalog): "con datos", "vacío", "no guardado", "fecha no válida".
     """
 
     def __init__(self, open_jobs: OpenJobs, contract_number: ContractNumber) -> None:
         super().__init__()
         self._open_jobs = open_jobs
         self._job = job = open_jobs.get(contract_number)
-        start_date = "" if job.start_date is None else format_date(job.start_date)
         with self:
             # In sight while there is a change to save.
             self._not_saved = Notice(CHANGE_NOT_SAVED, "negative")
@@ -41,7 +48,9 @@ class JobDataForm(ui.column):
             with ui.row().classes("items-start"):
                 self._saved_field("Cliente", job.client_name, job.set_client_name, lambda: job.client_name)
                 self._saved_field("Proyecto", job.project_name, job.set_project_name, lambda: job.project_name)
-                ui.input("Fecha de comienzo", value=start_date).props("readonly").on("blur", self._retry)
+                self._start_date = DateField("Fecha de comienzo", on_commit=self._commit_start_date)
+                # As with the other fields, what tells whether it has been changed here.
+                self._start_date.text = self._known_start_date = _written(job.start_date)
 
     def _saved_field(self, label: str, value: str, change: Callable[[str], None], current: Callable[[], str]) -> None:
         """A text field that takes what is changed in it to the job and saves it on being left."""
@@ -61,6 +70,23 @@ class JobDataForm(ui.column):
             self._save()
 
         field.on("blur", leave)
+
+    def _commit_start_date(self) -> None:
+        """Give the job the date written, if it is one and it has been changed here, and save it."""
+        try:
+            start_date = parse_date(self._start_date.text)
+        except InvalidDateError as error:
+            # Neither the job nor the known text change: the job keeps the date it had.
+            self._start_date.show_error(str(error))
+            self._retry()
+            return
+        self._start_date.hide_error()
+        if self._start_date.text == self._known_start_date:
+            self._retry()
+            return
+        self._job.set_start_date(start_date)
+        self._start_date.text = self._known_start_date = _written(self._job.start_date)
+        self._save()
 
     def _retry(self) -> None:
         """Save if the last attempt failed."""

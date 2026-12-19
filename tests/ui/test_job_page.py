@@ -15,6 +15,7 @@ from contractmaker.ui.base import EmptyState, Notice
 from contractmaker.ui.job_list import JobList
 
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
+INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 
 
@@ -40,6 +41,12 @@ def _field(user: User, label: str) -> ui.input:
 
 def _leave(user: User, label: str) -> None:
     user.find(kind=ui.input, content=label).trigger("blur")
+
+
+def _choose_in_the_calendar(user: User, day: str) -> None:
+    """What Quasar sends when a day is pressed. Pressing the chosen one again sends null, which trigger() cannot send:
+    an empty day leaves the field the same."""
+    user.find(ui.date).trigger("update:model-value", day)
 
 
 def _write(user: User, label: str, text: str) -> None:
@@ -95,16 +102,6 @@ async def test_the_page_of_a_job_shows_its_project_and_its_start_date(user: User
     await user.open("/encargo/20260031")
 
     assert [_field(user, label).value for label in FIELDS] == ["", "Reforma para baño estrecho", "05/02/2027"]
-
-
-async def test_the_start_date_of_a_job_is_read_only(user: User, data_dir: Path) -> None:
-    """RF-7: the client and the project take changes; the start date takes none that would not be kept, and the
-    calendar, which would write one, is not there."""
-    _store(data_dir, Job(ContractNumber(2026, 31)))
-    await user.open("/encargo/20260031")
-
-    assert [bool(_field(user, label).props.get("readonly")) for label in FIELDS] == [False, False, True]
-    await user.should_not_see(kind=ui.date)
 
 
 async def test_the_contract_number_is_text_and_is_in_no_field(user: User, data_dir: Path) -> None:
@@ -210,8 +207,8 @@ async def test_leaving_a_field_without_changing_it_saves_nothing(
     saved = _count_saves(monkeypatch)
     await user.open("/encargo/20260031")
 
-    _leave(user, "Cliente")
-    _leave(user, "Proyecto")
+    for label in FIELDS:
+        _leave(user, label)
     assert saved == []
 
     _write(user, "Cliente", "Estudio Martín")
@@ -331,3 +328,123 @@ async def test_a_bug_when_saving_a_change_is_not_reported_as_a_change_not_saved(
     assert [record.levelname for record in caplog.records if record.exc_info] == ["ERROR"]
     # The error was expected: without this, the fixture would fail the test for it.
     caplog.clear()
+
+
+async def test_the_start_date_is_saved_on_leaving_its_field(user: User, data_dir: Path) -> None:
+    """RF-7, RF-43: CA-5, the date is written once it is known."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Fecha de comienzo", "05/02/2027")
+
+    assert _stored(data_dir) == ("", "", date(2027, 2, 5))
+    assert _field(user, "Fecha de comienzo").value == "05/02/2027"
+
+
+async def test_the_project_and_the_start_date_can_be_left_empty(user: User, data_dir: Path) -> None:
+    """RF-7, RF-43: CA-3, both are deleted and saved empty, with no error."""
+    _store(
+        data_dir,
+        Job(ContractNumber(2026, 31), project_name="Reforma para baño estrecho", start_date=date(2027, 2, 5)),
+    )
+    await user.open("/encargo/20260031")
+
+    _write(user, "Proyecto", "")
+    _write(user, "Fecha de comienzo", "")
+
+    assert _stored(data_dir) == ("", "", None)
+    assert _field(user, "Fecha de comienzo").error is None
+
+
+@pytest.mark.parametrize("text", ["31/02/2027", "05/02"])
+async def test_a_wrong_start_date_is_not_saved_and_the_one_before_is_kept(
+    user: User, data_dir: Path, text: str
+) -> None:
+    """RF-43, RNF-10: CA-6, a date that does not exist, or a date half written, shows its error in Spanish and stays in
+    the field; the job keeps 05/02/2027. Writing it again takes the error away."""
+    _store(data_dir, Job(ContractNumber(2026, 31), start_date=date(2027, 2, 5)))
+    await user.open("/encargo/20260031")
+    start_date = _field(user, "Fecha de comienzo")
+
+    _write(user, "Fecha de comienzo", text)
+
+    assert (start_date.error, start_date.value) == (INVALID_DATE, text)
+    assert _stored(data_dir) == ("", "", date(2027, 2, 5))
+
+    _write(user, "Fecha de comienzo", "05/02/2027")
+
+    assert start_date.error is None
+    assert _stored(data_dir) == ("", "", date(2027, 2, 5))
+
+
+async def test_a_wrong_start_date_is_not_taken_when_another_datum_is_changed(user: User, data_dir: Path) -> None:
+    """RF-7, RF-43: the job that is saved for a change of the client still has the date of before."""
+    _store(data_dir, Job(ContractNumber(2026, 31), start_date=date(2027, 2, 5)))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Fecha de comienzo", "31/02/2027")
+    _write(user, "Cliente", "Estudio Martín")
+
+    assert _stored(data_dir) == ("Estudio Martín", "", date(2027, 2, 5))
+
+
+async def test_a_start_date_before_today_is_saved_without_a_warning(user: User, data_dir: Path) -> None:
+    """RF-43: CA-7, 01/12/2026 is before today and it is saved, with no error and no warning."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _write(user, "Fecha de comienzo", "01/12/2026")
+
+    assert _stored(data_dir) == ("", "", date(2026, 12, 1))
+    assert _field(user, "Fecha de comienzo").error is None
+    await user.should_not_see(kind=Notice)
+    assert not user.notify.messages
+
+
+async def test_a_day_chosen_in_the_calendar_is_saved_without_leaving_the_field(user: User, data_dir: Path) -> None:
+    """RF-7, RF-43: the day is saved when it is chosen; pressing it again leaves the job without a date."""
+    _store(data_dir, Job(ContractNumber(2026, 31), start_date=date(2027, 2, 5)))
+    await user.open("/encargo/20260031")
+
+    _choose_in_the_calendar(user, "13/02/2027")
+
+    assert _stored(data_dir) == ("", "", date(2027, 2, 13))
+
+    _choose_in_the_calendar(user, "")
+
+    assert _stored(data_dir) == ("", "", None)
+    assert _field(user, "Fecha de comienzo").error is None
+
+
+async def test_a_tab_with_an_old_start_date_does_not_bring_it_back(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-7, RNF-7, ADR-0016: leaving the date field that still shows the date of before, without changing it, keeps
+    the one written in the other tab."""
+    _store(data_dir, Job(ContractNumber(2026, 31), start_date=date(2027, 2, 5)))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    _write(user, "Fecha de comienzo", "13/02/2027")
+
+    assert _field(other, "Fecha de comienzo").value == "05/02/2027"
+    _leave(other, "Fecha de comienzo")
+
+    assert _stored(data_dir) == ("", "", date(2027, 2, 13))
+
+
+async def test_a_change_not_saved_is_tried_again_on_leaving_a_wrong_date(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7, RF-43: leaving any field tries again, also the date field with a date that does not exist."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write(user, "Cliente", "Estudio Martín")
+
+    _write(user, "Fecha de comienzo", "31/02/2027")
+
+    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    assert _field(user, "Fecha de comienzo").error == INVALID_DATE

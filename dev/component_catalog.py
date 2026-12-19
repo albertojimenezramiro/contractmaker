@@ -106,6 +106,14 @@ def _job_data_form_not_saved() -> None:
     form._save()
 
 
+def _job_data_form_with_a_wrong_date() -> None:
+    job = _job_with_data()
+    form = JobDataForm(_open_jobs(job), job.contract_number)
+    # What the designer would write in the field; the catalog has no one to type it.
+    form._start_date.text = "31/02/2027"
+    form._commit_start_date()
+
+
 def _new_job_form_not_saved() -> None:
     form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda number: None)
     # What the designer would write in the field; the catalog has no one to type it.
@@ -172,6 +180,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con datos": lambda: _job_data_form(_job_with_data()),
         "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
         "no guardado": _job_data_form_not_saved,
+        "fecha no válida": _job_data_form_with_a_wrong_date,
     },
 }
 

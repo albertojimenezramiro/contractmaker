@@ -119,7 +119,7 @@ cambien ficheros.
   (RF-43): salta al salir del campo y al elegir un día, con el texto ya cambiado; no salta
   mientras se escribe. En `tests/ui/test_job_list.py` (RF-43): elegir un día quita el error
   de la fecha del formulario. Se verifica con `./tests.sh` en verde.
-- [ ] 3.2 Hacer editable la fecha de comienzo en `JobDataForm`, con el estado «fecha no
+- [x] 3.2 Hacer editable la fecha de comienzo en `JobDataForm`, con el estado «fecha no
   válida» en el catálogo. Tests en `tests/ui/test_job_page.py` (RF-7, RF-43, RNF-10),
   leyendo la base de datos: CA-3, con el proyecto y la fecha; CA-5; CA-6, con el error, el
   campo con «31/02/2027» y 05/02/2027 guardada; el error desaparece al volver a 05/02/2027;
