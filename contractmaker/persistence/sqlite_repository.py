@@ -46,9 +46,11 @@ def _is_write_failure(error: sqlite3.DatabaseError) -> bool:
     A broken constraint, a misuse of the connection or SQL that does not match the schema is a bug and not a write
     failure, so it is not one of them. SQLite reports wrong SQL as an OperationalError too, with the generic code
     SQLITE_ERROR, while the write failures have codes of their own (SQLITE_READONLY, SQLITE_FULL, SQLITE_IOERR...).
+    Python turns on the extended codes, so the generic one is told by its primary code, the low byte: its extended
+    codes (SQLITE_ERROR_MISSING_COLLSEQ...) are bugs as well.
     """
     if isinstance(error, sqlite3.OperationalError):
-        return error.sqlite_errorname != "SQLITE_ERROR"
+        return error.sqlite_errorcode & 0xFF != sqlite3.SQLITE_ERROR
     return type(error) is sqlite3.DatabaseError
 
 
