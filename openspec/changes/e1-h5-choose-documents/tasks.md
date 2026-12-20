@@ -105,8 +105,21 @@ que cambien ficheros.
   Tests en `tests/integration/test_configuration.py` (RF-12, RF-33, ADR-0009): el tercero
   igual que el primero da un error con el fichero y los dos números; dos vacías dan solo su
   error de vacío. Se verifica con `./tests.sh` en verde.
-- [ ] 3.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-CFG-1 y
+- [x] 3.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-CFG-1 y
   C-CFG-2.
+  - N-FUN-1: el ticket no cierra ningún criterio. Los scenarios de `configuration` tienen
+    sus tests en `tests/integration/test_configuration.py`.
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 4.4).
+  - C-CFG-1: no hay claves nuevas, pero sí una regla: una descripción de documentación
+    repetida. El mensaje dice el fichero, el número del tipo que la repite y el del primero
+    que la tiene, y lo comprueban sus tests; dos vacías dan solo su error de vacío.
+  - C-CFG-2: los 6 tipos están en `config-sample/catalogos.toml`, sin datos personales.
+    Comparados con `tipos de documentación especificaciones.odt` (20/12/2026) con un script
+    de un solo uso, los 6 textos son idénticos.
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 4. E1-H5.T4 · Elegir la documentación en la página
 
