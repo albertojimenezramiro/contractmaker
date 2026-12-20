@@ -88,6 +88,10 @@ n.º 3 repite la descripción del n.º 1». Señala los tipos por su número, co
 mensajes de documentación, porque la descripción es demasiado larga para un mensaje. Las
 descripciones vacías ya tienen su propio error y no cuentan como repetidas.
 
+Se compara el texto tal cual, como los nombres cortos de los entregables: dos descripciones
+que solo cambian en los espacios cuentan como distintas (aceptado por el usuario el
+20/12/2026, AR-1 de E1-H5.T3).
+
 ### 5. Una casilla por tipo: `RequiredDocumentList`
 
 `RequiredDocumentList` (`ui/required_document_list.py`) recibe el encargo, los tipos del
