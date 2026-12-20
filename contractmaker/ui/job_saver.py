@@ -77,10 +77,6 @@ def saved_field(label: str, saver: JobSaver, change: Callable[[str], None], curr
             saver.retry()
             return
         change(field.value)
-        if field.is_deleted:
-            # What it belongs to is no longer in the job, so its page has taken the field away: no change to save.
-            saver.retry()
-            return
         # The job may keep it otherwise than written, without the spaces at its ends.
         field.value = known = current()
         saver.save()

@@ -204,7 +204,7 @@ que cambien ficheros.
   verde.
 - [x] 5.4 En la guía de interfaz (§4), pasar la «Primera vez» de `ConfirmDialog` de E1-H4 a
   E2. Se verifica leyendo la tabla.
-- [ ] 5.5 Guardar el encargo también al anotar o quitar un entregable que ya se había quitado
+- [x] 5.5 Guardar el encargo también al anotar o quitar un entregable que ya se había quitado
   en otra pestaña (decisión 6; AR-3). Test en `tests/ui/test_job_page.py` (RF-10, RF-11,
   RNF-7): si la otra pestaña no pudo guardar y sigue sin poderse, el aviso sale también en
   esta; si ya se puede, queda guardado. Se verifica con `./tests.sh` en verde.

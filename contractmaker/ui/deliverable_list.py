@@ -1,5 +1,7 @@
 """The deliverables of a job."""
 
+from contextlib import suppress
+
 from nicegui import ui
 
 from contractmaker.domain.catalog import DeliverableType
@@ -41,13 +43,9 @@ class DeliverableList(ui.column):
 
     def _remove(self, deliverable: Deliverable) -> None:
         """Remove that deliverable from the job and save it. If it cannot be saved, it is not shown all the same."""
-        try:
+        # Already removed in another tab, it is saved all the same: if that tab could not, this one has to say so too.
+        with suppress(UnknownDeliverableError):
             self._job.remove_deliverable(deliverable)
-        except UnknownDeliverableError:
-            # Already removed in another tab, which saves it or says that it could not: only its row is left here.
-            self._update_rows()
-            self._saver.retry()
-            return
         self._update_rows()
         self._saver.save()
 

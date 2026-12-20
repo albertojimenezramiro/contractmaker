@@ -99,6 +99,14 @@ def _remove(user: User, position: int) -> None:
     UserInteraction(user, {buttons[position]}, None).click()
 
 
+def _change_first(user: User, action: str) -> None:
+    """Change the first deliverable: write its note ("note") or remove it ("removal")."""
+    if action == "note":
+        _write_note(user, 0, "Vista del pasillo")
+    else:
+        _remove(user, 0)
+
+
 def _choose(user: User, short_name: str) -> None:
     [select] = user.find(ui.select).elements
     select.value = short_name
@@ -874,10 +882,10 @@ async def test_the_designer_is_told_when_a_removal_is_not_saved(
 
 @pytest.mark.parametrize("action", ["note", "removal"])
 async def test_a_deliverable_removed_in_another_tab_goes_when_it_is_changed(
-    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch, action: str
+    user: User, create_user: Callable[[], User], data_dir: Path, action: str
 ) -> None:
-    """RF-10, RF-11, RNF-7, ADR-0016: writing the note of one already removed in the other tab, or removing it, saves
-    nothing, takes its row away and does not touch the one that is left, of the same type."""
+    """RF-10, RF-11, RNF-7, ADR-0016: writing the note of one already removed in the other tab, or removing it, takes
+    its row away and does not touch the one that is left, of the same type."""
     _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
     other = create_user()
     other.http_client.base_url = "http://localhost"
@@ -885,23 +893,19 @@ async def test_a_deliverable_removed_in_another_tab_goes_when_it_is_changed(
     await other.open("/encargo/20260031")
     _remove(user, 0)
     assert _shown_notes(other) == [BATHROOM, PRIVATE]
-    saved = _count_saves(monkeypatch)
 
-    if action == "note":
-        _write_note(other, 0, "Vista del pasillo")
-    else:
-        _remove(other, 0)
+    _change_first(other, action)
 
     assert _shown_notes(other) == [PRIVATE]
-    assert saved == []
     assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
 
 
 @pytest.mark.parametrize("action", ["note", "removal"])
-async def test_a_change_not_saved_is_tried_again_on_a_deliverable_removed_in_another_tab(
+async def test_a_removal_not_saved_in_another_tab_is_saved_or_told_here(
     user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch, action: str
 ) -> None:
-    """RF-10, RF-11, RNF-7: what is pending in the page is saved, although the deliverable is no longer there."""
+    """RF-10, RF-11, RNF-7: the row goes, so this tab has to say it too if it still cannot be saved; once it can, it is
+    saved."""
     _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
     other = create_user()
     other.http_client.base_url = "http://localhost"
@@ -910,14 +914,15 @@ async def test_a_change_not_saved_is_tried_again_on_a_deliverable_removed_in_ano
     with monkeypatch.context() as failing:
         _refuse_to_save(failing)
         _remove(user, 0)
-        _write(other, "Cliente", "Estudio Martín")
-    await other.should_see(CHANGE_NOT_SAVED)
+        await other.should_not_see(CHANGE_NOT_SAVED)
 
-    if action == "note":
-        _write_note(other, 0, "Vista del pasillo")
-    else:
-        _remove(other, 0)
+        _change_first(other, action)
+
+        await other.should_see(CHANGE_NOT_SAVED)
+        assert len(_stored_deliverables(data_dir)) == 2
+
+    _leave_note(other, 0)
 
     await other.should_not_see(CHANGE_NOT_SAVED)
-    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    assert _shown_notes(other) == [PRIVATE]
     assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
