@@ -202,7 +202,7 @@ que cambien ficheros.
   guardar, sale el aviso. Con dos pestañas: anotar o quitar en una el que ya se quitó en la
   otra no cambia el que queda y hace desaparecer la fila. Se verifica con `./tests.sh` en
   verde.
-- [ ] 5.4 En la guía de interfaz (§4), pasar la «Primera vez» de `ConfirmDialog` de E1-H4 a
+- [x] 5.4 En la guía de interfaz (§4), pasar la «Primera vez» de `ConfirmDialog` de E1-H4 a
   E2. Se verifica leyendo la tabla.
 - [ ] 5.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia
   del ticket (`ConfirmDialog` en E2). A mano, con `./start.sh` y Chrome a 1366 × 768: CA-3,

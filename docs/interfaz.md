@@ -119,7 +119,7 @@ su nombre y su comportamiento.
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
-| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E1-H4 |
+| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2 |
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
