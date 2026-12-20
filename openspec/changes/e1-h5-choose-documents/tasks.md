@@ -142,7 +142,7 @@ que cambien ficheros.
   esta. Se verifica con `./tests.sh` en verde.
 - [x] 4.3 Apuntar en el README de E3 que, con «PDF generado», la documentación no se puede
   añadir ni quitar desde la página. Se verifica leyendo la nota.
-- [ ] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las condiciones
+- [x] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las condiciones
   propias del ticket (el patrón en la guía de interfaz y la nota en el README de E3). A mano,
   con `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6; CA-7, con las 6 descripciones sin
   recortar ni desplazamiento horizontal; marcar y desmarcar solo con el teclado, sin perder
@@ -151,6 +151,32 @@ que cambien ficheros.
   donde el aviso tiene que verse; dos pestañas. Con `./components.sh`, los estados de
   `RequiredDocumentList` y `JobPage`. Recorrer también lo que los tickets T1, T2 y T3 dejan
   para el final de la historia (N-FUN-2).
+  - N-FUN-1: CA-1 a CA-7 y CA-9 tienen su scenario en las specs y su test en
+    `tests/ui/test_job_page.py`; CA-8, en `tests/integration/test_durability.py`.
+  - N-FUN-2 (20/12/2026), con `./start.sh` y Chrome sin interfaz a 1366 × 768, con ratón y
+    teclado enviados al navegador y leyendo la base de datos: CA-1 a CA-6, también al volver
+    a abrir; CA-7, las 6 descripciones sin recortar ni desplazamiento horizontal; con el
+    teclado, Tab hasta la primera casilla y Espacio para marcar y desmarcar, sin perder el
+    foco; con doble clic, la casilla queda como lo guardado; CA-8, con `docker kill`; CA-9,
+    con los datos sin escritura y la página abajo del todo, el aviso se ve arriba, la casilla
+    sigue marcada y el siguiente guardado se lleva el cambio pendiente; dos pestañas. De los
+    tickets anteriores: con un catálogo cambiado, lo que pide el encargo se queda en su sitio
+    y lo que ya no está se puede desmarcar (T1); con una descripción repetida, la herramienta
+    no arranca y dice cuál (T3). La apertura de datos de la versión 3 se recorrió en 2.6 (T2).
+  - C-UI-1 y C-UI-4: los textos, en castellano; `test_theme` en verde. C-UI-2:
+    `tests/ui/test_required_document_list.py`. C-UI-5: `RequiredDocumentList` lista sus tres
+    estados, que están en el catálogo, y el patrón está en la guía (§5).
+  - C-UI-3 y C-UI-6: los tres estados de `RequiredDocumentList` y los tres de `JobPage` en
+    `./components.sh`, sin desplazamiento horizontal ni etiquetas recortadas, y la lista de
+    la guía (§7) sobre ellos.
+  - Condiciones propias: el patrón de elegir con casillas está en la guía de interfaz y la
+    nota, en el README de E3.
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket. En local, las
+    comprobaciones de `tests.sh`, en paralelo: lint, formato, 519 tests, cobertura del 100 %,
+    prueba de humo e imagen de producción en verde.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
 
