@@ -47,7 +47,7 @@ que cambien ficheros.
   en `tests/integration/test_transaction.py` (RNF-7, ADR-0016): en los dos casos sale el
   error original, no queda nada a medias y la transacción siguiente funciona. Se verifica
   con `./tests.sh` en verde.
-- [ ] 2.2 Añadir la migración 3, con la tabla `deliverables` (decisión 2). Tests en
+- [x] 2.2 Añadir la migración 3, con la tabla `deliverables` (decisión 2). Tests en
   `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo queda en la
   versión 3; una base de datos en la versión 2 con el 20260025 se copia, pasa a la 3 y
   conserva sus datos. Se verifica con `./tests.sh` en verde.
