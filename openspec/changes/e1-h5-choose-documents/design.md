@@ -116,6 +116,11 @@ En el paso 2, poner una casilla desde el servidor vuelve a llamar al manejador: 
 componente lo ignora mientras se está poniendo al día. Las filas que siguen no se
 repintan, para no perder el foco del teclado.
 
+Por lo mismo, tampoco se recolocan: si el catálogo se ha reordenado y el diseñador desmarca
+un documento y lo vuelve a marcar, el encargo lo guarda con su posición nueva y la fila se
+queda donde estaba hasta que se vuelve a abrir la página (aceptado por el usuario el
+20/12/2026, AR-1 de E1-H5.T4).
+
 - **Alternativa:** lista y desplegable, como los entregables. Más clics, opciones de 248
   caracteres y un tipo que se queda elegido para repetirlo, que aquí no se puede
   (descartada por el usuario el 20/12/2026).
