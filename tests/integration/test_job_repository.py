@@ -8,9 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Deliverable, Job, JobLockedError, JobNotSavedError, JobStatus
+from contractmaker.domain.job import (
+    Deliverable,
+    Job,
+    JobLockedError,
+    JobNotSavedError,
+    JobStatus,
+    RequiredDocument,
+)
 from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.migrations import DatabaseUnavailableError
@@ -239,6 +246,133 @@ def test_a_locked_job_is_read_with_its_deliverables(repository: JobRepository) -
         obtained.remove_deliverable(obtained.deliverables[0])
 
 
+# Their texts are in no catalog either. The elevation goes before the plan alphabetically, but after it in the catalog.
+PLAN = RequiredDocumentType("Plano de planta.", 1)
+ELEVATION = RequiredDocumentType("Plano de alzado.", 2)
+OPENINGS = RequiredDocumentType("Esquemas de puertas y ventanas.", 6)
+
+
+def _job_with_documents() -> Job:
+    """20260031 with three documents, added in an order that is not that of the catalog."""
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    for document_type in (OPENINGS, PLAN, ELEVATION):
+        job.add_required_document(document_type)
+    return job
+
+
+def _as_read(*document_types: RequiredDocumentType) -> list[tuple[str, int]]:
+    return [(each.description, each.position) for each in document_types]
+
+
+def _documents(job: Job) -> list[tuple[str, int]]:
+    return [(document.description, document.catalog_position) for document in job.required_documents]
+
+
+def _stored_documents(repository: JobRepository, contract_number: ContractNumber) -> list[tuple[str, int]]:
+    """The documentation of a stored job, after checking that getting it and listing it give the same."""
+    obtained = _documents(repository.get(contract_number))
+    [listed] = [_documents(job) for job in repository.list_jobs() if job.contract_number == contract_number]
+    assert obtained == listed
+    return obtained
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_the_documentation_is_kept_with_its_order_and_texts(repository: JobRepository, operation: str) -> None:
+    """RF-4, RF-12, RF-39: three documents are read in the order of the catalog, each one with its description."""
+    if operation == "save":
+        repository.add(Job(ContractNumber(2026, 31)))
+    getattr(repository, operation)(_job_with_documents())
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, ELEVATION, OPENINGS)
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_documents_with_the_same_position_keep_the_order_in_which_they_were_added(
+    repository: JobRepository, operation: str
+) -> None:
+    """RF-12, RF-39: the catalog changed between adding them, and the first one added still goes first, also after
+    saving what was read."""
+    first, second = RequiredDocumentType(PLAN.description, 1), RequiredDocumentType(ELEVATION.description, 1)
+    job = Job(ContractNumber(2026, 31))
+    job.add_required_document(first)
+    job.add_required_document(second)
+    if operation == "save":
+        repository.add(Job(ContractNumber(2026, 31)))
+    getattr(repository, operation)(job)
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(first, second)
+
+    repository.save(repository.get(ContractNumber(2026, 31)))
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(first, second)
+
+
+def test_a_document_added_after_reading_the_job_goes_in_its_place(repository: JobRepository) -> None:
+    """RF-12, RF-4: to a job read with the first and the third kind of the catalog, the second is added between them."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_required_document(PLAN)
+    job.add_required_document(OPENINGS)
+    repository.add(job)
+
+    read = repository.get(ContractNumber(2026, 31))
+    read.add_required_document(ELEVATION)
+    repository.save(read)
+
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, ELEVATION, OPENINGS)
+
+
+def test_a_removed_document_is_not_kept(repository: JobRepository) -> None:
+    """RF-12, RF-4: removing one and saving leaves the others in order, and removing them all leaves none."""
+    repository.add(_job_with_documents())
+    job = repository.get(ContractNumber(2026, 31))
+    job.remove_required_document(ELEVATION.description)
+    repository.save(job)
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, OPENINGS)
+
+    job.remove_required_document(PLAN.description)
+    job.remove_required_document(OPENINGS.description)
+    repository.save(job)
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == []
+
+
+def test_each_job_keeps_its_own_documentation(repository: JobRepository) -> None:
+    """RF-4, RF-12: two jobs can ask for the same kind, and saving one does not touch the other."""
+    other = Job(ContractNumber(2026, 32))
+    other.add_required_document(PLAN)
+    repository.add(_job_with_documents())
+    repository.add(other)
+    repository.add(Job(ContractNumber(2026, 33)))
+    other.add_required_document(OPENINGS)
+    repository.save(other)
+
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, ELEVATION, OPENINGS)
+    assert _stored_documents(repository, ContractNumber(2026, 32)) == _as_read(PLAN, OPENINGS)
+    assert _stored_documents(repository, ContractNumber(2026, 33)) == []
+
+
+def test_an_unsaved_change_of_the_documentation_is_not_kept(repository: JobRepository) -> None:
+    """RF-12, ADR-0016: the repository does not share its documentation, neither with who stored it nor with who
+    reads it."""
+    added = _job_with_documents()
+    repository.add(added)
+    obtained = repository.get(ContractNumber(2026, 31))
+    [listed] = repository.list_jobs()
+    for job in (added, obtained, listed):
+        job.remove_required_document(PLAN.description)
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, ELEVATION, OPENINGS)
+
+
+def test_a_locked_job_is_read_with_its_documentation(repository: JobRepository) -> None:
+    """RF-40, RF-12: a job with the PDF generated is read whole, with its deliverables and its documentation."""
+    job = _job_with_deliverables()
+    job.add_required_document(PLAN)
+    job.mark_pdf_generated()
+    repository.add(job)
+
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN)
+    obtained = repository.get(ContractNumber(2026, 31))
+    with pytest.raises(JobLockedError):
+        obtained.remove_required_document(PLAN.description)
+
+
 def test_the_start_date_is_stored_as_iso_text(tmp_path: Path) -> None:
     """RF-4, ADR-0016: 05/02/2027 is stored as "2027-02-05", year, month and day, whose alphabetical order is the
     chronological one; any other program that reads the database understands the same date."""
@@ -428,6 +562,73 @@ def test_an_add_that_fails_halfway_leaves_no_job(tmp_path: Path, failure: Failur
 
     repository.add(job)
     assert _stored(repository, ContractNumber(2026, 31)) == [(LONG.short_name, LONG.description, "")]
+    repository.close()
+
+
+LONG_DOCUMENT = RequiredDocumentType("No cabe. " * 10_000, 9)
+
+
+def _job_with_two_of_each() -> Job:
+    """20260031 with two deliverables and two documents."""
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    job.add_deliverable(INTERIOR)
+    job.add_deliverable(EXTERIOR)
+    job.add_required_document(PLAN)
+    job.add_required_document(ELEVATION)
+    return job
+
+
+TWO_DELIVERABLES = [(INTERIOR.short_name, INTERIOR.description, ""), OUTSIDE]
+
+
+@pytest.mark.parametrize(
+    ("failure", "error_name"),
+    [(_full_disk, "SQLITE_FULL"), (_busy_database, "SQLITE_BUSY")],
+    ids=["inserting a document", "committing"],
+)
+def test_a_save_that_fails_in_the_documentation_keeps_what_was_saved(
+    tmp_path: Path, failure: Failure, error_name: str
+) -> None:
+    """RNF-7, RF-4, RF-12, ADR-0018: the job keeps its client, deliverables and documentation, and it can be saved
+    whole afterwards. The only long text is that of a document, so a full disk fails when inserting it."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_two_of_each())
+    job = repository.get(ContractNumber(2026, 31))
+    job.set_client_name("Estudio Pérez")
+    job.remove_deliverable(job.deliverables[0])
+    job.remove_required_document(PLAN.description)
+    job.add_required_document(LONG_DOCUMENT)
+
+    with failure(repository), pytest.raises(JobNotSavedError) as caught:
+        repository.save(job)
+    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
+    assert caught.value.__cause__.sqlite_errorname == error_name
+    assert repository.get(ContractNumber(2026, 31)).client_name == "Interiorismos García"
+    assert _stored(repository, ContractNumber(2026, 31)) == TWO_DELIVERABLES
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, ELEVATION)
+
+    repository.save(job)
+    assert repository.get(ContractNumber(2026, 31)).client_name == "Estudio Pérez"
+    assert _stored(repository, ContractNumber(2026, 31)) == [OUTSIDE]
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(ELEVATION, LONG_DOCUMENT)
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_broken_constraint_in_a_document_comes_out_and_keeps_nothing(tmp_path: Path, operation: str) -> None:
+    """RNF-7, ADR-0018: it is a bug and not a write failure, so it comes out as it is, with nothing half done."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_two_of_each())
+    number = ContractNumber(2026, 31 if operation == "save" else 32)
+    # NULL breaks the NOT NULL constraint of the position.
+    broken = RequiredDocument(PLAN.description, None)  # type: ignore[arg-type]
+    with pytest.raises(sqlite3.IntegrityError):
+        getattr(repository, operation)(Job(number, "Estudio Pérez", required_documents=[broken]))
+
+    [job] = repository.list_jobs()
+    assert (job.contract_number, job.client_name) == (ContractNumber(2026, 31), "Interiorismos García")
+    assert _stored(repository, ContractNumber(2026, 31)) == TWO_DELIVERABLES
+    assert _stored_documents(repository, ContractNumber(2026, 31)) == _as_read(PLAN, ELEVATION)
     repository.close()
 
 

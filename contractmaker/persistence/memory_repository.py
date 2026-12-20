@@ -17,6 +17,8 @@ def _copy(job: Job) -> Job:
             Deliverable(deliverable.short_name, deliverable.description, deliverable.note)
             for deliverable in job.deliverables
         ],
+        # The documents cannot change, so only the list of them is a new one.
+        required_documents=job.required_documents,
     )
 
 
