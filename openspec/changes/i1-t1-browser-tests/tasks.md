@@ -22,7 +22,7 @@ código en inglés, con tipos y con Ruff.
   `./tests-browser.sh` pasa con 1 test; `./tests.sh` pasa con los mismos 520 tests y el
   100 % de cobertura sin ejecutarlo, también con `./tests.sh tests`; y un `tests-browser.sh`
   con un test roto termina con un código distinto de 0 (D1, D4).
-- [ ] 1.3 Añadir el test de que la lista y la página más larga de un encargo no tienen
+- [x] 1.3 Añadir el test de que la lista y la página más larga de un encargo no tienen
   desplazamiento horizontal a 1366 × 768 (RNF-9, C-UI-3). Se verifica con:
   `./tests-browser.sh` pasa con 2 tests.
 - [ ] 1.4 Añadir el test de que, con el navegador en inglés, `05/02/2027` se guarda como el

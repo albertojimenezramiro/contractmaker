@@ -56,3 +56,16 @@ def test_a_double_click_on_remove_takes_away_only_one_deliverable(
     page.wait_for_timeout(600)
     expect(buttons).to_have_count(5)
     assert len(_stored(data_dir).deliverables) == 5
+
+
+def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes and the six descriptions."""
+    page = new_page()
+    base = start_app(_job_with_six_deliverables_and_all_the_documents())
+    for path in ("/", "/encargo/20260031"):
+        page.goto(base + path)
+        page.wait_for_load_state("networkidle")
+        widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
