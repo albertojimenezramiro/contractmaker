@@ -113,7 +113,7 @@ class Job:
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
-        the same position in the catalog."""
+        the same position in the catalog. Raises DuplicateRequiredDocumentError."""
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
@@ -122,7 +122,9 @@ class Job:
         self._last_pdf_date = last_pdf_date
         self._deliverables = list(deliverables)
         # In the order in which they were added, which breaks the ties between equal positions.
-        self._required_documents = list(required_documents)
+        self._required_documents: list[RequiredDocument] = []
+        for document in required_documents:
+            self._append_required_document(document)
 
     @property
     def contract_number(self) -> ContractNumber:
@@ -196,10 +198,8 @@ class Job:
         """Ask the client for a document of that type. Raises DuplicateRequiredDocumentError if the job already asks for
         one with that description."""
         self._check_unlocked()
-        if self._find_required_document(document_type.description) is not None:
-            raise DuplicateRequiredDocumentError(document_type.description)
         document = RequiredDocument(document_type.description, document_type.position)
-        self._required_documents.append(document)
+        self._append_required_document(document)
         return document
 
     def remove_required_document(self, description: str) -> None:
@@ -229,6 +229,12 @@ class Job:
     def _check_contains(self, deliverable: Deliverable) -> None:
         if deliverable not in self._deliverables:
             raise UnknownDeliverableError(deliverable.short_name)
+
+    def _append_required_document(self, document: RequiredDocument) -> None:
+        """For its constructor and add_required_document only. Raises DuplicateRequiredDocumentError."""
+        if self._find_required_document(document.description) is not None:
+            raise DuplicateRequiredDocumentError(document.description)
+        self._required_documents.append(document)
 
     def _find_required_document(self, description: str) -> RequiredDocument | None:
         return next((each for each in self._required_documents if each.description == description), None)

@@ -409,3 +409,10 @@ def test_a_job_is_created_with_the_documentation_it_already_had() -> None:
     assert job.required_documents == (elevation, plan, openings)
     with pytest.raises(JobLockedError):
         job.remove_required_document(plan.description)
+
+
+def test_a_job_cannot_be_created_asking_twice_for_the_same_description() -> None:
+    """RF-12: the documentation it already had follows the same rule as the one that is added."""
+    repeated = [RequiredDocument(PLAN.description, 1), RequiredDocument(PLAN.description, 4)]
+    with pytest.raises(DuplicateRequiredDocumentError):
+        Job(ContractNumber(2026, 31), required_documents=repeated)
