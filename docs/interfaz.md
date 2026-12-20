@@ -1,6 +1,6 @@
 # Guía de interfaz
 
-Actualizado: 18/12/2026.
+Actualizado: 20/12/2026.
 
 Cómo se ven y se comportan las pantallas de *ContractMaker*: el tema, el catálogo de
 componentes, los patrones, el tono y cómo se prueba. Se aplica a `contractmaker/ui/` y la
@@ -134,7 +134,8 @@ con su texto.
 | `NewJobForm` | `ui/new_job_form.py` | vacío, fecha no válida, no guardado |
 | `JobList` | `ui/job_list.py` | sin encargos, con encargos, nombre largo |
 | `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
-| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, no guardado, fecha no válida |
+| `JobSaver` | `ui/job_saver.py` | no guardado |
+| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
 
 ### Botones
 
@@ -161,9 +162,10 @@ la interfaz lo llama.
   - Solo se guarda lo que se ha cambiado en esa página: salir de un campo sin tocarlo no
     guarda nada, así que una pestaña con un dato antiguo no deshace lo que se cambió en
     otra.
-  - Si no se puede guardar, sale un aviso en pantalla `negative` encima de los campos, el
-    campo conserva lo escrito y se reintenta al salir de cualquier campo. El aviso se
-    queda hasta que un guardado vaya bien.
+  - Si no se puede guardar, sale un aviso en pantalla `negative`, el campo conserva lo
+    escrito y se reintenta al salir de cualquier campo. El aviso es uno por página, va
+    debajo de la cabecera y sigue a la vista al desplazarse. Se queda hasta que un
+    guardado vaya bien, venga de la parte de la página que venga.
   - Elegir un día en el calendario no hace salir del campo de la fecha, así que la fecha se
     comprueba y se guarda al elegirla.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un

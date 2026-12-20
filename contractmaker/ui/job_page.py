@@ -7,6 +7,7 @@ from contractmaker.domain.job import Job
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.ui.base import EmptyState, PageHeader, StatusBadge
 from contractmaker.ui.job_data_form import JobDataForm
+from contractmaker.ui.job_saver import JobSaver
 
 NO_SUCH_JOB = "No existe el encargo {number}."
 
@@ -42,5 +43,6 @@ class JobPage(ui.column):
                 EmptyState(NO_SUCH_JOB.format(number=number))
                 return
             PageHeader(f"Encargo {job.contract_number}", back=True)
+            saver = JobSaver(open_jobs, job)
             StatusBadge(job.status)
-            JobDataForm(open_jobs, job.contract_number)
+            JobDataForm(job, saver)

@@ -13,6 +13,8 @@ from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import EmptyState, Notice
 from contractmaker.ui.job_list import JobList
+from contractmaker.ui.job_page import JobPage
+from contractmaker.ui.job_saver import JobSaver
 
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
@@ -271,9 +273,30 @@ async def test_the_designer_is_told_when_a_change_is_not_saved(
     assert _field(user, "Cliente").value == "Estudio Martín"
     assert _stored(data_dir) == ("Interiorismos García", "", None)
     assert not user.notify.messages
-    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.job_data_form"]
+    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.job_saver"]
     assert record.exc_info is not None
     assert record.exc_info[0] is JobNotSavedError
+
+
+async def test_the_page_has_one_notice_of_a_change_not_saved_for_all_of_it(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7: the notice is one, and a direct child of the page: inside a shorter container, it would not stay in sight
+    when the page scrolls."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _write(user, "Cliente", "Estudio Martín")
+
+    [notice] = user.find(Notice).elements
+    [saver] = user.find(JobSaver).elements
+    [page] = user.find(JobPage).elements
+    assert notice.parent_slot is not None
+    assert notice.parent_slot.parent is saver
+    assert saver.parent_slot is not None
+    assert saver.parent_slot.parent is page
+    assert {"sticky", "top-0"} <= set(saver.classes)
 
 
 @pytest.mark.parametrize("label", FIELDS)

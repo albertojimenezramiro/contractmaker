@@ -21,6 +21,7 @@ from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
+from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.new_job_form import NewJobForm
 from contractmaker.ui.theme import apply_theme
 
@@ -75,8 +76,8 @@ def _job_with_data() -> Job:
     )
 
 
-def _job_data_form(job: Job) -> None:
-    JobDataForm(_open_jobs(job), job.contract_number)
+def _job_data_form(job: Job) -> JobDataForm:
+    return JobDataForm(job, JobSaver(_open_jobs(job), job))
 
 
 def _date_field(text: str = "", error: str | None = None) -> None:
@@ -96,19 +97,14 @@ class _RefusingRepository(InMemoryJobRepository):
         raise JobNotSavedError
 
 
-def _job_data_form_not_saved() -> None:
-    job = _job_with_data()
-    repository = _RefusingRepository()
-    # The job was there before the data directory stopped taking writes.
-    InMemoryJobRepository.add(repository, job)
-    form = JobDataForm(OpenJobs(repository, clock=_fixed_clock), job.contract_number)
-    # What leaving a changed field does; the catalog has no one to leave it.
-    form._save()
+def _job_saver_not_saved() -> None:
+    saver = JobSaver(OpenJobs(_RefusingRepository(), clock=_fixed_clock), _job_with_data())
+    # What a component does after a change; the catalog has no one to make it.
+    saver.save()
 
 
 def _job_data_form_with_a_wrong_date() -> None:
-    job = _job_with_data()
-    form = JobDataForm(_open_jobs(job), job.contract_number)
+    form = _job_data_form(_job_with_data())
     # What the designer would write in the field; the catalog has no one to type it.
     form._start_date.text = "31/02/2027"
     form._commit_start_date()
@@ -179,8 +175,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),
         "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
-        "no guardado": _job_data_form_not_saved,
         "fecha no válida": _job_data_form_with_a_wrong_date,
+    },
+    "JobSaver": {
+        "no guardado": _job_saver_not_saved,
     },
 }
 

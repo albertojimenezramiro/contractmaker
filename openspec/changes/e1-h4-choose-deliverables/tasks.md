@@ -125,7 +125,7 @@ que cambien ficheros.
 
 ## 4. E1-H4.T4 · Añadir y ver los entregables en la página
 
-- [ ] 4.1 Sacar de `JobDataForm` a `JobSaver` el aviso, el guardado y el reintento, y
+- [x] 4.1 Sacar de `JobDataForm` a `JobSaver` el aviso, el guardado y el reintento, y
   crearlo en `JobPage`, a la vista al desplazarse (decisión 4). El estado «no guardado»
   pasa a `JobSaver`, en el docstring, en el catálogo de estados y en la guía (§4), que en
   «Editar» dice que el aviso es uno por página y se queda a la vista. Los tests de
