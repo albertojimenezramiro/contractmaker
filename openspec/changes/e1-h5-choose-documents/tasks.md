@@ -101,7 +101,7 @@ que cambien ficheros.
   Se verifica con `./tests.sh` en verde y comparando los 6 textos con los de `docs/flujo
   actual/plantillas/tipos de documentación especificaciones.odt` con un script de un solo
   uso: tienen que ser idénticos.
-- [ ] 3.2 Rechazar un catálogo con una descripción de documentación repetida (decisión 4).
+- [x] 3.2 Rechazar un catálogo con una descripción de documentación repetida (decisión 4).
   Tests en `tests/integration/test_configuration.py` (RF-12, RF-33, ADR-0009): el tercero
   igual que el primero da un error con el fichero y los dos números; dos vacías dan solo su
   error de vacío. Se verifica con `./tests.sh` en verde.

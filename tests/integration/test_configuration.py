@@ -195,6 +195,44 @@ def _errors(example_dir: Path) -> tuple[str, ...]:
     return caught.value.errors
 
 
+def _write_documentation(example_dir: Path, *descriptions: str) -> Path:
+    """The sample catalog with these kinds of documentation instead of its own."""
+    catalog_file = example_dir / "catalogos.toml"
+    content = catalog_file.read_text(encoding="utf-8")
+    entries = "".join(f'[[documentacion]]\ndescripcion = "{each}"\n\n' for each in descriptions)
+    catalog_file.write_text(content[: content.index("[[documentacion]]")] + entries, encoding="utf-8")
+    return catalog_file
+
+
+@pytest.mark.parametrize(
+    ("descriptions", "repeated"),
+    [
+        (("Planos", "Alzados", "Planos"), [3]),
+        (("Planos", "Planos", "Alzados", "Planos"), [2, 4]),
+    ],
+    ids=["the third like the first", "three alike"],
+)
+def test_a_repeated_documentation_description_names_both_kinds(
+    example_dir: Path, descriptions: tuple[str, ...], repeated: list[int]
+) -> None:
+    """RF-12, RF-33, ADR-0009: the description is what tells a kind of documentation from another, so a repeated one is
+    an error with the file, the number of the kind that repeats it and that of the first one that has it."""
+    catalog_file = _write_documentation(example_dir, *descriptions)
+
+    assert _errors(example_dir) == tuple(
+        f"{catalog_file}: el tipo de documentación n.º {number} repite la descripción del n.º 1" for number in repeated
+    )
+
+
+def test_empty_documentation_descriptions_are_not_reported_as_repeated(example_dir: Path) -> None:
+    """RF-33, ADR-0009: two empty descriptions are only two empty ones."""
+    catalog_file = _write_documentation(example_dir, "", "")
+
+    assert _errors(example_dir) == tuple(
+        f"{catalog_file}: tipo de documentación n.º {number}: «descripcion» está vacío" for number in (1, 2)
+    )
+
+
 def test_syntax_error_names_the_file_and_the_line(example_dir: Path) -> None:
     """ADR-0009, RNF-10: a broken file says which one and where, in Spanish."""
     _replace(example_dir / "catalogos.toml", "tarifa = 22.00", "tarifa = ")
