@@ -46,7 +46,7 @@ que cambien ficheros.
 
 ## 2. E1-H5.T2 · Guardar la documentación elegida
 
-- [ ] 2.1 Añadir la migración 4, con la tabla `required_documents` (decisión 3). Tests en
+- [x] 2.1 Añadir la migración 4, con la tabla `required_documents` (decisión 3). Tests en
   `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo queda en la
   versión 4; una base de datos en la versión 3, con el 20260025 y un entregable anotado, se
   copia, pasa a la 4 y conserva sus datos. Se verifica con `./tests.sh` en verde.

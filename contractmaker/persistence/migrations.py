@@ -53,8 +53,26 @@ def _create_deliverables(connection: sqlite3.Connection) -> None:
     connection.execute("CREATE INDEX deliverables_contract_number ON deliverables (contract_number)")
 
 
+def _create_required_documents(connection: sqlite3.Connection) -> None:
+    """The documentation a job asks for, in the order of catalog_position and, with the same one, of their ids.
+
+    Each description goes once in a job. The index of that constraint also serves to look them up by job.
+    """
+    connection.execute(
+        """
+        CREATE TABLE required_documents (
+            id INTEGER PRIMARY KEY,
+            contract_number INTEGER NOT NULL REFERENCES jobs (contract_number),
+            description TEXT NOT NULL,
+            catalog_position INTEGER NOT NULL,
+            UNIQUE (contract_number, description)
+        )
+        """
+    )
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
-MIGRATIONS: tuple[Migration, ...] = (_create_jobs, _add_start_date, _create_deliverables)
+MIGRATIONS: tuple[Migration, ...] = (_create_jobs, _add_start_date, _create_deliverables, _create_required_documents)
 
 
 def _back_up(connection: sqlite3.Connection, database_path: Path, version: int) -> None:

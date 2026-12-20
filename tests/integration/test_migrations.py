@@ -64,13 +64,14 @@ def _indexes(database: sqlite3.Connection) -> list[str]:
 
 
 def test_new_database_gets_the_last_version_without_a_copy(tmp_path: Path) -> None:
-    """ADR-0016, RF-4: an empty data directory gets the schema of version 3, with the start date and the deliverables,
-    and nothing to copy."""
+    """ADR-0016, RF-4: an empty data directory gets the schema of version 4, with the start date, the deliverables and
+    the required documents, and nothing to copy."""
     SqliteJobRepository(tmp_path).close()
     with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
-        assert _version(database) == 3
+        assert _version(database) == 4
         assert "start_date" in _columns(database)
         assert _columns(database, "deliverables") == ["id", "contract_number", "short_name", "description", "note"]
+        assert _columns(database, "required_documents") == ["id", "contract_number", "description", "catalog_position"]
     assert [path.name for path in tmp_path.iterdir()] == [DATABASE_NAME]
 
 
@@ -93,7 +94,7 @@ def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_p
         None,
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 3
+        assert _version(database) == 4
     [copy_path] = database_path.parent.glob("contractmaker-v1-*.sqlite3")
     with closing(sqlite3.connect(copy_path)) as copy:
         assert _version(copy) == 1
@@ -101,7 +102,7 @@ def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_p
 
 
 def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path: Path) -> None:
-    """RF-4, ADR-0016: a database at version 2 is copied, goes to version 3 and keeps the data of 20260025, which has
+    """RF-4, ADR-0016: a database at version 2 is copied, goes to the last one and keeps the data of 20260025, which has
     no deliverables."""
     database_path = tmp_path / DATABASE_NAME
     with closing(sqlite3.connect(database_path, autocommit=True)) as database:
@@ -123,7 +124,7 @@ def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path:
         (),
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 3
+        assert _version(database) == 4
         assert database.execute("SELECT count(*) FROM deliverables").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v2-")
@@ -131,6 +132,60 @@ def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path:
         assert _version(copy) == 2
         assert _columns(copy, "deliverables") == []
         assert copy.execute("SELECT contract_number, start_date FROM jobs").fetchall() == [(20260025, "2027-02-05")]
+
+
+def test_a_database_before_the_documentation_keeps_its_jobs_and_deliverables(tmp_path: Path) -> None:
+    """RF-4, ADR-0016: a database at version 3 is copied, goes to version 4 and keeps the data of 20260025 and its
+    deliverable with its note, with no documentation."""
+    database_path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(database_path, autocommit=True)) as database:
+        migrate(database, database_path, MIGRATIONS[:3])
+        database.execute(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status, start_date) VALUES (?, ?, ?, ?, ?)",
+            (20260025, "Interiorismos García", "Reforma para baño estrecho", "draft", "2027-02-05"),
+        )
+        database.execute(
+            "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (?, ?, ?, ?)",
+            (20260025, "Perspectiva peatonal interior", "Perspectiva interior.", "Vista de zona de baño"),
+        )
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 25))
+    repository.close()
+
+    assert (job.client_name, job.project_name, job.start_date, job.status) == (
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        date(2027, 2, 5),
+        JobStatus.DRAFT,
+    )
+    [deliverable] = job.deliverables
+    assert (deliverable.short_name, deliverable.description, deliverable.note) == (
+        "Perspectiva peatonal interior",
+        "Perspectiva interior.",
+        "Vista de zona de baño",
+    )
+    assert job.required_documents == ()
+    with closing(sqlite3.connect(database_path)) as database:
+        assert _version(database) == 4
+        assert database.execute("SELECT count(*) FROM required_documents").fetchone() == (0,)
+    [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
+    assert copy_path.name.startswith("contractmaker-v3-")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        assert _version(copy) == 3
+        assert _columns(copy, "required_documents") == []
+        assert copy.execute("SELECT note FROM deliverables").fetchall() == [("Vista de zona de baño",)]
+
+
+def test_the_database_keeps_each_description_once_per_job(tmp_path: Path) -> None:
+    """RF-12, ADR-0016: the schema itself rejects asking twice for a document in a job; another job can ask for it."""
+    SqliteJobRepository(tmp_path).close()
+    insert = "INSERT INTO required_documents (contract_number, description, catalog_position) VALUES (?, ?, ?)"
+    with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
+        database.execute(insert, (20260025, "Plano de planta", 1))
+        database.execute(insert, (20260026, "Plano de planta", 1))
+        with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+            database.execute(insert, (20260025, "Plano de planta", 2))
 
 
 def test_pending_migration_runs_after_copying_the_database(connection: sqlite3.Connection, database_path: Path) -> None:
