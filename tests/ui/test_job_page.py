@@ -836,6 +836,17 @@ async def test_removing_the_last_deliverable_says_there_are_none(user: User, dat
     assert _stored_deliverables(data_dir) == []
 
 
+async def test_the_second_click_of_a_double_click_does_not_remove_the_next_one(user: User, data_dir: Path) -> None:
+    """RF-11: the row below moves under the pointer, so the browser does not send that click: the filter is checked
+    here, and what it does, by hand in the browser."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    await user.open("/encargo/20260031")
+
+    for button in user.find(kind=ui.button, content="Quitar").elements:
+        [click] = [each for each in button._event_listeners.values() if each.type == "click"]
+        assert click.js_handler == "(e) => { if (e.detail < 2) emit(); }"
+
+
 @pytest.mark.parametrize("click_first", [True, False])
 async def test_removing_a_deliverable_keeps_the_note_just_written_in_another(
     user: User, data_dir: Path, click_first: bool
