@@ -27,9 +27,22 @@ que cambien ficheros.
   puede volver a añadir, y toma el texto y la posición del tipo que se le da; con «PDF
   generado» no se añade ni se quita, y los recibidos en el constructor se conservan. Se
   verifica con `./tests.sh` en verde.
-- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (el glosario y el `README.md` distinguen el tipo
   del catálogo y el documento del encargo).
+  - N-FUN-1: el ticket no cierra ningún criterio. Las reglas del dominio en las que se
+    apoyan CA-1 a CA-5 y CA-7 a CA-9 tienen sus tests en `tests/domain/test_job.py`.
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 4.4).
+  - C-DOM-1 y P-2: `test_layers` y `test_test_citations` en verde. C-DOM-2 y C-DOM-3: el
+    ticket no añade cantidades, redondeos ni fechas; la posición es un entero.
+  - P-5: el diff no tiene emails ni IBAN. P-6: `RequiredDocument`, `required_documents`,
+    `RequiredDocumentType` y `required_document_types` están en el glosario.
+  - Condición propia: el glosario (entrada «Documentación requerida») y el `README.md`
+    (§3.1) dicen cómo se llaman los dos.
+  - P-1 se comprueba con la integración continua tras el push del ticket. En local
+    (20/12/2026), las comprobaciones de `tests.sh`, con los niveles de tests en paralelo:
+    lint, formato, 471 tests, prueba de humo e imagen de producción en verde.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 2. E1-H5.T2 · Guardar la documentación elegida
 
