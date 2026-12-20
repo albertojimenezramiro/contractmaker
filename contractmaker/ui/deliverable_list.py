@@ -44,7 +44,7 @@ class DeliverableList(ui.column):
         try:
             self._job.remove_deliverable(deliverable)
         except UnknownDeliverableError:
-            # Already removed in another tab, which saved it: only its row is left.
+            # Already removed in another tab, which saves it or says that it could not: only its row is left here.
             self._update_rows()
             self._saver.retry()
             return
