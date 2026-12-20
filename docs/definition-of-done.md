@@ -1,6 +1,6 @@
 # Definición de terminado
 
-Actualizado: 16/12/2026.
+Actualizado: 20/12/2026.
 
 Condiciones para dar un ticket por terminado y entregable. No dicen qué hace el ticket
 (eso son sus criterios de aceptación), sino cómo se entrega cualquier ticket de su tipo.
@@ -45,6 +45,12 @@ Incluye los hallazgos aplazados de una revisión que recoge un criterio.
   aplicación arrancada con `./start.sh`: al terminar el ticket, si tiene capa de
   interfaz; si no, al terminar la historia, junto con los de los demás tickets.
   `[manual]`
+- **N-FUN-3** El último ticket de la última historia de una épica añade un test de
+  `tests/ui` que recorre el «Terminada cuando» de su README, con los mismos pasos y datos:
+  parte de la pantalla de inicio y termina comparando con lo que hay en disco leído con un
+  repositorio nuevo. Cita en su docstring los RF que recorre y pasa en la integración
+  continua antes de archivar. Un cambio posterior que modifique el recorrido lo hace con un
+  scenario modificado en las specs, no editando las aserciones. `[revisión]`
 
 ### Bug: hace cumplir un criterio o requisito que se incumplía
 
