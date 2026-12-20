@@ -335,7 +335,8 @@ async def test_the_page_has_one_notice_of_a_change_not_saved_for_all_of_it(
     assert notice.parent_slot.parent is saver
     assert saver.parent_slot is not None
     assert saver.parent_slot.parent is page
-    assert {"sticky", "top-0"} <= set(saver.classes)
+    # z-10 keeps it above the fields, which would otherwise be drawn over it when they scroll under it.
+    assert {"sticky", "top-0", "z-10"} <= set(saver.classes)
 
 
 @pytest.mark.parametrize("label", FIELDS)
