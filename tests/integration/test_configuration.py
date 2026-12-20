@@ -141,6 +141,19 @@ def test_sample_catalog_has_two_documents() -> None:
     assert elevation.description.startswith("Plano arquitectónico ortogonal de alzado a escala conocida")
 
 
+def test_the_positions_of_the_documentation_follow_the_order_of_the_file(example_dir: Path) -> None:
+    """RF-12, ADR-0009: each kind of documentation has the position it has in the file, counted from 1, so that moving
+    one to the top of the file makes it the first."""
+    catalog_file = example_dir / "catalogos.toml"
+    _replace(catalog_file, "[[documentacion]]", '[[documentacion]]\ndescripcion = "Fotografías"\n\n[[documentacion]]')
+
+    documents = load_configuration(None, example_dir).catalog.required_document_types
+
+    assert [each.position for each in documents] == list(range(1, len(documents) + 1))
+    assert documents[0].description == "Fotografías"
+    assert documents[1].description.startswith("Plano arquitectónico ortogonal de planta")
+
+
 @pytest.mark.parametrize(("written", "rate"), [("22.10", "22.10"), ("7", "7.00")])
 def test_rates_are_read_as_exact_decimals(example_dir: Path, written: str, rate: str) -> None:
     """ADR-0009, ADR-0012: neither a rate with decimals nor a whole one goes through a float."""

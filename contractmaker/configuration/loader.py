@@ -219,7 +219,7 @@ def _read_catalog(path: Path) -> Catalog:
     categories = _read_categories(file, codes)
     deliverable_types = _read_deliverable_types(file, codes)
     required_document_types = tuple(
-        RequiredDocumentType(file.text(table, "descripcion", f"tipo de documentación n.º {position}: "))
+        RequiredDocumentType(file.text(table, "descripcion", f"tipo de documentación n.º {position}: "), position)
         for position, table in enumerate(file.tables(file.content, "documentacion", "documentacion"), start=1)
     )
     file.check()

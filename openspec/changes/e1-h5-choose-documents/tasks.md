@@ -14,7 +14,7 @@ que cambien ficheros.
   comportamiento. Poner al día el glosario, que añade los nombres del tipo, y el `README.md`
   (§3.1), que dice cómo se distinguen los dos. Se verifica con `./tests.sh` en verde, sin
   cambiar ninguna aserción salvo los nombres, y leyendo los dos documentos.
-- [ ] 1.2 Añadir `position` a `RequiredDocumentType`, que pone el cargador, desde 1. Test en
+- [x] 1.2 Añadir `position` a `RequiredDocumentType`, que pone el cargador, desde 1. Test en
   `tests/integration/test_configuration.py` (RF-12, ADR-0009): las posiciones siguen el
   orden del fichero. Se verifica con `./tests.sh` en verde.
 - [ ] 1.3 Añadir `RequiredDocument` y, en `Job`, `required_documents`,
