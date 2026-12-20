@@ -70,9 +70,28 @@ que cambien ficheros.
   las mediciones anteriores, y añadir la fila a RNF-6 en `docs/prd/mediciones-rnf.md`. Se
   verifica con un resultado de 2 segundos o menos; si no cumple, se para y se aplica lo que
   dice ADR-0016.
-- [ ] 2.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y
+- [x] 2.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y
   C-DAT-2. A mano, con `./start.sh`, abrir una copia de un directorio de datos en la
   versión 3 y comprobar la copia previa, los encargos y sus entregables.
+  - N-FUN-1: el ticket no cierra ningún criterio. Los scenarios de `job-storage` que le
+    tocan tienen su test en `tests/integration`, salvo los tres de las dos pestañas, que van
+    en E1-H5.T4.
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 4.4).
+  - C-DAT-1: la migración 4 es nueva y las tres anteriores no cambian; su test migra desde
+    la versión 3 y comprueba la copia previa.
+  - C-DAT-2: `add`, `save`, `get` y `list_jobs` pasan los mismos tests en los dos
+    repositorios; los fallos a mitad del guardado son solo de SQLite.
+  - A mano (20/12/2026), con `./start.sh` y Chrome sin interfaz, sobre una copia de un
+    directorio de datos creado con el código de `main` (versión 3) y tres encargos: uno con
+    dos entregables y una nota, uno con «PDF generado» y uno vacío. Queda la copia
+    `contractmaker-v3-….sqlite3` en la versión 3 y sin la tabla nueva; la base de datos pasa
+    a la 4; la lista muestra los tres encargos con sus datos, y las páginas del 20260025 y
+    el 20260026, su cliente, proyecto, fecha, entregables y nota. Un segundo arranque no
+    hace otra copia.
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 3. E1-H5.T3 · Los 6 tipos de documentación en el catálogo
 
