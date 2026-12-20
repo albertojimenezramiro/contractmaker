@@ -8,7 +8,7 @@ código en inglés, con tipos y con Ruff.
 
 ## 1. I1-T1 · Capa de tests con navegador real
 
-- [ ] 1.1 Añadir `requirements-browser.txt` (`-r requirements-test.txt` y
+- [x] 1.1 Añadir `requirements-browser.txt` (`-r requirements-test.txt` y
   `playwright==1.66.1`) y la etapa `browser` del `Dockerfile`, entre `test` y
   `production`, con `libatomic1`, las dependencias y el Chromium de Playwright en
   `/ms-playwright`. Se verifica con: `docker build --target browser` termina, dentro de
