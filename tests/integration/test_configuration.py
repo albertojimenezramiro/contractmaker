@@ -208,10 +208,10 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
     [
         pytest.param(
             "catalogos.toml",
-            '"140-111",\n]',
-            '"140-111", "140-199",\n]',
-            "tipo de entregable «Perspectiva peatonal exterior»: la orden habitual 140-199 no está",
-            id="unknown default work order",
+            '"140-111",\n]\n\n[[documentacion]]',
+            '"140-111", "140-199",\n]\n\n[[documentacion]]',
+            "tipo de entregable «Perspectiva de planta con corte superior»: la orden habitual 140-199 no está",
+            id="unknown default work order in the last type",
         ),
         pytest.param(
             "catalogos.toml",

@@ -112,8 +112,9 @@ que cambien ficheros.
     cambian tienen sus tests en `tests/integration/test_configuration.py`.
   - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
   - C-CFG-1: el ticket no añade claves ni reglas, solo siete entradas con las claves que ya
-    se validan. Los tests de esos mensajes siguen pasando; cuatro nombran ahora la
-    «Perspectiva peatonal exterior», que es el primer tipo del fichero.
+    se validan. Los tests de esos mensajes siguen pasando; tres editan ahora la
+    «Perspectiva peatonal exterior», que es el primer tipo del fichero, y el de la orden
+    habitual que no existe, el último (AR-1 de la revisión adversarial).
   - C-CFG-2: los 8 tipos están en `config-sample/catalogos.toml`. Comparados con
     `tipos de entregables.odt` (20/12/2026) con un script de un solo uso, 7 descripciones
     son idénticas y la de la nocturna interior solo cambia «*JPG» por «*.JPG».
