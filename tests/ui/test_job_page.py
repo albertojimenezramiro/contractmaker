@@ -8,17 +8,25 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
+from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job, JobNotSavedError
+from contractmaker.domain.job import Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import EmptyState, Notice
+from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
+NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
+EXTERIOR = "Perspectiva peatonal exterior"
+INTERIOR = "Perspectiva peatonal interior"
+PLAN = "Perspectiva de planta con corte superior"
 
 
 def _store(data_dir: Path, *jobs: Job) -> None:
@@ -34,6 +42,37 @@ def _stored(data_dir: Path) -> tuple[str, str, date | None]:
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
     return job.client_name, job.project_name, job.start_date
+
+
+def _stored_deliverables(data_dir: Path) -> list[tuple[str, str]]:
+    """The short name and the note of each deliverable of the job 20260031 as they are on disk, in order."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return [(each.short_name, each.note) for each in job.deliverables]
+
+
+def _sample_types() -> tuple[DeliverableType, ...]:
+    """The deliverable types of the catalog that comes with the tool, which is the one these tests run with."""
+    return load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+
+
+def _shown_deliverables(user: User) -> list[str]:
+    """The short names in the list of deliverables, from top to bottom."""
+    [shown] = user.find(DeliverableList).elements
+    names = {each.short_name for each in _sample_types()}
+    return [each.text for each in shown.descendants() if isinstance(each, ui.label) and each.text in names]
+
+
+def _choose(user: User, short_name: str) -> None:
+    [select] = user.find(ui.select).elements
+    select.value = short_name
+
+
+def _add(user: User, short_name: str) -> None:
+    """Choose the type and press the button."""
+    _choose(user, short_name)
+    user.find(kind=ui.button, content="Añadir entregable").click()
 
 
 def _field(user: User, label: str) -> ui.input:
@@ -486,3 +525,145 @@ async def test_a_change_not_saved_is_tried_again_on_leaving_a_wrong_date(
 
     assert _stored(data_dir) == ("Estudio Martín", "", None)
     assert _field(user, "Fecha de comienzo").error == INVALID_DATE
+
+
+async def test_a_job_without_deliverables_says_so(user: User, data_dir: Path) -> None:
+    """RF-9, RNF-10: what is missing and where it is added, with no type chosen; not once it has one."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+
+    await user.open("/encargo/20260031")
+
+    await user.should_see(NO_DELIVERABLES)
+    assert _shown_deliverables(user) == []
+    [button] = user.find(kind=ui.button, content="Añadir entregable").elements
+    assert not button.enabled
+
+    _add(user, INTERIOR)
+
+    await user.should_not_see(NO_DELIVERABLES)
+
+
+async def test_a_deliverable_of_the_catalog_is_added_and_saved(user: User, data_dir: Path) -> None:
+    """RF-9, RNF-7: CA-1, it is shown and saved on pressing the button, without a note and saying nothing."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    assert _shown_deliverables(user) == [INTERIOR]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+    assert not user.notify.messages
+
+
+async def test_the_same_type_can_be_added_again(user: User, data_dir: Path) -> None:
+    """RF-9: CA-2, the job has two deliverables of the same type, also when it is opened again."""
+    _store(data_dir, Job(ContractNumber(2026, 31), deliverables=[Deliverable(INTERIOR, "...")]))
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    assert _shown_deliverables(user) == [INTERIOR, INTERIOR]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (INTERIOR, "")]
+    await user.open("/encargo/20260031")
+    assert _shown_deliverables(user) == [INTERIOR, INTERIOR]
+
+
+async def test_the_deliverables_are_shown_in_the_order_they_are_added(user: User, data_dir: Path) -> None:
+    """RF-9: CA-8, not in the order of the catalog, nor in the alphabetical one; also when the job is opened again."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+    order = [EXTERIOR, PLAN, INTERIOR]
+
+    for short_name in order:
+        _add(user, short_name)
+
+    assert _shown_deliverables(user) == order
+    assert _stored_deliverables(data_dir) == [(short_name, "") for short_name in order]
+    await user.open("/encargo/20260031")
+    assert _shown_deliverables(user) == order
+
+
+async def test_the_8_types_can_be_chosen_each_with_its_description(user: User, data_dir: Path) -> None:
+    """RF-9, RF-32, RNF-10: CA-7, with nothing configured, the 8 types of the sample catalog in its order; choosing
+    them one after the other adds none."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+    types = _sample_types()
+    [select] = user.find(ui.select).elements
+
+    assert len(types) == 8
+    assert select.options == [each.short_name for each in types]
+    for each in types:
+        _choose(user, each.short_name)
+        await user.should_see(each.description)
+
+    assert _shown_deliverables(user) == []
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_the_designer_is_told_when_a_deliverable_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-9, RNF-7, RNF-10, ADR-0018: CA-10, the notice says so in Spanish and the deliverable is still shown."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _shown_deliverables(user) == [INTERIOR]
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_leaving_a_datum_saves_the_pending_deliverable(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-9, RNF-7: once it can be written again, leaving the client without changing it saves the deliverable and
+    takes the notice away."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _add(user, INTERIOR)
+    await user.should_see(CHANGE_NOT_SAVED)
+
+    _leave(user, "Cliente")
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+
+async def test_adding_a_deliverable_saves_the_pending_datum(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-9, RNF-7: the other way round, a deliverable that is saved takes the pending client with it and takes the
+    notice away."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write(user, "Cliente", "Estudio Martín")
+
+    _add(user, INTERIOR)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+
+async def test_deliverables_added_in_two_tabs_are_both_kept(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-9, RNF-7, ADR-0016: each tab adds one to the same job, and the one that adds last shows both, in order."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+    _add(other, EXTERIOR)
+
+    assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (EXTERIOR, "")]
+    assert _shown_deliverables(other) == [INTERIOR, EXTERIOR]

@@ -136,6 +136,7 @@ con su texto.
 | `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
 | `JobSaver` | `ui/job_saver.py` | no guardado |
 | `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
+| `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 
 ### Botones

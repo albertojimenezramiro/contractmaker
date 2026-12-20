@@ -11,13 +11,14 @@ from decimal import Decimal
 
 from nicegui import ui
 
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import Catalog, DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError
-from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
+from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
+from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_data_form import JobDataForm
@@ -84,11 +85,18 @@ INTERIOR = _deliverable_type("Perspectiva peatonal interior")
 # The longest short name of the sample catalog.
 INTERIOR_AT_NIGHT = _deliverable_type("Perspectiva peatonal interior con iluminación artificial nocturna")
 DELIVERABLE_TYPES = (_deliverable_type("Perspectiva peatonal exterior"), INTERIOR, INTERIOR_AT_NIGHT)
+CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_documents=())
 
 
 def _job_with_data() -> Job:
     return Job(
-        ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)
+        ContractNumber(2026, 25),
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        start_date=date(2027, 2, 5),
+        deliverables=[
+            Deliverable(each.short_name, each.description) for each in (INTERIOR, INTERIOR, INTERIOR_AT_NIGHT)
+        ],
     )
 
 
@@ -115,6 +123,14 @@ class _RefusingRepository(InMemoryJobRepository):
 
 def _deliverable_picker() -> DeliverablePicker:
     return DeliverablePicker(DELIVERABLE_TYPES, on_add=lambda deliverable_type: None)
+
+
+def _deliverable_list(job: Job) -> None:
+    DeliverableList(job, JobSaver(_open_jobs(job), job))
+
+
+def _job_page(number: str, *jobs: Job) -> None:
+    JobPage(_open_jobs(*jobs), CATALOG_OF_TYPES, number)
 
 
 def _job_saver_not_saved() -> None:
@@ -188,14 +204,18 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "nombre largo": lambda: JobList(_open_jobs(Job(ContractNumber(2026, 25), LONG_CLIENT_NAME, LONG_PROJECT_NAME))),
     },
     "JobPage": {
-        "con datos": lambda: JobPage(_open_jobs(_job_with_data()), "20260025"),
-        "sin datos": lambda: JobPage(_open_jobs(Job(ContractNumber(2026, 27))), "20260027"),
-        "encargo que no existe": lambda: JobPage(_open_jobs(), "20269999"),
+        "con datos": lambda: _job_page("20260025", _job_with_data()),
+        "sin datos": lambda: _job_page("20260027", Job(ContractNumber(2026, 27))),
+        "encargo que no existe": lambda: _job_page("20269999"),
     },
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),
         "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
         "fecha no válida": _job_data_form_with_a_wrong_date,
+    },
+    "DeliverableList": {
+        "sin entregables": lambda: _deliverable_list(Job(ContractNumber(2026, 27))),
+        "con entregables": lambda: _deliverable_list(_job_with_data()),
     },
     "DeliverablePicker": {
         "sin elegir": lambda: _deliverable_picker(),

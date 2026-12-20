@@ -138,7 +138,7 @@ que cambien ficheros.
   ve su descripción completa y no se avisa; al pulsar se avisa con el tipo, que sigue
   elegido. Añadirlo a la guía (§4) con el patrón de añadir desde el catálogo (§5). Se
   verifica con `./tests.sh` en verde.
-- [ ] 4.3 Añadir `DeliverableList`, que muestra el nombre corto de cada entregable, y
+- [x] 4.3 Añadir `DeliverableList`, que muestra el nombre corto de cada entregable, y
   ponerla en `JobPage` con `DeliverablePicker`, con el `Catalog` que pasa `setup()`
   (decisiones 5 y 6). Estados en el docstring, en el catálogo y en la guía (§4). Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-9, RF-32, RNF-7, RNF-10,

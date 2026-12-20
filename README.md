@@ -632,6 +632,7 @@ cada épica.
 | Ruta | Qué devuelve |
 |---|---|
 | `GET /` | La página de inicio: el formulario para crear un encargo y la lista de encargos |
+| `GET /encargo/{número}` | La página de un encargo: sus datos y sus entregables, que se guardan al cambiarlos. Si no hay ningún encargo con ese número, lo dice, con el enlace a la lista |
 | Cualquiera, con una cabecera `Host` distinta de `localhost` o `127.0.0.1` | `400`: la herramienta solo se abre desde el propio equipo ([ADR-0013](docs/architecture/adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md), RNF-8) |
 
 ### 4.2. De la interfaz al dominio: `OpenJobs`

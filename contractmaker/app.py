@@ -17,7 +17,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 def setup(configuration: Configuration, open_jobs: OpenJobs, demo_mode: bool) -> None:
     """Add the Host filter, apply the theme of the interface guide and register the pages of the application.
 
-    No page uses the configuration yet: the catalog and the designer's data are needed from E1 on.
+    No page uses the designer's data yet: they are needed from E3 on.
     """
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     apply_theme()
@@ -29,4 +29,4 @@ def setup(configuration: Configuration, open_jobs: OpenJobs, demo_mode: bool) ->
     # The number comes as text: declared as an int, "/encargo/abc" would answer with a technical error in English.
     @ui.page(job_path("{number}"))
     def job(number: str) -> None:
-        JobPage(open_jobs, number)
+        JobPage(open_jobs, configuration.catalog, number)
