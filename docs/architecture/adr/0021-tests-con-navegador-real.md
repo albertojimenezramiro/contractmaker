@@ -1,6 +1,6 @@
 # ADR-0021 · Una capa pequeña de tests con navegador real, con Playwright
 
-**Fecha:** 21/12/2026 · **Estado:** Propuesto (borrador, pendiente de la decisión de la persona) ·
+**Fecha:** 21/12/2026 · **Estado:** Aceptado ·
 **Decisión:** D-17 (nueva, a añadir al mapa) · **Nivel:** Transversal
 · **Modifica:** ADR-0010 (su opción B, que descartó), ADR-0011 (un segundo script y un segundo trabajo en la integración continua)
 
@@ -111,15 +111,23 @@ prueba (P-2) y, si nace de un hallazgo, su id.
 - La aplicación se arranca en su propio proceso, con un directorio de datos temporal y sin
   la variable `PYTEST_CURRENT_TEST`, que NiceGUI toma por un test de pantalla propio.
 
-**Qué cambia en el resto** (cada uno, con su aprobación):
+**Qué cambia en el resto.** Con este ADR:
 
 - ADR-0010: su estado pasa a «Aceptado; modificado por ADR-0021 (la opción B)». ADR-0011:
   igual, por el segundo script.
 - `docs/architecture/decisions.md`: D-10 y D-12, «modificada por ADR-0021»; y la fila D-17.
 - Definición de terminado: C-ENT-1 pasa a «la CI ejecuta `./tests.sh` y
-  `./tests-browser.sh`»; N-FUN-2 y C-UI-3 dejan en manual solo lo que no tenga test de
+  `./tests-browser.sh`»; N-FUN-2 y C-UI-3 dejan en manual solo lo que tenga test de
   navegador.
-- `README.md` (§1.4) y «Comandos» de `CLAUDE.md` (C-ENT-3).
+
+Con el ticket que lo implementa, que añade `tests-browser.sh`, la etapa del `Dockerfile`
+y el trabajo de `ci.yml`: la §1.4 del `README.md` y «Comandos» de `CLAUDE.md` (C-ENT-3).
+
+**Puntos abiertos del borrador, decididos al aceptarlo (21/12/2026), tal como estaban:**
+el tope es de 12 tests; la capa va en un segundo script y un segundo trabajo de la
+integración continua, lo que cambia C-ENT-1; la carpeta se llama `tests/browser`; y la
+capa se revisa si, en las historias de E1 a E2, dos tests de navegador fallan sin un fallo
+real.
 
 A sería la opción correcta si en las próximas historias no apareciera ningún fallo que
 solo vea un navegador y la pasada manual bastara. C, si NiceGUI recomendara otra
