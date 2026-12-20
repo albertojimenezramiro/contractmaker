@@ -60,7 +60,7 @@ que cambien ficheros.
   entregables anotados se lee entero y sigue bloqueado (AR-1). Solo en SQLite: un fallo al insertar un
   entregable da `JobNotSavedError` si es de escritura, deja el cliente y los entregables
   anteriores y permite guardar después. Se verifica con `./tests.sh` en verde.
-- [ ] 2.4 Poner al día el modelo de datos del `README.md` (§3) con lo que ha quedado en la
+- [x] 2.4 Poner al día el modelo de datos del `README.md` (§3) con lo que ha quedado en la
   base de datos: en §3.1, que están implementados `Job`, con la fecha de comienzo (versión
   2), y `Deliverable` (versión 3), en lugar de solo `Job` en la versión 1; en §3.1 y §3.2,
   que el `id` de `Deliverable` da también el orden en que se añadieron (RF-9) y cambia en
