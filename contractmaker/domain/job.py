@@ -1,5 +1,6 @@
 """The job, with the client, the project, its dates, its deliverables, its contract number and its status."""
 
+from collections.abc import Iterable
 from datetime import date
 from enum import StrEnum
 
@@ -43,10 +44,11 @@ class Deliverable:
     same data are different ones, so they are compared by identity.
     """
 
-    def __init__(self, short_name: str, description: str) -> None:
+    def __init__(self, short_name: str, description: str, note: str = "") -> None:
+        """`note` is the one it already had, if it is read from where it is kept. Raises NoteTooLongError."""
         self._short_name = short_name
         self._description = description
-        self._note = ""
+        self._set_note(note)
 
     @property
     def short_name(self) -> str:
@@ -62,7 +64,7 @@ class Deliverable:
         return self._note
 
     def _set_note(self, note: str) -> None:
-        """For its job only. The note loses the spaces at its ends, so one made only of spaces is empty."""
+        """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is empty."""
         note = note.strip()
         if len(note) > NOTE_MAX_LENGTH:
             raise NoteTooLongError(f"{len(note)} characters, and the most is {NOTE_MAX_LENGTH}")
@@ -83,14 +85,16 @@ class Job:
         status: JobStatus = JobStatus.DRAFT,
         start_date: date | None = None,
         last_pdf_date: date | None = None,
+        deliverables: Iterable[Deliverable] = (),
     ) -> None:
+        """`deliverables` are those it already had, in order, whatever its status; new ones go in add_deliverable."""
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
         self._start_date = start_date
         self._status = status
         self._last_pdf_date = last_pdf_date
-        self._deliverables: list[Deliverable] = []
+        self._deliverables = list(deliverables)
 
     @property
     def contract_number(self) -> ContractNumber:

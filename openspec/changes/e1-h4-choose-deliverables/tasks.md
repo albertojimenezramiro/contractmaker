@@ -51,7 +51,7 @@ que cambien ficheros.
   `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo queda en la
   versión 3; una base de datos en la versión 2 con el 20260025 se copia, pasa a la 3 y
   conserva sus datos. Se verifica con `./tests.sh` en verde.
-- [ ] 2.3 Guardar y leer los entregables en los dos repositorios, con `add` y `save` en una
+- [x] 2.3 Guardar y leer los entregables en los dos repositorios, con `add` y `save` en una
   transacción (decisiones 2 y 3), y hacer que `Job` y `Deliverable` reciban en su
   constructor los entregables y la nota ya guardados (decisión 1). Tests en `tests/integration/test_job_repository.py`
   (RF-4, RF-9, RF-10, RF-11, RF-39, RNF-7, ADR-0018): comunes a los dos, el orden, los

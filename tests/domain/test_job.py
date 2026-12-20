@@ -9,6 +9,7 @@ from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
+    Deliverable,
     Job,
     JobLockedError,
     JobStatus,
@@ -242,3 +243,25 @@ def test_the_note_of_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
     with pytest.raises(UnknownDeliverableError):
         job.set_deliverable_note(removed, "Vista de zona de baño")
     assert (removed.note, left.note) == ("", "")
+
+
+def test_a_job_is_created_with_the_deliverables_it_already_had() -> None:
+    """RF-40, RF-9: a job read from where it is kept has its deliverables, in order, also with the PDF generated, and
+    stays locked; the list that was handed to it is not its own."""
+    first = Deliverable("Perspectiva peatonal interior", "Interior.", "Vista de zona de baño")
+    second = Deliverable("Perspectiva peatonal interior", "Interior.")
+    handed = [first, second]
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, deliverables=handed)
+    handed.clear()
+
+    assert job.deliverables == (first, second)
+    assert [deliverable.note for deliverable in job.deliverables] == ["Vista de zona de baño", ""]
+    with pytest.raises(JobLockedError):
+        job.set_deliverable_note(first, "Vista de zona privada")
+
+
+def test_a_deliverable_is_created_with_the_rules_of_its_note() -> None:
+    """RF-10: the note it already had follows the same rules as a written one."""
+    assert Deliverable("Interior", "Interior.", "  Vista de zona de baño ").note == "Vista de zona de baño"
+    with pytest.raises(NoteTooLongError):
+        Deliverable("Interior", "Interior.", "a" * 141)
