@@ -9,7 +9,7 @@ que cambien ficheros.
 
 ## 1. E1-H5.T1 · El encargo pide documentación
 
-- [ ] 1.1 Cambiar el nombre del tipo del catálogo a `RequiredDocumentType` y el campo de
+- [x] 1.1 Cambiar el nombre del tipo del catálogo a `RequiredDocumentType` y el campo de
   `Catalog` a `required_document_types` (design, decisión 1), sin cambiar el
   comportamiento. Poner al día el glosario, que añade los nombres del tipo, y el `README.md`
   (§3.1), que dice cómo se distinguen los dos. Se verifica con `./tests.sh` en verde, sin

@@ -90,7 +90,7 @@ LONG_NOTE = (
     "y la cocina abierta al fondo, sin gente"
 )
 DELIVERABLE_TYPES = (_deliverable_type("Perspectiva peatonal exterior"), INTERIOR, INTERIOR_AT_NIGHT)
-CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_documents=())
+CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_document_types=())
 
 
 def _job_with_data() -> Job:

@@ -135,7 +135,7 @@ def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
 
 def test_sample_catalog_has_two_documents() -> None:
     """ADR-0009, RF-33: the two kinds of documentation, the floor plan and the elevation."""
-    plan, elevation = load_configuration(None, SAMPLE_DIR).catalog.required_documents
+    plan, elevation = load_configuration(None, SAMPLE_DIR).catalog.required_document_types
 
     assert plan.description.startswith("Plano arquitectónico ortogonal de planta a escala conocida")
     assert elevation.description.startswith("Plano arquitectónico ortogonal de alzado a escala conocida")

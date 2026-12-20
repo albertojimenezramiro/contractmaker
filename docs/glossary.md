@@ -115,7 +115,8 @@ diseñador.
 **Relacionado:** [Cliente](#cliente), [Contrato](#contrato)
 
 ### Documentación requerida
-**En código:** `RequiredDocument`, `required_documents`
+**En código:** lo que pide un encargo es `RequiredDocument`, `required_documents`; el tipo de
+documentación del catálogo, `RequiredDocumentType`, `required_document_types`
 
 Información que el cliente tiene que aportar antes de que empiece el trabajo para que el
 encargo quede definido: planos, esquemas acotados, detalles de materiales… Cada elemento

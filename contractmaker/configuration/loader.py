@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from contractmaker.domain.calculation import InvalidQuantityError, validate_quantity
-from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocument, WorkOrder
+from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.designer import Designer
 
 DESIGNER_FILE = "disenador.toml"
@@ -218,12 +218,12 @@ def _read_catalog(path: Path) -> Catalog:
     codes: set[str] = set()
     categories = _read_categories(file, codes)
     deliverable_types = _read_deliverable_types(file, codes)
-    required_documents = tuple(
-        RequiredDocument(file.text(table, "descripcion", f"tipo de documentación n.º {position}: "))
+    required_document_types = tuple(
+        RequiredDocumentType(file.text(table, "descripcion", f"tipo de documentación n.º {position}: "))
         for position, table in enumerate(file.tables(file.content, "documentacion", "documentacion"), start=1)
     )
     file.check()
-    return Catalog(categories, deliverable_types, required_documents)
+    return Catalog(categories, deliverable_types, required_document_types)
 
 
 def _read_categories(file: _TomlFile, codes: set[str]) -> tuple[Category, ...]:
