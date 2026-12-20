@@ -64,7 +64,8 @@ class Deliverable:
         return self._note
 
     def _set_note(self, note: str) -> None:
-        """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is empty."""
+        """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is
+        empty."""
         note = note.strip()
         if len(note) > NOTE_MAX_LENGTH:
             raise NoteTooLongError(f"{len(note)} characters, and the most is {NOTE_MAX_LENGTH}")
