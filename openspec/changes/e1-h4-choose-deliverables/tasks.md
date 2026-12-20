@@ -42,7 +42,7 @@ que cambien ficheros.
 
 ## 2. E1-H4.T2 · Guardar los entregables
 
-- [ ] 2.1 Llevar `transaction()` a `persistence/transaction.py` y hacer que se recupere de
+- [x] 2.1 Llevar `transaction()` a `persistence/transaction.py` y hacer que se recupere de
   un fallo al confirmar y de una transacción que SQLite ya ha deshecho (decisión 3). Tests
   en `tests/integration/test_transaction.py` (RNF-7, ADR-0016): en los dos casos sale el
   error original, no queda nada a medias y la transacción siguiente funciona. Se verifica
