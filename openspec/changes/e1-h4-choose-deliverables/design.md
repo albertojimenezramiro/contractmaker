@@ -132,8 +132,9 @@ después del clic. Basta con añadir al final, porque los entregables no se reor
 
 La nota usa el patrón de guardar un campo de E1-H3 (solo lo que se ha cambiado en esa
 página), que pasa de `JobDataForm` a `job_saver.py` para compartirlo, con
-`maxlength=NOTE_MAX_LENGTH`. Si el entregable ya se había quitado en otra pestaña, no se
-guarda nada y su fila desaparece. Quitar uno ya quitado también acaba sin la fila.
+`maxlength=NOTE_MAX_LENGTH`. Al anotar o quitar un entregable que ya se había quitado en otra
+pestaña, su fila desaparece y el encargo se guarda igualmente: si la otra pestaña no pudo
+guardar, esta también avisa (AR-3 de la revisión adversarial de E1-H4.T5).
 
 ### 7. Catálogo de estados
 

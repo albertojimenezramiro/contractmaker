@@ -31,7 +31,7 @@ que cambien ficheros.
   - N-FUN-1: el ticket no cierra ningún criterio. Las reglas del dominio en las que se
     apoyan CA-2, CA-3, CA-4, CA-5, CA-6 y CA-8 tienen sus tests en
     `tests/domain/test_job.py`.
-  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.6).
   - C-DOM-1 y P-2: `test_layers` y `test_test_citations` en verde. C-DOM-2 y C-DOM-3: el
     ticket no añade cantidades, redondeos ni fechas.
   - P-5: el diff no tiene emails ni IBAN. P-6: `Deliverable`, `deliverables`, `note` y
@@ -81,7 +81,7 @@ que cambien ficheros.
     tocan tienen su test en `tests/integration`, salvo los dos de las pestañas, que van en
     E1-H4.T4 («Dos pestañas añaden entregables») y E1-H4.T5 («Una pestaña anota un
     entregable que se ha quitado en otra»).
-  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.6).
   - C-DAT-1: la migración 3 es nueva y las dos anteriores no cambian; su test migra desde
     la versión 2 y comprueba la copia previa.
   - C-DAT-2: `add`, `save`, `get` y `list_jobs` pasan los mismos tests en los dos
@@ -110,7 +110,7 @@ que cambien ficheros.
   C-CFG-2.
   - N-FUN-1: el ticket no cierra ningún criterio. Los dos scenarios de `configuration` que
     cambian tienen sus tests en `tests/integration/test_configuration.py`.
-  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.6).
   - C-CFG-1: el ticket no añade claves ni reglas, solo siete entradas con las claves que ya
     se validan. Los tests de esos mensajes siguen pasando; tres editan ahora la
     «Perspectiva peatonal exterior», que es el primer tipo del fichero, y el de la orden
@@ -204,7 +204,11 @@ que cambien ficheros.
   verde.
 - [x] 5.4 En la guía de interfaz (§4), pasar la «Primera vez» de `ConfirmDialog` de E1-H4 a
   E2. Se verifica leyendo la tabla.
-- [x] 5.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia
+- [ ] 5.5 Guardar el encargo también al anotar o quitar un entregable que ya se había quitado
+  en otra pestaña (decisión 6; AR-3). Test en `tests/ui/test_job_page.py` (RF-10, RF-11,
+  RNF-7): si la otra pestaña no pudo guardar y sigue sin poderse, el aviso sale también en
+  esta; si ya se puede, queda guardado. Se verifica con `./tests.sh` en verde.
+- [x] 5.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia
   del ticket (`ConfirmDialog` en E2). A mano, con `./start.sh` y Chrome a 1366 × 768: CA-3,
   CA-4 y CA-6; CA-5, tecleando y pegando más de 140 caracteres; CA-9, matando el contenedor
   con `docker kill`; quitar uno nada más escribir la nota de otro, varias veces, con clic
