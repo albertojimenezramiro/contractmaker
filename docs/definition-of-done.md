@@ -1,6 +1,6 @@
 # Definición de terminado
 
-Actualizado: 20/12/2026.
+Actualizado: 21/12/2026.
 
 Condiciones para dar un ticket por terminado y entregable. No dicen qué hace el ticket
 (eso son sus criterios de aceptación), sino cómo se entrega cualquier ticket de su tipo.
@@ -43,8 +43,8 @@ Incluye los hallazgos aplazados de una revisión que recoge un criterio.
   y un test que comprueba su `THEN`. `[revisión]`
 - **N-FUN-2** Los criterios que el ticket cierra se han recorrido de punta a punta en la
   aplicación arrancada con `./start.sh`: al terminar el ticket, si tiene capa de
-  interfaz; si no, al terminar la historia, junto con los de los demás tickets.
-  `[manual]`
+  interfaz; si no, al terminar la historia, junto con los de los demás tickets. Lo que
+  tiene un test de `tests/browser` (ADR-0021) no se vuelve a recorrer a mano. `[manual]`
 - **N-FUN-3** El último ticket de la última historia de una épica añade un test de
   `tests/ui` que recorre el «Terminada cuando» de su README, con los mismos pasos y datos:
   parte de la pantalla de inicio y termina comparando con lo que hay en disco leído con un
@@ -120,7 +120,8 @@ Cada ticket declara una o varias.
 - **C-UI-2** Cada pantalla o componente nuevo tiene un test en `tests/ui` con la fixture
   `user` de NiceGUI. `[revisión]`
 - **C-UI-3** Las pantallas que toca el ticket se usan a 1366 × 768 sin desplazamiento
-  horizontal. `[manual]`
+  horizontal: a mano, o con su test de `tests/browser` cuando la pantalla lo tenga
+  (ADR-0021). `[manual]`
 - **C-UI-4** Los colores salen del tema: ningún color literal (`#…`, `rgb(…)`) ni clase de
   color de Tailwind fuera de `contractmaker/ui/theme.py` ([guía de interfaz](interfaz.md),
   §3). `[CI]`
@@ -140,8 +141,9 @@ Cada ticket declara una o varias.
 
 ### Entorno: `Dockerfile`, `start.sh`, `tests.sh`, `ci.yml` y dependencias
 
-- **C-ENT-1** La CI solo ejecuta `./tests.sh`; una comprobación nueva se añade a ese
-  script. `[revisión]`
+- **C-ENT-1** La CI solo ejecuta `./tests.sh` y `./tests-browser.sh`; una comprobación
+  nueva se añade a uno de los dos, y la que pide un navegador, al segundo (ADR-0021).
+  `[revisión]`
 - **C-ENT-2** Cada dependencia va con versión exacta (`==`) en `requirements*.txt`. `[CI]`
 - **C-ENT-3** Si cambia cómo se arranca o se prueba, se actualizan la §1.4 del `README.md`
   y «Comandos» de `CLAUDE.md`. `[revisión]`
