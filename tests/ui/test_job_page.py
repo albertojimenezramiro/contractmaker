@@ -655,7 +655,8 @@ async def test_adding_a_deliverable_saves_the_pending_datum(
 async def test_deliverables_added_in_two_tabs_are_both_kept(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:
-    """RF-9, RNF-7, ADR-0016: each tab adds one to the same job, and the one that adds last shows both, in order."""
+    """RF-9, RNF-7, ADR-0016: each tab adds one to the same job, and the one that adds last shows both, in
+    order; adding another there does not repeat the rows it already had."""
     _store(data_dir, Job(ContractNumber(2026, 31)))
     other = create_user()
     other.http_client.base_url = "http://localhost"
@@ -667,3 +668,7 @@ async def test_deliverables_added_in_two_tabs_are_both_kept(
 
     assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (EXTERIOR, "")]
     assert _shown_deliverables(other) == [INTERIOR, EXTERIOR]
+
+    _add(other, PLAN)
+
+    assert _shown_deliverables(other) == [INTERIOR, EXTERIOR, PLAN]
