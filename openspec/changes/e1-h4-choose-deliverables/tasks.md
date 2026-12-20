@@ -98,7 +98,7 @@ que cambien ficheros.
 
 ## 3. E1-H4.T3 · Los 8 tipos de entregable en el catálogo
 
-- [ ] 3.1 Añadir a `config-sample/catalogos.toml` los 7 tipos que faltan, en el orden de la
+- [x] 3.1 Añadir a `config-sample/catalogos.toml` los 7 tipos que faltan, en el orden de la
   plantilla, con sus órdenes habituales de la 140-100 a la 140-111. Tests en
   `tests/integration/test_configuration.py` (RF-32, RF-33, ADR-0009): los 8 nombres cortos
   en orden; cada descripción, entera y escrita en el test, con «*.JPG» en la nocturna

@@ -57,16 +57,86 @@ def test_sample_catalog_has_category_140_with_its_exact_rates() -> None:
     ]
 
 
-def test_sample_catalog_has_a_deliverable_type_and_two_documents() -> None:
-    """ADR-0009, RF-33: one deliverable type with its default work orders and two kinds of documentation."""
-    catalog = load_configuration(None, SAMPLE_DIR).catalog
+def test_sample_catalog_has_the_8_deliverable_types_of_the_template() -> None:
+    """ADR-0009, RF-32, RF-33: their short names and whole descriptions, in the order of the template.
 
-    [deliverable] = catalog.deliverable_types
-    assert deliverable.short_name == "Perspectiva peatonal interior"
-    assert deliverable.description.startswith("Perspectiva peatonal interior a una resolución de 2160 px de alto")
-    assert deliverable.description.endswith("mediante un fichero *.JPG.")
-    assert deliverable.default_work_orders == tuple(f"140-{number}" for number in range(100, 112))
-    plan, elevation = catalog.required_documents
+    The template writes "*JPG" in the one with "iluminación artificial nocturna"; the catalog corrects it.
+    """
+    deliverable_types = load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+
+    assert [(each.short_name, each.description) for each in deliverable_types] == [
+        (
+            "Perspectiva peatonal exterior",
+            "Perspectiva peatonal exterior a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva peatonal interior",
+            "Perspectiva peatonal interior a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva peatonal interior con iluminación diurna",
+            "Perspectiva peatonal interior con iluminación diurna a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva peatonal interior con iluminación artificial nocturna",
+            "Perspectiva peatonal interior con iluminación artificial nocturna a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva peatonal interior con iluminación diurna y artificial",
+            "Perspectiva peatonal interior con iluminación diurna y artificial a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva peatonal exterior con iluminación diurna",
+            "Perspectiva peatonal exterior con iluminación diurna a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva peatonal exterior con iluminación nocturna",
+            "Perspectiva peatonal exterior con iluminación nocturna a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+        (
+            "Perspectiva de planta con corte superior",
+            "Perspectiva de planta con corte superior a una resolución de 2160 px de alto "
+            "y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital "
+            "mediante un fichero *.JPG.",
+        ),
+    ]
+
+
+def test_sample_short_names_are_the_start_of_their_descriptions() -> None:
+    """ADR-0009, RF-32: the short name is the description up to "a una resolución"."""
+    for deliverable_type in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types:
+        start, separator, _ = deliverable_type.description.partition(" a una resolución")
+        assert separator
+        assert deliverable_type.short_name == start
+
+
+def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
+    """ADR-0009, RF-32, RF-33: the default work orders of each type go from 140-100 to 140-111."""
+    expected = tuple(f"140-{number}" for number in range(100, 112))
+
+    deliverable_types = load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+
+    assert [each.default_work_orders for each in deliverable_types] == [expected] * 8
+
+
+def test_sample_catalog_has_two_documents() -> None:
+    """ADR-0009, RF-33: the two kinds of documentation, the floor plan and the elevation."""
+    plan, elevation = load_configuration(None, SAMPLE_DIR).catalog.required_documents
+
     assert plan.description.startswith("Plano arquitectónico ortogonal de planta a escala conocida")
     assert elevation.description.startswith("Plano arquitectónico ortogonal de alzado a escala conocida")
 
@@ -140,7 +210,7 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
             "catalogos.toml",
             '"140-111",\n]',
             '"140-111", "140-199",\n]',
-            "tipo de entregable «Perspectiva peatonal interior»: la orden habitual 140-199 no está",
+            "tipo de entregable «Perspectiva peatonal exterior»: la orden habitual 140-199 no está",
             id="unknown default work order",
         ),
         pytest.param(
@@ -162,7 +232,7 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
             "catalogos.toml",
             '"140-111",\n]',
             '"140-111", "140-100",\n]',
-            "tipo de entregable «Perspectiva peatonal interior»: la orden habitual 140-100 está repetida",
+            "tipo de entregable «Perspectiva peatonal exterior»: la orden habitual 140-100 está repetida",
             id="repeated default work order",
         ),
         pytest.param(
@@ -238,7 +308,7 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
         ),
         pytest.param(
             "catalogos.toml",
-            'nombre_corto = "Perspectiva peatonal interior"',
+            'nombre_corto = "Perspectiva peatonal exterior"',
             'nombre_corto = " "',
             "tipo de entregable n.º 1: «nombre_corto» está vacío",
             id="blank short name",
@@ -247,7 +317,7 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
             "catalogos.toml",
             "ordenes_habituales = [",
             "otra_cosa = [",
-            "tipo de entregable «Perspectiva peatonal interior»: falta «ordenes_habituales»",
+            "tipo de entregable «Perspectiva peatonal exterior»: falta «ordenes_habituales»",
             id="missing default work orders",
         ),
         pytest.param(

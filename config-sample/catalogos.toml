@@ -67,8 +67,64 @@ descripcion = "Render – Postproducción y generación de entregables"
 tarifa = 22.00
 
 [[entregable]]
+nombre_corto = "Perspectiva peatonal exterior"
+descripcion = "Perspectiva peatonal exterior a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
 nombre_corto = "Perspectiva peatonal interior"
 descripcion = "Perspectiva peatonal interior a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
+nombre_corto = "Perspectiva peatonal interior con iluminación diurna"
+descripcion = "Perspectiva peatonal interior con iluminación diurna a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
+nombre_corto = "Perspectiva peatonal interior con iluminación artificial nocturna"
+descripcion = "Perspectiva peatonal interior con iluminación artificial nocturna a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
+nombre_corto = "Perspectiva peatonal interior con iluminación diurna y artificial"
+descripcion = "Perspectiva peatonal interior con iluminación diurna y artificial a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
+nombre_corto = "Perspectiva peatonal exterior con iluminación diurna"
+descripcion = "Perspectiva peatonal exterior con iluminación diurna a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
+nombre_corto = "Perspectiva peatonal exterior con iluminación nocturna"
+descripcion = "Perspectiva peatonal exterior con iluminación nocturna a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
+ordenes_habituales = [
+    "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
+    "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
+]
+
+[[entregable]]
+nombre_corto = "Perspectiva de planta con corte superior"
+descripcion = "Perspectiva de planta con corte superior a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, que se entregará en soporte digital mediante un fichero *.JPG."
 ordenes_habituales = [
     "140-100", "140-101", "140-102", "140-103", "140-104", "140-105",
     "140-106", "140-107", "140-108", "140-109", "140-110", "140-111",
