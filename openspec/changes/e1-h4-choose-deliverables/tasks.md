@@ -148,7 +148,7 @@ que cambien ficheros.
   quita el aviso; dos pestañas añaden uno cada una y quedan los dos. Añadir la ruta del
   encargo a la superficie HTTP del `README.md` (§4.1). Se verifica con `./tests.sh` en
   verde.
-- [ ] 4.4 Apuntar en el README de E3 que, con «PDF generado», los entregables no se pueden
+- [x] 4.4 Apuntar en el README de E3 que, con «PDF generado», los entregables no se pueden
   añadir, quitar ni anotar desde la página. Se verifica leyendo la nota.
 - [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y
   la condición propia del ticket (la nota en el README de E3). A mano, con `./start.sh` y
