@@ -106,8 +106,21 @@ que cambien ficheros.
   las órdenes habituales de cada uno. Se verifica con `./tests.sh` en verde y comparando
   los 8 textos con los de `docs/flujo actual/plantillas/tipos de entregables.odt` con un
   script de un solo uso: la única diferencia es la errata.
-- [ ] 3.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-CFG-1 y
+- [x] 3.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-CFG-1 y
   C-CFG-2.
+  - N-FUN-1: el ticket no cierra ningún criterio. Los dos scenarios de `configuration` que
+    cambian tienen sus tests en `tests/integration/test_configuration.py`.
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
+  - C-CFG-1: el ticket no añade claves ni reglas, solo siete entradas con las claves que ya
+    se validan. Los tests de esos mensajes siguen pasando; cuatro nombran ahora la
+    «Perspectiva peatonal exterior», que es el primer tipo del fichero.
+  - C-CFG-2: los 8 tipos están en `config-sample/catalogos.toml`. Comparados con
+    `tipos de entregables.odt` (20/12/2026) con un script de un solo uso, 7 descripciones
+    son idénticas y la de la nocturna interior solo cambia «*JPG» por «*.JPG».
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 4. E1-H4.T4 · Añadir y ver los entregables en la página
 
