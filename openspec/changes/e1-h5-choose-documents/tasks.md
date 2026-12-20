@@ -123,7 +123,7 @@ que cambien ficheros.
 
 ## 4. E1-H5.T4 · Elegir la documentación en la página
 
-- [ ] 4.1 Añadir `RequiredDocumentList` (decisión 5), con sus estados en el docstring y en el
+- [x] 4.1 Añadir `RequiredDocumentList` (decisión 5), con sus estados en el docstring y en el
   catálogo de estados. Tests en `tests/ui/test_required_document_list.py` (RF-12, RF-39,
   RNF-2, RNF-7): una casilla por tipo, en orden y con la descripción entera; marcadas las
   que pide el encargo; sin ninguna, lo dice, y deja de decirlo al marcar; un documento que ya
