@@ -133,12 +133,49 @@ def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
     assert [each.default_work_orders for each in deliverable_types] == [expected] * 8
 
 
-def test_sample_catalog_has_two_documents() -> None:
-    """ADR-0009, RF-33: the two kinds of documentation, the floor plan and the elevation."""
-    plan, elevation = load_configuration(None, SAMPLE_DIR).catalog.required_documents
+def test_sample_catalog_has_the_6_kinds_of_documentation_of_the_template() -> None:
+    """ADR-0009, RF-32, RF-33: their whole descriptions, in the order of the template."""
+    documents = load_configuration(None, SAMPLE_DIR).catalog.required_document_types
 
-    assert plan.description.startswith("Plano arquitectónico ortogonal de planta a escala conocida")
-    assert elevation.description.startswith("Plano arquitectónico ortogonal de alzado a escala conocida")
+    assert [(each.position, each.description) for each in documents] == [
+        (
+            1,
+            "Plano arquitectónico ortogonal de planta a escala conocida con todos los elementos constructivos del "
+            "espacio a representar, preferentemente. En su defecto, esquema de planta con todas las acotaciones y "
+            "medidas necesarias para representar el espacio",
+        ),
+        (
+            2,
+            "Plano arquitectónico ortogonal de alzado a escala conocida con todos los elementos constructivos del "
+            "espacio a representar, preferentemente. En su defecto, esquema de alzado con todas las acotaciones y "
+            "medidas necesarias para representar el espacio",
+        ),
+        (
+            3,
+            "Detalle de los materiales utilizados para el suelo, paredes y techo, si aplican (material, tipo, patrón, "
+            "medida, color y cualquier detalle que deba ser fielmente representado)",
+        ),
+        (4, "Detalle de forma, medidas, materiales y colores de elementos de fontanería, sanitarios y grifería"),
+        (
+            5,
+            "Esquemas acotados con las medidas, forma, materiales y colores de todo el mobiliario específico que deba "
+            "ser representado",
+        ),
+        (6, "Esquemas acotados con las medidas, forma, materiales y colores de puertas y ventanas"),
+    ]
+
+
+def test_the_positions_of_the_documentation_follow_the_order_of_the_file(example_dir: Path) -> None:
+    """RF-12, ADR-0009: each kind of documentation has the position it has in the file, counted from 1, so that moving
+    one to the top of the file makes it the first."""
+    catalog_file = example_dir / "catalogos.toml"
+    _replace(catalog_file, "[[documentacion]]", '[[documentacion]]\ndescripcion = "Fotografías"\n\n[[documentacion]]')
+
+    documents = load_configuration(None, example_dir).catalog.required_document_types
+
+    assert [each.position for each in documents] == list(range(1, len(documents) + 1))
+    assert documents[0].description == "Fotografías"
+    assert documents[1].description.startswith("Plano arquitectónico ortogonal de planta")
 
 
 @pytest.mark.parametrize(("written", "rate"), [("22.10", "22.10"), ("7", "7.00")])
@@ -156,6 +193,44 @@ def _errors(example_dir: Path) -> tuple[str, ...]:
     with pytest.raises(ConfigurationError) as caught:
         load_configuration(None, example_dir)
     return caught.value.errors
+
+
+def _write_documentation(example_dir: Path, *descriptions: str) -> Path:
+    """The sample catalog with these kinds of documentation instead of its own."""
+    catalog_file = example_dir / "catalogos.toml"
+    content = catalog_file.read_text(encoding="utf-8")
+    entries = "".join(f'[[documentacion]]\ndescripcion = "{each}"\n\n' for each in descriptions)
+    catalog_file.write_text(content[: content.index("[[documentacion]]")] + entries, encoding="utf-8")
+    return catalog_file
+
+
+@pytest.mark.parametrize(
+    ("descriptions", "repeated"),
+    [
+        (("Planos", "Alzados", "Planos"), [3]),
+        (("Planos", "Planos", "Alzados", "Planos"), [2, 4]),
+    ],
+    ids=["the third like the first", "three alike"],
+)
+def test_a_repeated_documentation_description_names_both_kinds(
+    example_dir: Path, descriptions: tuple[str, ...], repeated: list[int]
+) -> None:
+    """RF-12, RF-33, ADR-0009: the description is what tells a kind of documentation from another, so a repeated one is
+    an error with the file, the number of the kind that repeats it and that of the first one that has it."""
+    catalog_file = _write_documentation(example_dir, *descriptions)
+
+    assert _errors(example_dir) == tuple(
+        f"{catalog_file}: el tipo de documentación n.º {number} repite la descripción del n.º 1" for number in repeated
+    )
+
+
+def test_empty_documentation_descriptions_are_not_reported_as_repeated(example_dir: Path) -> None:
+    """RF-33, ADR-0009: two empty descriptions are only two empty ones."""
+    catalog_file = _write_documentation(example_dir, "", "")
+
+    assert _errors(example_dir) == tuple(
+        f"{catalog_file}: tipo de documentación n.º {number}: «descripcion» está vacío" for number in (1, 2)
+    )
 
 
 def test_syntax_error_names_the_file_and_the_line(example_dir: Path) -> None:

@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus
+from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.domain.repository import DuplicateJobError
 from contractmaker.persistence.migrations import DatabaseUnavailableError, migrate
 from contractmaker.persistence.transaction import transaction
@@ -27,6 +27,10 @@ _UPSERT = f"""{_INSERT}
 _SELECT_DELIVERABLES = "SELECT contract_number, short_name, description, note FROM deliverables"
 _DELETE_DELIVERABLES = "DELETE FROM deliverables WHERE contract_number = ?"
 _INSERT_DELIVERABLE = "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (?, ?, ?, ?)"
+
+_SELECT_DOCUMENTS = "SELECT contract_number, description, catalog_position FROM required_documents"
+_DELETE_DOCUMENTS = "DELETE FROM required_documents WHERE contract_number = ?"
+_INSERT_DOCUMENT = "INSERT INTO required_documents (contract_number, description, catalog_position) VALUES (?, ?, ?)"
 
 
 def _to_row(job: Job) -> tuple[int, str, str, str, str | None]:
@@ -61,7 +65,11 @@ def _is_write_failure(error: sqlite3.DatabaseError) -> bool:
     return type(error) is sqlite3.DatabaseError
 
 
-def _to_job(row: tuple[int, str, str, str, str | None], deliverables: Iterable[Deliverable]) -> Job:
+def _to_job(
+    row: tuple[int, str, str, str, str | None],
+    deliverables: Iterable[Deliverable],
+    required_documents: Iterable[RequiredDocument],
+) -> Job:
     contract_number, client_name, project_name, status, start_date = row
     return Job(
         ContractNumber.from_int(contract_number),
@@ -70,14 +78,15 @@ def _to_job(row: tuple[int, str, str, str, str | None], deliverables: Iterable[D
         JobStatus(status),
         None if start_date is None else date.fromisoformat(start_date),
         deliverables=deliverables,
+        required_documents=required_documents,
     )
 
 
 class SqliteJobRepository:
     """One database file in the data directory and one connection for the whole process.
 
-    Each write stores the whole job, with its deliverables, in one transaction, and it is on disk when the call
-    returns, even after a power loss (RNF-7). With the classic journal that needs synchronous=EXTRA:
+    Each write stores the whole job, with its deliverables and documentation, in one transaction, and it is on disk
+    when the call returns, even after a power loss (RNF-7). With the classic journal that needs synchronous=EXTRA:
     FULL does not sync the directory after deleting the journal, so the last commit could be rolled back on reboot.
     """
 
@@ -106,6 +115,7 @@ class SqliteJobRepository:
             with transaction(self._connection):
                 self._connection.execute(_INSERT, _to_row(job))
                 self._insert_deliverables(job)
+                self._insert_required_documents(job)
         except sqlite3.IntegrityError as error:
             if error.sqlite_errorname != "SQLITE_CONSTRAINT_PRIMARYKEY":
                 raise
@@ -121,6 +131,8 @@ class SqliteJobRepository:
                 self._connection.execute(_UPSERT, _to_row(job))
                 self._connection.execute(_DELETE_DELIVERABLES, (int(job.contract_number),))
                 self._insert_deliverables(job)
+                self._connection.execute(_DELETE_DOCUMENTS, (int(job.contract_number),))
+                self._insert_required_documents(job)
         except sqlite3.DatabaseError as error:
             if not _is_write_failure(error):
                 raise
@@ -133,15 +145,25 @@ class SqliteJobRepository:
         deliverables = self._connection.execute(
             f"{_SELECT_DELIVERABLES} WHERE contract_number = ? ORDER BY id", (int(contract_number),)
         )
-        return _to_job(row, [Deliverable(*texts) for _, *texts in deliverables])
+        documents = self._connection.execute(
+            f"{_SELECT_DOCUMENTS} WHERE contract_number = ? ORDER BY id", (int(contract_number),)
+        )
+        return _to_job(
+            row,
+            [Deliverable(*texts) for _, *texts in deliverables],
+            [RequiredDocument(*data) for _, *data in documents],
+        )
 
     def list_jobs(self) -> list[Job]:
-        # Two queries whatever the number of jobs, and not one more for each job (RNF-6).
+        # Three queries whatever the number of jobs, and not one more for each job (RNF-6).
         deliverables: defaultdict[int, list[Deliverable]] = defaultdict(list)
         for contract_number, *texts in self._connection.execute(f"{_SELECT_DELIVERABLES} ORDER BY id"):
             deliverables[contract_number].append(Deliverable(*texts))
+        documents: defaultdict[int, list[RequiredDocument]] = defaultdict(list)
+        for contract_number, *data in self._connection.execute(f"{_SELECT_DOCUMENTS} ORDER BY id"):
+            documents[contract_number].append(RequiredDocument(*data))
         rows = self._connection.execute(f"{_SELECT} ORDER BY contract_number DESC")
-        return [_to_job(row, deliverables[row[0]]) for row in rows]
+        return [_to_job(row, deliverables[row[0]], documents[row[0]]) for row in rows]
 
     def last_contract_number(self) -> ContractNumber | None:
         # The column holds the integer of ContractNumber, whose last 4 digits are the sequence.
@@ -157,5 +179,15 @@ class SqliteJobRepository:
             [
                 (int(job.contract_number), deliverable.short_name, deliverable.description, deliverable.note)
                 for deliverable in job.deliverables
+            ],
+        )
+
+    def _insert_required_documents(self, job: Job) -> None:
+        """One by one, in the order of the job, so that reading by id keeps the order between equal positions."""
+        self._connection.executemany(
+            _INSERT_DOCUMENT,
+            [
+                (int(job.contract_number), document.description, document.catalog_position)
+                for document in job.required_documents
             ],
         )

@@ -72,6 +72,27 @@ time.sleep(60)
 """
 
 
+# Adds a required document to the job 20260031, already stored, as the page of a job will: with OpenJobs.
+ASKING_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from contractmaker.domain.catalog import RequiredDocumentType
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+job = open_jobs.get(ContractNumber(2026, 31))
+job.add_required_document(RequiredDocumentType("Plano arquitectónico ortogonal de planta.", 1))
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
 def _kill_once_saved(script: str, data_dir: Path) -> None:
     """Run the script in a process of its own and kill it with SIGKILL as soon as it says it has saved."""
     with subprocess.Popen(
@@ -131,3 +152,17 @@ def test_a_saved_deliverable_survives_sigkill_with_its_note(tmp_path: Path) -> N
         "Perspectiva interior, en *.JPG.",
         "Vista de zona de baño",
     )
+
+
+def test_a_saved_required_document_survives_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-4, ADR-0016: CA-8, killing the process right after adding a required document to 20260031 keeps it."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(Job(ContractNumber(2026, 31), "Interiorismos García"))
+    repository.close()
+
+    _kill_once_saved(ASKING_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    [document] = repository.get(ContractNumber(2026, 31)).required_documents
+    repository.close()
+    assert (document.description, document.catalog_position) == ("Plano arquitectónico ortogonal de planta.", 1)

@@ -508,9 +508,9 @@ erDiagram
         text note "opcional; hasta 140 caracteres"
     }
     RequiredDocument {
-        integer id PK
+        integer id PK "desempata las posiciones iguales; cambia en cada guardado"
         integer contract_number FK
-        text description "copiado del catálogo"
+        text description "copiado del catálogo; una vez por encargo"
         integer catalog_position "orden del catálogo al añadirse"
     }
     JobWorkOrder {
@@ -528,21 +528,24 @@ erDiagram
 ```
 
 Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
-`JobWorkOrder`, `manual_turnaround_days`, `manual_revision_days` y `catalog_position`,
-que son una propuesta: los fijarán los cambios de E2, E4 y E6. Hoy están
-implementados `Job`, con el número, el cliente, el proyecto, el estado (versión 1 del
-esquema) y la fecha de comienzo (versión 2), y `Deliverable` (versión 3). Al guardar un
-encargo se borran sus entregables y se insertan los actuales en orden: por eso el `id` de
-`Deliverable` da también el orden en que se añadieron (RF-9), pero cambia en cada guardado,
-y nada fuera de la persistencia lo usa. El resto lo añade cada cambio de OpenSpec con su migración, que también decide los nombres de tabla, los tipos de SQLite y cómo se aplica cada restricción
+`JobWorkOrder`, `manual_turnaround_days` y `manual_revision_days`, que son una propuesta:
+los fijarán los cambios de E2, E4 y E6. Hoy están implementados `Job`, con el número, el
+cliente, el proyecto, el estado (versión 1 del esquema) y la fecha de comienzo (versión 2),
+`Deliverable` (versión 3) y `RequiredDocument` (versión 4). Al guardar un encargo se borran
+sus entregables y su documentación requerida y se insertan los actuales en orden: por eso el
+`id` de `Deliverable` da también el orden en que se añadieron (RF-9), y el de
+`RequiredDocument`, el orden entre dos documentos con la misma posición en el catálogo
+(RF-12). Los dos cambian en cada guardado, y nada fuera de la persistencia los usa. El resto
+lo añade cada cambio de OpenSpec con su migración, que también decide los nombres de tabla,
+los tipos de SQLite y cómo se aplica cada restricción
 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
 [ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
 y los datos del diseñador no están en la base de datos: se leen de ficheros TOML
 ([ADR-0009](docs/architecture/adr/0009-configuracion-en-toml.md)). Por eso el modelo no
 tiene claves foráneas hacia el catálogo, sino copias de sus textos (RF-39). En el código,
-`RequiredDocument` ya nombra el tipo de documentación del catálogo; el cambio de E1
-que implemente la documentación elegida decidirá cómo distinguir los dos.
+`RequiredDocument` es la documentación que pide un encargo, y el tipo del catálogo del que
+se copia es `RequiredDocumentType`, como `Deliverable` y `DeliverableType`.
 
 ### **3.2. Descripción de entidades principales:**
 
@@ -550,7 +553,7 @@ que implemente la documentación elegida decidirá cómo distinguir los dos.
 |---|---|---|---|
 | `Job` (encargo) | Lo que se registra para preparar una oferta | PK `contract_number`, que no se edita y continúa la serie sin reiniciarse al cambiar de año. Cliente, proyecto y fecha de comienzo pueden quedar vacíos | RF-1, RF-2, RF-43, RF-40, RF-13, RF-20, RF-38, RF-29 |
 | `Deliverable` (entregable) | Un producto concreto del encargo | PK `id`, que da el orden en que se añadieron, cambia en cada guardado y no se usa fuera de la persistencia; FK al encargo (1:N). Guarda una copia de los textos del tipo de entregable, no una referencia; el mismo tipo puede repetirse | RF-9, RF-10, RF-11, RF-39 |
-| `RequiredDocument` (documentación requerida) | Lo que el cliente debe aportar | PK `id`, FK al encargo (1:N). Cada tipo aparece una vez por encargo, en el orden del catálogo | RF-12, RF-39 |
+| `RequiredDocument` (documentación requerida) | Lo que el cliente debe aportar | PK `id`, que cambia en cada guardado y no se usa fuera de la persistencia; FK al encargo (1:N). Guarda una copia de la descripción del tipo de documentación, que va una vez por encargo, y su posición en el catálogo, que da el orden | RF-12, RF-39 |
 | `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
 | `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). FK compuesta (encargo, código) a `JobWorkOrder`; el encargo es el de su entregable. Una orden no se repite en un mismo entregable | RF-14, RF-42 |
 
@@ -585,10 +588,10 @@ que implemente la documentación elegida decidirá cómo distinguir los dos.
 
 | Atributo | Tipo | Vacío | Restricciones | Descripción |
 |---|---|---|---|---|
-| `id` | entero | no | PK | Identificador |
-| `contract_number` | entero | no | FK → `Job`; cada tipo, una vez por encargo | Su encargo |
-| `description` | texto | no | copia del catálogo | Qué debe aportar el cliente |
-| `catalog_position` | entero | no | — | Orden en el catálogo al añadirse |
+| `id` | entero | no | PK; entre posiciones iguales, crece en el orden en que se añadieron; cambia en cada guardado | Identificador, solo para la persistencia |
+| `contract_number` | entero | no | FK → `Job` | Su encargo |
+| `description` | texto | no | copia del catálogo; cada descripción, una vez por encargo | Qué debe aportar el cliente |
+| `catalog_position` | entero | no | — | Orden en el catálogo al añadirse (RF-12) |
 
 `JobWorkOrder`
 

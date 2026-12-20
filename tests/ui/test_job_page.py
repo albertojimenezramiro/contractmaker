@@ -10,7 +10,7 @@ from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
 from contractmaker.configuration.loader import load_configuration
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -19,6 +19,7 @@ from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.required_document_list import RequiredDocumentList
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -30,6 +31,7 @@ INTERIOR = "Perspectiva peatonal interior"
 PLAN = "Perspectiva de planta con corte superior"
 BATHROOM = "Vista de zona de baño"
 PRIVATE = "Vista de zona privada"
+NO_REQUIRED_DOCUMENTS = "Este encargo aún no pide documentación. Marca la que debe aportar el cliente."
 
 
 def _store(data_dir: Path, *jobs: Job) -> None:
@@ -937,3 +939,228 @@ async def test_a_removal_not_saved_in_another_tab_is_saved_or_told_here(
     await other.should_not_see(CHANGE_NOT_SAVED)
     assert _shown_notes(other) == [PRIVATE]
     assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+def _sample_documents() -> tuple[RequiredDocumentType, ...]:
+    """The kinds of documentation of the catalog that comes with the tool: the plan, the elevation, the materials, the
+    plumbing, the furniture and the doors and windows."""
+    return load_configuration(None, SAMPLE_DIR).catalog.required_document_types
+
+
+def _job_asking_for(*positions: int) -> Job:
+    """The job 20260031 asking for the sample kinds in those positions, counted from 1."""
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    for position in positions:
+        job.add_required_document(_sample_documents()[position - 1])
+    return job
+
+
+def _stored_documents(data_dir: Path) -> list[int]:
+    """The positions of the documents of the job 20260031 as they are on disk, in order."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return [each.catalog_position for each in job.required_documents]
+
+
+def _checkboxes(user: User) -> list[ui.checkbox]:
+    [shown] = user.find(RequiredDocumentList).elements
+    return [each for each in shown.descendants() if isinstance(each, ui.checkbox)]
+
+
+def _checked(user: User) -> list[int]:
+    """The positions of the boxes that are checked, counted from 1."""
+    return [position for position, box in enumerate(_checkboxes(user), start=1) if box.value]
+
+
+def _press(user: User, position: int) -> None:
+    """Press the checkbox in that position, counted from 1."""
+    UserInteraction(user, {_checkboxes(user)[position - 1]}, None).click()
+
+
+async def test_the_6_kinds_of_documentation_are_offered_with_their_whole_descriptions(
+    user: User, data_dir: Path
+) -> None:
+    """RF-12, RF-32, RNF-10: CA-6 and CA-7, with nothing configured, the 6 kinds of the sample catalog in its order, none
+    checked, each with its whole description; the longest has 248 characters."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+
+    await user.open("/encargo/20260031")
+
+    documents = _sample_documents()
+    assert [box.text for box in _checkboxes(user)] == [each.description for each in documents]
+    assert len(documents) == 6
+    assert max(len(box.text) for box in _checkboxes(user)) == 248
+    assert _checked(user) == []
+    await user.should_see(NO_REQUIRED_DOCUMENTS)
+
+
+async def test_a_checked_document_is_saved_and_is_there_when_the_job_is_opened_again(
+    user: User, data_dir: Path
+) -> None:
+    """RF-12, RNF-7: CA-1 and CA-2, checking a kind saves it, saying nothing; on opening again it is checked, once."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _press(user, 1)
+
+    assert _stored_documents(data_dir) == [1]
+    assert not user.notify.messages
+    await user.should_not_see(NO_REQUIRED_DOCUMENTS)
+    await user.open("/encargo/20260031")
+    assert _checked(user) == [1]
+    assert [box.text for box in _checkboxes(user)].count(_sample_documents()[0].description) == 1
+    assert len(user.find(ui.checkbox).elements) == 6
+
+
+async def test_an_unchecked_document_is_removed_and_can_be_checked_again(user: User, data_dir: Path) -> None:
+    """RF-12, RNF-7: CA-3 and CA-4, of the plan and the elevation, unchecking the plan leaves the elevation; checking it
+    again asks for it once; also when the job is opened again."""
+    _store(data_dir, _job_asking_for(1, 2))
+    await user.open("/encargo/20260031")
+
+    _press(user, 1)
+
+    assert _stored_documents(data_dir) == [2]
+    await user.open("/encargo/20260031")
+    assert _checked(user) == [2]
+
+    _press(user, 1)
+
+    assert _stored_documents(data_dir) == [1, 2]
+    await user.open("/encargo/20260031")
+    assert _checked(user) == [1, 2]
+
+
+async def test_the_documentation_is_kept_in_the_order_of_the_catalog(user: User, data_dir: Path) -> None:
+    """RF-12: CA-5, checking the doors and windows, then the elevation and then the plan, the job asks for the plan, the
+    elevation and the doors and windows."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    for position in (6, 2, 1):
+        _press(user, position)
+
+    assert _stored_documents(data_dir) == [1, 2, 6]
+    await user.open("/encargo/20260031")
+    assert _checked(user) == [1, 2, 6]
+
+
+async def test_a_document_that_is_no_longer_in_the_catalog_can_be_removed_from_the_page(
+    user: User, data_dir: Path
+) -> None:
+    """RF-12, RF-39: it is shown checked among the 6 of the catalog, and unchecking it takes it away from the job."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_required_document(RequiredDocumentType("Fotografías del estado actual.", 2))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert [box.text for box in _checkboxes(user)][1] == "Fotografías del estado actual."
+    assert (_checked(user), len(_checkboxes(user))) == ([2], 7)
+
+    _press(user, 2)
+
+    assert (_checked(user), len(_checkboxes(user))) == ([], 6)
+    assert _stored_documents(data_dir) == []
+
+
+async def test_the_designer_is_told_when_a_document_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-12, RNF-7, RNF-10, ADR-0018: CA-9, the notice says so in Spanish and the box stays checked."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _press(user, 1)
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _checked(user) == [1]
+    assert _stored_documents(data_dir) == []
+
+
+async def test_checking_a_document_saves_the_pending_datum(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-12, RNF-7: a document that is saved takes the pending client with it and takes the notice away."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write(user, "Cliente", "Estudio Martín")
+    await user.should_see(CHANGE_NOT_SAVED)
+
+    _press(user, 1)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    assert _stored_documents(data_dir) == [1]
+
+
+async def _open_twice(user: User, create_user: Callable[[], User]) -> User:
+    """The page of the job 20260031 in two tabs. Returns the second one."""
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    return other
+
+
+async def test_documents_checked_in_two_tabs_are_both_kept(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-12, RNF-7, ADR-0016: each tab checks a different one, and the one that checks last shows both."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    other = await _open_twice(user, create_user)
+
+    _press(user, 1)
+    _press(other, 2)
+
+    assert _stored_documents(data_dir) == [1, 2]
+    assert _checked(other) == [1, 2]
+
+
+async def test_checking_a_document_already_checked_in_another_tab_asks_for_it_once(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-12, RNF-7, ADR-0016: the second tab still shows it unchecked; after checking it there, it stays checked."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    other = await _open_twice(user, create_user)
+    _press(user, 1)
+    assert _checked(other) == []
+
+    _press(other, 1)
+
+    assert _checked(other) == [1]
+    assert _stored_documents(data_dir) == [1]
+
+
+async def test_unchecking_a_document_already_unchecked_in_another_tab_leaves_the_others(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-12, RNF-7, ADR-0016: the second tab still shows it checked; unchecking it there changes nothing else."""
+    _store(data_dir, _job_asking_for(1, 2))
+    other = await _open_twice(user, create_user)
+    _press(user, 1)
+    assert _checked(other) == [1, 2]
+
+    _press(other, 1)
+
+    assert _checked(other) == [2]
+    assert _stored_documents(data_dir) == [2]
+
+
+@pytest.mark.parametrize("position", [1, 2], ids=["the same one", "another one"])
+async def test_a_document_not_saved_in_another_tab_is_saved_or_told_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch, position: int
+) -> None:
+    """RF-12, RNF-7: if what the other tab checked still cannot be saved, this one says so too, also when pressing the
+    same box there changes nothing in the job."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    other = await _open_twice(user, create_user)
+    _refuse_to_save(monkeypatch)
+    _press(user, 1)
+    await other.should_not_see(CHANGE_NOT_SAVED)
+
+    _press(other, position)
+
+    await other.should_see(CHANGE_NOT_SAVED)

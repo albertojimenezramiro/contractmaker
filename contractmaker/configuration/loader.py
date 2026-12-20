@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from contractmaker.domain.calculation import InvalidQuantityError, validate_quantity
-from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocument, WorkOrder
+from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.designer import Designer
 
 DESIGNER_FILE = "disenador.toml"
@@ -218,12 +218,23 @@ def _read_catalog(path: Path) -> Catalog:
     codes: set[str] = set()
     categories = _read_categories(file, codes)
     deliverable_types = _read_deliverable_types(file, codes)
-    required_documents = tuple(
-        RequiredDocument(file.text(table, "descripcion", f"tipo de documentación n.º {position}: "))
-        for position, table in enumerate(file.tables(file.content, "documentacion", "documentacion"), start=1)
-    )
+    required_document_types = _read_required_document_types(file)
     file.check()
-    return Catalog(categories, deliverable_types, required_documents)
+    return Catalog(categories, deliverable_types, required_document_types)
+
+
+def _read_required_document_types(file: _TomlFile) -> tuple[RequiredDocumentType, ...]:
+    """A description goes once: nothing else tells a kind of documentation from another (RF-12). They are named by
+    their number, because a description is too long for a message."""
+    document_types = []
+    first_numbers: dict[str, int] = {}
+    for position, table in enumerate(file.tables(file.content, "documentacion", "documentacion"), start=1):
+        description = file.text(table, "descripcion", f"tipo de documentación n.º {position}: ")
+        # An empty one has its own error already.
+        if description and (first := first_numbers.setdefault(description, position)) != position:
+            file.report(f"el tipo de documentación n.º {position} repite la descripción del n.º {first}")
+        document_types.append(RequiredDocumentType(description, position))
+    return tuple(document_types)
 
 
 def _read_categories(file: _TomlFile, codes: set[str]) -> tuple[Category, ...]:

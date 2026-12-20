@@ -11,6 +11,7 @@ from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.required_document_list import RequiredDocumentList
 
 NO_SUCH_JOB = "No existe el encargo {number}."
 
@@ -32,8 +33,8 @@ def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
 
 
 class JobPage(ui.column):
-    """A job, from the number in its address: its contract number, its status, its data and its deliverables,
-    with the way back.
+    """A job, from the number in its address: its contract number, its status, its data, its deliverables and the
+    documentation it asks for, with the way back.
 
     States (in the state catalog): "con datos", "sin datos", "encargo que no existe".
     """
@@ -54,3 +55,4 @@ class JobPage(ui.column):
                 with ui.column().classes("gap-4"):
                     deliverables = DeliverableList(job, saver)
                     DeliverablePicker(catalog.deliverable_types, on_add=deliverables.add)
+                RequiredDocumentList(job, catalog.required_document_types, saver)

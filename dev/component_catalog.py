@@ -11,10 +11,10 @@ from decimal import Decimal
 
 from nicegui import ui
 
-from contractmaker.domain.catalog import Catalog, DeliverableType
+from contractmaker.domain.catalog import Catalog, DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError
-from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus
+from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
@@ -26,6 +26,7 @@ from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.new_job_form import NewJobForm
+from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.theme import apply_theme
 
 PORT = 8081
@@ -90,7 +91,22 @@ LONG_NOTE = (
     "y la cocina abierta al fondo, sin gente"
 )
 DELIVERABLE_TYPES = (_deliverable_type("Perspectiva peatonal exterior"), INTERIOR, INTERIOR_AT_NIGHT)
-CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_documents=())
+# The first one is the longest description of the sample catalog (CA-7 of E1-H5).
+DOCUMENT_TYPES = (
+    RequiredDocumentType(
+        "Plano arquitectónico ortogonal de planta a escala conocida con todos los elementos constructivos del espacio "
+        "a representar, preferentemente. En su defecto, esquema de planta con todas las acotaciones y medidas "
+        "necesarias para representar el espacio",
+        1,
+    ),
+    RequiredDocumentType(
+        "Detalle de forma, medidas, materiales y colores de elementos de fontanería, sanitarios y grifería", 4
+    ),
+    RequiredDocumentType("Esquemas acotados con las medidas, forma, materiales y colores de puertas y ventanas", 6),
+)
+# A document asked for when the catalog still had it.
+REMOVED_DOCUMENT = RequiredDocument("Fotografías del estado actual del espacio desde cada una de sus esquinas", 2)
+CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_document_types=DOCUMENT_TYPES)
 
 
 def _job_with_data() -> Job:
@@ -104,6 +120,7 @@ def _job_with_data() -> Job:
             Deliverable(INTERIOR.short_name, INTERIOR.description),
             Deliverable(INTERIOR_AT_NIGHT.short_name, INTERIOR_AT_NIGHT.description, LONG_NOTE),
         ],
+        required_documents=[RequiredDocument(each.description, each.position) for each in DOCUMENT_TYPES[::2]],
     )
 
 
@@ -134,6 +151,11 @@ def _deliverable_picker() -> DeliverablePicker:
 
 def _deliverable_list(job: Job) -> None:
     DeliverableList(job, JobSaver(_open_jobs(job), job))
+
+
+def _required_document_list(*documents: RequiredDocument) -> None:
+    job = Job(ContractNumber(2026, 25), required_documents=documents)
+    RequiredDocumentList(job, DOCUMENT_TYPES, JobSaver(_open_jobs(job), job))
 
 
 def _job_page(number: str, *jobs: Job) -> None:
@@ -227,6 +249,11 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "DeliverablePicker": {
         "sin elegir": lambda: _deliverable_picker(),
         "tipo elegido": lambda: _deliverable_picker().choose(INTERIOR_AT_NIGHT.short_name),
+    },
+    "RequiredDocumentList": {
+        "sin documentación": lambda: _required_document_list(),
+        "con documentación": lambda: _required_document_list(*_job_with_data().required_documents),
+        "documento que ya no está en el catálogo": lambda: _required_document_list(REMOVED_DOCUMENT),
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,

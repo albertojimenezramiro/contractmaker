@@ -138,6 +138,7 @@ con su texto.
 | `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
 | `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
+| `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
 
 ### Botones
 
@@ -178,6 +179,13 @@ la interfaz lo llama.
   descripción completa del tipo elegido se ve debajo, antes de añadirlo. Elegir no añade
   nada: aquí guarda el botón, no la lista. Después de añadir, el tipo se queda elegido,
   para repetirlo con otra pulsación. Va debajo de la lista a la que añade.
+- **Elegir con casillas.** Para un conjunto corto del catálogo en el que cada elemento va
+  una sola vez, como la documentación requerida: una casilla por elemento, en el orden del
+  catálogo, con su texto entero como etiqueta. Marcar lo añade y desmarcar lo quita, y se
+  guarda al momento, sin botón. Lo que el encargo tiene y ya no está en el catálogo sale
+  marcado en su posición y desaparece al desmarcarlo. Si no hay nada marcado, lo dice un
+  `EmptyState` encima de las casillas. Las casillas no se repintan al marcar, para que el
+  teclado no pierda su sitio.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
   en castellano y diciendo qué se espera: «La fecha no existe. Escríbela como
   dd/mm/aaaa». El valor no se guarda, pero el campo conserva lo escrito para corregirlo.

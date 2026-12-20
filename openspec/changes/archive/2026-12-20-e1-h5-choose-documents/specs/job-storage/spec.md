@@ -1,0 +1,185 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Guardado automático y duradero
+Cada cambio confirmado en un encargo SHALL guardarse en el directorio de datos en una
+sola transacción, sin ninguna acción de guardado del diseñador. Un cambio confirmado MUST
+conservarse aunque el proceso se mate a la fuerza justo después o el equipo se apague
+de golpe.
+
+#### Scenario: Cierre forzado
+- **GIVEN** un proceso que acaba de crear el encargo 20260025 de «Interiorismos García», con el proyecto «Reforma para baño estrecho» y la fecha de comienzo 05/02/2027, y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260025 está en la lista de encargos con ese cliente y ese proyecto
+- **AND** conserva la fecha de comienzo 05/02/2027
+
+#### Scenario: Apagado del equipo
+- **WHEN** se abre la base de datos
+- **THEN** usa el diario clásico con `synchronous=EXTRA`, que confirma cada cambio en disco antes de volver
+
+#### Scenario: Reinicio
+- **GIVEN** un encargo creado con la herramienta
+- **WHEN** se para la herramienta y se vuelve a arrancar con el mismo directorio de datos
+- **THEN** el encargo aparece en la lista con los mismos datos
+
+#### Scenario: Un cambio de la fecha de comienzo se conserva
+- **GIVEN** un encargo guardado con la fecha de comienzo 05/02/2027
+- **WHEN** se cambia la fecha a 13/02/2027 y se guarda el encargo, y después se vacía y se vuelve a guardar
+- **THEN** al leerlo del directorio de datos tiene primero la fecha 13/02/2027 y después ninguna
+
+#### Scenario: Cierre forzado después de un cambio
+- **GIVEN** un proceso que acaba de cambiar a «Reforma para baño estrecho» el proyecto del encargo 20260031, que ya estaba guardado, y ha confirmado que el cambio se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 tiene el proyecto «Reforma para baño estrecho»
+
+#### Scenario: Los entregables se conservan con su orden y su nota
+- **GIVEN** un encargo guardado con tres entregables, dos del mismo tipo con notas distintas y uno sin nota
+- **WHEN** se lee del directorio de datos
+- **THEN** tiene los tres entregables en el mismo orden, cada uno con su nombre corto, su descripción y su nota
+
+#### Scenario: Cierre forzado después de anotar un entregable
+- **GIVEN** un proceso que acaba de añadir al encargo 20260031 un entregable «Perspectiva peatonal interior» con la nota «Vista de zona de baño», y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 tiene ese entregable con esa nota
+
+#### Scenario: Los entregables no dependen del catálogo
+- **GIVEN** un encargo guardado con un entregable «Perspectiva peatonal interior»
+- **WHEN** ese tipo se cambia o se borra del catálogo y la herramienta se reinicia
+- **THEN** el entregable conserva el nombre corto y la descripción que tenía al añadirse
+
+#### Scenario: La documentación se conserva con su orden
+- **GIVEN** un encargo guardado con tres documentos, añadidos en un orden distinto al del catálogo
+- **WHEN** se lee del directorio de datos, al abrirlo o al listar los encargos
+- **THEN** tiene los tres documentos en el orden del catálogo, cada uno con su descripción
+
+#### Scenario: Un documento añadido después de leer el encargo queda en su sitio
+- **GIVEN** un encargo leído del directorio de datos que pide el primer y el tercer tipo del catálogo
+- **WHEN** se le añade el segundo y se guarda
+- **THEN** al volver a leerlo, los pide en el orden primero, segundo y tercero
+
+#### Scenario: Cierre forzado después de añadir un documento
+- **GIVEN** un proceso que acaba de añadir al encargo 20260031 el documento «Plano arquitectónico ortogonal de planta…», y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 pide ese documento
+
+#### Scenario: La documentación no depende del catálogo
+- **GIVEN** un encargo guardado que pide «Plano arquitectónico ortogonal de planta…»
+- **WHEN** ese tipo se cambia o se borra del catálogo y la herramienta se reinicia
+- **THEN** el encargo pide ese documento con la descripción que tenía al añadirse
+
+### Requirement: Esquema versionado con migraciones
+La base de datos MUST guardar la versión de su esquema. Al arrancar, SHALL aplicarse en
+orden cada migración pendiente, cada una en su transacción, después de hacer una copia de
+la base de datos junto a ella. Si la base de datos tiene una versión mayor que la que
+conoce la herramienta, MUST NOT arrancar.
+
+#### Scenario: Directorio de datos nuevo
+- **GIVEN** un directorio de datos vacío
+- **WHEN** arranca la herramienta
+- **THEN** crea la base de datos con el esquema de la última versión, la 4
+
+#### Scenario: Migración pendiente
+- **GIVEN** una base de datos en la versión 1 con encargos y una migración a la versión 2
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia de la base de datos en la versión 1 junto a ella, la base de datos pasa a la versión 2 y conserva los encargos
+
+#### Scenario: Base de datos anterior a la fecha de comienzo
+- **GIVEN** una base de datos en la versión 1 con el encargo 20260025 de «Interiorismos García» y el proyecto «Reforma para baño estrecho»
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 1 junto a ella, y el encargo 20260025 conserva su cliente y su proyecto, con la fecha de comienzo vacía
+
+#### Scenario: Base de datos de una versión posterior
+- **GIVEN** una base de datos en una versión mayor que la última que conoce la herramienta
+- **WHEN** arranca la herramienta
+- **THEN** no arranca y explica que la base de datos es de una versión posterior
+
+#### Scenario: Base de datos anterior a los entregables
+- **GIVEN** una base de datos en la versión 2 con el encargo 20260025 de «Interiorismos García» y la fecha de comienzo 05/02/2027
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 2 junto a ella, y el encargo 20260025 conserva sus datos, sin entregables
+
+#### Scenario: Base de datos anterior a la documentación
+- **GIVEN** una base de datos en la versión 3 con el encargo 20260025 de «Interiorismos García» y un entregable con la nota «Vista de zona de baño»
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 3 junto a ella, y el encargo 20260025 conserva sus datos y su entregable con la nota, sin documentación
+
+### Requirement: Una sola instancia de cada encargo
+Todas las pestañas abiertas SHALL trabajar sobre la misma instancia de cada encargo, de
+modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho en otra.
+
+#### Scenario: Cambios en dos pestañas
+- **GIVEN** el mismo encargo abierto en dos pestañas
+- **WHEN** en una se cambia el cliente y en la otra el proyecto
+- **THEN** al leer el encargo del directorio de datos, conserva los dos cambios
+
+#### Scenario: Dos pestañas crean encargos
+- **GIVEN** que existe el encargo 20260040 y la herramienta está abierta en dos pestañas
+- **WHEN** el diseñador crea un encargo en cada pestaña
+- **THEN** uno recibe el 20260041 y el otro el 20260042, y los dos están en la lista
+
+#### Scenario: Una pestaña con un dato antiguo no lo devuelve
+- **GIVEN** el encargo 20260031 de «Interiorismos Garcia» abierto en dos pestañas, y que en la primera se ha corregido el cliente a «Interiorismos García»
+- **WHEN** en la segunda, que sigue mostrando «Interiorismos Garcia», el diseñador sale del campo del cliente sin cambiarlo y después cambia el proyecto a «Reforma para baño estrecho»
+- **THEN** al leer el encargo del directorio de datos, el cliente es «Interiorismos García» y el proyecto, «Reforma para baño estrecho»
+
+#### Scenario: Dos pestañas añaden entregables
+- **GIVEN** el encargo 20260031, sin entregables, abierto en dos pestañas
+- **WHEN** el diseñador añade un entregable en cada pestaña
+- **THEN** al leer el encargo del directorio de datos, tiene los dos entregables
+
+#### Scenario: Una pestaña anota un entregable que se ha quitado en otra
+- **GIVEN** el encargo 20260031, con dos entregables «Perspectiva peatonal interior», abierto en dos pestañas, y que en la primera se ha quitado el primer entregable
+- **WHEN** en la segunda, que todavía muestra los dos, el diseñador escribe una nota en el que ya no está y sale del campo
+- **THEN** ese entregable desaparece también de la segunda pestaña
+- **AND** al leer el encargo del directorio de datos, solo tiene el otro entregable, con la nota que tenía
+
+#### Scenario: Dos pestañas añaden documentos
+- **GIVEN** el encargo 20260031, sin documentación, abierto en dos pestañas
+- **WHEN** el diseñador marca el plano de planta en una y el de alzado en la otra
+- **THEN** al leer el encargo del directorio de datos, pide los dos documentos
+
+#### Scenario: Una pestaña añade un documento que ya se añadió en otra
+- **GIVEN** el encargo 20260031, sin documentación, abierto en dos pestañas, y que en la primera se ha marcado el plano de planta
+- **WHEN** en la segunda, que todavía lo muestra sin marcar, el diseñador lo marca
+- **THEN** la casilla queda marcada
+- **AND** al leer el encargo del directorio de datos, lo pide una sola vez
+
+#### Scenario: Una pestaña quita un documento que ya se quitó en otra
+- **GIVEN** el encargo 20260031, que pide los planos de planta y de alzado, abierto en dos pestañas, y que en la primera se ha desmarcado el de planta
+- **WHEN** en la segunda, que todavía lo muestra marcado, el diseñador lo desmarca
+- **THEN** la casilla queda sin marcar
+- **AND** al leer el encargo del directorio de datos, solo pide el de alzado
+
+### Requirement: Fallo al guardar un encargo
+Si la base de datos no admite la escritura al crear o al guardar un encargo, la
+operación MUST fallar con un error de encargo no guardado, sin el detalle técnico de la
+base de datos, y MUST NOT dejar nada a medias: el encargo nuevo no existe y el que ya
+existía conserva lo último que se guardó. Un encargo que no se ha podido crear MUST NOT
+consumir su número de contrato.
+
+#### Scenario: No se puede crear el encargo
+- **GIVEN** que existe el encargo 20260025 y la base de datos no admite escrituras
+- **WHEN** se crea un encargo
+- **THEN** falla con el error de encargo no guardado y en la base de datos solo está el 20260025
+
+#### Scenario: El número no se pierde
+- **GIVEN** que crear un encargo acaba de fallar porque la base de datos no admitía escrituras
+- **WHEN** la base de datos vuelve a admitirlas y se crea un encargo en 2026
+- **THEN** recibe el 20260026
+
+#### Scenario: No se puede guardar un cambio
+- **GIVEN** el encargo 20260025 de «Interiorismos García» y una base de datos que no admite escrituras
+- **WHEN** se cambia su cliente a «Estudio Pérez» y se guarda
+- **THEN** falla con el error de encargo no guardado y en la base de datos sigue el cliente «Interiorismos García»
+
+#### Scenario: Un fallo a mitad del guardado no deja nada a medias
+- **GIVEN** el encargo 20260031 guardado con dos entregables y dos documentos, y que se le han cambiado el cliente, los entregables y la documentación
+- **WHEN** se guarda y la base de datos falla después de haber escrito una parte
+- **THEN** falla con el error de encargo no guardado
+- **AND** en la base de datos siguen el cliente, los dos entregables y los dos documentos anteriores
+
+#### Scenario: Después de un fallo se puede volver a guardar
+- **GIVEN** que guardar un encargo acaba de fallar, en cualquier punto, incluida la confirmación de la transacción
+- **WHEN** la base de datos vuelve a admitir escrituras y se guarda el encargo
+- **THEN** se guarda entero, con sus entregables y su documentación

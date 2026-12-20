@@ -1,10 +1,11 @@
-"""The job, with the client, the project, its dates, its deliverables, its contract number and its status."""
+"""The job: its client, project and dates, its deliverables and required documents, its contract number and status."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -35,6 +36,27 @@ class UnknownDeliverableError(Exception):
 
 class NoteTooLongError(ValueError):
     """A note with more than NOTE_MAX_LENGTH characters."""
+
+
+class DuplicateRequiredDocumentError(Exception):
+    """The job already asks for a document with that description, for example because it was added in another tab."""
+
+
+class UnknownRequiredDocumentError(Exception):
+    """The job does not ask for that document, for example because it was removed in another tab."""
+
+
+@dataclass(frozen=True)
+class RequiredDocument:
+    """A thing the client has to hand over before the work starts. It keeps what its type had in the catalog when it
+    was added (RF-39).
+
+    Nothing in it changes, so two with the same data are the same.
+    """
+
+    description: str
+    # The place its type had in the catalog, which gives the order of the documentation of the job (RF-12).
+    catalog_position: int
 
 
 class Deliverable:
@@ -87,8 +109,11 @@ class Job:
         start_date: date | None = None,
         last_pdf_date: date | None = None,
         deliverables: Iterable[Deliverable] = (),
+        required_documents: Iterable[RequiredDocument] = (),
     ) -> None:
-        """`deliverables` are those it already had, in order, whatever its status; new ones go in add_deliverable."""
+        """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
+        add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
+        the same position in the catalog. Raises DuplicateRequiredDocumentError."""
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
@@ -96,6 +121,10 @@ class Job:
         self._status = status
         self._last_pdf_date = last_pdf_date
         self._deliverables = list(deliverables)
+        # In the order in which they were added, which breaks the ties between equal positions.
+        self._required_documents: list[RequiredDocument] = []
+        for document in required_documents:
+            self._append_required_document(document)
 
     @property
     def contract_number(self) -> ContractNumber:
@@ -126,6 +155,12 @@ class Job:
     def deliverables(self) -> tuple[Deliverable, ...]:
         """The deliverables, in the order in which they were added (RF-9)."""
         return tuple(self._deliverables)
+
+    @property
+    def required_documents(self) -> tuple[RequiredDocument, ...]:
+        """The documentation, in the order of the catalog when each one was added; with the same position, the one added
+        first goes first (RF-12)."""
+        return tuple(sorted(self._required_documents, key=lambda document: document.catalog_position))
 
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()
@@ -159,6 +194,23 @@ class Job:
         self._check_contains(deliverable)
         self._deliverables.remove(deliverable)
 
+    def add_required_document(self, document_type: RequiredDocumentType) -> RequiredDocument:
+        """Ask the client for a document of that type. Raises DuplicateRequiredDocumentError if the job already asks for
+        one with that description."""
+        self._check_unlocked()
+        document = RequiredDocument(document_type.description, document_type.position)
+        self._append_required_document(document)
+        return document
+
+    def remove_required_document(self, description: str) -> None:
+        """Stop asking for the document with that description. Raises UnknownRequiredDocumentError if the job does not
+        ask for it."""
+        self._check_unlocked()
+        document = self._find_required_document(description)
+        if document is None:
+            raise UnknownRequiredDocumentError(description)
+        self._required_documents.remove(document)
+
     def mark_pdf_generated(self) -> None:
         """Lock the job: it stays as it went out in the PDF (RF-40)."""
         self._status = JobStatus.PDF_GENERATED
@@ -177,3 +229,12 @@ class Job:
     def _check_contains(self, deliverable: Deliverable) -> None:
         if deliverable not in self._deliverables:
             raise UnknownDeliverableError(deliverable.short_name)
+
+    def _append_required_document(self, document: RequiredDocument) -> None:
+        """For its constructor and add_required_document only. Raises DuplicateRequiredDocumentError."""
+        if self._find_required_document(document.description) is not None:
+            raise DuplicateRequiredDocumentError(document.description)
+        self._required_documents.append(document)
+
+    def _find_required_document(self, description: str) -> RequiredDocument | None:
+        return next((each for each in self._required_documents if each.description == description), None)

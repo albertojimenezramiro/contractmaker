@@ -27,12 +27,14 @@ class DeliverableType:
 
 
 @dataclass(frozen=True)
-class RequiredDocument:
+class RequiredDocumentType:
     description: str
+    # Its place among the kinds of documentation of the catalog, counted from 1.
+    position: int
 
 
 @dataclass(frozen=True)
 class Catalog:
     categories: tuple[Category, ...]
     deliverable_types: tuple[DeliverableType, ...]
-    required_documents: tuple[RequiredDocument, ...]
+    required_document_types: tuple[RequiredDocumentType, ...]
