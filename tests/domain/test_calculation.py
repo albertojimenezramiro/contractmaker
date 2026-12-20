@@ -84,6 +84,7 @@ def test_valid_quantities_are_accepted(quantity: str) -> None:
         ("0.125", "como mucho 2 decimales"),
         ("22.00000000000000000000000000001", "como mucho 2 decimales"),  # more digits than the context keeps
         ("1e999999999", "es demasiado grande"),  # cannot be rounded to the cent
+        ("-0.01", "no puede ser negativa"),
         ("-1", "no puede ser negativa"),
         ("NaN", "tiene que ser un número"),
         ("Infinity", "tiene que ser un número"),
@@ -98,12 +99,15 @@ def test_invalid_quantities_say_why(quantity: str, reason: str) -> None:
 @pytest.mark.parametrize(
     ("instant", "expected"),
     [
+        (datetime(2026, 12, 8, 22, 59, tzinfo=UTC), date(2026, 12, 8)),
         (datetime(2026, 12, 8, 23, 30, tzinfo=UTC), date(2026, 12, 9)),
+        (datetime(2026, 6, 30, 21, 59, tzinfo=UTC), date(2026, 6, 30)),
         (datetime(2026, 6, 30, 22, 30, tzinfo=UTC), date(2026, 7, 1)),
     ],
 )
 def test_contract_date_is_the_day_in_spain(instant: datetime, expected: date) -> None:
-    """RF-29, ADR-0015: at 00:30 in Madrid, in winter and in summer, the date is already Spain's."""
+    """RF-29, ADR-0015: in winter and in summer, at 23:59 in Madrid it is still that day and at 00:30 it is already
+    the next."""
     assert contract_date(instant) == expected
 
 
