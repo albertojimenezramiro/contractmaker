@@ -92,6 +92,13 @@ def _write_note(user: User, position: int, text: str) -> None:
     _leave_note(user, position)
 
 
+def _remove(user: User, position: int) -> None:
+    """Press the "Quitar" of the deliverable in that position, counting from 0."""
+    [shown] = user.find(DeliverableList).elements
+    buttons = [each for each in shown.descendants() if isinstance(each, ui.button) and each.text == "Quitar"]
+    UserInteraction(user, {buttons[position]}, None).click()
+
+
 def _choose(user: User, short_name: str) -> None:
     [select] = user.find(ui.select).elements
     select.value = short_name
@@ -778,3 +785,139 @@ async def test_the_designer_is_told_when_a_note_is_not_saved(
 
     await user.should_not_see(CHANGE_NOT_SAVED)
     assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM)]
+
+
+async def test_removing_a_deliverable_takes_only_that_one(user: User, data_dir: Path) -> None:
+    """RF-11, RNF-7: CA-6, of two of the same type, the one removed goes and the other keeps its note, with no question
+    and saying nothing; also when the job is opened again."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 0)
+
+    assert _shown_deliverables(user) == [INTERIOR]
+    assert _shown_notes(user) == [PRIVATE]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+    assert not user.notify.messages
+    await user.open("/encargo/20260031")
+    assert _shown_notes(user) == [PRIVATE]
+
+
+async def test_removing_one_in_the_middle_keeps_the_order_of_the_others(user: User, data_dir: Path) -> None:
+    """RF-11, RF-9: the others stay as they were, and one added afterwards goes at the end."""
+    _store(data_dir, _job_with_notes("1", "2", "3"))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 1)
+    _add(user, EXTERIOR)
+
+    assert _shown_deliverables(user) == [INTERIOR, INTERIOR, EXTERIOR]
+    assert _shown_notes(user) == ["1", "3", ""]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "1"), (INTERIOR, "3"), (EXTERIOR, "")]
+
+
+async def test_removing_the_last_deliverable_says_there_are_none(user: User, data_dir: Path) -> None:
+    """RF-11, RNF-10: the job without deliverables says so again."""
+    _store(data_dir, _job_with_notes(BATHROOM))
+    await user.open("/encargo/20260031")
+    await user.should_not_see(NO_DELIVERABLES)
+
+    _remove(user, 0)
+
+    await user.should_see(NO_DELIVERABLES)
+    assert _stored_deliverables(data_dir) == []
+
+
+@pytest.mark.parametrize("click_first", [True, False])
+async def test_removing_a_deliverable_keeps_the_note_just_written_in_another(
+    user: User, data_dir: Path, click_first: bool
+) -> None:
+    """RF-11, RF-10, RNF-7: the note is written and "Quitar" pressed without leaving its field before; the browser may
+    send the click before or after the leaving of the field."""
+    _store(data_dir, _job_with_notes(BATHROOM, ""))
+    await user.open("/encargo/20260031")
+    written = _note_fields(user)[1]
+    written.value = PRIVATE
+    leaving = UserInteraction(user, {written}, None)
+
+    if click_first:
+        _remove(user, 0)
+        leaving.trigger("blur")
+    else:
+        leaving.trigger("blur")
+        _remove(user, 0)
+
+    assert _note_fields(user) == [written]
+    assert _shown_notes(user) == [PRIVATE]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+async def test_the_designer_is_told_when_a_removal_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-11, RNF-7, RNF-10, ADR-0018: the notice says so and the deliverable is not shown; once it can be written,
+    leaving another field saves the removal."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove(user, 0)
+        await user.should_see(CHANGE_NOT_SAVED)
+        assert _shown_notes(user) == [PRIVATE]
+        assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM), (INTERIOR, PRIVATE)]
+
+    _leave_note(user, 0)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+@pytest.mark.parametrize("action", ["note", "removal"])
+async def test_a_deliverable_removed_in_another_tab_goes_when_it_is_changed(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch, action: str
+) -> None:
+    """RF-10, RF-11, RNF-7, ADR-0016: writing the note of one already removed in the other tab, or removing it, saves
+    nothing, takes its row away and does not touch the one that is left, of the same type."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    _remove(user, 0)
+    assert _shown_notes(other) == [BATHROOM, PRIVATE]
+    saved = _count_saves(monkeypatch)
+
+    if action == "note":
+        _write_note(other, 0, "Vista del pasillo")
+    else:
+        _remove(other, 0)
+
+    assert _shown_notes(other) == [PRIVATE]
+    assert saved == []
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+@pytest.mark.parametrize("action", ["note", "removal"])
+async def test_a_change_not_saved_is_tried_again_on_a_deliverable_removed_in_another_tab(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch, action: str
+) -> None:
+    """RF-10, RF-11, RNF-7: what is pending in the page is saved, although the deliverable is no longer there."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove(user, 0)
+        _write(other, "Cliente", "Estudio Martín")
+    await other.should_see(CHANGE_NOT_SAVED)
+
+    if action == "note":
+        _write_note(other, 0, "Vista del pasillo")
+    else:
+        _remove(other, 0)
+
+    await other.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]

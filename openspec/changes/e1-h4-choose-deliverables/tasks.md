@@ -195,7 +195,7 @@ que cambien ficheros.
   campo vacío al salir; CA-5, con 140 caracteres guardados enteros y el límite del campo en
   140; salir sin cambiarla no guarda; si no se puede guardar, sale el aviso y la nota sigue
   en el campo. Se verifica con `./tests.sh` en verde.
-- [ ] 5.3 Añadir «Quitar» a cada fila, sin repintar las demás (decisión 6). Tests en
+- [x] 5.3 Añadir «Quitar» a cada fila, sin repintar las demás (decisión 6). Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-11, RF-10, RNF-7): CA-6, con
   dos iguales; al quitar el último, lo dice; quitar uno con la nota de otro escrita y sin
   salir de su campo conserva esa nota, llegue antes el clic o el `blur`; si no se puede
