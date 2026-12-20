@@ -133,12 +133,36 @@ def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
     assert [each.default_work_orders for each in deliverable_types] == [expected] * 8
 
 
-def test_sample_catalog_has_two_documents() -> None:
-    """ADR-0009, RF-33: the two kinds of documentation, the floor plan and the elevation."""
-    plan, elevation = load_configuration(None, SAMPLE_DIR).catalog.required_document_types
+def test_sample_catalog_has_the_6_kinds_of_documentation_of_the_template() -> None:
+    """ADR-0009, RF-32, RF-33: their whole descriptions, in the order of the template."""
+    documents = load_configuration(None, SAMPLE_DIR).catalog.required_document_types
 
-    assert plan.description.startswith("Plano arquitectónico ortogonal de planta a escala conocida")
-    assert elevation.description.startswith("Plano arquitectónico ortogonal de alzado a escala conocida")
+    assert [(each.position, each.description) for each in documents] == [
+        (
+            1,
+            "Plano arquitectónico ortogonal de planta a escala conocida con todos los elementos constructivos del "
+            "espacio a representar, preferentemente. En su defecto, esquema de planta con todas las acotaciones y "
+            "medidas necesarias para representar el espacio",
+        ),
+        (
+            2,
+            "Plano arquitectónico ortogonal de alzado a escala conocida con todos los elementos constructivos del "
+            "espacio a representar, preferentemente. En su defecto, esquema de alzado con todas las acotaciones y "
+            "medidas necesarias para representar el espacio",
+        ),
+        (
+            3,
+            "Detalle de los materiales utilizados para el suelo, paredes y techo, si aplican (material, tipo, patrón, "
+            "medida, color y cualquier detalle que deba ser fielmente representado)",
+        ),
+        (4, "Detalle de forma, medidas, materiales y colores de elementos de fontanería, sanitarios y grifería"),
+        (
+            5,
+            "Esquemas acotados con las medidas, forma, materiales y colores de todo el mobiliario específico que deba "
+            "ser representado",
+        ),
+        (6, "Esquemas acotados con las medidas, forma, materiales y colores de puertas y ventanas"),
+    ]
 
 
 def test_the_positions_of_the_documentation_follow_the_order_of_the_file(example_dir: Path) -> None:

@@ -135,3 +135,15 @@ descripcion = "Plano arquitectónico ortogonal de planta a escala conocida con t
 
 [[documentacion]]
 descripcion = "Plano arquitectónico ortogonal de alzado a escala conocida con todos los elementos constructivos del espacio a representar, preferentemente. En su defecto, esquema de alzado con todas las acotaciones y medidas necesarias para representar el espacio"
+
+[[documentacion]]
+descripcion = "Detalle de los materiales utilizados para el suelo, paredes y techo, si aplican (material, tipo, patrón, medida, color y cualquier detalle que deba ser fielmente representado)"
+
+[[documentacion]]
+descripcion = "Detalle de forma, medidas, materiales y colores de elementos de fontanería, sanitarios y grifería"
+
+[[documentacion]]
+descripcion = "Esquemas acotados con las medidas, forma, materiales y colores de todo el mobiliario específico que deba ser representado"
+
+[[documentacion]]
+descripcion = "Esquemas acotados con las medidas, forma, materiales y colores de puertas y ventanas"

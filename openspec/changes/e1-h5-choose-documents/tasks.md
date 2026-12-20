@@ -95,7 +95,7 @@ que cambien ficheros.
 
 ## 3. E1-H5.T3 · Los 6 tipos de documentación en el catálogo
 
-- [ ] 3.1 Añadir a `config-sample/catalogos.toml` los 4 tipos que faltan, en el orden de la
+- [x] 3.1 Añadir a `config-sample/catalogos.toml` los 4 tipos que faltan, en el orden de la
   plantilla. Test en `tests/integration/test_configuration.py` (RF-32, RF-33, ADR-0009), en
   lugar del de los dos tipos: las 6 descripciones, enteras, escritas en el test y en orden.
   Se verifica con `./tests.sh` en verde y comparando los 6 textos con los de `docs/flujo
