@@ -54,6 +54,11 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba, o el
   ADR si es un test técnico que no prueba ningún RF (ADR-0010). Lint y formato con Ruff
   (ADR-0011).
+- Ante una duda sobre la API de NiceGUI, se consulta la guía que trae el paquete
+  instalado, que corresponde a nuestra versión:
+  `docker run --rm --entrypoint python contractmaker:test -c "import nicegui, pathlib; print((pathlib.Path(nicegui.__file__).parent / 'llms.md').read_text())"`.
+  Es una ayuda, no una norma: mandan los ADR, `docs/interfaz.md` y este fichero, y lo
+  dudoso se comprueba en el código de la librería.
 
 ## Estilo de código
 
