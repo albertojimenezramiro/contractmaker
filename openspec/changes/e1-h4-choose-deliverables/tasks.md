@@ -150,13 +150,40 @@ que cambien ficheros.
   verde.
 - [x] 4.4 Apuntar en el README de E3 que, con «PDF generado», los entregables no se pueden
   añadir, quitar ni anotar desde la página. Se verifica leyendo la nota.
-- [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y
+- [x] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y
   la condición propia del ticket (la nota en el README de E3). A mano, con `./start.sh` y
   Chrome a 1366 × 768: CA-1, CA-2, CA-7, con los 8 tipos, y CA-8; elegir y añadir solo con
   el teclado; CA-10, con un directorio de datos de prueba sin escritura, 10 entregables y
   la página desplazada hasta abajo, donde el aviso tiene que verse, y su reintento. Con
   `./components.sh`, los estados de `JobSaver`, `DeliverablePicker`, `DeliverableList`,
   `JobDataForm` y `JobPage`.
+  - N-FUN-1: CA-1, CA-2, CA-7, CA-8 y CA-10 tienen su scenario en `jobs` y su test en
+    `tests/ui/test_job_page.py`; «Dos pestañas añaden entregables» (`job-storage`),
+    también.
+  - N-FUN-2 (20/12/2026), con `./start.sh` y Chrome sin interfaz gráfica a 1366 × 768,
+    manejado con un script que pulsa y teclea: CA-1, CA-2 y CA-8, también al volver a abrir;
+    CA-7, los 8 tipos en el orden del catálogo, cada uno con su descripción entera; elegir
+    y añadir solo con el teclado (Tab, flechas, Intro, Tab, Espacio); dos pestañas.
+  - CA-10, con el directorio de datos en `0500`, 10 entregables y la página desplazada hasta
+    abajo: el aviso se ve y el entregable también. A 768 de alto la página solo se desplaza
+    34 px, así que se repitió con la ventana a 420: el aviso se queda en el borde superior y
+    ningún campo lo tapa. Con el permiso devuelto, salir del cliente sin cambiarlo quita el
+    aviso, y el entregable está en la base de datos.
+  - C-APP-1: `test_layers` en verde. C-APP-2: `OpenJobs` no tiene operaciones nuevas; aun
+    así, hay un test con dos pestañas.
+  - C-UI-1 a C-UI-5: textos en castellano; tests de los componentes nuevos con `user`; sin
+    desplazamiento horizontal con 10 entregables ni en los estados del catálogo; sin
+    colores literales; estados en el docstring, en el catálogo y en la guía. No hay piezas
+    base nuevas.
+  - C-UI-6: pasada sobre los 11 estados de los cinco componentes.
+  - Condición propia: la nota está en el README de E3, en «Pendiente de E1-H4».
+  - En la tarea 4.1, un test que ya existía busca ahora el registro del fallo en
+    `contractmaker.ui.job_saver`, porque el guardado ha cambiado de módulo; sus
+    aserciones son las mismas.
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 5. E1-H4.T5 · Escribir la nota y quitar un entregable
 
