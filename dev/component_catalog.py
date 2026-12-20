@@ -11,12 +11,14 @@ from decimal import Decimal
 
 from nicegui import ui
 
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
+from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
@@ -70,6 +72,20 @@ LONG_EMPTY_STATE = (
 )
 
 
+def _deliverable_type(short_name: str) -> DeliverableType:
+    description = (
+        f"{short_name} a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, "
+        "que se entregará en soporte digital mediante un fichero *.JPG."
+    )
+    return DeliverableType(short_name, description, default_work_orders=())
+
+
+INTERIOR = _deliverable_type("Perspectiva peatonal interior")
+# The longest short name of the sample catalog.
+INTERIOR_AT_NIGHT = _deliverable_type("Perspectiva peatonal interior con iluminación artificial nocturna")
+DELIVERABLE_TYPES = (_deliverable_type("Perspectiva peatonal exterior"), INTERIOR, INTERIOR_AT_NIGHT)
+
+
 def _job_with_data() -> Job:
     return Job(
         ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)
@@ -95,6 +111,10 @@ class _RefusingRepository(InMemoryJobRepository):
 
     def save(self, job: Job) -> None:
         raise JobNotSavedError
+
+
+def _deliverable_picker() -> DeliverablePicker:
+    return DeliverablePicker(DELIVERABLE_TYPES, on_add=lambda deliverable_type: None)
 
 
 def _job_saver_not_saved() -> None:
@@ -176,6 +196,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con datos": lambda: _job_data_form(_job_with_data()),
         "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
         "fecha no válida": _job_data_form_with_a_wrong_date,
+    },
+    "DeliverablePicker": {
+        "sin elegir": lambda: _deliverable_picker(),
+        "tipo elegido": lambda: _deliverable_picker().choose(INTERIOR_AT_NIGHT.short_name),
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,

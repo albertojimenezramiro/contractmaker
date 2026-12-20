@@ -136,6 +136,7 @@ con su texto.
 | `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
 | `JobSaver` | `ui/job_saver.py` | no guardado |
 | `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
+| `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 
 ### Botones
 
@@ -171,6 +172,11 @@ la interfaz lo llama.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
     clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
     lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.
+- **Añadir desde el catálogo.** Un desplegable con los tipos, en el orden del catálogo, y
+  el botón secundario que añade el elegido, deshabilitado hasta que se elige uno. La
+  descripción completa del tipo elegido se ve debajo, antes de añadirlo. Elegir no añade
+  nada: aquí guarda el botón, no la lista. Después de añadir, el tipo se queda elegido,
+  para repetirlo con otra pulsación. Va debajo de la lista a la que añade.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
   en castellano y diciendo qué se espera: «La fecha no existe. Escríbela como
   dd/mm/aaaa». El valor no se guarda, pero el campo conserva lo escrito para corregirlo.

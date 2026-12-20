@@ -132,7 +132,7 @@ que cambien ficheros.
   `tests/ui/test_job_page.py` sobre el aviso y el reintento siguen pasando sin cambiar sus
   aserciones; uno nuevo (RNF-7) comprueba que hay un solo aviso, hijo directo de la página.
   Se verifica con `./tests.sh` en verde.
-- [ ] 4.2 Añadir `DeliverablePicker` (decisión 5), con sus estados en el docstring y en el
+- [x] 4.2 Añadir `DeliverablePicker` (decisión 5), con sus estados en el docstring y en el
   catálogo. Tests en `tests/ui/test_deliverable_picker.py` (RF-9, RF-32, RNF-2): los tipos
   en el orden del catálogo; sin elegir, el botón está deshabilitado; al elegir cada uno se
   ve su descripción completa y no se avisa; al pulsar se avisa con el tipo, que sigue
