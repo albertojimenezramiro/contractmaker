@@ -54,3 +54,11 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
   estado. Desde que se genere el primer PDF, la página no muestra los botones de añadir y
   quitar, ni el desplegable de tipos, y la nota va en solo lectura (guía de interfaz, §5;
   RF-40).
+
+## Pendiente de E1-H5
+
+- Con «PDF generado», la documentación no se puede añadir ni quitar desde la página. Hoy
+  las casillas seguirían activas: el encargo rechaza el cambio, pero la página no dice
+  nada, y la casilla quedaría distinta de lo que pide el encargo. No puede pasar, porque
+  ningún encargo llega a ese estado. Desde que se genere el primer PDF, las casillas van en
+  solo lectura (guía de interfaz, §5; RF-40).

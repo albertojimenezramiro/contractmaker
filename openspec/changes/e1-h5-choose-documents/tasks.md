@@ -140,7 +140,7 @@ que cambien ficheros.
   los dos; marcar el que ya se marcó en la otra lo deja una vez; desmarcar el que ya se
   desmarcó no cambia los demás; si la otra pestaña no pudo guardar, el aviso sale también en
   esta. Se verifica con `./tests.sh` en verde.
-- [ ] 4.3 Apuntar en el README de E3 que, con «PDF generado», la documentación no se puede
+- [x] 4.3 Apuntar en el README de E3 que, con «PDF generado», la documentación no se puede
   añadir ni quitar desde la página. Se verifica leyendo la nota.
 - [ ] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las condiciones
   propias del ticket (el patrón en la guía de interfaz y la nota en el README de E3). A mano,
