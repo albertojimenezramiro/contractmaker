@@ -49,6 +49,28 @@ print("saved", flush=True)
 time.sleep(60)
 """
 
+# Adds a deliverable with a note to the job 20260031, already stored, as the page of a job will: with OpenJobs.
+ANNOTATING_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+job = open_jobs.get(ContractNumber(2026, 31))
+deliverable = job.add_deliverable(DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ()))
+open_jobs.save(job)
+job.set_deliverable_note(deliverable, "Vista de zona de baño")
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
 
 def _kill_once_saved(script: str, data_dir: Path) -> None:
     """Run the script in a process of its own and kill it with SIGKILL as soon as it says it has saved."""
@@ -90,3 +112,22 @@ def test_a_saved_change_survives_sigkill(tmp_path: Path) -> None:
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
     assert (job.client_name, job.project_name) == ("Interiorismos García", "Reforma para baño estrecho")
+
+
+def test_a_saved_deliverable_survives_sigkill_with_its_note(tmp_path: Path) -> None:
+    """RNF-7, RF-4, ADR-0016: CA-9, killing the process right after adding and annotating a deliverable of 20260031
+    keeps it with its note."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(Job(ContractNumber(2026, 31), "Interiorismos García"))
+    repository.close()
+
+    _kill_once_saved(ANNOTATING_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    [deliverable] = repository.get(ContractNumber(2026, 31)).deliverables
+    repository.close()
+    assert (deliverable.short_name, deliverable.description, deliverable.note) == (
+        "Perspectiva peatonal interior",
+        "Perspectiva interior, en *.JPG.",
+        "Vista de zona de baño",
+    )

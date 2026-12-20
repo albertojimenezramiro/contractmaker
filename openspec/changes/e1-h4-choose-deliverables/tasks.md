@@ -67,7 +67,7 @@ que cambien ficheros.
   cada guardado, así que nada fuera de la persistencia lo usa. Se verifica comparando el
   diagrama y la tabla de atributos con el esquema de una base de datos nueva
   (`PRAGMA table_info`) y pintando el diagrama.
-- [ ] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de
+- [x] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de
   añadir y anotar un entregable con `OpenJobs` (RNF-7, RF-4, ADR-0016; CA-9). Se comprueba
   que el test falla si el proceso no llama a `save`. Se verifica con `./tests.sh` en verde.
 - [ ] 2.6 Medir la lista con 500 encargos de 10 entregables, en Chrome y como las
