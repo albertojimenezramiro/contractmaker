@@ -187,7 +187,7 @@ que cambien ficheros.
 
 ## 5. E1-H4.T5 · Escribir la nota y quitar un entregable
 
-- [ ] 5.1 Llevar el campo que se guarda al salir de él de `JobDataForm` a `job_saver.py`
+- [x] 5.1 Llevar el campo que se guarda al salir de él de `JobDataForm` a `job_saver.py`
   (decisión 6), sin cambiar su comportamiento. Los tests de `tests/ui/test_job_page.py`
   siguen pasando sin cambios. Se verifica con `./tests.sh` en verde.
 - [ ] 5.2 Añadir la nota a cada fila de `DeliverableList` (decisión 6). Tests en
