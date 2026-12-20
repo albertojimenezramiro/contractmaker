@@ -14,7 +14,7 @@ código en inglés, con tipos y con Ruff.
   `/ms-playwright`. Se verifica con: `docker build --target browser` termina, dentro de
   la imagen Chromium arranca y abre una página, `docker build .` sigue construyendo la
   etapa de producción y `./tests.sh` pasa igual que antes (D2).
-- [ ] 1.2 Añadir `tests-browser.sh`, `--ignore=tests/browser` en el `addopts` de
+- [x] 1.2 Añadir `tests-browser.sh`, `--ignore=tests/browser` en el `addopts` de
   `pyproject.toml`, `tests/browser/conftest.py` y `tests/browser/serve.py` con sus
   fixtures (aplicación real en su propio proceso, puerto libre y datos temporales,
   ventana de 1366 × 768, idioma a elegir, y fallo del test si la consola registra un
