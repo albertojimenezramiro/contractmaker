@@ -5,16 +5,19 @@ from datetime import date
 
 import pytest
 
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
     Deliverable,
+    DuplicateRequiredDocumentError,
     Job,
     JobLockedError,
     JobStatus,
     NoteTooLongError,
+    RequiredDocument,
     UnknownDeliverableError,
+    UnknownRequiredDocumentError,
 )
 
 INTERIOR = DeliverableType(
@@ -25,6 +28,9 @@ INTERIOR = DeliverableType(
 EXTERIOR = DeliverableType(
     "Perspectiva peatonal exterior", "Perspectiva peatonal exterior a una resolución de 2160 px de alto", ("140-100",)
 )
+PLAN = RequiredDocumentType("Plano arquitectónico ortogonal de planta", 1)
+ELEVATION = RequiredDocumentType("Plano arquitectónico ortogonal de alzado", 2)
+OPENINGS = RequiredDocumentType("Esquemas acotados de puertas y ventanas", 6)
 
 
 def _locked_job() -> Job:
@@ -32,6 +38,7 @@ def _locked_job() -> Job:
         ContractNumber(2026, 25), client_name="Interiorismos García", project_name="Baño", start_date=date(2027, 2, 5)
     )
     job.set_deliverable_note(job.add_deliverable(INTERIOR), "Vista de zona de baño")
+    job.add_required_document(PLAN)
     job.mark_pdf_generated()
     return job
 
@@ -110,23 +117,36 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.add_deliverable(EXTERIOR),
         lambda job: job.remove_deliverable(job.deliverables[0]),
         lambda job: job.set_deliverable_note(job.deliverables[0], "Otra"),
+        lambda job: job.add_required_document(ELEVATION),
+        lambda job: job.remove_required_document(PLAN.description),
     ],
-    ids=["client", "project", "start_date", "add deliverable", "remove deliverable", "note"],
+    ids=[
+        "client",
+        "project",
+        "start_date",
+        "add deliverable",
+        "remove deliverable",
+        "note",
+        "add document",
+        "remove document",
+    ],
 )
 def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -> None:
     """RF-40: with "PDF generado" any change is an error and nothing changes."""
     job = _locked_job()
-    deliverables = job.deliverables
+    deliverables, documents = job.deliverables, job.required_documents
     with pytest.raises(JobLockedError, match="20260025"):
         change(job)
     assert (job.client_name, job.project_name, job.start_date) == ("Interiorismos García", "Baño", date(2027, 2, 5))
     assert job.deliverables == deliverables
+    assert job.required_documents == documents
     assert [each.note for each in deliverables] == ["Vista de zona de baño"]
     assert job.status is JobStatus.PDF_GENERATED
 
 
 @pytest.mark.parametrize(
-    "attribute", ["contract_number", "client_name", "project_name", "start_date", "status", "deliverables"]
+    "attribute",
+    ["contract_number", "client_name", "project_name", "start_date", "status", "deliverables", "required_documents"],
 )
 def test_job_attributes_cannot_be_assigned_around_the_lock(attribute: str) -> None:
     """RF-40: the lock holds wherever the order comes from, so there is no direct assignment."""
@@ -265,3 +285,127 @@ def test_a_deliverable_is_created_with_the_rules_of_its_note() -> None:
     assert Deliverable("Interior", "Interior.", "  Vista de zona de baño ").note == "Vista de zona de baño"
     with pytest.raises(NoteTooLongError):
         Deliverable("Interior", "Interior.", "a" * 141)
+
+
+def _descriptions(job: Job) -> list[str]:
+    return [each.description for each in job.required_documents]
+
+
+def test_a_new_job_asks_for_no_documentation() -> None:
+    """RF-12: the documentation is chosen after creating the job."""
+    assert Job(ContractNumber(2026, 31)).required_documents == ()
+
+
+def test_a_required_document_takes_the_description_and_the_position_of_its_type() -> None:
+    """RF-12, RF-39: it copies what the catalog has when it is added."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_required_document(ELEVATION)
+    assert job.required_documents == (added,)
+    assert added == RequiredDocument(ELEVATION.description, 2)
+
+
+@pytest.mark.parametrize("attribute", ["description", "catalog_position"])
+def test_a_required_document_cannot_be_changed_around_its_job(attribute: str) -> None:
+    """RF-40: it has nothing that changes, so nothing can be assigned, locked job or not."""
+    with pytest.raises(AttributeError):
+        setattr(_locked_job().required_documents[0], attribute, 3)
+
+
+@pytest.mark.parametrize("position", [1, 4], ids=["same type", "same description moved in the catalog"])
+def test_a_job_asks_for_each_description_only_once(position: int) -> None:
+    """RF-12: the description is what tells a kind of documentation from another (CA-2)."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_required_document(PLAN)
+    with pytest.raises(DuplicateRequiredDocumentError):
+        job.add_required_document(RequiredDocumentType(PLAN.description, position))
+    assert job.required_documents == (added,)
+
+
+def test_the_documentation_follows_the_order_of_the_catalog() -> None:
+    """RF-12: whatever the order in which it is added (CA-5)."""
+    job = Job(ContractNumber(2026, 31))
+    for document_type in (OPENINGS, ELEVATION, PLAN):
+        job.add_required_document(document_type)
+    assert _descriptions(job) == [PLAN.description, ELEVATION.description, OPENINGS.description]
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [(PLAN, ELEVATION), (ELEVATION, PLAN)],
+    ids=["plan first", "elevation first"],
+)
+def test_with_the_same_position_the_one_added_first_goes_first(
+    first: RequiredDocumentType, second: RequiredDocumentType
+) -> None:
+    """RF-12, RF-39: two documents have the same position when the catalog changed between adding them."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_required_document(RequiredDocumentType(first.description, 1))
+    job.add_required_document(RequiredDocumentType(second.description, 1))
+    assert _descriptions(job) == [first.description, second.description]
+
+
+def test_reordering_the_catalog_does_not_move_what_the_job_already_asks_for() -> None:
+    """RF-39: the position is the one the type had when it was added."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_required_document(PLAN)
+    job.add_required_document(ELEVATION)
+
+    # The catalog now has the doors and windows first, then the elevation and then the plan.
+    job.add_required_document(RequiredDocumentType(OPENINGS.description, 1))
+    with pytest.raises(DuplicateRequiredDocumentError):
+        job.add_required_document(RequiredDocumentType(ELEVATION.description, 2))
+
+    assert job.required_documents == (
+        RequiredDocument(PLAN.description, 1),
+        RequiredDocument(OPENINGS.description, 1),
+        RequiredDocument(ELEVATION.description, 2),
+    )
+
+
+@pytest.mark.parametrize("removed", [PLAN, ELEVATION, OPENINGS], ids=["first", "middle", "last"])
+def test_removing_a_document_leaves_the_others_in_order(removed: RequiredDocumentType) -> None:
+    """RF-12: only the one asked for is removed (CA-3)."""
+    job = Job(ContractNumber(2026, 31))
+    for document_type in (OPENINGS, PLAN, ELEVATION):
+        job.add_required_document(document_type)
+    job.remove_required_document(removed.description)
+    assert _descriptions(job) == [each.description for each in (PLAN, ELEVATION, OPENINGS) if each != removed]
+
+
+def test_removing_a_document_that_the_job_does_not_ask_for_is_an_error() -> None:
+    """RF-12, ADR-0016: another tab may have removed it already; the others are not touched."""
+    job = Job(ContractNumber(2026, 31))
+    left = job.add_required_document(PLAN)
+    with pytest.raises(UnknownRequiredDocumentError):
+        job.remove_required_document(ELEVATION.description)
+    assert job.required_documents == (left,)
+
+
+def test_a_removed_document_can_be_added_again() -> None:
+    """RF-12, RF-39: it takes the text and the position of the type it is added from now (CA-4)."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_required_document(PLAN)
+    job.add_required_document(ELEVATION)
+    job.remove_required_document(PLAN.description)
+
+    job.add_required_document(RequiredDocumentType(PLAN.description, 3))
+
+    assert job.required_documents == (
+        RequiredDocument(ELEVATION.description, 2),
+        RequiredDocument(PLAN.description, 3),
+    )
+
+
+def test_a_job_is_created_with_the_documentation_it_already_had() -> None:
+    """RF-40, RF-12: a job read from where it is kept has its documents, also with the PDF generated, in the order of
+    their positions and, with the same one, in the order given; the list that was handed to it is not its own."""
+    openings = RequiredDocument(OPENINGS.description, 6)
+    elevation = RequiredDocument(ELEVATION.description, 1)
+    plan = RequiredDocument(PLAN.description, 1)
+    handed = [openings, elevation, plan]
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, required_documents=handed)
+    handed.clear()
+
+    assert job.required_documents == (elevation, plan, openings)
+    with pytest.raises(JobLockedError):
+        job.remove_required_document(plan.description)

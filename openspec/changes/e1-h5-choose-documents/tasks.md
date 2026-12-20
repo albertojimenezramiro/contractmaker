@@ -17,7 +17,7 @@ que cambien ficheros.
 - [x] 1.2 Añadir `position` a `RequiredDocumentType`, que pone el cargador, desde 1. Test en
   `tests/integration/test_configuration.py` (RF-12, ADR-0009): las posiciones siguen el
   orden del fichero. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Añadir `RequiredDocument` y, en `Job`, `required_documents`,
+- [x] 1.3 Añadir `RequiredDocument` y, en `Job`, `required_documents`,
   `add_required_document` y `remove_required_document` (decisión 2). Tests en
   `tests/domain/test_job.py` (RF-12, RF-39, RF-40): copia la descripción y la posición; uno
   repetido es un `DuplicateRequiredDocumentError` y sigue una sola vez; el orden es el del
