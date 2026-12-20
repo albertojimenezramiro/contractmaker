@@ -74,9 +74,27 @@ que cambien ficheros.
   mediciones anteriores, y añadir la fila a RNF-6 en `docs/prd/mediciones-rnf.md`. Se
   verifica con un resultado de 2 segundos o menos; si no cumple, se para y se aplica lo que
   dice ADR-0016.
-- [ ] 2.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y
+- [x] 2.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y
   C-DAT-2. A mano, con `./start.sh`, abrir una copia de un directorio de datos en la
   versión 2 y comprobar la copia previa y los encargos.
+  - N-FUN-1: el ticket no cierra ningún criterio. Los scenarios de `job-storage` que le
+    tocan tienen su test en `tests/integration`, salvo los dos de las pestañas, que van en
+    E1-H4.T4 («Dos pestañas añaden entregables») y E1-H4.T5 («Una pestaña anota un
+    entregable que se ha quitado en otra»).
+  - N-FUN-2: sin capa de interfaz, se recorre al terminar la historia (tarea 5.5).
+  - C-DAT-1: la migración 3 es nueva y las dos anteriores no cambian; su test migra desde
+    la versión 2 y comprueba la copia previa.
+  - C-DAT-2: `add`, `save`, `get` y `list_jobs` pasan los mismos tests en los dos
+    repositorios; los fallos a mitad del guardado son solo de SQLite.
+  - A mano (20/12/2026), con `./start.sh` y Chrome, sobre una copia de un directorio de
+    datos creado con el código de `main` (versión 2) y tres encargos: uno completo, uno con
+    «PDF generado» y uno vacío. Queda la copia `contractmaker-v2-….sqlite3` en la versión 2
+    y sin la tabla nueva; la base de datos pasa a la 3; la lista muestra los tres encargos
+    con sus datos, y la página del 20260025, su cliente, su proyecto y su fecha.
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## 3. E1-H4.T3 · Los 8 tipos de entregable en el catálogo
 
