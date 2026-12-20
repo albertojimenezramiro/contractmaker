@@ -70,7 +70,7 @@ que cambien ficheros.
 - [x] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de
   añadir y anotar un entregable con `OpenJobs` (RNF-7, RF-4, ADR-0016; CA-9). Se comprueba
   que el test falla si el proceso no llama a `save`. Se verifica con `./tests.sh` en verde.
-- [ ] 2.6 Medir la lista con 500 encargos de 10 entregables, en Chrome y como las
+- [x] 2.6 Medir la lista con 500 encargos de 10 entregables, en Chrome y como las
   mediciones anteriores, y añadir la fila a RNF-6 en `docs/prd/mediciones-rnf.md`. Se
   verifica con un resultado de 2 segundos o menos; si no cumple, se para y se aplica lo que
   dice ADR-0016.
