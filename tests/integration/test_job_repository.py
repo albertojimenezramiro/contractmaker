@@ -1,14 +1,16 @@
 """Common behaviour of every JobRepository implementation (ADR-0016, ADR-0010)."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, closing, contextmanager
 from datetime import date
 from pathlib import Path
 
 import pytest
 
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
+from contractmaker.domain.job import Deliverable, Job, JobLockedError, JobNotSavedError, JobStatus
 from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.migrations import DatabaseUnavailableError
@@ -144,6 +146,99 @@ def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None
     assert [job.last_pdf_date for job in repository.list_jobs()] == [None]
 
 
+# Their texts are in no catalog: what is read can only come from what was stored (RF-39).
+INTERIOR = DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ("140-110",))
+EXTERIOR = DeliverableType("Perspectiva peatonal exterior", "Perspectiva exterior, en *.JPG.", ())
+
+
+def _job_with_deliverables() -> Job:
+    """20260031 with three deliverables, two of the same type with different notes and one without a note."""
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    job.set_deliverable_note(job.add_deliverable(INTERIOR), "Vista de zona de baño")
+    job.add_deliverable(EXTERIOR)
+    job.set_deliverable_note(job.add_deliverable(INTERIOR), "Vista de zona privada")
+    return job
+
+
+BATHROOM = (INTERIOR.short_name, INTERIOR.description, "Vista de zona de baño")
+OUTSIDE = (EXTERIOR.short_name, EXTERIOR.description, "")
+PRIVATE = (INTERIOR.short_name, INTERIOR.description, "Vista de zona privada")
+
+
+def _texts(job: Job) -> list[tuple[str, str, str]]:
+    return [(deliverable.short_name, deliverable.description, deliverable.note) for deliverable in job.deliverables]
+
+
+def _stored(repository: JobRepository, contract_number: ContractNumber) -> list[tuple[str, str, str]]:
+    """The deliverables of a stored job, after checking that getting it and listing it give the same."""
+    obtained = _texts(repository.get(contract_number))
+    [listed] = [_texts(job) for job in repository.list_jobs() if job.contract_number == contract_number]
+    assert obtained == listed
+    return obtained
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_deliverables_are_kept_with_their_order_texts_and_notes(repository: JobRepository, operation: str) -> None:
+    """RF-4, RF-9, RF-10, RF-39: three deliverables, two of the same type, are read as they were stored."""
+    if operation == "save":
+        repository.add(Job(ContractNumber(2026, 31)))
+    getattr(repository, operation)(_job_with_deliverables())
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+
+
+def test_a_removed_deliverable_is_not_kept(repository: JobRepository) -> None:
+    """RF-11, RF-4: removing one of two of the same type and saving leaves the others, with their order and notes."""
+    repository.add(_job_with_deliverables())
+    job = repository.get(ContractNumber(2026, 31))
+    job.remove_deliverable(job.deliverables[0])
+    repository.save(job)
+    assert _stored(repository, ContractNumber(2026, 31)) == [OUTSIDE, PRIVATE]
+
+    job.add_deliverable(EXTERIOR)
+    repository.save(job)
+    assert _stored(repository, ContractNumber(2026, 31)) == [OUTSIDE, PRIVATE, OUTSIDE]
+
+
+def test_each_job_keeps_its_own_deliverables(repository: JobRepository) -> None:
+    """RF-4, RF-9: saving the deliverables of a job does not touch those of another."""
+    other = Job(ContractNumber(2026, 32))
+    other.add_deliverable(EXTERIOR)
+    repository.add(_job_with_deliverables())
+    repository.add(other)
+    repository.add(Job(ContractNumber(2026, 33)))
+    other.add_deliverable(INTERIOR)
+    repository.save(other)
+
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+    assert _stored(repository, ContractNumber(2026, 32)) == [OUTSIDE, (INTERIOR.short_name, INTERIOR.description, "")]
+    assert _stored(repository, ContractNumber(2026, 33)) == []
+
+
+def test_an_unsaved_change_of_a_deliverable_is_not_kept(repository: JobRepository) -> None:
+    """RF-10, ADR-0016: the repository does not share its deliverables, neither with who stored them nor with who
+    reads them."""
+    added = _job_with_deliverables()
+    repository.add(added)
+    obtained = repository.get(ContractNumber(2026, 31))
+    [listed] = repository.list_jobs()
+    for job in (added, obtained, listed):
+        job.set_deliverable_note(job.deliverables[1], "Sin guardar")
+        job.remove_deliverable(job.deliverables[0])
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+
+
+def test_a_locked_job_is_read_with_its_deliverables(repository: JobRepository) -> None:
+    """RF-40, RF-10: a job with the PDF generated is read whole, with its notes, and is still locked."""
+    job = _job_with_deliverables()
+    job.mark_pdf_generated()
+    repository.add(job)
+
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+    obtained = repository.get(ContractNumber(2026, 31))
+    with pytest.raises(JobLockedError):
+        obtained.remove_deliverable(obtained.deliverables[0])
+
+
 def test_the_start_date_is_stored_as_iso_text(tmp_path: Path) -> None:
     """RF-4, ADR-0016: 05/02/2027 is stored as "2027-02-05", year, month and day, whose alphabetical order is the
     chronological one; any other program that reads the database understands the same date."""
@@ -259,6 +354,99 @@ def test_the_job_not_saved_error_has_no_sqlite_detail(read_only_repository: Sqli
     assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
     assert str(caught.value.__cause__) not in str(caught.value)
     assert "readonly" not in str(caught.value)
+
+
+@contextmanager
+def _full_disk(repository: SqliteJobRepository) -> Iterator[None]:
+    """The file of the database cannot grow. The job and its short texts fit in it, so what fails is the insertion of a
+    deliverable with a long description."""
+    connection = repository._connection
+    [pages] = connection.execute("PRAGMA page_count").fetchone()
+    [limit] = connection.execute("PRAGMA max_page_count").fetchone()
+    connection.execute(f"PRAGMA max_page_count = {pages:d}")
+    yield
+    connection.execute(f"PRAGMA max_page_count = {limit:d}")
+
+
+@contextmanager
+def _busy_database(repository: SqliteJobRepository) -> Iterator[None]:
+    """Another program is reading, so every statement works and what fails is the COMMIT."""
+    connection = repository._connection
+    connection.execute("PRAGMA busy_timeout = 0")
+    [(_, _, database_path)] = connection.execute("PRAGMA database_list").fetchall()
+    with closing(sqlite3.connect(database_path, autocommit=True)) as reader:
+        reader.execute("BEGIN")
+        reader.execute("SELECT * FROM jobs").fetchall()
+        yield
+
+
+LONG = DeliverableType("Largo", "No cabe. " * 10_000, ())
+
+failures = pytest.mark.parametrize(
+    ("failure", "error_name"),
+    [(_full_disk, "SQLITE_FULL"), (_busy_database, "SQLITE_BUSY")],
+    ids=["inserting a deliverable", "committing"],
+)
+Failure = Callable[[SqliteJobRepository], AbstractContextManager[None]]
+
+
+@failures
+def test_a_save_that_fails_halfway_keeps_what_was_saved(tmp_path: Path, failure: Failure, error_name: str) -> None:
+    """RNF-7, RF-4, ADR-0018: the job keeps its client and deliverables, and it can be saved whole afterwards."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_deliverables())
+    job = repository.get(ContractNumber(2026, 31))
+    job.set_client_name("Estudio Pérez")
+    job.remove_deliverable(job.deliverables[0])
+    job.add_deliverable(LONG)
+
+    with failure(repository), pytest.raises(JobNotSavedError) as caught:
+        repository.save(job)
+    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
+    assert caught.value.__cause__.sqlite_errorname == error_name
+    assert repository.get(ContractNumber(2026, 31)).client_name == "Interiorismos García"
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+
+    repository.save(job)
+    assert repository.get(ContractNumber(2026, 31)).client_name == "Estudio Pérez"
+    assert _stored(repository, ContractNumber(2026, 31)) == [OUTSIDE, PRIVATE, (LONG.short_name, LONG.description, "")]
+    repository.close()
+
+
+@failures
+def test_an_add_that_fails_halfway_leaves_no_job(tmp_path: Path, failure: Failure, error_name: str) -> None:
+    """RNF-7, RF-2, ADR-0018: the new job does not exist, and it can be added whole afterwards."""
+    repository = SqliteJobRepository(tmp_path)
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(LONG)
+
+    with failure(repository), pytest.raises(JobNotSavedError) as caught:
+        repository.add(job)
+    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
+    assert caught.value.__cause__.sqlite_errorname == error_name
+    assert repository.list_jobs() == []
+
+    repository.add(job)
+    assert _stored(repository, ContractNumber(2026, 31)) == [(LONG.short_name, LONG.description, "")]
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_broken_constraint_in_a_deliverable_comes_out_and_keeps_nothing(tmp_path: Path, operation: str) -> None:
+    """RNF-7, ADR-0018: it is a bug and not a write failure, so it comes out as it is, with nothing half done."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_deliverables())
+    number = ContractNumber(2026, 31 if operation == "save" else 32)
+    broken = Deliverable(INTERIOR.short_name, INTERIOR.description)
+    # Behind the constructor, which would strip it: NULL breaks the NOT NULL constraint of the note.
+    broken._note = None  # type: ignore[assignment]
+    with pytest.raises(sqlite3.IntegrityError):
+        getattr(repository, operation)(Job(number, "Estudio Pérez", deliverables=[broken]))
+
+    [job] = repository.list_jobs()
+    assert (job.contract_number, job.client_name) == (ContractNumber(2026, 31), "Interiorismos García")
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+    repository.close()
 
 
 def _missing_collation_error() -> sqlite3.OperationalError:

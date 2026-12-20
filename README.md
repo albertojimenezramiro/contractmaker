@@ -501,7 +501,7 @@ erDiagram
         date contract_date "opcional; día en que se generó el último PDF (E3)"
     }
     Deliverable {
-        integer id PK
+        integer id PK "da el orden en que se añadieron; cambia en cada guardado"
         integer contract_number FK
         text short_name "copiado del tipo de entregable"
         text description "copiado del tipo de entregable"
@@ -529,10 +529,12 @@ erDiagram
 
 Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
 `JobWorkOrder`, `manual_turnaround_days`, `manual_revision_days` y `catalog_position`,
-que son una propuesta: los fijarán los cambios de E2, E4 y E6. Hoy está implementado
-solo `Job` con el número, el cliente, el proyecto y el estado (versión 1 del esquema);
-el ticket E1-1.2 le añade la fecha de comienzo (versión 2). El resto lo añade cada
-cambio de OpenSpec con su migración, que también decide los nombres de tabla, los tipos de SQLite y cómo se aplica cada restricción
+que son una propuesta: los fijarán los cambios de E2, E4 y E6. Hoy están
+implementados `Job`, con el número, el cliente, el proyecto, el estado (versión 1 del
+esquema) y la fecha de comienzo (versión 2), y `Deliverable` (versión 3). Al guardar un
+encargo se borran sus entregables y se insertan los actuales en orden: por eso el `id` de
+`Deliverable` da también el orden en que se añadieron (RF-9), pero cambia en cada guardado,
+y nada fuera de la persistencia lo usa. El resto lo añade cada cambio de OpenSpec con su migración, que también decide los nombres de tabla, los tipos de SQLite y cómo se aplica cada restricción
 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
 [ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
@@ -547,7 +549,7 @@ que implemente la documentación elegida decidirá cómo distinguir los dos.
 | Entidad | Qué es | Claves y restricciones | Requisitos |
 |---|---|---|---|
 | `Job` (encargo) | Lo que se registra para preparar una oferta | PK `contract_number`, que no se edita y continúa la serie sin reiniciarse al cambiar de año. Cliente, proyecto y fecha de comienzo pueden quedar vacíos | RF-1, RF-2, RF-43, RF-40, RF-13, RF-20, RF-38, RF-29 |
-| `Deliverable` (entregable) | Un producto concreto del encargo | PK `id`, FK al encargo (1:N). Guarda una copia de los textos del tipo de entregable, no una referencia; el mismo tipo puede repetirse | RF-9, RF-10, RF-11, RF-39 |
+| `Deliverable` (entregable) | Un producto concreto del encargo | PK `id`, que da el orden en que se añadieron, cambia en cada guardado y no se usa fuera de la persistencia; FK al encargo (1:N). Guarda una copia de los textos del tipo de entregable, no una referencia; el mismo tipo puede repetirse | RF-9, RF-10, RF-11, RF-39 |
 | `RequiredDocument` (documentación requerida) | Lo que el cliente debe aportar | PK `id`, FK al encargo (1:N). Cada tipo aparece una vez por encargo, en el orden del catálogo | RF-12, RF-39 |
 | `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
 | `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). FK compuesta (encargo, código) a `JobWorkOrder`; el encargo es el de su entregable. Una orden no se repite en un mismo entregable | RF-14, RF-42 |
@@ -573,7 +575,7 @@ que implemente la documentación elegida decidirá cómo distinguir los dos.
 
 | Atributo | Tipo | Vacío | Restricciones | Descripción |
 |---|---|---|---|---|
-| `id` | entero | no | PK | Identificador |
+| `id` | entero | no | PK; crece en el orden en que se añadieron; cambia en cada guardado | Identificador, solo para la persistencia (RF-9) |
 | `contract_number` | entero | no | FK → `Job` | Su encargo |
 | `short_name` | texto | no | copia del catálogo | Nombre corto del tipo de entregable |
 | `description` | texto | no | copia del catálogo | Descripción del tipo de entregable |
@@ -630,6 +632,7 @@ cada épica.
 | Ruta | Qué devuelve |
 |---|---|
 | `GET /` | La página de inicio: el formulario para crear un encargo y la lista de encargos |
+| `GET /encargo/{número}` | La página de un encargo: sus datos y sus entregables, que se guardan al cambiarlos. Si no hay ningún encargo con ese número, lo dice, con el enlace a la lista |
 | Cualquiera, con una cabecera `Host` distinta de `localhost` o `127.0.0.1` | `400`: la herramienta solo se abre desde el propio equipo ([ADR-0013](docs/architecture/adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md), RNF-8) |
 
 ### 4.2. De la interfaz al dominio: `OpenJobs`

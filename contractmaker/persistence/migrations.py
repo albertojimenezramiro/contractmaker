@@ -1,10 +1,12 @@
 """Versioned schema of the database: PRAGMA user_version and numbered migrations (ADR-0016)."""
 
 import sqlite3
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import closing, contextmanager
+from collections.abc import Callable, Sequence
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+
+from contractmaker.persistence.transaction import transaction
 
 Migration = Callable[[sqlite3.Connection], None]
 
@@ -35,20 +37,24 @@ def _add_start_date(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE jobs ADD COLUMN start_date TEXT")
 
 
+def _create_deliverables(connection: sqlite3.Connection) -> None:
+    """The deliverables of a job, in the order of their ids. Without a note it is empty, like the client of a job."""
+    connection.execute(
+        """
+        CREATE TABLE deliverables (
+            id INTEGER PRIMARY KEY,
+            contract_number INTEGER NOT NULL REFERENCES jobs (contract_number),
+            short_name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            note TEXT NOT NULL
+        )
+        """
+    )
+    connection.execute("CREATE INDEX deliverables_contract_number ON deliverables (contract_number)")
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
-MIGRATIONS: tuple[Migration, ...] = (_create_jobs, _add_start_date)
-
-
-@contextmanager
-def transaction(connection: sqlite3.Connection) -> Iterator[None]:
-    """All or nothing, schema changes included, on a connection opened with autocommit=True."""
-    connection.execute("BEGIN IMMEDIATE")
-    try:
-        yield
-    except BaseException:
-        connection.execute("ROLLBACK")
-        raise
-    connection.execute("COMMIT")
+MIGRATIONS: tuple[Migration, ...] = (_create_jobs, _add_start_date, _create_deliverables)
 
 
 def _back_up(connection: sqlite3.Connection, database_path: Path, version: int) -> None:

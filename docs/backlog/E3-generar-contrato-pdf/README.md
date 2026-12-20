@@ -45,3 +45,12 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
   llega a ese estado. Desde que se genere el primer PDF, los campos de la página tienen
   que ir en solo lectura (guía de interfaz, §5; RF-40). Viene de AR-1 de la revisión
   adversarial de E1-H3.T2.
+
+## Pendiente de E1-H4
+
+- Con «PDF generado», los entregables no se pueden añadir, quitar ni anotar desde la
+  página. Hoy los botones y el campo de la nota seguirían ahí: el encargo rechaza el
+  cambio, pero la página no dice nada. No puede pasar, porque ningún encargo llega a ese
+  estado. Desde que se genere el primer PDF, la página no muestra los botones de añadir y
+  quitar, ni el desplegable de tipos, y la nota va en solo lectura (guía de interfaz, §5;
+  RF-40).

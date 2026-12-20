@@ -1,6 +1,6 @@
 # Guía de interfaz
 
-Actualizado: 18/12/2026.
+Actualizado: 20/12/2026.
 
 Cómo se ven y se comportan las pantallas de *ContractMaker*: el tema, el catálogo de
 componentes, los patrones, el tono y cómo se prueba. Se aplica a `contractmaker/ui/` y la
@@ -119,7 +119,7 @@ su nombre y su comportamiento.
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
-| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E1-H4 |
+| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2 |
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
@@ -134,7 +134,10 @@ con su texto.
 | `NewJobForm` | `ui/new_job_form.py` | vacío, fecha no válida, no guardado |
 | `JobList` | `ui/job_list.py` | sin encargos, con encargos, nombre largo |
 | `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
-| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, no guardado, fecha no válida |
+| `JobSaver` | `ui/job_saver.py` | no guardado |
+| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
+| `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables |
+| `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 
 ### Botones
 
@@ -161,14 +164,20 @@ la interfaz lo llama.
   - Solo se guarda lo que se ha cambiado en esa página: salir de un campo sin tocarlo no
     guarda nada, así que una pestaña con un dato antiguo no deshace lo que se cambió en
     otra.
-  - Si no se puede guardar, sale un aviso en pantalla `negative` encima de los campos, el
-    campo conserva lo escrito y se reintenta al salir de cualquier campo. El aviso se
-    queda hasta que un guardado vaya bien.
+  - Si no se puede guardar, sale un aviso en pantalla `negative`, el campo conserva lo
+    escrito y se reintenta al salir de cualquier campo. El aviso es uno por página, va
+    debajo de la cabecera y sigue a la vista al desplazarse. Se queda hasta que un
+    guardado vaya bien, venga de la parte de la página que venga.
   - Elegir un día en el calendario no hace salir del campo de la fecha, así que la fecha se
     comprueba y se guarda al elegirla.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
     clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
     lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.
+- **Añadir desde el catálogo.** Un desplegable con los tipos, en el orden del catálogo, y
+  el botón secundario que añade el elegido, deshabilitado hasta que se elige uno. La
+  descripción completa del tipo elegido se ve debajo, antes de añadirlo. Elegir no añade
+  nada: aquí guarda el botón, no la lista. Después de añadir, el tipo se queda elegido,
+  para repetirlo con otra pulsación. Va debajo de la lista a la que añade.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
   en castellano y diciendo qué se espera: «La fecha no existe. Escríbela como
   dd/mm/aaaa». El valor no se guarda, pero el campo conserva lo escrito para corregirlo.

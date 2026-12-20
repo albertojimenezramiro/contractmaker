@@ -7,16 +7,29 @@ from pathlib import Path
 import pytest
 from nicegui import ui
 from nicegui.testing import User
+from nicegui.testing.user_interaction import UserInteraction
 
+from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job, JobNotSavedError
+from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import EmptyState, Notice
+from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.job_list import JobList
+from contractmaker.ui.job_page import JobPage
+from contractmaker.ui.job_saver import JobSaver
 
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
+NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
+EXTERIOR = "Perspectiva peatonal exterior"
+INTERIOR = "Perspectiva peatonal interior"
+PLAN = "Perspectiva de planta con corte superior"
+BATHROOM = "Vista de zona de baño"
+PRIVATE = "Vista de zona privada"
 
 
 def _store(data_dir: Path, *jobs: Job) -> None:
@@ -32,6 +45,77 @@ def _stored(data_dir: Path) -> tuple[str, str, date | None]:
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
     return job.client_name, job.project_name, job.start_date
+
+
+def _stored_deliverables(data_dir: Path) -> list[tuple[str, str]]:
+    """The short name and the note of each deliverable of the job 20260031 as they are on disk, in order."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return [(each.short_name, each.note) for each in job.deliverables]
+
+
+def _sample_types() -> tuple[DeliverableType, ...]:
+    """The deliverable types of the catalog that comes with the tool, which is the one these tests run with."""
+    return load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+
+
+def _shown_deliverables(user: User) -> list[str]:
+    """The short names in the list of deliverables, from top to bottom."""
+    [shown] = user.find(DeliverableList).elements
+    names = {each.short_name for each in _sample_types()}
+    return [each.text for each in shown.descendants() if isinstance(each, ui.label) and each.text in names]
+
+
+def _job_with_notes(*notes: str) -> Job:
+    """The job 20260031 with a deliverable of the same type for each note."""
+    return Job(ContractNumber(2026, 31), deliverables=[Deliverable(INTERIOR, "...", note) for note in notes])
+
+
+def _note_fields(user: User) -> list[ui.input]:
+    """The note fields in the list of deliverables, from top to bottom."""
+    [shown] = user.find(DeliverableList).elements
+    return [each for each in shown.descendants() if isinstance(each, ui.input)]
+
+
+def _shown_notes(user: User) -> list[str]:
+    return [field.value for field in _note_fields(user)]
+
+
+def _leave_note(user: User, position: int) -> None:
+    UserInteraction(user, {_note_fields(user)[position]}, None).trigger("blur")
+
+
+def _write_note(user: User, position: int, text: str) -> None:
+    """Write the note of the deliverable in that position, counting from 0, and leave its field."""
+    _note_fields(user)[position].value = text
+    _leave_note(user, position)
+
+
+def _remove(user: User, position: int) -> None:
+    """Press the "Quitar" of the deliverable in that position, counting from 0."""
+    [shown] = user.find(DeliverableList).elements
+    buttons = [each for each in shown.descendants() if isinstance(each, ui.button) and each.text == "Quitar"]
+    UserInteraction(user, {buttons[position]}, None).click()
+
+
+def _change_first(user: User, action: str) -> None:
+    """Change the first deliverable: write its note ("note") or remove it ("removal")."""
+    if action == "note":
+        _write_note(user, 0, "Vista del pasillo")
+    else:
+        _remove(user, 0)
+
+
+def _choose(user: User, short_name: str) -> None:
+    [select] = user.find(ui.select).elements
+    select.value = short_name
+
+
+def _add(user: User, short_name: str) -> None:
+    """Choose the type and press the button."""
+    _choose(user, short_name)
+    user.find(kind=ui.button, content="Añadir entregable").click()
 
 
 def _field(user: User, label: str) -> ui.input:
@@ -271,9 +355,31 @@ async def test_the_designer_is_told_when_a_change_is_not_saved(
     assert _field(user, "Cliente").value == "Estudio Martín"
     assert _stored(data_dir) == ("Interiorismos García", "", None)
     assert not user.notify.messages
-    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.job_data_form"]
+    [record] = [record for record in caplog.records if record.name == "contractmaker.ui.job_saver"]
     assert record.exc_info is not None
     assert record.exc_info[0] is JobNotSavedError
+
+
+async def test_the_page_has_one_notice_of_a_change_not_saved_for_all_of_it(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7: the notice is one, and a direct child of the page: inside a shorter container, it would not stay in sight
+    when the page scrolls."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _write(user, "Cliente", "Estudio Martín")
+
+    [notice] = user.find(Notice).elements
+    [saver] = user.find(JobSaver).elements
+    [page] = user.find(JobPage).elements
+    assert notice.parent_slot is not None
+    assert notice.parent_slot.parent is saver
+    assert saver.parent_slot is not None
+    assert saver.parent_slot.parent is page
+    # z-10 keeps it above the fields, which would otherwise be drawn over it when they scroll under it.
+    assert {"sticky", "top-0", "z-10"} <= set(saver.classes)
 
 
 @pytest.mark.parametrize("label", FIELDS)
@@ -463,3 +569,371 @@ async def test_a_change_not_saved_is_tried_again_on_leaving_a_wrong_date(
 
     assert _stored(data_dir) == ("Estudio Martín", "", None)
     assert _field(user, "Fecha de comienzo").error == INVALID_DATE
+
+
+async def test_a_job_without_deliverables_says_so(user: User, data_dir: Path) -> None:
+    """RF-9, RNF-10: what is missing and where it is added, with no type chosen; not once it has one."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+
+    await user.open("/encargo/20260031")
+
+    await user.should_see(NO_DELIVERABLES)
+    assert _shown_deliverables(user) == []
+    [button] = user.find(kind=ui.button, content="Añadir entregable").elements
+    assert not button.enabled
+
+    _add(user, INTERIOR)
+
+    await user.should_not_see(NO_DELIVERABLES)
+
+
+async def test_a_deliverable_of_the_catalog_is_added_and_saved(user: User, data_dir: Path) -> None:
+    """RF-9, RNF-7: CA-1, it is shown and saved on pressing the button, without a note and saying nothing."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    assert _shown_deliverables(user) == [INTERIOR]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+    assert not user.notify.messages
+
+
+async def test_the_same_type_can_be_added_again(user: User, data_dir: Path) -> None:
+    """RF-9: CA-2, the job has two deliverables of the same type, also when it is opened again."""
+    _store(data_dir, Job(ContractNumber(2026, 31), deliverables=[Deliverable(INTERIOR, "...")]))
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    assert _shown_deliverables(user) == [INTERIOR, INTERIOR]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (INTERIOR, "")]
+    await user.open("/encargo/20260031")
+    assert _shown_deliverables(user) == [INTERIOR, INTERIOR]
+
+
+async def test_the_deliverables_are_shown_in_the_order_they_are_added(user: User, data_dir: Path) -> None:
+    """RF-9: CA-8, not in the order of the catalog, nor in the alphabetical one; also when the job is opened again."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+    order = [EXTERIOR, PLAN, INTERIOR]
+
+    for short_name in order:
+        _add(user, short_name)
+
+    assert _shown_deliverables(user) == order
+    assert _stored_deliverables(data_dir) == [(short_name, "") for short_name in order]
+    await user.open("/encargo/20260031")
+    assert _shown_deliverables(user) == order
+
+
+async def test_the_8_types_can_be_chosen_each_with_its_description(user: User, data_dir: Path) -> None:
+    """RF-9, RF-32, RNF-10: CA-7, with nothing configured, the 8 types of the sample catalog in its order; choosing
+    them one after the other adds none."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+    types = _sample_types()
+    [select] = user.find(ui.select).elements
+
+    assert len(types) == 8
+    assert select.options == [each.short_name for each in types]
+    for each in types:
+        _choose(user, each.short_name)
+        await user.should_see(each.description)
+
+    assert _shown_deliverables(user) == []
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_the_designer_is_told_when_a_deliverable_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-9, RNF-7, RNF-10, ADR-0018: CA-10, the notice says so in Spanish and the deliverable is still shown."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _shown_deliverables(user) == [INTERIOR]
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_leaving_a_datum_saves_the_pending_deliverable(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-9, RNF-7: once it can be written again, leaving the client without changing it saves the deliverable and
+    takes the notice away."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _add(user, INTERIOR)
+    await user.should_see(CHANGE_NOT_SAVED)
+
+    _leave(user, "Cliente")
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+
+async def test_adding_a_deliverable_saves_the_pending_datum(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-9, RNF-7: the other way round, a deliverable that is saved takes the pending client with it and takes the
+    notice away."""
+    _store(data_dir, Job(ContractNumber(2026, 31), "Interiorismos García"))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write(user, "Cliente", "Estudio Martín")
+
+    _add(user, INTERIOR)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored(data_dir) == ("Estudio Martín", "", None)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+
+async def test_deliverables_added_in_two_tabs_are_both_kept(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-9, RNF-7, ADR-0016: each tab adds one to the same job, and the one that adds last shows both, in
+    order; adding another there does not repeat the rows it already had."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+    _add(other, EXTERIOR)
+
+    assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (EXTERIOR, "")]
+    assert _shown_deliverables(other) == [INTERIOR, EXTERIOR]
+
+    _add(other, PLAN)
+
+    assert _shown_deliverables(other) == [INTERIOR, EXTERIOR, PLAN]
+
+
+async def test_each_deliverable_keeps_its_own_note(user: User, data_dir: Path) -> None:
+    """RF-10, RNF-7: CA-3, the notes of two of the same type are saved on leaving each field, saying nothing, and are
+    shown when the job is opened again."""
+    _store(data_dir, _job_with_notes("", ""))
+    await user.open("/encargo/20260031")
+
+    _write_note(user, 0, BATHROOM)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM), (INTERIOR, "")]
+    _write_note(user, 1, PRIVATE)
+
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM), (INTERIOR, PRIVATE)]
+    assert not user.notify.messages
+    await user.open("/encargo/20260031")
+    assert _shown_notes(user) == [BATHROOM, PRIVATE]
+
+
+async def test_a_note_of_only_spaces_is_none(user: User, data_dir: Path) -> None:
+    """RF-10: CA-4, one left without writing and another with only spaces have no note; the field is left empty."""
+    _store(data_dir, _job_with_notes("", ""))
+    await user.open("/encargo/20260031")
+
+    _leave_note(user, 0)
+    _write_note(user, 1, "   ")
+
+    assert _shown_notes(user) == ["", ""]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (INTERIOR, "")]
+    await user.open("/encargo/20260031")
+    assert _shown_notes(user) == ["", ""]
+
+
+async def test_a_note_of_140_characters_is_saved_whole_and_the_field_takes_no_more(user: User, data_dir: Path) -> None:
+    """RF-10: CA-5, the browser is who does not let the character 141 be written, with the limit of the field."""
+    _store(data_dir, _job_with_notes(""))
+    await user.open("/encargo/20260031")
+    note = "ñ" * 140
+
+    _write_note(user, 0, note)
+
+    assert _stored_deliverables(data_dir) == [(INTERIOR, note)]
+    [field] = _note_fields(user)
+    assert NOTE_MAX_LENGTH == 140
+    assert int(field.props["maxlength"]) == NOTE_MAX_LENGTH
+
+
+async def test_leaving_a_note_without_changing_it_saves_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-10, RNF-7: only a change is saved."""
+    _store(data_dir, _job_with_notes(BATHROOM))
+    saved = _count_saves(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _leave_note(user, 0)
+
+    assert saved == []
+
+
+async def test_the_designer_is_told_when_a_note_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-10, RNF-7, RNF-10, ADR-0018: the notice says so and the note stays in its field; leaving it again, once it can
+    be written, saves it and takes the notice away."""
+    _store(data_dir, _job_with_notes(""))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write_note(user, 0, BATHROOM)
+        await user.should_see(CHANGE_NOT_SAVED)
+        assert _shown_notes(user) == [BATHROOM]
+        assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+    _leave_note(user, 0)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM)]
+
+
+async def test_removing_a_deliverable_takes_only_that_one(user: User, data_dir: Path) -> None:
+    """RF-11, RNF-7: CA-6, of two of the same type, the one removed goes and the other keeps its note, with no question
+    and saying nothing; also when the job is opened again."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 0)
+
+    assert _shown_deliverables(user) == [INTERIOR]
+    assert _shown_notes(user) == [PRIVATE]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+    assert not user.notify.messages
+    await user.open("/encargo/20260031")
+    assert _shown_notes(user) == [PRIVATE]
+
+
+async def test_removing_one_in_the_middle_keeps_the_order_of_the_others(user: User, data_dir: Path) -> None:
+    """RF-11, RF-9: the others stay as they were, and one added afterwards goes at the end."""
+    _store(data_dir, _job_with_notes("1", "2", "3"))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 1)
+    _add(user, EXTERIOR)
+
+    assert _shown_deliverables(user) == [INTERIOR, INTERIOR, EXTERIOR]
+    assert _shown_notes(user) == ["1", "3", ""]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "1"), (INTERIOR, "3"), (EXTERIOR, "")]
+
+
+async def test_removing_the_last_deliverable_says_there_are_none(user: User, data_dir: Path) -> None:
+    """RF-11, RNF-10: the job without deliverables says so again."""
+    _store(data_dir, _job_with_notes(BATHROOM))
+    await user.open("/encargo/20260031")
+    await user.should_not_see(NO_DELIVERABLES)
+
+    _remove(user, 0)
+
+    await user.should_see(NO_DELIVERABLES)
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_the_second_click_of_a_double_click_does_not_remove_the_next_one(user: User, data_dir: Path) -> None:
+    """RF-11: the row below moves under the pointer, so the browser does not send that click: the filter is checked
+    here, and what it does, by hand in the browser."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    await user.open("/encargo/20260031")
+
+    for button in user.find(kind=ui.button, content="Quitar").elements:
+        [click] = [each for each in button._event_listeners.values() if each.type == "click"]
+        assert click.js_handler == "(e) => { if (e.detail < 2) emit(); }"
+
+
+@pytest.mark.parametrize("click_first", [True, False])
+async def test_removing_a_deliverable_keeps_the_note_just_written_in_another(
+    user: User, data_dir: Path, click_first: bool
+) -> None:
+    """RF-11, RF-10, RNF-7: the note is written and "Quitar" pressed without leaving its field before; the browser may
+    send the click before or after the leaving of the field."""
+    _store(data_dir, _job_with_notes(BATHROOM, ""))
+    await user.open("/encargo/20260031")
+    written = _note_fields(user)[1]
+    written.value = PRIVATE
+    leaving = UserInteraction(user, {written}, None)
+
+    if click_first:
+        _remove(user, 0)
+        leaving.trigger("blur")
+    else:
+        leaving.trigger("blur")
+        _remove(user, 0)
+
+    assert _note_fields(user) == [written]
+    assert _shown_notes(user) == [PRIVATE]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+async def test_the_designer_is_told_when_a_removal_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-11, RNF-7, RNF-10, ADR-0018: the notice says so and the deliverable is not shown; once it can be written,
+    leaving another field saves the removal."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove(user, 0)
+        await user.should_see(CHANGE_NOT_SAVED)
+        assert _shown_notes(user) == [PRIVATE]
+        assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM), (INTERIOR, PRIVATE)]
+
+    _leave_note(user, 0)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+@pytest.mark.parametrize("action", ["note", "removal"])
+async def test_a_deliverable_removed_in_another_tab_goes_when_it_is_changed(
+    user: User, create_user: Callable[[], User], data_dir: Path, action: str
+) -> None:
+    """RF-10, RF-11, RNF-7, ADR-0016: writing the note of one already removed in the other tab, or removing it, takes
+    its row away and does not touch the one that is left, of the same type."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    _remove(user, 0)
+    assert _shown_notes(other) == [BATHROOM, PRIVATE]
+
+    _change_first(other, action)
+
+    assert _shown_notes(other) == [PRIVATE]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]
+
+
+@pytest.mark.parametrize("action", ["note", "removal"])
+async def test_a_removal_not_saved_in_another_tab_is_saved_or_told_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch, action: str
+) -> None:
+    """RF-10, RF-11, RNF-7: the row goes, so this tab has to say it too if it still cannot be saved; once it can, it is
+    saved."""
+    _store(data_dir, _job_with_notes(BATHROOM, PRIVATE))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove(user, 0)
+        await other.should_not_see(CHANGE_NOT_SAVED)
+
+        _change_first(other, action)
+
+        await other.should_see(CHANGE_NOT_SAVED)
+        assert len(_stored_deliverables(data_dir)) == 2
+
+    _leave_note(other, 0)
+
+    await other.should_not_see(CHANGE_NOT_SAVED)
+    assert _shown_notes(other) == [PRIVATE]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, PRIVATE)]

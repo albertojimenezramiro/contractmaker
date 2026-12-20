@@ -1,12 +1,23 @@
 """Job repository in memory, for the tests that do not test persistence."""
 
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Deliverable, Job
 from contractmaker.domain.repository import DuplicateJobError
 
 
 def _copy(job: Job) -> Job:
-    return Job(job.contract_number, job.client_name, job.project_name, job.status, job.start_date)
+    return Job(
+        job.contract_number,
+        job.client_name,
+        job.project_name,
+        job.status,
+        job.start_date,
+        # Copied too: shared, a note changed without saving would be kept.
+        deliverables=[
+            Deliverable(deliverable.short_name, deliverable.description, deliverable.note)
+            for deliverable in job.deliverables
+        ],
+    )
 
 
 class InMemoryJobRepository:

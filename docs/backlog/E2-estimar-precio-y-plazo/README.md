@@ -30,3 +30,16 @@ trabajo; reviso el desglose y los totales)
   entregables, decidir en el diseño de E2 si el importe de cada entregable y el total
   del encargo los dan sus objetos (`deliverable.amount()`, `job.total()`), delegando el
   redondeo en `calculation.py`, sin tomar aquella decisión de E1-H2 como precedente.
+
+## Pendiente de E1-H4
+
+- Los entregables que se añaden en E1 no llevan órdenes habituales, porque las órdenes de
+  un encargo llegan con E2. Al hacer que un entregable nuevo las traiga (RF-41), decidir
+  qué pasa con los que ya estaban en un encargo: si se les añaden las de su tipo, que
+  puede haber cambiado o no estar ya en el catálogo, o si se quedan sin órdenes y el
+  diseñador las añade o vuelve a añadir el entregable.
+- SQLite no aplica las claves foráneas, porque `PRAGMA foreign_keys` no está activado: la
+  referencia de `deliverables` a `jobs` es solo informativa. Las horas apuntarán al `id` de
+  su entregable, que cambia en cada guardado y se reutiliza: unas horas que no se borraran
+  antes podrían quedar en otro entregable, sin ningún error. Al diseñar cómo se guardan,
+  decidir si se activa la comprobación (AR-2 de la revisión adversarial de E1-H4.T2).

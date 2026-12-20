@@ -480,8 +480,8 @@ async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_aga
 
 
 def test_the_row_writes_the_total_the_domain_calculates(monkeypatch: pytest.MonkeyPatch) -> None:
-    """RF-5, RNF-10: every job totals 0,00 € until it has deliverables, so another total is given to the row: the one
-    of the domain is what it writes."""
+    """RF-5, RNF-10: every job totals 0,00 € until its deliverables have work orders, so another total is given to the
+    row: the one of the domain is what it writes."""
     # In the globals of job_row and not by module name: the NiceGUI tests unload the modules of the application.
     monkeypatch.setitem(job_row.__globals__, "job_total", lambda job: Decimal("1234.56"))
     assert job_row(Job(ContractNumber(2026, 31)))["total"] == "1.234,56 €"

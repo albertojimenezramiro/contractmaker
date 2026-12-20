@@ -1,13 +1,16 @@
 """Job repository in SQLite, the only module that reads and writes the database (ADR-0016)."""
 
 import sqlite3
+from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date
 from pathlib import Path
 
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
+from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.domain.repository import DuplicateJobError
 from contractmaker.persistence.migrations import DatabaseUnavailableError, migrate
+from contractmaker.persistence.transaction import transaction
 
 DATABASE_NAME = "contractmaker.sqlite3"
 
@@ -20,6 +23,10 @@ _UPSERT = f"""{_INSERT}
         status = excluded.status,
         start_date = excluded.start_date
 """
+
+_SELECT_DELIVERABLES = "SELECT contract_number, short_name, description, note FROM deliverables"
+_DELETE_DELIVERABLES = "DELETE FROM deliverables WHERE contract_number = ?"
+_INSERT_DELIVERABLE = "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (?, ?, ?, ?)"
 
 
 def _to_row(job: Job) -> tuple[int, str, str, str, str | None]:
@@ -54,7 +61,7 @@ def _is_write_failure(error: sqlite3.DatabaseError) -> bool:
     return type(error) is sqlite3.DatabaseError
 
 
-def _to_job(row: tuple[int, str, str, str, str | None]) -> Job:
+def _to_job(row: tuple[int, str, str, str, str | None], deliverables: Iterable[Deliverable]) -> Job:
     contract_number, client_name, project_name, status, start_date = row
     return Job(
         ContractNumber.from_int(contract_number),
@@ -62,14 +69,15 @@ def _to_job(row: tuple[int, str, str, str, str | None]) -> Job:
         project_name,
         JobStatus(status),
         None if start_date is None else date.fromisoformat(start_date),
+        deliverables=deliverables,
     )
 
 
 class SqliteJobRepository:
     """One database file in the data directory and one connection for the whole process.
 
-    Each write is a single statement in autocommit mode, so it is a transaction of its own and it is on disk
-    when the call returns, even after a power loss (RNF-7). With the classic journal that needs synchronous=EXTRA:
+    Each write stores the whole job, with its deliverables, in one transaction, and it is on disk when the call
+    returns, even after a power loss (RNF-7). With the classic journal that needs synchronous=EXTRA:
     FULL does not sync the directory after deleting the journal, so the last commit could be rolled back on reboot.
     """
 
@@ -95,7 +103,9 @@ class SqliteJobRepository:
 
     def add(self, job: Job) -> None:
         try:
-            self._connection.execute(_INSERT, _to_row(job))
+            with transaction(self._connection):
+                self._connection.execute(_INSERT, _to_row(job))
+                self._insert_deliverables(job)
         except sqlite3.IntegrityError as error:
             if error.sqlite_errorname != "SQLITE_CONSTRAINT_PRIMARYKEY":
                 raise
@@ -107,7 +117,10 @@ class SqliteJobRepository:
 
     def save(self, job: Job) -> None:
         try:
-            self._connection.execute(_UPSERT, _to_row(job))
+            with transaction(self._connection):
+                self._connection.execute(_UPSERT, _to_row(job))
+                self._connection.execute(_DELETE_DELIVERABLES, (int(job.contract_number),))
+                self._insert_deliverables(job)
         except sqlite3.DatabaseError as error:
             if not _is_write_failure(error):
                 raise
@@ -117,11 +130,18 @@ class SqliteJobRepository:
         row = self._connection.execute(f"{_SELECT} WHERE contract_number = ?", (int(contract_number),)).fetchone()
         if row is None:
             raise KeyError(contract_number)
-        return _to_job(row)
+        deliverables = self._connection.execute(
+            f"{_SELECT_DELIVERABLES} WHERE contract_number = ? ORDER BY id", (int(contract_number),)
+        )
+        return _to_job(row, [Deliverable(*texts) for _, *texts in deliverables])
 
     def list_jobs(self) -> list[Job]:
+        # Two queries whatever the number of jobs, and not one more for each job (RNF-6).
+        deliverables: defaultdict[int, list[Deliverable]] = defaultdict(list)
+        for contract_number, *texts in self._connection.execute(f"{_SELECT_DELIVERABLES} ORDER BY id"):
+            deliverables[contract_number].append(Deliverable(*texts))
         rows = self._connection.execute(f"{_SELECT} ORDER BY contract_number DESC")
-        return [_to_job(row) for row in rows]
+        return [_to_job(row, deliverables[row[0]]) for row in rows]
 
     def last_contract_number(self) -> ContractNumber | None:
         # The column holds the integer of ContractNumber, whose last 4 digits are the sequence.
@@ -129,3 +149,13 @@ class SqliteJobRepository:
             "SELECT contract_number FROM jobs ORDER BY contract_number % 10000 DESC LIMIT 1"
         ).fetchone()
         return None if row is None else ContractNumber.from_int(row[0])
+
+    def _insert_deliverables(self, job: Job) -> None:
+        """One by one, in order: each id is higher than the last one, so reading by id gives the order back (RF-9)."""
+        self._connection.executemany(
+            _INSERT_DELIVERABLE,
+            [
+                (int(job.contract_number), deliverable.short_name, deliverable.description, deliverable.note)
+                for deliverable in job.deliverables
+            ],
+        )

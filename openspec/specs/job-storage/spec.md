@@ -39,6 +39,21 @@ de golpe.
 - **WHEN** el proceso se mata con `SIGKILL`
 - **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 tiene el proyecto «Reforma para baño estrecho»
 
+#### Scenario: Los entregables se conservan con su orden y su nota
+- **GIVEN** un encargo guardado con tres entregables, dos del mismo tipo con notas distintas y uno sin nota
+- **WHEN** se lee del directorio de datos
+- **THEN** tiene los tres entregables en el mismo orden, cada uno con su nombre corto, su descripción y su nota
+
+#### Scenario: Cierre forzado después de anotar un entregable
+- **GIVEN** un proceso que acaba de añadir al encargo 20260031 un entregable «Perspectiva peatonal interior» con la nota «Vista de zona de baño», y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 tiene ese entregable con esa nota
+
+#### Scenario: Los entregables no dependen del catálogo
+- **GIVEN** un encargo guardado con un entregable «Perspectiva peatonal interior»
+- **WHEN** ese tipo se cambia o se borra del catálogo y la herramienta se reinicia
+- **THEN** el entregable conserva el nombre corto y la descripción que tenía al añadirse
+
 ### Requirement: Esquema versionado con migraciones
 La base de datos MUST guardar la versión de su esquema. Al arrancar, SHALL aplicarse en
 orden cada migración pendiente, cada una en su transacción, después de hacer una copia de
@@ -48,7 +63,7 @@ conoce la herramienta, MUST NOT arrancar.
 #### Scenario: Directorio de datos nuevo
 - **GIVEN** un directorio de datos vacío
 - **WHEN** arranca la herramienta
-- **THEN** crea la base de datos con el esquema de la última versión, la 2
+- **THEN** crea la base de datos con el esquema de la última versión, la 3
 
 #### Scenario: Migración pendiente
 - **GIVEN** una base de datos en la versión 1 con encargos y una migración a la versión 2
@@ -64,6 +79,11 @@ conoce la herramienta, MUST NOT arrancar.
 - **GIVEN** una base de datos en una versión mayor que la última que conoce la herramienta
 - **WHEN** arranca la herramienta
 - **THEN** no arranca y explica que la base de datos es de una versión posterior
+
+#### Scenario: Base de datos anterior a los entregables
+- **GIVEN** una base de datos en la versión 2 con el encargo 20260025 de «Interiorismos García» y la fecha de comienzo 05/02/2027
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 2 junto a ella, y el encargo 20260025 conserva sus datos, sin entregables
 
 ### Requirement: Una sola instancia de cada encargo
 Todas las pestañas abiertas SHALL trabajar sobre la misma instancia de cada encargo, de
@@ -83,6 +103,17 @@ modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho 
 - **GIVEN** el encargo 20260031 de «Interiorismos Garcia» abierto en dos pestañas, y que en la primera se ha corregido el cliente a «Interiorismos García»
 - **WHEN** en la segunda, que sigue mostrando «Interiorismos Garcia», el diseñador sale del campo del cliente sin cambiarlo y después cambia el proyecto a «Reforma para baño estrecho»
 - **THEN** al leer el encargo del directorio de datos, el cliente es «Interiorismos García» y el proyecto, «Reforma para baño estrecho»
+
+#### Scenario: Dos pestañas añaden entregables
+- **GIVEN** el encargo 20260031, sin entregables, abierto en dos pestañas
+- **WHEN** el diseñador añade un entregable en cada pestaña
+- **THEN** al leer el encargo del directorio de datos, tiene los dos entregables
+
+#### Scenario: Una pestaña anota un entregable que se ha quitado en otra
+- **GIVEN** el encargo 20260031, con dos entregables «Perspectiva peatonal interior», abierto en dos pestañas, y que en la primera se ha quitado el primer entregable
+- **WHEN** en la segunda, que todavía muestra los dos, el diseñador escribe una nota en el que ya no está y sale del campo
+- **THEN** ese entregable desaparece también de la segunda pestaña
+- **AND** al leer el encargo del directorio de datos, solo tiene el otro entregable, con la nota que tenía
 
 ### Requirement: Modo de demostración
 Si la aplicación arranca sin directorio de datos, SHALL usar una base de datos dentro del
@@ -130,3 +161,14 @@ consumir su número de contrato.
 - **GIVEN** el encargo 20260025 de «Interiorismos García» y una base de datos que no admite escrituras
 - **WHEN** se cambia su cliente a «Estudio Pérez» y se guarda
 - **THEN** falla con el error de encargo no guardado y en la base de datos sigue el cliente «Interiorismos García»
+
+#### Scenario: Un fallo a mitad del guardado no deja nada a medias
+- **GIVEN** el encargo 20260031 guardado con dos entregables, y que se le han cambiado el cliente y los entregables
+- **WHEN** se guarda y la base de datos falla después de haber escrito una parte
+- **THEN** falla con el error de encargo no guardado
+- **AND** en la base de datos siguen el cliente y los dos entregables anteriores
+
+#### Scenario: Después de un fallo se puede volver a guardar
+- **GIVEN** que guardar un encargo acaba de fallar, en cualquier punto, incluida la confirmación de la transacción
+- **WHEN** la base de datos vuelve a admitir escrituras y se guarda el encargo
+- **THEN** se guarda entero, con sus entregables
