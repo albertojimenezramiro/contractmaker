@@ -59,7 +59,7 @@ que cambien ficheros.
   un fallo al insertar un documento da `JobNotSavedError` si es de escritura, deja lo
   anterior entero, entregables incluidos, y permite guardar después. Se verifica con
   `./tests.sh` en verde.
-- [ ] 2.3 Poner al día el modelo de datos del `README.md` (§3.1 y §3.2): `RequiredDocument`
+- [x] 2.3 Poner al día el modelo de datos del `README.md` (§3.1 y §3.2): `RequiredDocument`
   está implementado (versión 4), `catalog_position` deja de ser una propuesta, el `id` cambia
   en cada guardado y cada descripción va una vez por encargo. Se verifica comparándolo con
   el esquema de una base de datos nueva (`PRAGMA table_info`) y pintando el diagrama.
