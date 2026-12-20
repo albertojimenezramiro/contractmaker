@@ -1,7 +1,7 @@
 # Decisiones de arquitectura
 
 Fuentes: [PRD](../prd/prd.md), [backlog](../backlog/README.md).
-Actualizado: 20/12/2026.
+Actualizado: 21/12/2026.
 
 Este fichero dice qué hay que decidir, cuándo y qué está decidido. El porqué de cada
 decisión está en su ADR.
@@ -40,13 +40,14 @@ decisión está en su ADR.
 | D-7 | Cómo se impide el acceso desde internet | Transversal | Decidida → [ADR-0013](adr/0013-sin-acceso-desde-internet-filtro-host-en-tests.md) | D-2, D-6 | antes de E1 | que el arranque documentado publique el puerto solo en `127.0.0.1` (ADR-0002), sin cuentas ni contraseñas |
 | D-8 | Formato de los ficheros de catálogos y de datos del diseñador | Transversal | Decidida → [ADR-0009](adr/0009-configuracion-en-toml.md) | D-4, D-6 | antes de E1 | que la configuración se lea de ficheros de texto que se editan fuera de la herramienta, de un directorio propio montado en solo lectura o, si no se indica, de los de ejemplo de la imagen |
 | D-9 | Cómo se representan, se redondean y se guardan las cantidades que entran en un cálculo: horas, tarifas e importes | Transversal | Decidida → [ADR-0012](adr/0012-decimal-y-texto-en-sqlite.md) | D-4 | antes de E1 | que el lenguaje permita aritmética decimal exacta y que la persistencia guarde horas, tarifas e importes sin perder exactitud (como texto del decimal o en enteros) |
-| D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Decidida → [ADR-0010](adr/0010-tests-en-tres-niveles-sin-navegador.md) | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, la carga de la configuración sin arrancar la aplicación, y la interfaz de forma automática |
+| D-10 | Estrategia de tests: qué se prueba, a qué nivel y cómo se automatiza | Transversal | Decidida → [ADR-0010](adr/0010-tests-en-tres-niveles-sin-navegador.md), modificada por [ADR-0021](adr/0021-tests-con-navegador-real.md) | D-3, D-4 | antes de E1 | que los cálculos y el contrato se puedan probar sin la interfaz, la carga de la configuración sin arrancar la aplicación, y la interfaz de forma automática |
 | D-11 | Cómo se genera el PDF del contrato a partir del texto de la plantilla, con la firma y sin partir el presupuesto ni dejar títulos sueltos | Acotada | Pendiente | D-1, D-4 | antes de E3 | que el lenguaje y el contenedor permitan generar PDF en local, sin servicios externos, con control de saltos de página e imágenes, en 10 segundos o menos |
-| D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Decidida → [ADR-0011](adr/0011-integracion-continua-github-actions.md) | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
+| D-12 | Integración continua: qué se ejecuta en cada cambio (construir la imagen, pasar los tests) y dónde | Transversal | Decidida → [ADR-0011](adr/0011-integracion-continua-github-actions.md), modificada por [ADR-0021](adr/0021-tests-con-navegador-real.md) | D-1, D-10 | antes de E1 | que la construcción y los tests se ejecuten sin intervención, dentro del contenedor |
 | D-13 | Coherencia de la interfaz: dónde vive el tema, cómo se vigila y cómo se declaran y se miran los estados de cada componente | Transversal | Decidida → [ADR-0017](adr/0017-tema-y-catalogo-de-estados.md) | D-4, D-10 | antes de E1-1.3 | que el producto no muestre nada de desarrollo y que todo corra dentro del contenedor |
 | D-14 | Cómo se informa de un fallo al guardar: qué error cruza las capas y qué ve el diseñador | Transversal | Dada (existente) → [ADR-0018](adr/0018-fallo-al-guardar-error-del-dominio.md) | D-3, D-5 | antes de E1-H3 | que la interfaz no dependa del mecanismo de persistencia (ADR-0016) |
 | D-15 | Cómo se guardan las fechas | Transversal | Dada (existente) → [ADR-0019](adr/0019-fechas-como-texto-iso.md) | D-5 | antes de E3 | que la fecha guardada no dependa del formato de pantalla |
 | D-16 | En qué nivel se prueba cada regla y con qué valores | Transversal | Decidida → [ADR-0020](adr/0020-nivel-y-valores-de-los-tests.md) | D-10 | antes de E2 | — |
+| D-17 | Una capa de tests con navegador real: para qué, con qué herramienta y dónde se ejecuta | Transversal | Decidida → [ADR-0021](adr/0021-tests-con-navegador-real.md) | D-10, D-12 | antes de E2 | que corra sin intervención y dentro del contenedor, sin cambiar la imagen de producción |
 
 Notas del mapa:
 
@@ -100,6 +101,9 @@ Notas del mapa:
   decide el aspecto y los patrones, que no son arquitectura; este ADR decide lo técnico
   que la sostiene: el tema en un módulo, el test de colores y el catálogo de estados como
   programa aparte.
+- D-17: nace de AR-1 de E1-H4.T5, un fallo que el fixture `User` no podía ver, y del
+  disparador de ADR-0010. La prueba de concepto está en la rama `poc/e2e-playwright` (sin
+  fusionar).
 - Fuera del mapa: la autenticación (un solo usuario y sin acceso desde internet: lo
   cubre D-7); el formato español de importes y fechas, al mostrarlos y al escribirlos
   (lo fijan la [guía de interfaz](../interfaz.md) y ADR-0010);
