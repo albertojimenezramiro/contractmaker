@@ -204,13 +204,38 @@ que cambien ficheros.
   verde.
 - [x] 5.4 En la guía de interfaz (§4), pasar la «Primera vez» de `ConfirmDialog` de E1-H4 a
   E2. Se verifica leyendo la tabla.
-- [ ] 5.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia
+- [x] 5.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia
   del ticket (`ConfirmDialog` en E2). A mano, con `./start.sh` y Chrome a 1366 × 768: CA-3,
   CA-4 y CA-6; CA-5, tecleando y pegando más de 140 caracteres; CA-9, matando el contenedor
   con `docker kill`; quitar uno nada más escribir la nota de otro, varias veces, con clic
   instantáneo y de 80 ms; dos pestañas. Con `./components.sh`, los estados de
   `DeliverableList`, `JobDataForm` y `JobPage`. Recorrer también los criterios que los
   tickets T1, T2 y T3 dejan para el final de la historia (N-FUN-2).
+  - N-FUN-1: CA-3, CA-4, CA-5 y CA-6 tienen su scenario en `jobs` y su test en
+    `tests/ui/test_job_page.py`; CA-9, en `job-storage`, con su test en
+    `tests/integration/test_durability.py`. «Una pestaña anota un entregable que se ha
+    quitado en otra» (`job-storage`) también tiene su test de interfaz.
+  - N-FUN-2 (20/12/2026), con `./start.sh` y Chrome sin interfaz gráfica a 1366 × 768,
+    manejado con scripts que pulsan y teclean, y leyendo la base de datos: CA-3, CA-4 y CA-6,
+    también al volver a abrir; CA-5, tecleando 142 caracteres y pegando 200 con Ctrl+V, se
+    queda en 140; CA-9, con `docker kill` 150 ms después de salir de la nota, el entregable y
+    su nota siguen al volver a arrancar.
+  - Quitar uno nada más escribir la nota de otro: 8 de 8 veces con clic instantáneo y 8 de 8
+    con clic de 80 ms. Quitar el mismo que se está anotando no da errores. Dos pestañas,
+    anotando y quitando en la segunda el que ya se quitó en la primera: su fila desaparece
+    y el otro conserva su nota.
+  - Del final de la historia, también CA-1, CA-2, CA-7, con los 8 tipos, y CA-8. CA-10, con
+    el directorio de datos en `0500`: sale el aviso al quitar, al anotar y al añadir, el
+    disco no cambia y, con el permiso devuelto, salir de una nota lo guarda todo.
+  - C-UI-1 a C-UI-5: textos en castellano; tests con `user`; sin desplazamiento horizontal;
+    sin colores literales; los estados de los componentes no cambian y el catálogo muestra
+    ahora notas, una de 140 caracteres. No hay piezas base nuevas.
+  - C-UI-6: pasada sobre los 8 estados de `DeliverableList`, `JobDataForm` y `JobPage`.
+  - Condición propia: `ConfirmDialog` está en E2 en la guía de interfaz.
+  - P-2: `test_test_citations` en verde. P-5: el diff no tiene emails ni IBAN. P-6: no hay
+    términos del dominio nuevos.
+  - P-1 se comprueba con la integración continua tras el push del ticket.
+  - P-3 se cumple con `/adversarial-review`, después de `/openspec-verify-change`.
 
 ## Workflow follow-up
 
