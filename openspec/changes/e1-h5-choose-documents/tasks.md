@@ -132,7 +132,7 @@ que cambien ficheros.
   Añadir a la guía de interfaz el componente (§4) y el patrón de elegir con casillas (§5):
   para un conjunto corto del catálogo en el que cada elemento va una sola vez. Se verifica
   con `./tests.sh` en verde.
-- [ ] 4.2 Ponerla en `JobPage`, después de los entregables (decisiones 5 y 6). Tests en
+- [x] 4.2 Ponerla en `JobPage`, después de los entregables (decisiones 5 y 6). Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-12, RF-32, RNF-7, RNF-10,
   ADR-0018): CA-1 a CA-5, también al volver a abrir; CA-6 y CA-7, con los 6 tipos del
   catálogo de ejemplo; CA-9, con la casilla marcada; marcar un documento guarda un cambio del
