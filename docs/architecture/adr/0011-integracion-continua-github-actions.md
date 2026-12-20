@@ -1,6 +1,6 @@
 # ADR-0011 · Integración continua con GitHub Actions y el mismo script que en local
 
-**Fecha:** 07/12/2026 · **Estado:** Aceptado · **Decisión:** D-12 · **Nivel:** Transversal
+**Fecha:** 07/12/2026 · **Estado:** Aceptado; modificado por ADR-0021 (un segundo script y un segundo trabajo) · **Decisión:** D-12 · **Nivel:** Transversal
 
 ## Contexto
 

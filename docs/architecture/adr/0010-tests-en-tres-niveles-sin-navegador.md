@@ -1,6 +1,6 @@
 # ADR-0010 · Tests en tres niveles con pytest, sin navegador
 
-**Fecha:** 07/12/2026 · **Estado:** Aceptado · **Decisión:** D-10 · **Nivel:** Transversal
+**Fecha:** 07/12/2026 · **Estado:** Aceptado; modificado por ADR-0021 (la opción B, un nivel con navegador real) · **Decisión:** D-10 · **Nivel:** Transversal
 
 ## Contexto
 
