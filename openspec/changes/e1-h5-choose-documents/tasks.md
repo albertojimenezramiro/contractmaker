@@ -63,7 +63,7 @@ que cambien ficheros.
   está implementado (versión 4), `catalog_position` deja de ser una propuesta, el `id` cambia
   en cada guardado y cada descripción va una vez por encargo. Se verifica comparándolo con
   el esquema de una base de datos nueva (`PRAGMA table_info`) y pintando el diagrama.
-- [ ] 2.4 Añadir a `tests/integration/test_durability.py` el cierre forzado después de añadir
+- [x] 2.4 Añadir a `tests/integration/test_durability.py` el cierre forzado después de añadir
   un documento con `OpenJobs` (RNF-7, RF-4, ADR-0016; CA-8). Se comprueba que el test falla
   si el proceso no llama a `save`. Se verifica con `./tests.sh` en verde.
 - [ ] 2.5 Medir la lista con 500 encargos de 10 entregables y 6 documentos, en Chrome y como
