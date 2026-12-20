@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 from nicegui import ui
 from nicegui.testing import User
+from nicegui.testing.user_interaction import UserInteraction
 
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Deliverable, Job, JobNotSavedError
+from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import EmptyState, Notice
 from contractmaker.ui.deliverable_list import DeliverableList
@@ -27,6 +28,8 @@ NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero des
 EXTERIOR = "Perspectiva peatonal exterior"
 INTERIOR = "Perspectiva peatonal interior"
 PLAN = "Perspectiva de planta con corte superior"
+BATHROOM = "Vista de zona de baño"
+PRIVATE = "Vista de zona privada"
 
 
 def _store(data_dir: Path, *jobs: Job) -> None:
@@ -62,6 +65,31 @@ def _shown_deliverables(user: User) -> list[str]:
     [shown] = user.find(DeliverableList).elements
     names = {each.short_name for each in _sample_types()}
     return [each.text for each in shown.descendants() if isinstance(each, ui.label) and each.text in names]
+
+
+def _job_with_notes(*notes: str) -> Job:
+    """The job 20260031 with a deliverable of the same type for each note."""
+    return Job(ContractNumber(2026, 31), deliverables=[Deliverable(INTERIOR, "...", note) for note in notes])
+
+
+def _note_fields(user: User) -> list[ui.input]:
+    """The note fields in the list of deliverables, from top to bottom."""
+    [shown] = user.find(DeliverableList).elements
+    return [each for each in shown.descendants() if isinstance(each, ui.input)]
+
+
+def _shown_notes(user: User) -> list[str]:
+    return [field.value for field in _note_fields(user)]
+
+
+def _leave_note(user: User, position: int) -> None:
+    UserInteraction(user, {_note_fields(user)[position]}, None).trigger("blur")
+
+
+def _write_note(user: User, position: int, text: str) -> None:
+    """Write the note of the deliverable in that position, counting from 0, and leave its field."""
+    _note_fields(user)[position].value = text
+    _leave_note(user, position)
 
 
 def _choose(user: User, short_name: str) -> None:
@@ -673,3 +701,80 @@ async def test_deliverables_added_in_two_tabs_are_both_kept(
     _add(other, PLAN)
 
     assert _shown_deliverables(other) == [INTERIOR, EXTERIOR, PLAN]
+
+
+async def test_each_deliverable_keeps_its_own_note(user: User, data_dir: Path) -> None:
+    """RF-10, RNF-7: CA-3, the notes of two of the same type are saved on leaving each field, saying nothing, and are
+    shown when the job is opened again."""
+    _store(data_dir, _job_with_notes("", ""))
+    await user.open("/encargo/20260031")
+
+    _write_note(user, 0, BATHROOM)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM), (INTERIOR, "")]
+    _write_note(user, 1, PRIVATE)
+
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM), (INTERIOR, PRIVATE)]
+    assert not user.notify.messages
+    await user.open("/encargo/20260031")
+    assert _shown_notes(user) == [BATHROOM, PRIVATE]
+
+
+async def test_a_note_of_only_spaces_is_none(user: User, data_dir: Path) -> None:
+    """RF-10: CA-4, one left without writing and another with only spaces have no note; the field is left empty."""
+    _store(data_dir, _job_with_notes("", ""))
+    await user.open("/encargo/20260031")
+
+    _leave_note(user, 0)
+    _write_note(user, 1, "   ")
+
+    assert _shown_notes(user) == ["", ""]
+    assert _stored_deliverables(data_dir) == [(INTERIOR, ""), (INTERIOR, "")]
+    await user.open("/encargo/20260031")
+    assert _shown_notes(user) == ["", ""]
+
+
+async def test_a_note_of_140_characters_is_saved_whole_and_the_field_takes_no_more(user: User, data_dir: Path) -> None:
+    """RF-10: CA-5, the browser is who does not let the character 141 be written, with the limit of the field."""
+    _store(data_dir, _job_with_notes(""))
+    await user.open("/encargo/20260031")
+    note = "ñ" * 140
+
+    _write_note(user, 0, note)
+
+    assert _stored_deliverables(data_dir) == [(INTERIOR, note)]
+    [field] = _note_fields(user)
+    assert NOTE_MAX_LENGTH == 140
+    assert int(field.props["maxlength"]) == NOTE_MAX_LENGTH
+
+
+async def test_leaving_a_note_without_changing_it_saves_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-10, RNF-7: only a change is saved."""
+    _store(data_dir, _job_with_notes(BATHROOM))
+    saved = _count_saves(monkeypatch)
+    await user.open("/encargo/20260031")
+
+    _leave_note(user, 0)
+
+    assert saved == []
+
+
+async def test_the_designer_is_told_when_a_note_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-10, RNF-7, RNF-10, ADR-0018: the notice says so and the note stays in its field; leaving it again, once it can
+    be written, saves it and takes the notice away."""
+    _store(data_dir, _job_with_notes(""))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write_note(user, 0, BATHROOM)
+        await user.should_see(CHANGE_NOT_SAVED)
+        assert _shown_notes(user) == [BATHROOM]
+        assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+    _leave_note(user, 0)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM)]

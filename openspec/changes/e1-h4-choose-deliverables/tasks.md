@@ -190,7 +190,7 @@ que cambien ficheros.
 - [x] 5.1 Llevar el campo que se guarda al salir de él de `JobDataForm` a `job_saver.py`
   (decisión 6), sin cambiar su comportamiento. Los tests de `tests/ui/test_job_page.py`
   siguen pasando sin cambios. Se verifica con `./tests.sh` en verde.
-- [ ] 5.2 Añadir la nota a cada fila de `DeliverableList` (decisión 6). Tests en
+- [x] 5.2 Añadir la nota a cada fila de `DeliverableList` (decisión 6). Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-10, RNF-7): CA-3 y CA-4, con el
   campo vacío al salir; CA-5, con 140 caracteres guardados enteros y el límite del campo en
   140; salir sin cambiarla no guarda; si no se puede guardar, sale el aviso y la nota sigue

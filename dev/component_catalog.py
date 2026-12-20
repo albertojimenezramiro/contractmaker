@@ -84,6 +84,11 @@ def _deliverable_type(short_name: str) -> DeliverableType:
 INTERIOR = _deliverable_type("Perspectiva peatonal interior")
 # The longest short name of the sample catalog.
 INTERIOR_AT_NIGHT = _deliverable_type("Perspectiva peatonal interior con iluminación artificial nocturna")
+# 140 characters, the most a note can have (RF-10).
+LONG_NOTE = (
+    "Vista desde la puerta del salón hacia la terraza, con el sofá en primer plano, la chimenea encendida "
+    "y la cocina abierta al fondo, sin gente"
+)
 DELIVERABLE_TYPES = (_deliverable_type("Perspectiva peatonal exterior"), INTERIOR, INTERIOR_AT_NIGHT)
 CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_documents=())
 
@@ -95,7 +100,9 @@ def _job_with_data() -> Job:
         "Reforma para baño estrecho",
         start_date=date(2027, 2, 5),
         deliverables=[
-            Deliverable(each.short_name, each.description) for each in (INTERIOR, INTERIOR, INTERIOR_AT_NIGHT)
+            Deliverable(INTERIOR.short_name, INTERIOR.description, "Vista de zona de baño"),
+            Deliverable(INTERIOR.short_name, INTERIOR.description),
+            Deliverable(INTERIOR_AT_NIGHT.short_name, INTERIOR_AT_NIGHT.description, LONG_NOTE),
         ],
     )
 

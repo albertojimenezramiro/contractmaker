@@ -3,15 +3,16 @@
 from nicegui import ui
 
 from contractmaker.domain.catalog import DeliverableType
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job
 from contractmaker.ui.base import EmptyState
-from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.job_saver import JobSaver, saved_field
 
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
 
 
 class DeliverableList(ui.column):
-    """The deliverables of a job, in the order in which they were added, or that it has none (RF-9).
+    """The deliverables of a job, in the order in which they were added, or that it has none (RF-9). Each has its note,
+    saved on leaving its field (RF-10).
 
     A row already drawn is never drawn again: only the new ones are added, at the end.
 
@@ -40,7 +41,19 @@ class DeliverableList(ui.column):
         deliverables = self._job.deliverables
         with self._rows:
             for deliverable in deliverables[self._shown :]:
-                ui.label(deliverable.short_name)
+                self._draw(deliverable)
         self._shown = len(deliverables)
         self._empty.set_visibility(not deliverables)
         self._rows.set_visibility(bool(deliverables))
+
+    def _draw(self, deliverable: Deliverable) -> None:
+        with ui.row().classes("items-center"):
+            # Wide enough for the longest short name of the sample catalog, so that the notes are in a column.
+            ui.label(deliverable.short_name).classes("w-128")
+            saved_field(
+                "Nota",
+                self._saver,
+                change=lambda note: self._job.set_deliverable_note(deliverable, note),
+                current=lambda: deliverable.note,
+                # The browser does not let more be written or pasted.
+            ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
