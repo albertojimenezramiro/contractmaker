@@ -13,8 +13,8 @@ máster IA4Devs.
   `docs/architecture/adr/`; hallazgos en `docs/architecture/hallazgos-decisiones.md`.
 - Interfaz: `docs/interfaz.md` (guía de interfaz: tema, piezas, patrones, tono y cómo se
   prueba).
-- Entrega: `docs/backlog/README.md` (orden de entrega). I0 es un habilitador; E1 a E6
-  son épicas.
+- Entrega: `docs/backlog/README.md` (orden de entrega). I0 e I1 son habilitadores;
+  E1 a E6 son épicas.
 - Definición de terminado: `docs/definition-of-done.md`. Un ticket está terminado cuando
   cumple las condiciones del proyecto, las de su naturaleza, las de sus capas y las
   propias.
@@ -112,10 +112,10 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   *rebase and merge*, nunca *squash and merge*).
 - **Ramas:** `<tipo>/<descripción>` en inglés, en minúsculas y con guiones. Tipos:
   `e1/`, `e2/`… para el trabajo de una historia del backlog, con la historia al
-  principio (`e1/e1-1-create-job`); `i0/` para los tickets de I0 (`i0/t1-skeleton`);
-  `harness/` para el arnés y
-  las herramientas; `docs/` para la documentación de producto o de arquitectura; `fix/`
-  para una corrección suelta; `refactor/` para una refactorización fuera del backlog.
+  principio (`e1/e1-1-create-job`); `i0/` e `i1/` para los tickets de I0 y de I1
+  (`i0/t1-skeleton`, `i1/t1-browser-tests`); `harness/` para el arnés y las herramientas;
+  `docs/` para la documentación de producto o de arquitectura; `fix/` para una corrección
+  suelta; `refactor/` para una refactorización fuera del backlog.
 - **Commits:** Conventional Commits en inglés, `<type>(<scope>): <description>`. Tipos:
   `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci` y `chore`. El ámbito, si lo
   hay, es el id del ticket: `feat(E1-H2.T1): show the jobs in the list`. En una
@@ -125,8 +125,8 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   `E1-H2.T1`; ver el [backlog](docs/backlog/README.md))
   (`/product-backlog:draft-tickets`). Cada historia es un cambio de OpenSpec, con un
   grupo de tareas por ticket. Cada historia va en una rama y un pull request, que se abre
-  al terminar el último ticket, con el cambio ya archivado. I0 no tiene historias: cada
-  uno de sus tickets fue un cambio, con su rama.
+  al terminar el último ticket, con el cambio ya archivado. I0 e I1 no tienen historias:
+  cada uno de sus tickets es un cambio, con su rama.
 - OpenSpec 2.3 con las skills instaladas en el proyecto (`.agents/skills/`, enlazadas
   desde `.claude/skills/`); se actualizan con `openspec update`. Los artefactos van en
   castellano, pero los encabezados, las palabras clave (`SHALL`, `WHEN`, `THEN`…) y los
