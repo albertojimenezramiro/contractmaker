@@ -116,7 +116,8 @@ class HoursField(ui.element):
         super().__init__()
         with self:
             self._input = ui.input("Horas").props('inputmode="decimal" input-class="text-right tabular-nums"')
-            self._input.classes("w-28")
+            # Wide enough for its error to take few lines: it goes below the field, in the width of the field.
+            self._input.classes("w-48")
             if on_commit is not None:
                 self._input.on("blur", on_commit)
 
@@ -146,8 +147,9 @@ class Amount(ui.element):
 
     def __init__(self, value: Decimal, *, bold: bool = False) -> None:
         super().__init__()
-        # Stretched to the width of its column, so that there is room to align it to the right.
-        self.classes(f"{AMOUNT_CLASSES} self-stretch")
+        # The width of its column, so that there is room to align it to the right. Not stretched: in a grid, that would
+        # also stretch it in height and put its text on top of the row, over the baseline of the other cells.
+        self.classes(f"{AMOUNT_CLASSES} w-full")
         if bold:
             self.classes("font-bold")
         with self:

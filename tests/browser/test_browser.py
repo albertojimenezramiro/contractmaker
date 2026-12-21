@@ -158,6 +158,31 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
     assert hours["140-110"] == Decimal(8)
 
 
+def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-10, E2-H1 T4: the cells of a row are on the baseline of the text of the field, which is taller than they are:
+    the amount is not left on top of the row, above the code and the description."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    gaps = page.evaluate(
+        """() => {
+            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            const middle = (element) => {
+                const box = element.getBoundingClientRect();
+                return box.top + box.height / 2;
+            };
+            return [...grid.querySelectorAll(":scope > .contents")].map((row) =>
+                Math.abs(middle(row.lastElementChild) - middle(row.firstElementChild)));
+        }"""
+    )
+
+    assert len(gaps) == 12
+    assert max(gaps) < 4, f"the amounts are {max(gaps)} px away from the code of their row"
+
+
 def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
