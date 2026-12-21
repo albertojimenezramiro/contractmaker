@@ -152,7 +152,7 @@ commit salvo que cambien ficheros.
   guardado deja las horas anteriores y llega como `JobNotSavedError`; unas horas de un
   entregable o de una orden fijada que no existen se rechazan. Se verifica con `./tests.sh`
   en verde.
-- [ ] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de poner
+- [x] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de poner
   8 horas en la 140-110 con `OpenJobs` (RNF-7, RF-14, ADR-0016; CA-12). Se comprueba que el
   test falla si el proceso no llama a `save`. Se verifica con `./tests.sh` en verde.
 - [ ] 2.6 Poner al día el modelo de datos del `README.md` (§3): `job_work_orders` guarda

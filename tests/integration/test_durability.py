@@ -4,8 +4,10 @@ import signal
 import subprocess
 import sys
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -18,8 +20,10 @@ CHILD = """
 import sys
 import time
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -87,6 +91,27 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
 job = open_jobs.get(ContractNumber(2026, 31))
 job.add_required_document(RequiredDocumentType("Plano arquitectónico ortogonal de planta.", 1))
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+# Writes 8 hours in the work order 140-110 of the deliverable of the job 20260031, already stored, as the page of a job
+# will: with OpenJobs.
+HOURS_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+job = open_jobs.get(ContractNumber(2026, 31))
+job.set_hours(job.deliverables[0], "140-110", Decimal(8))
 open_jobs.save(job)
 print("saved", flush=True)
 time.sleep(60)
@@ -166,3 +191,27 @@ def test_a_saved_required_document_survives_sigkill(tmp_path: Path) -> None:
     [document] = repository.get(ContractNumber(2026, 31)).required_documents
     repository.close()
     assert (document.description, document.catalog_position) == ("Plano arquitectónico ortogonal de planta.", 1)
+
+
+def test_saved_hours_survive_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-14, ADR-0016: CA-12, killing the process right after writing 8 hours in the 140-110 of a deliverable of
+    20260031 keeps them, and the rest of its work orders without hours."""
+    rendering = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)
+    modeling = WorkOrder("140-108", "Modelado – Edificación", Decimal("22.50"), 9)
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    job.add_deliverable(
+        DeliverableType("Perspectiva peatonal interior", "Perspectiva interior.", (modeling, rendering))
+    )
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(job)
+    repository.close()
+
+    _kill_once_saved(HOURS_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    [deliverable] = repository.get(ContractNumber(2026, 31)).deliverables
+    repository.close()
+    assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [
+        ("140-108", Decimal(0)),
+        ("140-110", Decimal(8)),
+    ]
