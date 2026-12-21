@@ -17,7 +17,7 @@ aparecen los números con coma al escribirlos.
 |---|---|
 | Etapa `browser` del `Dockerfile`, con Playwright de versión exacta y su Chromium; la imagen de producción no cambia | ADR-0021, ADR-0017 |
 | `tests-browser.sh` y un segundo trabajo de la integración continua que lo ejecuta; `./tests.sh` no ejecuta esta capa | ADR-0021, ADR-0011 |
-| `tests/browser`, con los 4 tests de la prueba de concepto (rama `poc/e2e-playwright`) | ADR-0021 |
+| `tests/browser`, con los 4 tests de la prueba de concepto (rama `poc/e2e-playwright`) y el de la fixture de la consola | ADR-0021 |
 
 ## Qué se comprueba
 

@@ -52,7 +52,7 @@ código en inglés, con tipos y con Ruff.
   pudo ejecutarse (D3). Se verifica con: `./tests.sh` pasa y muestra el mensaje del paso
   nuevo; con `RUN mkdir /ms-playwright` añadido a la etapa `base` a modo de prueba,
   `./tests.sh` termina con un código distinto de 0 y lo dice (se deshace sin commit).
-- [ ] 1.16 Reflejar en el ticket I1-T1 el test nuevo (5 tests en vez de 4) y la comprobación
+- [x] 1.16 Reflejar en el ticket I1-T1 el test nuevo (5 tests en vez de 4) y la comprobación
   de `/ms-playwright`, y anotar que los mutantes, el tiempo y la definición de terminado de
   las tareas 1.9, 1.11 y 1.12 se hicieron antes de ellos. Se verifica con: el ticket habla
   de 5 tests y cita ambas comprobaciones.

@@ -18,7 +18,7 @@ contenedor local de la prueba de concepto.
 ## Qué
 
 La capa de tests con navegador real que decide ADR-0021, con los 4 tests de la prueba de
-concepto movidos a `tests/browser`, ejecutable con `./tests-browser.sh` en el equipo y en
+concepto movidos a `tests/browser` y uno que prueba la fixture de la consola, ejecutable con `./tests-browser.sh` en el equipo y en
 la integración continua, sin cambiar `./tests.sh` ni la imagen de producción.
 
 Desbloquea los tickets de E2 en adelante cuyos criterios solo un navegador comprueba: los
@@ -26,13 +26,14 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
 
 ## Terminado cuando
 
-- [ ] `./tests-browser.sh` pasa en el equipo y en la integración continua con los 4 tests
+- [ ] `./tests-browser.sh` pasa en el equipo y en la integración continua con los 5 tests
   (ADR-0021). *Hecho en el equipo (5 de 5 ejecuciones); falta la integración continua.*
 - [x] `./tests.sh` sigue en verde, con la cobertura del 100 %, sin ejecutar `tests/browser`
   y sin Playwright en su imagen (ADR-0021, C-ENT-1). *Tareas 1.2 a 1.6: 520 tests, 100 %,
   también con `./tests.sh tests`.*
-- [x] La imagen de producción no lleva Playwright, y `tests.sh` lo comprueba como hace con
-  el catálogo de estados (ADR-0017). *Tarea 1.6, con el mutante de Playwright en `base`.*
+- [x] La imagen de producción no lleva Playwright ni su navegador (`/ms-playwright`), y
+  `tests.sh` lo comprueba como hace con el catálogo de estados (ADR-0017). *Tareas 1.6 y 1.15,
+  cada una con su mutante en `base`.*
 - [x] El test del doble clic falla sin la corrección de AR-1, y el del teclado falla si la
   casilla pierde el foco (mutantes; ADR-0021). *Tarea 1.9: tabla de mutantes más abajo.*
 - [ ] Se anota cuánto tardan la construcción y la ejecución en GitHub Actions
@@ -110,3 +111,18 @@ trabajo `browser` (criterio de ADR-0011: menos de 10 minutos en total).
 | C-ENT-1 | `ci.yml` solo ejecuta `./tests.sh` y `./tests-browser.sh`, cada uno en su trabajo, sin `needs` |
 | C-ENT-2 | `requirements-browser.txt` fija `playwright==1.66.1`; lo demás viene de `requirements-test.txt` |
 | C-ENT-3 | La §1.4 del `README.md` (apartado «Tests con navegador real»), su árbol de ficheros y §2.4, y «Comandos» de `CLAUDE.md` |
+
+### Después de la revisión adversarial (tarea 1.16, 21/12/2026)
+
+La revisión pidió un test de la fixture de la consola (tarea 1.14) y la comprobación de
+`/ms-playwright` (tarea 1.15), y los dos entran después de las tareas 1.9, 1.11 y 1.12. Por eso:
+
+- **Tests:** son 5 y no 4. `./tests-browser.sh` pasa con 5 en unos 12 s. El test nuevo falla
+  si se quita el `assert errors == []` de la fixture (mutante ejecutado), y el paso nuevo de
+  `tests.sh` falla con un `RUN mkdir /ms-playwright` en `base` (mutante ejecutado). Los
+  mutantes de la tabla anterior no se repitieron: el código que prueban no ha cambiado.
+- **Tiempos y definición de terminado:** las cifras de la tarea 1.11 son de antes del test
+  nuevo, que añade unos 2 s a la ejecución; la definición de terminado de la tarea 1.12
+  no cambia por ello.
+- **Año del test en inglés:** pasó a leer el número completo de la URL en vez de fijar 2026
+  (R-1 de la revisión). Se comprobó con el reloj de la aplicación en 2027.
