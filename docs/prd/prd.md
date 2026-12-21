@@ -450,10 +450,14 @@ entregable.
 ### RF-11 — Quitar un entregable
 
 El sistema debe permitir quitar un entregable de un encargo. Con él desaparecen su
-estimación y su entrada en el presupuesto.
+estimación y su entrada en el presupuesto. Si el entregable tiene horas, el sistema
+debe pedir confirmación antes de quitarlo.
 
-- **Aceptación:** al quitar un entregable de 100 € sin IVA, el subtotal baja 100 €.
+- **Aceptación:** al quitar un entregable de 100 € sin IVA, el subtotal baja 100 €. Al
+  quitar un entregable con horas se pide confirmación, y si se cancela, sigue con sus
+  horas; uno sin horas se quita sin preguntar.
 - **Traza:** Sirve a: JTBD-4.
+- **Motivo:** quitarlo borra su estimación, y no hay forma de deshacerlo.
 
 ### RF-12 — Elegir la documentación que debe aportar el cliente
 

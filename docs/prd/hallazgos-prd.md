@@ -1217,7 +1217,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** decir en RF-17 en qué momento cuenta como cambiado un dato que se está
   escribiendo, y alinearlo con el punto de partida de RNF-5.
 
-### H-62 — RF-39 da por hecha una confirmación al quitar un entregable que ningún requisito pide
+### H-62 — RF-39 da por hecha una confirmación al quitar un entregable que ningún requisito pide [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: media. La confirmación está en la guía de
   interfaz y en E2-H1 (CA-14), no en el PRD; el motivo de RF-39 se escribió en H-52.
@@ -1231,6 +1231,10 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   apoya la decisión de olvidar lo fijado no existe para el PRD.
 - **Propuesta:** añadir a RF-11 la confirmación cuando el entregable tiene horas, con su
   escenario, o quitar de RF-39 el motivo que la da por hecha.
+- **Decisión (21/12/2026):** RF-11 pide confirmación al quitar un entregable con horas,
+  con su aceptación (si se cancela, sigue con sus horas; uno sin horas se quita sin
+  preguntar) y un motivo. Así el PRD recoge lo que ya decían la guía de interfaz y E2-H1
+  (CA-14), y el motivo de RF-39 queda fundado. RF-39 y E1-H4 no cambian.
 
 ### H-63 — No se define qué pasa si el mismo encargo está abierto en dos vistas
 
