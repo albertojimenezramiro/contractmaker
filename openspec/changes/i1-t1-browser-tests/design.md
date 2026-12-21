@@ -48,10 +48,12 @@ por eso se quedan aquí y no piden un ADR.
 ### D1. `tests/browser` queda fuera de `./tests.sh` con `--ignore` en `addopts`
 
 `addopts` de `pyproject.toml` añade `--ignore=tests/browser`. `tests-browser.sh` ejecuta
-`pytest tests/browser -o addopts="" --import-mode=importlib -p no:cacheprovider`: sin el
-`addopts` del proyecto no hay cobertura de `contractmaker` (la aplicación corre en otro
-proceso, así que mediría 0 y solo ensuciaría el informe) ni el plugin `User` de NiceGUI, y
-el modo de importación se pide a mano.
+`pytest tests/browser -o addopts="" --import-mode=importlib -p no:cacheprovider -W ignore::pytest.PytestConfigWarning`:
+sin el `addopts` del proyecto no hay cobertura de `contractmaker` (la aplicación corre en
+otro proceso, así que mediría 0 y solo ensuciaría el informe) ni el plugin `User` de
+NiceGUI, y el modo de importación se pide a mano. Sin el plugin, pytest avisa de que
+`main_file` de `pyproject.toml` es una opción desconocida, y el `-W` silencia solo ese
+tipo de aviso.
 
 Se comprobó en un proyecto de juguete con pytest dentro de la imagen de la prueba de
 concepto:
