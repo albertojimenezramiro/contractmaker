@@ -1728,3 +1728,49 @@ async def test_writing_hours_does_not_draw_the_rows_again(user: User, data_dir: 
 
     assert [each for each in shown.descendants() if isinstance(each, EstimateLineRow)] == rows
     assert _hours_fields(user, 0) == fields
+
+
+async def test_leaving_the_hours_just_written_does_not_save_again(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7, ADR-0016, E2-H1 AR-2: once 8 hours are written and saved, the field knows them: leaving it again, or writing
+    8 again, saves nothing."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    saves = _count_saves(monkeypatch)
+    _write_hours(user, 0, "140-110", "8")
+    assert len(saves) == 1
+
+    _leave_hours(user, 0, "140-110")
+    _write_hours(user, 0, "140-110", "8")
+
+    assert len(saves) == 1
+
+
+async def test_leaving_the_hours_this_tab_wrote_does_not_undo_what_another_tab_wrote_later(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016, E2-H1 AR-2: this tab writes 8, the other writes 7 in the same work order, and leaving the
+    field here without changing it leaves the 7."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 0, "140-110", "8")
+    _write_hours(other, 0, "140-110", "7")
+
+    _leave_hours(user, 0, "140-110")
+
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(7)
+
+
+async def test_hours_that_are_taken_take_away_an_error_that_is_still_in_the_field(user: User, data_dir: Path) -> None:
+    """RF-14, RNF-10, E2-H1 AR-3: an error left in the field, with the text changed, goes when the hours are taken."""
+    _store(data_dir, _deliverable_with_hours({"140-110": "8"}))
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-110"]
+
+    field.value = "7"
+    field.error = "Un error que se quedó"
+    _leave_hours(user, 0, "140-110")
+
+    assert not field.props["error"]
+    assert _row(user, 0, "140-110")[4] == "49,00 €"
