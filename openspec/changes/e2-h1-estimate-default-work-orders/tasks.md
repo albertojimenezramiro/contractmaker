@@ -95,7 +95,7 @@ commit salvo que cambien ficheros.
   sumando con la trampa `Inexact` (hallazgo AR-5 de la segunda revisión; RNF-3, ADR-0012).
   Test en `tests/domain/test_calculation.py` con `99999999999999999999999999.99`, `0.02` y
   `-1.00`, que da `InvalidQuantityError`. Se verifica con `./tests.sh` en verde.
-- [ ] 1.13 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [x] 1.13 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (las notas de E1-H2 resueltas en el design y
   quitadas del README de E2).
   - Comprobado el 21/12/2026, con 605 tests en `./tests.sh` y todos los commits con el ámbito
@@ -116,7 +116,7 @@ commit salvo que cambien ficheros.
     - Condición propia: las dos notas «Pendiente de E1-H2» ya no están en el README de E2.
     - N-FUN-1: los scenarios de `calculations` y los de dominio de `estimates` tienen su test;
       los de interfaz y de guardado son de T2 a T5. N-FUN-2: al terminar la historia.
-    - P-1: pendiente de la integración continua tras el push.
+    - P-1: la integración continua pasó tras el push (`checks` y `browser`, 21/12/2026).
 
 ## 2. E2-H1.T2 · Guardar las órdenes y sus horas
 
