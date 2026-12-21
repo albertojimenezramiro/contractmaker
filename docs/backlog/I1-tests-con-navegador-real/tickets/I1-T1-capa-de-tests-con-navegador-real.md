@@ -67,3 +67,17 @@ tocar el repositorio; se ejecutó solo el test que corresponde.
 - El teclado sí tiene mutante: el que ADR-0021 dejaba como no comprobado.
 - Un error de consola sale como `ERROR` del test al cerrarse (`1 passed, 1 error`), no como
   `FAILED`. El código de salida del script es distinto de 0 igualmente.
+
+### Imagen propia o la oficial de Playwright (tarea 1.10, 21/12/2026)
+
+| | Etapa `browser` propia | `mcr.microsoft.com/playwright/python:v1.66.1-noble` |
+|---|---|---|
+| Tamaño | 1,53 GB | 2,49 GB |
+| Tiempo | 2 min 19 s construirla desde cero | 60 s descargarla, sin contar lo que falta |
+| Python | 3.14.10, el del proyecto | 3.12.3 |
+| Navegadores | solo Chromium | Chromium, Firefox y WebKit |
+
+La oficial no trae Python 3.14, que exige el proyecto (`requires-python >= 3.14`): habría
+que instalarlo encima con sus dependencias y la ventaja de tiempo desaparece. Pesa un 60 %
+más por los otros dos navegadores, que ADR-0021 deja fuera. **Decisión: se queda la etapa
+propia (D2).** La imagen oficial descargada para la comparación se borró del equipo.

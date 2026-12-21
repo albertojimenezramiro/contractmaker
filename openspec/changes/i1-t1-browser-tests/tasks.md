@@ -51,7 +51,7 @@ código en inglés, con tipos y con Ruff.
   disimularlo); y un `console.error` añadido a una página (falla el test que la visita y
   dice el error). Se verifica con: cada mutante hace fallar el test indicado y, al
   deshacerlo, `./tests-browser.sh` vuelve a pasar.
-- [ ] 1.10 Comparar una vez la etapa propia con la imagen oficial de Playwright (tamaño,
+- [x] 1.10 Comparar una vez la etapa propia con la imagen oficial de Playwright (tamaño,
   tiempo de construcción y versión de Python) y anotar el resultado y la decisión en las
   notas del ticket. Se verifica con: la nota tiene las tres cifras de cada opción; si la
   oficial es claramente mejor, se cambia el `FROM` en un commit aparte y `./tests-browser.sh`
