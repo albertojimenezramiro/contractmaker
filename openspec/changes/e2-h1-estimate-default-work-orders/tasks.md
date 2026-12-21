@@ -256,7 +256,7 @@ commit salvo que cambien ficheros.
   campo llama a `on_commit`; muestra y quita el error debajo; conserva lo escrito. Añadirla
   a la guía de interfaz (§4), con la aprobación del usuario. Se verifica con `./tests.sh`
   en verde.
-- [ ] 4.2 Hacer que `Amount` pueda cambiar su valor sin pintarse de nuevo (decisión 8).
+- [x] 4.2 Hacer que `Amount` pueda cambiar su valor sin pintarse de nuevo (decisión 8).
   Tests en `tests/ui/test_base.py` (RF-17, RNF-10): después de cambiarlo muestra el nuevo
   importe con formato. Se verifica con `./tests.sh` en verde.
 - [ ] 4.3 Escribir las horas en `EstimateLineRow` con `HoursField`, recalcular el importe

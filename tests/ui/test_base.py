@@ -176,6 +176,25 @@ async def test_an_amount_is_shown_the_spanish_way_aligned_to_the_right(user: Use
     assert ("font-bold" in amount.classes) is bold
 
 
+async def test_an_amount_can_show_another_one_without_being_drawn_again(user: User) -> None:
+    """RF-17, RNF-10: the new amount comes with its format, in the same element, which keeps its bold."""
+    amounts: list[Amount] = []
+
+    @ui.page("/amount-check")
+    def page() -> None:
+        amounts.append(Amount(Decimal("56"), bold=True))
+
+    await user.open("/amount-check")
+    [amount] = amounts
+
+    amount.set_value(Decimal("1234.5"))
+
+    await user.should_see("1.234,50 €")
+    await user.should_not_see("56,00 €")
+    assert user.find(Amount).elements == {amount}
+    assert "font-bold" in amount.classes
+
+
 async def test_an_empty_state_says_what_is_missing_as_secondary_text(user: User) -> None:
     """RF-6: what has no content says so, in the muted color of secondary text."""
     text = "Todavía no hay encargos. Crea el primero con el formulario de arriba."

@@ -138,7 +138,8 @@ class HoursField(ui.element):
 
 
 class Amount(ui.element):
-    """An amount as "1.234,56 €", aligned to the right and with figures of the same width.
+    """An amount as "1.234,56 €", aligned to the right and with figures of the same width. It can show another amount
+    without being drawn again: see set_value().
 
     States (in the state catalog): "cero", "con miles", "negrita".
     """
@@ -150,7 +151,11 @@ class Amount(ui.element):
         if bold:
             self.classes("font-bold")
         with self:
-            ui.label(format_amount(value))
+            self._label = ui.label(format_amount(value))
+
+    def set_value(self, value: Decimal) -> None:
+        """Show that amount instead, so that what is around it stays where it is."""
+        self._label.text = format_amount(value)
 
 
 class EmptyState(ui.element):
