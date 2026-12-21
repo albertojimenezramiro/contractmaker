@@ -194,7 +194,10 @@ En `ui/estimate.py`:
   cambiado, solo reintenta; si no vale, muestra el error y no toca el encargo; si vale,
   llama a `set_hours`, pone en el campo lo que tiene el encargo, actualiza su importe y
   avisa a su `DeliverableEstimate`, que actualiza el del entregable, y guarda. Nada se
-  repinta: `Amount` gana un método para cambiar su valor. Si el entregable ya no está,
+  repinta: `Amount` gana un método para cambiar su valor. La excepción es el orden: al añadir un
+  entregable, `DeliverableList` llama a `refresh()` de todos los `DeliverableEstimate`, que
+  se repinta solo si sus órdenes o su orden ya no son los dibujados, porque el encargo pone al día
+  el lugar de las órdenes de los demás entregables (RF-41); un cambio de horas no lo repinta. Si el entregable ya no está,
   `DeliverableList` quita su fila, como con la nota.
 
 ### 9. Las piezas base `HoursField` y `ConfirmDialog`

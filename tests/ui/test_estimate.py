@@ -123,3 +123,14 @@ async def test_the_amounts_are_aligned_to_the_right_with_figures_of_the_same_wid
     assert len(amounts) == 13
     assert all(set(AMOUNT_CLASSES.split()) <= set(each.classes) for each in amounts)
     assert "font-bold" in amounts[-1].classes
+
+
+async def test_refreshing_a_grid_that_is_up_to_date_does_not_draw_it_again(user: User) -> None:
+    """RF-41, RF-21: only a change in the work orders, or in their order, draws the rows again, so that nothing under
+    the pointer or the keyboard is lost."""
+    estimate = await _open(user, _deliverable(BATHROOM_4K))
+    before = [row for row in estimate.descendants() if isinstance(row, EstimateLineRow)]
+
+    estimate.refresh()
+
+    assert [row for row in estimate.descendants() if isinstance(row, EstimateLineRow)] == before

@@ -2,6 +2,7 @@
 
 from nicegui import ui
 
+from contractmaker.domain.catalog import WorkOrder
 from contractmaker.domain.formats import format_hours, format_rate
 from contractmaker.domain.job import Deliverable, EstimateLine
 from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState
@@ -37,14 +38,28 @@ class DeliverableEstimate(ui.element):
     """The work orders of a deliverable in a grid of five columns, with their hours, rates and amounts, and the
     amount of the deliverable at the end. Nothing in it is a field: the amounts are only read (RF-35).
 
+    It is drawn again only when its work orders are not the ones drawn, or not in the same order, which happens when
+    the job puts them in the place the catalog has now (RF-41): see refresh().
+
     States (in the state catalog): "con horas", "sin horas", "sin órdenes".
     """
 
     def __init__(self, deliverable: Deliverable) -> None:
         super().__init__()
         self.classes(_GRID)
+        self._deliverable = deliverable
+        self._drawn: tuple[WorkOrder, ...] | None = None
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Draw the grid again if the work orders of the deliverable, or their order, are not those drawn."""
+        lines = self._deliverable.estimate_lines
+        work_orders = tuple(line.work_order for line in lines)
+        if work_orders == self._drawn:
+            return
+        self._drawn = work_orders
+        self.clear()
         with self:
-            lines = deliverable.estimate_lines
             if lines:
                 for column in COLUMNS:
                     ui.label(column).classes("text-muted")
@@ -53,4 +68,4 @@ class DeliverableEstimate(ui.element):
             else:
                 EmptyState(NO_WORK_ORDERS).classes("col-span-5")
             ui.label("Importe del entregable").classes("col-span-4 text-right")
-            Amount(deliverable.amount(), bold=True)
+            Amount(self._deliverable.amount(), bold=True)

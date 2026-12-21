@@ -1298,3 +1298,58 @@ async def test_a_deliverable_saved_before_the_work_orders_says_it_has_none(user:
     await user.should_see(NO_WORK_ORDERS)
     assert _shown_estimates(user) == [[]]
     await user.should_see("0,00 €")
+
+
+@pytest.fixture
+def swapped_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer, where the 140-102 is before the 140-101."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    block = '[[categoria.orden]]\ncodigo = "{code}"\n'
+    first, second = block.format(code="140-101"), block.format(code="140-102")
+    start = text.index(first)
+    middle = text.index(second)
+    end = text.index("[[categoria.orden]]", middle + 1)
+    swapped = text[:start] + text[middle:end] + text[start:middle] + text[end:]
+    own_dir = tmp_path / "config"
+    own_dir.mkdir()
+    (own_dir / "catalogos.toml").write_text(swapped, encoding="utf-8")
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(own_dir))
+
+
+def _codes(rows: list[list[str]]) -> list[str]:
+    return [row[0] for row in rows]
+
+
+async def test_the_work_orders_follow_the_order_of_the_catalog_even_if_it_is_not_that_of_the_codes(
+    swapped_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-41, RF-21: the 140-102 before the 140-101 in the catalog file is the order the deliverable shows."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    [rows] = _shown_estimates(user)
+    assert _codes(rows)[:4] == ["140-100", "140-102", "140-101", "140-103"]
+    assert _codes(rows)[4:] == [f"140-{number}" for number in range(104, 112)]
+
+
+async def test_the_deliverable_that_was_already_there_follows_the_new_place_of_the_work_orders(
+    swapped_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-39, RF-41, RF-21: a job saved with the old order, with 8 hours in the 140-110, is opened after the catalog has
+    changed and another deliverable is added: both are shown in the new order, and the first keeps its hours."""
+    _store(data_dir, _deliverable_with_hours({"140-110": "8"}))
+    await user.open("/encargo/20260031")
+    [before] = _shown_estimates(user)
+    assert _codes(before)[:4] == ["140-100", "140-101", "140-102", "140-103"]
+
+    _add(user, INTERIOR)
+
+    first, second = _shown_estimates(user)
+    assert _codes(first) == _codes(second)
+    assert _codes(second)[:4] == ["140-100", "140-102", "140-101", "140-103"]
+    assert {row[0]: row for row in first}["140-110"][2:] == ["8 h", "7,00 €/h", "56,00 €"]
+    assert all(row[2] == "" for row in second)
+    await user.open("/encargo/20260031")
+    assert _shown_estimates(user) == [first, second]

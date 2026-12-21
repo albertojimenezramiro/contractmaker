@@ -34,6 +34,7 @@ class DeliverableList(ui.column):
         self._saver = saver
         # Two deliverables with the same data are different keys: they are compared by identity.
         self._row_of: dict[Deliverable, ui.column] = {}
+        self._estimate_of: dict[Deliverable, DeliverableEstimate] = {}
         with self:
             ui.label("Entregables").classes("text-h6")
             self._empty = EmptyState(NO_DELIVERABLES)
@@ -67,10 +68,14 @@ class DeliverableList(ui.column):
         deliverables = self._job.deliverables
         for gone in self._row_of.keys() - set(deliverables):
             self._row_of.pop(gone).delete()
+            del self._estimate_of[gone]
         with self._rows:
             for deliverable in deliverables:
                 if deliverable not in self._row_of:
                     self._row_of[deliverable] = self._draw(deliverable)
+        # Adding a deliverable may put the work orders of the others in the place the catalog has now (RF-41).
+        for estimate in self._estimate_of.values():
+            estimate.refresh()
         self._empty.set_visibility(not deliverables)
         self._rows.set_visibility(bool(deliverables))
 
@@ -89,5 +94,5 @@ class DeliverableList(ui.column):
                 ui.button("Quitar").props("flat").on(
                     "click", lambda: self._remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
                 )
-            DeliverableEstimate(deliverable)
+            self._estimate_of[deliverable] = DeliverableEstimate(deliverable)
         return block
