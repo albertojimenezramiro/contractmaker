@@ -51,8 +51,9 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   (ADR-0016).
 - Configuración en TOML (ADR-0009). Arranque con el script de arranque (ADR-0015).
 - Tests con pytest en tres niveles (`tests/domain`, `tests/integration`,
-  `tests/ui`); cada test cita en su nombre o docstring el RF o RNF que prueba, o el
-  ADR si es un test técnico que no prueba ningún RF (ADR-0010). Lint y formato con Ruff
+  `tests/ui`) y, aparte, una capa con navegador real en `tests/browser` (ADR-0021);
+  cada test cita en su nombre o docstring el RF o RNF que prueba, o el ADR si es un
+  test técnico que no prueba ningún RF (ADR-0010). Lint y formato con Ruff
   (ADR-0011).
 - Ante una duda sobre la API de NiceGUI, se consulta la guía que trae el paquete
   instalado, que corresponde a nuestra versión:
@@ -103,7 +104,7 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   en verde.
 - Commits solo cuando el usuario los pida. Excepción: al implementar un cambio de
   OpenSpec, el agente hace un commit al terminar cada tarea de `tasks.md`, solo si
-  `tests.sh` pasa (antes de que exista, si lo que hay arranca).
+  `tests.sh` pasa.
 - El push de una rama de trabajo lo hace el agente al terminar cada ticket, después de
   comprobar que el diff no lleva una firma, un IBAN ni un email reales. Nunca a `main`,
   nunca con `--force` y sin borrar ramas remotas. La fusión la hace el usuario.
