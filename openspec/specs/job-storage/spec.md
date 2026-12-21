@@ -69,6 +69,22 @@ de golpe.
 - **WHEN** el proceso se mata con `SIGKILL`
 - **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 pide ese documento
 
+#### Scenario: Las órdenes de cada entregable se conservan con sus horas
+- **GIVEN** un encargo guardado con dos «Perspectiva peatonal interior», la primera con 0,7 horas en la 140-108 y 8 en la 140-110 y la segunda sin horas
+- **WHEN** se lee del directorio de datos, al abrirlo o al listar los encargos
+- **THEN** cada entregable tiene sus órdenes de la 140-100 a la 140-111, con la descripción y la tarifa con las que entraron en el encargo
+- **AND** la primera tiene 0,7 horas en la 140-108 y 8 en la 140-110, exactas, y la segunda no tiene horas
+
+#### Scenario: Las órdenes no dependen del catálogo
+- **GIVEN** un encargo guardado con una «Perspectiva peatonal interior» cuya 140-100 entró a 22,00 €/h
+- **WHEN** la 140-100 se cambia, se borra o se pone en otro lugar del catálogo y la herramienta se reinicia
+- **THEN** la 140-100 de ese entregable conserva la descripción y la tarifa de 22,00 €/h con las que entró, y su lugar hasta que se añade otro entregable con esa orden
+
+#### Scenario: Cierre forzado después de escribir unas horas
+- **GIVEN** un proceso que acaba de poner 8 horas en la 140-110 de un entregable del encargo 20260031, y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, la 140-110 de ese entregable tiene 8 horas
+
 #### Scenario: La documentación no depende del catálogo
 - **GIVEN** un encargo guardado que pide «Plano arquitectónico ortogonal de planta…»
 - **WHEN** ese tipo se cambia o se borra del catálogo y la herramienta se reinicia
@@ -83,7 +99,7 @@ conoce la herramienta, MUST NOT arrancar.
 #### Scenario: Directorio de datos nuevo
 - **GIVEN** un directorio de datos vacío
 - **WHEN** arranca la herramienta
-- **THEN** crea la base de datos con el esquema de la última versión, la 4
+- **THEN** crea la base de datos con el esquema de la última versión, la 5
 
 #### Scenario: Migración pendiente
 - **GIVEN** una base de datos en la versión 1 con encargos y una migración a la versión 2
@@ -109,6 +125,11 @@ conoce la herramienta, MUST NOT arrancar.
 - **GIVEN** una base de datos en la versión 3 con el encargo 20260025 de «Interiorismos García» y un entregable con la nota «Vista de zona de baño»
 - **WHEN** arranca la herramienta
 - **THEN** queda una copia en la versión 3 junto a ella, y el encargo 20260025 conserva sus datos y su entregable con la nota, sin documentación
+
+#### Scenario: Base de datos anterior a las órdenes de trabajo
+- **GIVEN** una base de datos en la versión 4 con el encargo 20260025 de «Interiorismos García», un entregable con la nota «Vista de zona de baño» y un documento
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 4 junto a ella, y el encargo 20260025 conserva sus datos, su documento y su entregable con la nota, sin órdenes de trabajo
 
 ### Requirement: Una sola instancia de cada encargo
 Todas las pestañas abiertas SHALL trabajar sobre la misma instancia de cada encargo, de
@@ -156,6 +177,27 @@ modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho 
 - **WHEN** en la segunda, que todavía lo muestra marcado, el diseñador lo desmarca
 - **THEN** la casilla queda sin marcar
 - **AND** al leer el encargo del directorio de datos, solo pide el de alzado
+
+#### Scenario: Dos pestañas escriben horas en órdenes distintas
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior» sin horas, abierto en dos pestañas
+- **WHEN** el diseñador escribe 8 horas en la 140-110 en una pestaña y 0,5 en la 140-111 en la otra
+- **THEN** al leer el encargo del directorio de datos, el entregable tiene las dos horas
+
+#### Scenario: Dos pestañas escriben horas en la misma orden
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior» sin horas, abierto en dos pestañas
+- **WHEN** el diseñador escribe 8 horas en la 140-110 en una pestaña y, después, 7 en la misma orden en la otra
+- **THEN** al leer el encargo del directorio de datos, la 140-110 tiene 7 horas
+
+#### Scenario: Una pestaña con unas horas antiguas no las devuelve
+- **GIVEN** el encargo 20260031 abierto en dos pestañas, y que en la primera se han puesto 8 horas en la 140-110 de un entregable que la segunda todavía muestra sin horas
+- **WHEN** en la segunda el diseñador entra en el campo de esa orden y sale sin cambiarlo
+- **THEN** al leer el encargo del directorio de datos, la 140-110 tiene 8 horas
+
+#### Scenario: Una pestaña escribe horas en un entregable que se ha quitado en otra
+- **GIVEN** el encargo 20260031, con dos «Perspectiva peatonal interior», abierto en dos pestañas, y que en la primera se ha quitado el primer entregable
+- **WHEN** en la segunda, que todavía muestra los dos, el diseñador escribe horas en una orden del que ya no está y sale del campo
+- **THEN** ese entregable desaparece también de la segunda pestaña
+- **AND** al leer el encargo del directorio de datos, solo tiene el otro entregable, con las horas que tenía
 
 ### Requirement: Modo de demostración
 Si la aplicación arranca sin directorio de datos, SHALL usar una base de datos dentro del
@@ -205,12 +247,27 @@ consumir su número de contrato.
 - **THEN** falla con el error de encargo no guardado y en la base de datos sigue el cliente «Interiorismos García»
 
 #### Scenario: Un fallo a mitad del guardado no deja nada a medias
-- **GIVEN** el encargo 20260031 guardado con dos entregables y dos documentos, y que se le han cambiado el cliente, los entregables y la documentación
+- **GIVEN** el encargo 20260031 guardado con dos entregables con horas y dos documentos, y que se le han cambiado el cliente, los entregables, sus horas y la documentación
 - **WHEN** se guarda y la base de datos falla después de haber escrito una parte
 - **THEN** falla con el error de encargo no guardado
-- **AND** en la base de datos siguen el cliente, los dos entregables y los dos documentos anteriores
+- **AND** en la base de datos siguen el cliente, los dos entregables con sus horas y los dos documentos anteriores
 
 #### Scenario: Después de un fallo se puede volver a guardar
 - **GIVEN** que guardar un encargo acaba de fallar, en cualquier punto, incluida la confirmación de la transacción
 - **WHEN** la base de datos vuelve a admitir escrituras y se guarda el encargo
-- **THEN** se guarda entero, con sus entregables y su documentación
+- **THEN** se guarda entero, con sus entregables, sus horas y su documentación
+
+### Requirement: Las horas no pasan de un entregable a otro
+Las horas guardadas de un entregable MUST quedarse en ese entregable al guardar el encargo,
+también después de quitar otro, y la base de datos MUST rechazar unas horas cuyo
+entregable, o cuya orden fijada en el encargo, no exista (RF-14, RNF-7).
+
+#### Scenario: Quitar un entregable no mueve las horas de otro
+- **GIVEN** un encargo guardado con tres «Perspectiva peatonal interior», con 1, 2 y 3 horas en la 140-110
+- **WHEN** se quita el primero, se guarda, se añade otra sin horas y se vuelve a guardar
+- **THEN** al leerlo del directorio de datos, los entregables tienen, en orden, 2 horas, 3 horas y ninguna
+
+#### Scenario: Unas horas sin su entregable se rechazan
+- **GIVEN** la base de datos de la herramienta
+- **WHEN** se intenta guardar en ella, por fuera del repositorio, unas horas de un entregable que no existe, o de una orden que no está fijada en el encargo
+- **THEN** la base de datos lo rechaza con un error de clave foránea
