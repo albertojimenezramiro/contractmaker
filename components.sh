@@ -5,7 +5,8 @@
 set -eu
 script_dir=$(cd "$(dirname "$0")" && pwd)
 
-docker build --target test --tag contractmaker:test "$script_dir"
+. "$script_dir/docker-build.sh"
+build_image contractmaker:test --target test "$script_dir"
 
 tty_flags=""
 if [ -t 0 ] && [ -t 1 ]; then
