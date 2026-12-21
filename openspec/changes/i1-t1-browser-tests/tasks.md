@@ -35,7 +35,7 @@ código en inglés, con tipos y con Ruff.
   `./tests.sh` pasa y muestra el mensaje del paso nuevo; con `pip install playwright`
   añadido a la etapa `base` a modo de prueba, `./tests.sh` termina con un código distinto
   de 0 y dice que la imagen de producción lleva Playwright (se deshace sin commit).
-- [ ] 1.7 Añadir a `.github/workflows/ci.yml` el trabajo `browser`, independiente de
+- [x] 1.7 Añadir a `.github/workflows/ci.yml` el trabajo `browser`, independiente de
   `checks`, con `timeout-minutes: 15`, que ejecuta `./tests-browser.sh` (D5). Se verifica
   con: el YAML se carga, tiene los dos trabajos y ninguno lleva `needs`; el resultado real
   se ve en GitHub tras el push.

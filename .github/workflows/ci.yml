@@ -1,4 +1,4 @@
-# Runs the same checks as locally (tests.sh) on every push and pull request (ADR-0011).
+# Runs the same checks as locally (tests.sh and tests-browser.sh) on every push and pull request (ADR-0011, ADR-0021).
 name: CI
 
 on:
@@ -16,3 +16,12 @@ jobs:
       - uses: actions/checkout@v7
       - name: Lint, tests and smoke test
         run: ./tests.sh
+
+  # A job of its own, with no "needs": it fails apart from checks, and both run at the same time (ADR-0021).
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Real-browser tests
+        run: ./tests-browser.sh
