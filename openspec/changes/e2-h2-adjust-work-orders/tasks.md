@@ -9,7 +9,7 @@ que cambien ficheros.
 
 ## 1. E2-H2.T1 · Añadir y quitar órdenes de un entregable
 
-- [ ] 1.1 Añadir `Job.add_work_order` y `DuplicateWorkOrderError`, con la regla de la orden
+- [x] 1.1 Añadir `Job.add_work_order` y `DuplicateWorkOrderError`, con la regla de la orden
   fijada y de su lugar compartida con `add_deliverable` (design, decisión 1). Tests en
   `tests/domain/test_job.py` (RF-14, RF-39, RF-41, RF-40): con las horas de CA-1, la 130-100
   con 0,1 h, la 130-102 con 0,2 y la 150-102 con 0,7 dan 2,20, 4,40 y 15,40 € y el

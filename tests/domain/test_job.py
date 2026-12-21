@@ -1,6 +1,7 @@
 """The minimal job and its lock while it has a generated PDF (ADR-0016)."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -13,6 +14,7 @@ from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
     Deliverable,
     DuplicateRequiredDocumentError,
+    DuplicateWorkOrderError,
     EstimateLine,
     Job,
     JobLockedError,
@@ -125,6 +127,7 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.remove_deliverable(job.deliverables[0]),
         lambda job: job.set_deliverable_note(job.deliverables[0], "Otra"),
         lambda job: job.set_hours(job.deliverables[0], "140-100", Decimal(8)),
+        lambda job: job.add_work_order(job.deliverables[0], FURNITURE_150_102),
         lambda job: job.add_required_document(ELEVATION),
         lambda job: job.remove_required_document(PLAN.description),
     ],
@@ -136,6 +139,7 @@ def test_draft_job_accepts_changes() -> None:
         "remove deliverable",
         "note",
         "hours",
+        "add work order",
         "add document",
         "remove document",
     ],
@@ -435,6 +439,10 @@ SAMPLE_WORK_ORDERS = tuple(
     for number in range(100, 112)
 )
 FULL = DeliverableType("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", SAMPLE_WORK_ORDERS)
+# Work orders of other categories, placed as in the sample catalog: the 130 before the 140 and the 150 after it.
+MODELLING_130_100 = WorkOrder("130-100", "Modelado – Dirección", Decimal("22.00"), 5)
+MODELLING_130_102 = WorkOrder("130-102", "Modelado – Ortogonal", Decimal("22.00"), 7)
+FURNITURE_150_102 = WorkOrder("150-102", "Modelado mobiliario – Modelado ortogonal", Decimal("22.00"), 25)
 
 
 def test_a_new_deliverable_brings_the_default_work_orders_of_its_type_without_hours() -> None:
@@ -775,3 +783,145 @@ def test_the_same_work_order_can_be_in_two_deliverables_of_the_job() -> None:
     job = Job(ContractNumber(2026, 31), deliverables=[first, second])
 
     assert [str(each.amount()) for each in job.deliverables] == ["56.00", "7.00"]
+
+
+def _lines(deliverable: Deliverable) -> list[str]:
+    return [line.work_order.code for line in deliverable.estimate_lines]
+
+
+def _full_with_hours_of_ca_1() -> tuple[Job, Deliverable]:
+    """The "Perspectiva peatonal interior" of CA-1 of E2-H2, which comes to 137,40 €, with the 140 at the place the
+    sample catalog gives it once it has the 29 work orders."""
+    job = Job(ContractNumber(2026, 31))
+    placed = tuple(replace(work_order, position=work_order.position + 10) for work_order in SAMPLE_WORK_ORDERS)
+    deliverable = job.add_deliverable(DeliverableType("Perspectiva peatonal interior", "Perspectiva…", placed))
+    for code, hours in {
+        "140-100": "1",
+        "140-102": "0.3",
+        "140-103": "0.3",
+        "140-104": "0.2",
+        "140-105": "0.5",
+        "140-108": "0.7",
+        "140-109": "0.2",
+        "140-110": "8",
+        "140-111": "0.5",
+    }.items():
+        job.set_hours(deliverable, code, Decimal(hours))
+    return job, deliverable
+
+
+def test_work_orders_of_other_categories_are_added_to_a_deliverable_with_their_amounts() -> None:
+    """RF-14, RF-41, CA-1: the 130-100 with 0,1 h, the 130-102 with 0,2 and the 150-102 with 0,7 come to 2,20, 4,40 and
+    15,40 €, and the deliverable to 159,40 €."""
+    job, deliverable = _full_with_hours_of_ca_1()
+    assert str(deliverable.amount()) == "137.40"
+
+    for work_order, hours in ((MODELLING_130_100, "0.1"), (MODELLING_130_102, "0.2"), (FURNITURE_150_102, "0.7")):
+        job.add_work_order(deliverable, work_order)
+        job.set_hours(deliverable, work_order.code, Decimal(hours))
+
+    amounts = {line.work_order.code: str(line.amount()) for line in deliverable.estimate_lines}
+    assert [amounts["130-100"], amounts["130-102"], amounts["150-102"]] == ["2.20", "4.40", "15.40"]
+    assert str(deliverable.amount()) == "159.40"
+
+
+def test_an_added_work_order_comes_in_without_hours_with_the_description_and_rate_it_is_given() -> None:
+    """RF-14, RF-41, CA-2: it gives back its line, worth 0,00 €, and the deliverable is not worth more."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(FULL)
+
+    line = job.add_work_order(deliverable, FURNITURE_150_102)
+
+    assert line == EstimateLine(FURNITURE_150_102, Decimal(0))
+    assert deliverable.estimate_lines[-1] == line
+    assert str(line.amount()) == "0.00"
+    assert str(deliverable.amount()) == "0.00"
+    assert not deliverable.has_hours
+
+
+def test_the_work_orders_added_go_in_the_order_of_the_catalog_and_not_in_the_order_added() -> None:
+    """RF-41, CA-3: the 150-102 and then the 130-102 end up as the 130-102, the 140 and the 150-102."""
+    job, deliverable = _full_with_hours_of_ca_1()
+
+    job.add_work_order(deliverable, FURNITURE_150_102)
+    job.add_work_order(deliverable, MODELLING_130_102)
+
+    assert _lines(deliverable) == ["130-102", *(f"140-{number}" for number in range(100, 112)), "150-102"]
+
+
+def test_a_work_order_the_deliverable_already_has_is_not_added_again() -> None:
+    """RF-14, CA-6: it is an error and nothing changes, neither its hours nor the others."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(FULL)
+    job.set_hours(deliverable, "140-110", Decimal("8"))
+    before = deliverable.estimate_lines
+
+    with pytest.raises(DuplicateWorkOrderError, match="140-110"):
+        job.add_work_order(deliverable, RENDERING)
+
+    assert deliverable.estimate_lines == before
+    assert _hours(deliverable)["140-110"] == Decimal("8")
+
+
+def test_a_work_order_one_deliverable_has_can_be_added_to_another() -> None:
+    """RF-14, CA-6: each deliverable has its own hours for the same work order."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(DeliverableType("Planta", "Planta a…", ()))
+    job.set_hours(first, "140-110", Decimal("8"))
+
+    job.add_work_order(second, RENDERING)
+
+    assert _hours(second) == {"140-110": Decimal(0)}
+    assert _hours(first)["140-110"] == Decimal("8")
+
+
+def test_an_added_work_order_takes_the_description_and_rate_another_deliverable_has_it_with() -> None:
+    """RF-39: the 140-110 of the catalog is now at 25,00 €/h, but the job keeps it at 7,00 €/h while a deliverable has it."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(FULL)
+    second = job.add_deliverable(DeliverableType("Planta", "Planta a…", ()))
+    changed = replace(RENDERING, description="Render – Renderizado (nueva)", rate=Decimal("25.00"))
+
+    line = job.add_work_order(second, changed)
+
+    assert line.work_order == RENDERING
+
+
+def test_a_work_order_no_deliverable_has_is_added_with_the_description_and_rate_it_is_given() -> None:
+    """RF-39, CA-11: with nobody having it, it comes in as the catalog has it now."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(DeliverableType("Planta", "Planta a…", ()))
+    changed = replace(RENDERING, rate=Decimal("25.00"))
+
+    line = job.add_work_order(deliverable, changed)
+
+    assert line.work_order == changed
+
+
+def test_adding_a_work_order_puts_its_place_up_to_date_in_all_the_deliverables_that_have_it() -> None:
+    """RF-39, RF-41: the catalog put the 150 before the 140; the 150-102 of the first deliverable moves with the one
+    that comes in on the second, and keeps its 0,7 h and its rate."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    job.add_work_order(first, FURNITURE_150_102)
+    job.set_hours(first, "150-102", Decimal("0.7"))
+    moved = replace(FURNITURE_150_102, position=0, rate=Decimal("30.00"))
+
+    line = job.add_work_order(second, moved)
+
+    assert line.work_order == replace(FURNITURE_150_102, position=0)
+    assert _lines(first)[0] == _lines(second)[0] == "150-102"
+    assert first.estimate_lines[0].work_order == line.work_order
+    assert _hours(first)["150-102"] == Decimal("0.7")
+
+
+def test_adding_a_work_order_to_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
+    """RF-14: for example because it was removed in another tab."""
+    job = Job(ContractNumber(2026, 31))
+    removed = job.add_deliverable(FULL)
+    job.remove_deliverable(removed)
+
+    with pytest.raises(UnknownDeliverableError):
+        job.add_work_order(removed, FURNITURE_150_102)
+
+    assert "150-102" not in _lines(removed)

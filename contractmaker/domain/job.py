@@ -40,6 +40,10 @@ class UnknownWorkOrderError(Exception):
     """The deliverable does not have that work order."""
 
 
+class DuplicateWorkOrderError(Exception):
+    """The deliverable already has that work order, for example because it was added in another tab."""
+
+
 class NoteTooLongError(ValueError):
     """A note with more than NOTE_MAX_LENGTH characters."""
 
@@ -149,6 +153,10 @@ class Deliverable:
             ),
             key=_catalog_order,
         )
+
+    def _add_line(self, line: EstimateLine) -> None:
+        """For its job only: puts the line in its place in the order of the catalog."""
+        self._estimate_lines = sorted([*self._estimate_lines, line], key=_catalog_order)
 
     def _set_hours(self, code: str, hours: Decimal) -> None:
         """For its job only: puts in the place of the line with that code another with those hours. Raises
@@ -261,18 +269,30 @@ class Job:
         the order of the current catalog (RF-41). The ones the type does not bring keep theirs.
         """
         self._check_unlocked()
-        pinned = self._pinned_work_orders()
-        work_orders = [
-            replace(pinned[work_order.code], position=work_order.position) if work_order.code in pinned else work_order
-            for work_order in deliverable_type.default_work_orders
-        ]
+        work_orders = self._as_the_job_keeps(deliverable_type.default_work_orders)
         lines = [EstimateLine(work_order, Decimal(0)) for work_order in work_orders]
         deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description, estimate_lines=lines)
-        for work_order in work_orders:
-            for each in self._deliverables:
-                each._replace_work_order(work_order)
+        self._update_places(work_orders)
         self._deliverables.append(deliverable)
         return deliverable
+
+    def add_work_order(self, deliverable: Deliverable, work_order: WorkOrder) -> EstimateLine:
+        """Add that work order, without hours, to that deliverable and to no other, in its place in the order of the
+        catalog. Raises UnknownDeliverableError if the deliverable is not in the job, and DuplicateWorkOrderError, and
+        changes nothing, if it already has that work order.
+
+        As in add_deliverable, a work order the job already has keeps its description and its rate (RF-39), and its
+        place is brought up to date in all the deliverables that have it, without touching their hours (RF-41).
+        """
+        self._check_unlocked()
+        self._check_contains(deliverable)
+        if any(line.work_order.code == work_order.code for line in deliverable.estimate_lines):
+            raise DuplicateWorkOrderError(work_order.code)
+        [kept] = self._as_the_job_keeps([work_order])
+        self._update_places([kept])
+        line = EstimateLine(kept, Decimal(0))
+        deliverable._add_line(line)
+        return line
 
     def set_deliverable_note(self, deliverable: Deliverable, note: str) -> None:
         """Change the note of that deliverable and of no other. Raises UnknownDeliverableError if it is not in the job,
@@ -332,6 +352,21 @@ class Job:
                 if pinned.setdefault(line.work_order.code, line.work_order) != line.work_order:
                     raise ValueError(f"the work order {line.work_order.code} has two versions in the job")
         return pinned
+
+    def _as_the_job_keeps(self, work_orders: Iterable[WorkOrder]) -> list[WorkOrder]:
+        """Those work orders as they go into a deliverable: one the job already has keeps its description and its rate
+        (RF-39) but takes the place the catalog gives it now (RF-41); the others come as they are given."""
+        pinned = self._pinned_work_orders()
+        return [
+            replace(pinned[work_order.code], position=work_order.position) if work_order.code in pinned else work_order
+            for work_order in work_orders
+        ]
+
+    def _update_places(self, work_orders: Iterable[WorkOrder]) -> None:
+        """Puts those work orders in all the deliverables that have them, without touching their hours."""
+        for work_order in work_orders:
+            for each in self._deliverables:
+                each._replace_work_order(work_order)
 
     def _check_unlocked(self) -> None:
         if self._status is JobStatus.PDF_GENERATED:
