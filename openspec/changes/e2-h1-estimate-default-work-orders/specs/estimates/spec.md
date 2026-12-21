@@ -67,6 +67,18 @@ entregable del encargo la tiene ya, al volver a entrar SHALL tomar las del catá
 - **WHEN** el diseñador quita ese entregable y añade otra «Perspectiva peatonal interior»
 - **THEN** la 140-100 del entregable nuevo está a 25,00 €/h
 
+### Requirement: El lugar de una orden se pone al día con el catálogo
+Al contrario que la descripción y la tarifa, el lugar de una orden en el catálogo no queda
+fijado: al entrar un entregable con una orden que el encargo ya tiene, SHALL ponerse al día
+su lugar en todos los entregables del encargo, sin tocar sus horas, para que sigan el orden
+del catálogo actual (RF-41).
+
+#### Scenario: Un cambio de lugar en el catálogo se aplica al añadir otro entregable
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con 8 horas en la 140-110, y que después la 140-102 se ha puesto antes de la 140-101 en el fichero del catálogo y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade al encargo otra «Perspectiva peatonal interior»
+- **THEN** el entregable nuevo muestra la 140-100, la 140-102, la 140-101 y después las órdenes de la 140-103 a la 140-111
+- **AND** el primero se muestra igual, con sus 8 horas en la 140-110
+
 ### Requirement: Escribir las horas de una orden
 Las horas de cada orden SHALL escribirse en su campo de la página del encargo, y se
 guardan al salir del campo, solo si han cambiado. Cada entregable MUST tener sus propias

@@ -63,7 +63,8 @@ entregable.
   `hours` (`Decimal`; 0 es «sin horas»). `amount()` llama a
   `calculation.work_order_amount`.
 - `Deliverable` recibe en su constructor sus `estimate_lines` y las da en el orden del
-  catálogo: por `position` de su `WorkOrder` y, si dos empatan, por código.
+  catálogo: por `position` de su `WorkOrder` y, si dos empatan, por código. El constructor
+  rechaza con `ValueError` dos líneas con el mismo código.
   `amount()` suma los importes de sus líneas sin volver a redondear, y `has_hours` dice si
   alguna tiene horas. Cambiar unas horas sustituye la línea; solo lo hace su encargo.
 - `Job.add_deliverable(deliverable_type)` crea una línea sin horas por cada orden habitual
@@ -88,11 +89,24 @@ entregable.
 Las órdenes van en el orden del catálogo, el de las órdenes en el fichero, y no en el de la
 lista `ordenes_habituales` del tipo, porque E2-H2 añade órdenes de otras categorías que no
 están en esa lista (CA-3, CA-8). Es el criterio de la documentación (RF-12): cada orden
-guarda su `position` y reordenar el catálogo después no mueve lo que el encargo ya tiene. Un
-empate solo puede salir si el catálogo cambia entre dos entregables, y lo deshace el código.
-Lo decidió el usuario el 21/12/2026, al revisar E2-H1.T1 (hallazgo R-2), para que el ticket,
-las specs y el diseño digan lo mismo; en el catálogo de ejemplo coincide con el orden por
-código.
+guarda su `position`. Lo decidió el usuario el 21/12/2026, al revisar E2-H1.T1 (hallazgo
+R-2), para que el ticket, las specs y el diseño digan lo mismo; en el catálogo de ejemplo
+coincide con el orden por código.
+
+Al contrario que la descripción y la tarifa, el lugar no se queda fijado: si el encargo ya
+tiene una orden con otro lugar, `add_deliverable` pone el del catálogo actual en esa orden en
+todos los entregables que la tienen, sin tocar sus horas (hallazgo AR-3 de la segunda
+revisión de E2-H1.T1). Si no, el entregable nuevo saldría ordenado con lugares de dos
+versiones del fichero, que no son el orden de ninguno. Lo decidió el usuario el 21/12/2026.
+Un empate solo puede salir si el catálogo ha cambiado y la orden aún no ha vuelto a entrar,
+y lo deshace el código.
+
+- **Límite conocido:** se ponen al día las órdenes habituales del tipo que entra, que es lo
+  que `add_deliverable` conoce. Las demás órdenes del encargo conservan su lugar hasta que
+  una operación que conozca el catálogo entero las ponga al día. Lo tiene que tener en
+  cuenta E2-H2 al añadir una orden de otra categoría (CA-3).
+- **Alternativa:** dejar el lugar fijado, como la descripción y la tarifa. Descartada: con
+  un catálogo que gana órdenes por delante, un entregable nuevo sale con un orden mezclado.
 
 - **Alternativa:** ordenar por código, sin guardar nada más. Es lo que decía E2-H2 (CA-3),
   pero el ticket de E2-H1 ya decía «en el orden del catálogo».
@@ -240,9 +254,9 @@ En `ui/base.py`, como reserva la guía:
   22,00 €/h, con la suma de dos órdenes que no cabe y con un producto que se redondearía en
   silencio.
 - [Las órdenes de un entregable podrían salir en otro orden al leerlas, o moverse si se
-  reordena el catálogo] → Cada orden guarda su `position`; tests con un catálogo en el que
-  la 140-102 va antes que la 140-101, con el orden de la lista del tipo distinto, y con un
-  catálogo reordenado después de guardar el encargo.
+  reordena el catálogo] → Cada orden guarda su `position` y `add_deliverable` la pone al día;
+  tests con un catálogo en el que la 140-102 va antes que la 140-101, con el orden de la lista
+  del tipo distinto, y con un catálogo reordenado después de añadir un entregable.
 - [Un céntimo de diferencia no hace fallar nada] → Los casos de 7,425, 14,86 € y 117,60 €
   están en los tests del dominio, no solo en pantalla.
 - [Si la tarifa se leyera del catálogo cada vez, todo funcionaría hasta que cambiara] →

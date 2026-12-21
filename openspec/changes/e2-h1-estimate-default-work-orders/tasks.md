@@ -77,7 +77,25 @@ commit salvo que cambien ficheros.
   `ordenes_habituales` del tipo no cuenta; dos órdenes con la misma posición van por código;
   un segundo entregable conserva la posición ya fijada aunque el catálogo haya movido la
   orden. Se verifica con `./tests.sh` en verde.
-- [x] 1.10 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [ ] 1.10 Poner al día el lugar de una orden al añadir un entregable (design, decisión 2;
+  hallazgo AR-3 de la segunda revisión adversarial de E2-H1.T1, decidido por el usuario).
+  En `Job.add_deliverable`, si el encargo ya tiene una orden con otro lugar, ponerle el del
+  catálogo actual en todos sus entregables, sin tocar su descripción, su tarifa ni sus
+  horas. Tests en `tests/domain/test_job.py` (RF-39, RF-41): con la 140-103 fijada en el
+  lugar 3 y el catálogo con la 140-104 en el 4 y la 140-103 en el 5, el entregable nuevo da
+  la 140-104 y después la 140-103, igual que otro encargo; el entregable que ya estaba se
+  reordena con sus horas intactas; la descripción y la tarifa fijadas no cambian; el
+  límite conocido: una orden que el tipo nuevo no trae conserva su lugar. Se verifica con
+  `./tests.sh` en verde.
+- [ ] 1.11 Hacer que `Deliverable` rechace dos líneas con el mismo código, con `ValueError`
+  (hallazgo AR-4 de la segunda revisión; RF-14). Test en `tests/domain/test_job.py` (RF-14)
+  con dos líneas de la 140-110 y con la misma orden en dos entregables, que sí vale. Se
+  verifica con `./tests.sh` en verde.
+- [ ] 1.12 Hacer que `sum_amounts` no pierda un céntimo en silencio con importes negativos,
+  sumando con la trampa `Inexact` (hallazgo AR-5 de la segunda revisión; RNF-3, ADR-0012).
+  Test en `tests/domain/test_calculation.py` con `99999999999999999999999999.99`, `0.02` y
+  `-1.00`, que da `InvalidQuantityError`. Se verifica con `./tests.sh` en verde.
+- [ ] 1.13 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (las notas de E1-H2 resueltas en el design y
   quitadas del README de E2).
   - Comprobado el 21/12/2026, con 600 tests en `./tests.sh` y 10 commits con el ámbito

@@ -89,7 +89,7 @@ de golpe.
 #### Scenario: Las órdenes no dependen del catálogo
 - **GIVEN** un encargo guardado con una «Perspectiva peatonal interior» cuya 140-100 entró a 22,00 €/h
 - **WHEN** la 140-100 se cambia, se borra o se pone en otro lugar del catálogo y la herramienta se reinicia
-- **THEN** la 140-100 de ese entregable conserva la descripción, la tarifa de 22,00 €/h y el lugar con los que entró
+- **THEN** la 140-100 de ese entregable conserva la descripción y la tarifa de 22,00 €/h con las que entró, y su lugar hasta que se añade otro entregable con esa orden
 
 #### Scenario: Cierre forzado después de escribir unas horas
 - **GIVEN** un proceso que acaba de poner 8 horas en la 140-110 de un entregable del encargo 20260031, y ha confirmado que se ha guardado
