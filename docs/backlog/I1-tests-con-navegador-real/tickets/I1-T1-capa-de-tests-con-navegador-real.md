@@ -38,7 +38,7 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
   casilla pierde el foco (mutantes; ADR-0021). *Tarea 1.9: tabla de mutantes más abajo.*
 - [ ] Se anota cuánto tardan la construcción y la ejecución en GitHub Actions
   (ADR-0021, ADR-0011). *En el equipo: tarea 1.11; falta GitHub Actions.*
-- [ ] Se compara una vez con la imagen oficial de Playwright (tamaño, tiempo y si trae
+- [x] Se compara una vez con la imagen oficial de Playwright (tamaño, tiempo y si trae
   Python 3.14) y se anota el resultado; si no es claramente mejor, se queda la imagen
   propia (ADR-0021). *Tarea 1.10: la oficial trae Python 3.12 y pesa un 60 % más; se queda
   la propia.*
