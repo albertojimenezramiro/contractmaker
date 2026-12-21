@@ -485,3 +485,69 @@ def test_a_line_of_a_deliverable_cannot_be_changed() -> None:
 
     with pytest.raises(AttributeError):
         line.hours = Decimal(8)
+
+
+def _with_rate(deliverable_type: DeliverableType, rate: str) -> DeliverableType:
+    """The same type with the 140-100 at another rate, as if the catalog had changed."""
+    changed = WorkOrder("140-100", "Render - Dirección creativa (nueva)", Decimal(rate))
+    return DeliverableType(deliverable_type.short_name, deliverable_type.description, (changed,))
+
+
+def test_another_deliverable_of_the_job_takes_the_work_order_the_job_already_has() -> None:
+    """RF-39: the 140-100 keeps its description and rate in the job while a deliverable has it, whatever the type brings."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(INTERIOR)
+
+    second = job.add_deliverable(_with_rate(INTERIOR, "25.00"))
+
+    assert [line.work_order for line in second.estimate_lines] == [CREATIVE_DIRECTION]
+
+
+def test_another_job_takes_the_work_order_of_the_type() -> None:
+    """RF-39: what a job keeps is its own, so a job that does not have the 140-100 takes the one of the catalog."""
+    Job(ContractNumber(2026, 31)).add_deliverable(INTERIOR)
+    other = Job(ContractNumber(2026, 32))
+
+    added = other.add_deliverable(_with_rate(INTERIOR, "25.00"))
+
+    assert [line.work_order.rate for line in added.estimate_lines] == [Decimal("25.00")]
+
+
+def test_a_work_order_no_deliverable_has_is_forgotten() -> None:
+    """RF-39: once the only deliverable that had the 140-100 is removed, the next one takes the one of the type."""
+    job = Job(ContractNumber(2026, 31))
+    job.remove_deliverable(job.add_deliverable(INTERIOR))
+
+    added = job.add_deliverable(_with_rate(INTERIOR, "25.00"))
+
+    assert [line.work_order.rate for line in added.estimate_lines] == [Decimal("25.00")]
+
+
+def test_a_work_order_is_kept_while_any_deliverable_has_it() -> None:
+    """RF-39: with two deliverables that have the 140-100, removing the first does not make the job forget it."""
+    job = Job(ContractNumber(2026, 31))
+    first, _ = job.add_deliverable(INTERIOR), job.add_deliverable(INTERIOR)
+    job.remove_deliverable(first)
+
+    added = job.add_deliverable(_with_rate(INTERIOR, "25.00"))
+
+    assert [line.work_order for line in added.estimate_lines] == [CREATIVE_DIRECTION]
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        WorkOrder("140-100", "Render - Dirección creativa", Decimal("25.00")),
+        WorkOrder("140-100", "Otra descripción", Decimal("22.00")),
+    ],
+    ids=["another rate", "another description"],
+)
+def test_a_job_cannot_be_created_with_two_versions_of_the_same_work_order(other: WorkOrder) -> None:
+    """RF-39: a job has one description and one rate for each work order, in all its deliverables."""
+    deliverables = [
+        Deliverable("A", "A a…", estimate_lines=[EstimateLine(CREATIVE_DIRECTION, Decimal(0))]),
+        Deliverable("B", "B a…", estimate_lines=[EstimateLine(other, Decimal(0))]),
+    ]
+
+    with pytest.raises(ValueError, match="140-100"):
+        Job(ContractNumber(2026, 31), deliverables=deliverables)

@@ -149,7 +149,8 @@ class Job:
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
-        the same position in the catalog. Raises DuplicateRequiredDocumentError."""
+        the same position in the catalog. Raises DuplicateRequiredDocumentError, and ValueError if two of its deliverables
+        have the same work order with another description or rate."""
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
@@ -157,6 +158,7 @@ class Job:
         self._status = status
         self._last_pdf_date = last_pdf_date
         self._deliverables = list(deliverables)
+        self._pinned_work_orders()
         # In the order in which they were added, which breaks the ties between equal positions.
         self._required_documents: list[RequiredDocument] = []
         for document in required_documents:
@@ -214,7 +216,11 @@ class Job:
         """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,
         without hours. The same type can be added several times."""
         self._check_unlocked()
-        lines = [EstimateLine(work_order, Decimal(0)) for work_order in deliverable_type.default_work_orders]
+        pinned = self._pinned_work_orders()
+        lines = [
+            EstimateLine(pinned.get(work_order.code, work_order), Decimal(0))
+            for work_order in deliverable_type.default_work_orders
+        ]
         deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description, estimate_lines=lines)
         self._deliverables.append(deliverable)
         return deliverable
@@ -256,6 +262,16 @@ class Job:
     def reopen(self) -> None:
         """Put the job back "en preparación" so that it can be changed."""
         self._status = JobStatus.DRAFT
+
+    def _pinned_work_orders(self) -> dict[str, WorkOrder]:
+        """The work orders the job keeps, by code: those of its deliverables, which are the description and the rate
+        the catalog had when each one came in (RF-39). Raises ValueError if a code has two versions."""
+        pinned: dict[str, WorkOrder] = {}
+        for deliverable in self._deliverables:
+            for line in deliverable.estimate_lines:
+                if pinned.setdefault(line.work_order.code, line.work_order) != line.work_order:
+                    raise ValueError(f"the work order {line.work_order.code} has two descriptions or rates in the job")
+        return pinned
 
     def _check_unlocked(self) -> None:
         if self._status is JobStatus.PDF_GENERATED:

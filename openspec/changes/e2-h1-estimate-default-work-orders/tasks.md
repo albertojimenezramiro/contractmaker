@@ -30,7 +30,7 @@ commit salvo que cambien ficheros.
   código; un tipo sin órdenes da un entregable sin órdenes y 0,00 €; los cuatro scenarios
   de «Importe de un entregable» (`calculations`), con 14,86 € y 117,60 €. Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.4 Fijar en el encargo la descripción y la tarifa de cada orden (decisión 2). Tests
+- [x] 1.4 Fijar en el encargo la descripción y la tarifa de cada orden (decisión 2). Tests
   en `tests/domain/test_job.py` (RF-39): un segundo entregable toma el `WorkOrder` que ya
   tiene el encargo aunque el tipo traiga otra tarifa; otro encargo toma la del tipo; al
   quitar el único entregable que la tenía, el siguiente toma la del tipo; el constructor
