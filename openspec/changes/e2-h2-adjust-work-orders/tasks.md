@@ -34,8 +34,9 @@ que cambien ficheros.
       continua, tras el push del ticket.
     - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan RF-14, RF-39, RF-41 y RF-42,
       y los criterios CA-1 a CA-3, CA-6 a CA-9 y CA-11 que prueban en el dominio.
-    - P-3: pendiente de la revisión adversarial del ticket.
-    - P-4: 1.1 y 1.2 tienen su commit, `feat(E2-H2.T1)`; este, el de las notas.
+    - P-3: una revisión adversarial, PASS; informe en `reports/2026-12-22-adversarial-review-E2-H2.T1.md`.
+      Su único hallazgo (AR-1, Minor) está cerrado con la aprobación del usuario, con un test (`d3cc261`).
+    - P-4: 1.1 y 1.2 tienen su commit, `feat(E2-H2.T1)`; este, el de las notas, y la corrección de AR-1, el suyo.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
     - P-6: `WorkOrder`, `EstimateLine` y `Deliverable` son los de «En código» del glosario; no hay términos
       nuevos (`DuplicateWorkOrderError` y `UnknownWorkOrderError` siguen el nombre de `WorkOrder`).
