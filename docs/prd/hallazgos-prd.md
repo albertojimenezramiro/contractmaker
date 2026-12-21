@@ -1241,7 +1241,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   preguntar) y un motivo. Así el PRD recoge lo que ya decían la guía de interfaz y E2-H1
   (CA-14), y el motivo de RF-39 queda fundado. RF-39 y E1-H4 no cambian.
 
-### H-63 — No se define qué pasa si el mismo encargo está abierto en dos vistas
+### H-63 — No se define qué pasa si el mismo encargo está abierto en dos vistas [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: media. La guía de interfaz cubre que una pestaña
   con un dato antiguo no deshace lo cambiado en otra, pero no el encargo bloqueado.
@@ -1257,6 +1257,12 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** un escenario de aceptación en RF-40 (y en RNF-7): una vista
   desactualizada no puede editar un encargo bloqueado ni pisar un cambio confirmado desde
   otra vista.
+- **Decisión (21/12/2026):** la aceptación de RF-40 añade que, con el encargo abierto en
+  dos ventanas, si en una se genera el PDF, desde la otra no se puede cambiar nada ni
+  generar: el intento no cambia nada y avisa. El umbral de RNF-7 añade que un cambio
+  confirmado solo sustituye el dato que cambia y que, si las dos ventanas cambian el
+  mismo dato, vale el último confirmado. Coincide con la guía de interfaz; RF-4, el
+  glosario y las métricas no cambian.
 
 ### H-64 — El plan B de M-1 rompe su condición de que nada esté decidido de antemano
 

@@ -398,7 +398,9 @@ a «PDF generado».
 - **Aceptación:** al generar el PDF de un encargo en preparación, pasa a «PDF generado» y
   no se puede cambiar ningún dato ni generar el PDF, aunque cambien el catálogo o los
   datos del diseñador. Al volver a ponerlo en preparación se puede editar, y al generar
-  otra vez vuelve a «PDF generado».
+  otra vez vuelve a «PDF generado». Si el encargo está abierto en dos ventanas y en una
+  se genera el PDF, desde la otra no se puede cambiar ningún dato ni generar el PDF: el
+  intento no cambia nada y avisa de que el encargo tiene el PDF generado.
 - **Traza:** Sirve a: JTBD-2, JTBD-4.
 - **Motivo:** un encargo bloqueado coincide siempre con su último PDF, que es el que se
   envía al cliente. Volver a generar sin cambios daría otra fecha del contrato y otra
@@ -949,7 +951,9 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
   campo donde se escribe, o al elegir una opción, añadir o quitar algo.
 - **Umbral:** 0 cambios confirmados perdidos. Cada cambio se guarda automáticamente, sin
   acción del diseñador. Lo que se está escribiendo en un campo en el momento del cierre
-  se puede perder.
+  se puede perder. Un cambio confirmado solo sustituye el dato que cambia: con el encargo
+  abierto en dos ventanas, no deshace lo que se confirmó en la otra en otros datos. Si
+  las dos cambian el mismo dato, vale el último cambio confirmado.
 - **Condición:** cierre inesperado de la herramienta o apagado del equipo, con la
   herramienta arrancada de la forma documentada, que siempre guarda los datos en un
   directorio del equipo. Arrancarla sin ese directorio es un modo de demostración en el
