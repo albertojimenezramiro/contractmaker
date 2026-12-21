@@ -284,7 +284,7 @@ commit salvo que cambien ficheros.
   `docker kill`; CA-13, con un directorio de datos sin escritura y la página desplazada;
   escribir las horas solo con el teclado, pasando de una orden a otra con Tab; dos
   pestañas. Con `./components.sh`, los estados de `HoursField` y `DeliverableEstimate`.
-  - Comprobado el 21/12/2026, con 686 tests en `./tests.sh`, 9 en `./tests-browser.sh` y todos
+  - Comprobado el 21/12/2026, con 690 tests en `./tests.sh`, 9 en `./tests-browser.sh` y todos
     los commits con el ámbito `E2-H1.T4`:
     - A mano, con `./start.sh` y Chrome a 1366 × 768, con un encargo nuevo y un entregable
       «Perspectiva peatonal interior»: CA-3, 0,7 en la 140-108 y 8 en la 140-110 dan 15,40 €,
@@ -317,7 +317,9 @@ commit salvo que cambien ficheros.
     - RNF-5: de 62 a 95 ms en 13 medidas, en Chrome, con 10 entregables de 12 órdenes (umbral de
       1 s); anotado en `docs/prd/mediciones-rnf.md`.
     - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
-    - P-3: la revisión adversarial, en `reports/2026-12-21-adversarial-review-E2-H1.T4.md`.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-21-adversarial-review-E2-H1.T4.md`. Sus cuatro hallazgos (AR-1 y AR-2, Major;
+      AR-3 y AR-4, Minor) están cerrados con la aprobación del usuario.
     - P-4: cada tarea tiene su commit, y cada corrección posterior, el suyo.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
     - P-6: «Horas», «Importe» y «Tarifa» están en el glosario o son nombres corrientes de columna;
