@@ -13,7 +13,7 @@
 ## Criterios de aceptación
 
 **CA-1 — A un entregable se le cargan órdenes de otras categorías** \
-**DADO** que una «Perspectiva peatonal interior» del encargo 20260031 tiene las horas de la «Perspectiva frontal desde la puerta 4K» del contrato 20240024 e importa 137,40 € \
+**DADO** que una «Perspectiva peatonal interior» del encargo 20260031 tiene las horas de la «Perspectiva frontal desde la puerta 4K» del contrato 20240024 (1 h en la 140-100, 0,3 en la 140-102, 0,3 en la 140-103, 0,2 en la 140-104, 0,5 en la 140-105, 0,7 en la 140-108, 0,2 en la 140-109, 8 en la 140-110 y 0,5 en la 140-111) e importa 137,40 € \
 **CUANDO** el diseñador le añade la 130-100 con 0,1 horas, la 130-102 con 0,2 y la 150-102 con 0,7 \
 **ENTONCES** esas órdenes muestran 2,20 €, 4,40 € y 15,40 €, y el entregable pasa a 159,40 €
 
@@ -62,3 +62,9 @@
 **DADO** que el diseñador ha añadido la 130-102 con 0,2 horas a un entregable del encargo 20260031, le ha quitado la 140-109 y ha pasado a otro dato \
 **CUANDO** la herramienta se cierra a la fuerza y el diseñador la vuelve a abrir \
 **ENTONCES** el entregable tiene la 130-102 con 0,2 horas y no tiene la 140-109
+
+**CA-11 — Una orden que ya no está en ningún entregable vuelve a entrar con la tarifa del catálogo** \
+**DADO** que el encargo 20260031 tiene dos «Perspectiva peatonal interior», las dos con la 140-109 a 22,00 €/h \
+**CUANDO** el diseñador quita la 140-109 de la primera, la tarifa de la 140-109 se cambia a 25,00 €/h en el fichero del catálogo, se reinicia la herramienta y el diseñador vuelve a añadir la 140-109 a la primera \
+**ENTONCES** la 140-109 de la primera entra a 22,00 €/h, porque la segunda la conserva \
+**Y** si después la quita de las dos y la vuelve a añadir a una, entra a 25,00 €/h
