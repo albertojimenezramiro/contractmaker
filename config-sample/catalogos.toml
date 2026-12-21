@@ -3,6 +3,72 @@
 # Los decimales se escriben con punto: 22.50, no 22,50.
 
 [[categoria]]
+codigo = "100"
+nombre = "Misc"
+
+[[categoria.orden]]
+codigo = "100-100"
+descripcion = "Misc – Costes fijos de negocio"
+tarifa = 0.00
+
+[[categoria]]
+codigo = "110"
+nombre = "Presupuestos y contratos"
+
+[[categoria.orden]]
+codigo = "110-100"
+descripcion = "Presupuestos – misc"
+tarifa = 0.00
+
+[[categoria.orden]]
+codigo = "110-101"
+descripcion = "Presupuestos – presupuesto para futuro cliente"
+tarifa = 0.00
+
+[[categoria]]
+codigo = "120"
+nombre = "Reuniones, citas, llamadas con clientes"
+
+[[categoria.orden]]
+codigo = "120-100"
+descripcion = "Reuniones – llamada telefónica de/a cliente"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "120-101"
+descripcion = "Reuniones – reunión en persona con cliente"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "120-102"
+descripcion = "Reuniones – reunión/presentación telemática con cliente"
+tarifa = 22.00
+
+[[categoria]]
+codigo = "130"
+nombre = "Modelado arquitectónico e interiorismo"
+
+[[categoria.orden]]
+codigo = "130-100"
+descripcion = "Modelado arquitectónico – Dirección creativa"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "130-101"
+descripcion = "Modelado arquitectónico - Toma de medidas, planos, bocetos, fotos"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "130-102"
+descripcion = "Modelado arquitectónico – Modelado ortogonal"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "130-103"
+descripcion = "Modelado arquitectónico – Modelado orgánico"
+tarifa = 22.00
+
+[[categoria]]
 codigo = "140"
 nombre = "Imagen estática, render"
 
@@ -64,6 +130,49 @@ tarifa = 7.00
 [[categoria.orden]]
 codigo = "140-111"
 descripcion = "Render – Postproducción y generación de entregables"
+tarifa = 22.00
+
+[[categoria]]
+codigo = "150"
+nombre = "Modelado de mobiliario"
+
+[[categoria.orden]]
+codigo = "150-100"
+descripcion = "Modelado mobiliario – Dirección creativa"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "150-101"
+descripcion = "Modelado mobiliario – Toma de medidas, planos, bocetos, fotos"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "150-102"
+descripcion = "Modelado mobiliario – Modelado ortogonal"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "150-103"
+descripcion = "Modelado mobiliario – Modelado orgánico"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "150-104"
+descripcion = "Modelado mobiliario – Adquisición de modelos 3D"
+tarifa = 0.00
+
+[[categoria]]
+codigo = "160"
+nombre = "Documentación técnica"
+
+[[categoria.orden]]
+codigo = "160-100"
+descripcion = "Doc técnica - Creación de plantas y alzados simples"
+tarifa = 22.00
+
+[[categoria.orden]]
+codigo = "160-101"
+descripcion = "Doc técnica – Creación de plantas y alzados acotados"
 tarifa = 22.00
 
 [[entregable]]

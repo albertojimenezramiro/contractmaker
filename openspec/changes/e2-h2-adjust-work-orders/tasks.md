@@ -49,7 +49,7 @@ que cambien ficheros.
 
 ## 2. E2-H2.T2 · Las 29 órdenes de la plantilla en el catálogo
 
-- [ ] 2.1 Poner en `config-sample/catalogos.toml` las 7 categorías y las 29 órdenes de la
+- [x] 2.1 Poner en `config-sample/catalogos.toml` las 7 categorías y las 29 órdenes de la
   plantilla de presupuesto (decisión 2). Tests en `tests/integration/test_configuration.py`
   (RF-32, ADR-0009): las categorías son la 100 a la 160, en ese orden y con sus nombres; las
   29 órdenes tienen, una por una, el código, la descripción y la tarifa de la plantilla, y
