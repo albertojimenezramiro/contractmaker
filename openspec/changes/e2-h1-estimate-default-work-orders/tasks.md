@@ -206,7 +206,7 @@ commit salvo que cambien ficheros.
   órdenes, lo dice; ningún campo en los importes ni en las tarifas. Añadir los dos
   componentes a la guía de interfaz (§4) y, en «Tablas» (§5), la rejilla con un componente
   por fila, con la aprobación del usuario. Se verifica con `./tests.sh` en verde.
-- [ ] 3.2 Ponerlo en `DeliverableList`, debajo de cada entregable (decisión 8), y poner al
+- [x] 3.2 Ponerlo en `DeliverableList`, debajo de cada entregable (decisión 8), y poner al
   día los estados «con entregables» y «con datos» del catálogo. Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-41, RF-21, RF-35, RNF-7,
   ADR-0018): CA-1, también al volver a abrir; CA-2 y el orden del catálogo, con un catálogo

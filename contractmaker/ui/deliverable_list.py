@@ -7,6 +7,7 @@ from nicegui import ui
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, UnknownDeliverableError
 from contractmaker.ui.base import EmptyState
+from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.job_saver import JobSaver, saved_field
 
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
@@ -17,7 +18,8 @@ _NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 
 class DeliverableList(ui.column):
     """The deliverables of a job, in the order in which they were added, or that it has none (RF-9). Each has its note,
-    saved on leaving its field (RF-10), and the button that removes it (RF-11).
+    saved on leaving its field (RF-10), the button that removes it (RF-11) and, below, its work orders with their
+    amounts (RF-21).
 
     A row already drawn is never drawn again: those of the deliverables that are gone are deleted and the new ones are
     added at the end. The click on "Quitar" may arrive before the leaving of the note that was being written in another
@@ -31,7 +33,7 @@ class DeliverableList(ui.column):
         self._job = job
         self._saver = saver
         # Two deliverables with the same data are different keys: they are compared by identity.
-        self._row_of: dict[Deliverable, ui.row] = {}
+        self._row_of: dict[Deliverable, ui.column] = {}
         with self:
             ui.label("Entregables").classes("text-h6")
             self._empty = EmptyState(NO_DELIVERABLES)
@@ -72,18 +74,20 @@ class DeliverableList(ui.column):
         self._empty.set_visibility(not deliverables)
         self._rows.set_visibility(bool(deliverables))
 
-    def _draw(self, deliverable: Deliverable) -> ui.row:
-        with ui.row().classes("items-center") as row:
-            # Wide enough for the longest short name of the sample catalog, so that the notes are in a column.
-            ui.label(deliverable.short_name).classes("w-128")
-            saved_field(
-                "Nota",
-                self._saver,
-                change=lambda note: self._set_note(deliverable, note),
-                current=lambda: deliverable.note,
-                # The browser does not let more be written or pasted.
-            ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
-            ui.button("Quitar").props("flat").on(
-                "click", lambda: self._remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
-            )
-        return row
+    def _draw(self, deliverable: Deliverable) -> ui.column:
+        with ui.column().classes("w-full gap-2") as block:
+            with ui.row().classes("items-center"):
+                # Wide enough for the longest short name of the sample catalog, so that the notes are in a column.
+                ui.label(deliverable.short_name).classes("w-128")
+                saved_field(
+                    "Nota",
+                    self._saver,
+                    change=lambda note: self._set_note(deliverable, note),
+                    current=lambda: deliverable.note,
+                    # The browser does not let more be written or pasted.
+                ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
+                ui.button("Quitar").props("flat").on(
+                    "click", lambda: self._remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
+                )
+            DeliverableEstimate(deliverable)
+        return block

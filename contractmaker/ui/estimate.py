@@ -10,7 +10,7 @@ NO_WORK_ORDERS = "Este entregable no tiene órdenes de trabajo."
 COLUMNS = ("Código", "Descripción", "Horas", "Tarifa", "Importe")
 # Five columns: the description takes what is left and is split in several lines, and the rest are as wide as their
 # text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
-_GRID = "grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
+_GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
 _ROW_IN_THE_GRID = "contents"
 
 

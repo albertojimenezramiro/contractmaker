@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSa
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import EmptyState, Notice
 from contractmaker.ui.deliverable_list import DeliverableList
+from contractmaker.ui.estimate import NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
@@ -1164,3 +1166,135 @@ async def test_a_document_not_saved_in_another_tab_is_saved_or_told_here(
     _press(other, position)
 
     await other.should_see(CHANGE_NOT_SAVED)
+
+
+# The hours of the "Perspectiva baño 4K" of the contract 20240024 (CA-7 of E2-H1).
+BATHROOM_4K = {
+    "140-100": "0.5",
+    "140-102": "0.3",
+    "140-103": "0.2",
+    "140-104": "0.5",
+    "140-105": "0.4",
+    "140-108": "0.2",
+    "140-109": "0.2",
+    "140-110": "8",
+    "140-111": "0.5",
+}
+
+
+def _shown_estimates(user: User) -> list[list[list[str]]]:
+    """For each deliverable, from top to bottom, its work orders: code, description, hours, rate and amount."""
+    [shown] = user.find(DeliverableList).elements
+    return [
+        [
+            [each.text for each in row.descendants() if isinstance(each, ui.label)]
+            for row in estimate.descendants()
+            if isinstance(row, EstimateLineRow)
+        ]
+        for estimate in shown.descendants()
+        if isinstance(estimate, DeliverableEstimate)
+    ]
+
+
+def _stored_lines(data_dir: Path) -> list[list[tuple[str, Decimal]]]:
+    """The work orders of each deliverable of the job 20260031 as they are on disk, with their hours."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return [[(line.work_order.code, line.hours) for line in each.estimate_lines] for each in job.deliverables]
+
+
+def _deliverable_with_hours(hours: dict[str, str]) -> Job:
+    """The job 20260031 with an interior perspective of the example catalog, with those hours."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    for code, text in hours.items():
+        job.set_hours(deliverable, code, Decimal(text))
+    return job
+
+
+async def test_a_new_deliverable_brings_the_default_work_orders_of_its_type_without_hours(
+    user: User, data_dir: Path
+) -> None:
+    """RF-41, RF-21, RF-35, RNF-7: CA-1, the 140-100 to the 140-111 in the order of the catalog, each at 0,00 € and the
+    deliverable too, also saved and when the job is opened again."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _add(user, INTERIOR)
+
+    codes = [f"140-{number}" for number in range(100, 112)]
+    [rows] = _shown_estimates(user)
+    assert [row[0] for row in rows] == codes
+    assert rows[0][:2] == ["140-100", "Render - Dirección creativa"]
+    assert rows[-1][:2] == ["140-111", "Render – Postproducción y generación de entregables"]
+    assert all(row[2] == "" and row[4] == "0,00 €" for row in rows)
+    assert _stored_lines(data_dir) == [[(code, Decimal(0)) for code in codes]]
+    await user.open("/encargo/20260031")
+    [reopened] = _shown_estimates(user)
+    assert reopened == rows
+
+
+@pytest.fixture
+def own_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer, where the plan with a top cut lists the 140-110 before the 140-100."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    start = text.index(f'nombre_corto = "{PLAN}"')
+    habituales = text.index("ordenes_habituales = [", start)
+    end = text.index("]\n", habituales) + 2
+    own_dir = tmp_path / "config"
+    own_dir.mkdir()
+    (own_dir / "catalogos.toml").write_text(
+        text[:habituales] + 'ordenes_habituales = ["140-110", "140-100"]\n' + text[end:], encoding="utf-8"
+    )
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(own_dir))
+
+
+async def test_the_work_orders_are_those_of_the_catalog_file_in_the_order_of_the_catalog(
+    own_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-41, RF-21: CA-2, a plan with a top cut that lists only the 140-110 and the 140-100 brings those two, with
+    the 140-100 first because it comes first in the catalog."""
+    _store(data_dir, Job(ContractNumber(2026, 31)))
+    await user.open("/encargo/20260031")
+
+    _add(user, PLAN)
+
+    [rows] = _shown_estimates(user)
+    assert [row[0] for row in rows] == ["140-100", "140-110"]
+    assert all(row[2] == "" for row in rows)
+    assert _stored_lines(data_dir) == [[("140-100", Decimal(0)), ("140-110", Decimal(0))]]
+
+
+async def test_the_breakdown_of_a_deliverable_is_seen_in_the_job(user: User, data_dir: Path) -> None:
+    """RF-21, RF-35: CA-7, with the hours of the 4K bathroom, the 140-110 "Render – Renderizado" shows 8 h, 7,00 €/h and
+    56,00 € and the deliverable, 117,60 €."""
+    _store(data_dir, _deliverable_with_hours(BATHROOM_4K))
+
+    await user.open("/encargo/20260031")
+
+    [rows] = _shown_estimates(user)
+    assert {row[0]: row for row in rows}["140-110"] == ["140-110", "Render – Renderizado", "8 h", "7,00 €/h", "56,00 €"]
+    await user.should_see("117,60 €")
+
+
+async def test_the_amounts_of_a_deliverable_cannot_be_written(user: User, data_dir: Path) -> None:
+    """RF-35: CA-10, the only fields of a deliverable are its note: there is none for an amount or a rate."""
+    _store(data_dir, _deliverable_with_hours(BATHROOM_4K))
+
+    await user.open("/encargo/20260031")
+
+    [shown] = user.find(DeliverableList).elements
+    fields = [each for each in shown.descendants() if isinstance(each, ui.input | ui.number | ui.textarea)]
+    assert [field.props.get("label") for field in fields] == ["Nota"]
+
+
+async def test_a_deliverable_saved_before_the_work_orders_says_it_has_none(user: User, data_dir: Path) -> None:
+    """RF-21, RF-35, RNF-10: a deliverable that has no work orders says so and is at 0,00 €."""
+    _store(data_dir, Job(ContractNumber(2026, 31), deliverables=[Deliverable(INTERIOR, "...")]))
+
+    await user.open("/encargo/20260031")
+
+    await user.should_see(NO_WORK_ORDERS)
+    assert _shown_estimates(user) == [[]]
+    await user.should_see("0,00 €")
