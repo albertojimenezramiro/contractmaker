@@ -1,5 +1,6 @@
-"""Base pieces of the interface: Notice, DateField, HoursField, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, HoursField, ConfirmDialog, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
 
+import asyncio
 from decimal import Decimal
 
 import pytest
@@ -11,6 +12,7 @@ from contractmaker.ui.base import (
     AMOUNT_CLASSES,
     STATUS_CELL,
     Amount,
+    ConfirmDialog,
     DateField,
     EmptyState,
     HoursField,
@@ -273,3 +275,67 @@ async def test_a_page_header_without_a_way_back_has_no_link(user: User) -> None:
     """RF-7: the list of jobs is the first page, with nowhere to go back to."""
     await _open_page_header(user, back=False)
     await user.should_not_see(kind=ui.link)
+
+
+QUESTION = "¿Quitar «Perspectiva peatonal interior» y sus horas? Se pierde su estimación."
+
+
+async def _ask(user: User) -> tuple[ConfirmDialog, asyncio.Task[bool]]:
+    """Open a page, ask its question and leave the dialog open and unanswered."""
+    dialogs: list[ConfirmDialog] = []
+
+    @ui.page("/confirm-dialog-check")
+    def page() -> None:
+        dialogs.append(ConfirmDialog(QUESTION, "Quitar"))
+
+    await user.open("/confirm-dialog-check")
+    [dialog] = dialogs
+    answer = asyncio.create_task(dialog.ask())
+    # The task opens the dialog when it runs, which is not before the test lets the loop go.
+    await asyncio.sleep(0)
+    assert dialog._dialog.value
+    await user.should_see(QUESTION)
+    return dialog, answer
+
+
+async def test_a_confirm_dialog_shows_its_question_with_the_cancel_and_the_action_buttons(user: User) -> None:
+    """RF-11, RNF-10: the question in Spanish and two buttons: "Cancelar", secondary, and the action, primary."""
+    _, answer = await _ask(user)
+
+    [cancel] = user.find(kind=ui.button, content="Cancelar").elements
+    [action] = user.find(kind=ui.button, content="Quitar").elements
+    assert "flat" in cancel.props
+    assert "flat" not in action.props
+    assert not answer.done()
+    answer.cancel()
+
+
+async def test_a_confirm_dialog_answers_yes_on_pressing_the_button_of_the_action(user: User) -> None:
+    """RF-11: pressing the button of the action confirms."""
+    _, answer = await _ask(user)
+
+    user.find(kind=ui.button, content="Quitar").click()
+
+    assert await answer is True
+    await user.should_not_see(QUESTION)
+
+
+async def test_a_confirm_dialog_answers_no_on_pressing_cancel(user: User) -> None:
+    """RF-11: "Cancelar" does not confirm."""
+    _, answer = await _ask(user)
+
+    user.find(kind=ui.button, content="Cancelar").click()
+
+    assert await answer is False
+    await user.should_not_see(QUESTION)
+
+
+async def test_a_confirm_dialog_answers_no_on_closing_it_without_answering(user: User) -> None:
+    """RF-11: closing it, with Escape or with a click outside, does not confirm."""
+    dialog, answer = await _ask(user)
+
+    # What Escape or a click outside do in the browser; the test has no one to press them.
+    dialog._dialog.close()
+
+    assert await answer is False
+    await user.should_not_see(QUESTION)

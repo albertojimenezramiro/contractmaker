@@ -9,7 +9,7 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from nicegui import ui
+from nicegui import background_tasks, ui
 
 from contractmaker.domain.catalog import Catalog, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
@@ -17,7 +17,16 @@ from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import Amount, DateField, EmptyState, HoursField, Notice, PageHeader, StatusBadge
+from contractmaker.ui.base import (
+    Amount,
+    ConfirmDialog,
+    DateField,
+    EmptyState,
+    HoursField,
+    Notice,
+    PageHeader,
+    StatusBadge,
+)
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate
@@ -57,6 +66,7 @@ def _sample_jobs() -> list[Job]:
     ]
 
 
+REMOVAL_QUESTION = "¿Quitar «Perspectiva peatonal interior» y sus horas? Se pierde su estimación."
 # 150 characters, the longest project the list is expected to show whole (CA-8 of E1-H2).
 LONG_PROJECT_NAME = (
     "Rehabilitación integral de una vivienda unifamiliar entre medianeras con ampliación del ático, "
@@ -165,6 +175,11 @@ def _hours_field(text: str = "", error: str | None = None) -> None:
         field.show_error(error)
 
 
+def _confirm_dialog() -> None:
+    # Nobody answers it: the state is the dialog open, waiting.
+    background_tasks.create(ConfirmDialog(REMOVAL_QUESTION, "Quitar").ask())
+
+
 class _RefusingRepository(InMemoryJobRepository):
     """A data directory where nothing can be written."""
 
@@ -235,6 +250,9 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "vacías": lambda: _hours_field(),
         "con horas": lambda: _hours_field("0,7"),
         "no válidas": lambda: _hours_field("0.5", str(InvalidHoursError())),
+    },
+    "ConfirmDialog": {
+        "abierto": _confirm_dialog,
     },
     "Notice": {
         "negative": lambda: Notice(NOT_SAVED, "negative"),

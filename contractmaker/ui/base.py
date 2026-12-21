@@ -138,6 +138,33 @@ class HoursField(ui.element):
         self._input.error = None
 
 
+class ConfirmDialog(ui.element):
+    """A question with two buttons: "Cancelar", secondary, and the one of the action, primary. ask() opens it and says
+    whether the action was confirmed (RF-11). Closing it without answering, with Escape or with a click outside, is
+    not confirming.
+
+    One dialog asks one question, once: it goes away with its answer.
+
+    States (in the state catalog): "abierto".
+    """
+
+    def __init__(self, question: str, action: str) -> None:
+        super().__init__()
+        with self, ui.dialog() as self._dialog, ui.card():
+            ui.label(question)
+            with ui.row().classes("justify-end w-full"):
+                ui.button("Cancelar", on_click=lambda: self._dialog.submit(False)).props("flat")
+                ui.button(action, on_click=lambda: self._dialog.submit(True))
+
+    async def ask(self) -> bool:
+        """Open the dialog and wait for the answer: True if the action was confirmed, False otherwise."""
+        confirmed = await self._dialog is True
+        # The page may have been left, and with it the dialog.
+        if not self.is_deleted:
+            self.delete()
+        return confirmed
+
+
 class Amount(ui.element):
     """An amount as "1.234,56 €", aligned to the right and with figures of the same width. It can show another amount
     without being drawn again: see set_value().
