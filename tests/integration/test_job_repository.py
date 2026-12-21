@@ -335,6 +335,31 @@ def test_the_twelve_work_orders_of_the_catalog_are_kept_with_their_hours(reposit
     )
 
 
+def test_hours_with_many_digits_come_back_exact(repository: JobRepository) -> None:
+    """RNF-3, ADR-0012: 19 significant digits are more than a float keeps, and they are read as they were stored."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(INTERIOR)
+    job.set_hours(deliverable, RENDERING.code, Decimal("12345678901234567.89"))
+    repository.add(job)
+
+    [deliverable] = repository.get(ContractNumber(2026, 31)).deliverables
+    assert {line.work_order.code: line.hours for line in deliverable.estimate_lines}[RENDERING.code] == Decimal(
+        "12345678901234567.89"
+    )
+
+
+def test_hours_and_rates_are_stored_as_the_text_of_their_decimal(tmp_path: Path) -> None:
+    """ADR-0012: the columns hold the digits as they are, '22.50' and not 22.5, and never go through a float."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_hours())
+
+    hours = repository._connection.execute("SELECT code, hours FROM estimate_lines ORDER BY deliverable_id, code")
+    assert hours.fetchall()[:2] == [(MODELING.code, "22.50"), (RENDERING.code, "0.33")]
+    rates = repository._connection.execute("SELECT code, rate FROM job_work_orders ORDER BY position")
+    assert rates.fetchall() == [(MODELING.code, "22.50"), (RENDERING.code, "7.00")]
+    repository.close()
+
+
 def test_changed_hours_are_kept(repository: JobRepository) -> None:
     """RF-14, RF-4: other hours in a work order, and back to none, are what is read after saving."""
     repository.add(_job_with_hours())
