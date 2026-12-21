@@ -77,7 +77,7 @@ commit salvo que cambien ficheros.
   `ordenes_habituales` del tipo no cuenta; dos órdenes con la misma posición van por código;
   un segundo entregable conserva la posición ya fijada aunque el catálogo haya movido la
   orden. Se verifica con `./tests.sh` en verde.
-- [ ] 1.10 Poner al día el lugar de una orden al añadir un entregable (design, decisión 2;
+- [x] 1.10 Poner al día el lugar de una orden al añadir un entregable (design, decisión 2;
   hallazgo AR-3 de la segunda revisión adversarial de E2-H1.T1, decidido por el usuario).
   En `Job.add_deliverable`, si el encargo ya tiene una orden con otro lugar, ponerle el del
   catálogo actual en todos sus entregables, sin tocar su descripción, su tarifa ni sus

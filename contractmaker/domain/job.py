@@ -1,7 +1,7 @@
 """The job: its client, project and dates, its deliverables and required documents, its contract number and status."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
@@ -80,6 +80,11 @@ class EstimateLine:
         return work_order_amount(self.hours, self.work_order.rate)
 
 
+def _catalog_order(line: EstimateLine) -> tuple[int, str]:
+    """The place of a work order in the catalog and, if two have the same, its code (RF-41)."""
+    return line.work_order.position, line.work_order.code
+
+
 class Deliverable:
     """One of the things the job delivers. It keeps the texts its type had in the catalog when it was added (RF-39).
 
@@ -95,7 +100,7 @@ class Deliverable:
         self._short_name = short_name
         self._description = description
         self._set_note(note)
-        self._estimate_lines = sorted(estimate_lines, key=lambda line: (line.work_order.position, line.work_order.code))
+        self._estimate_lines = sorted(estimate_lines, key=_catalog_order)
 
     @property
     def short_name(self) -> str:
@@ -129,6 +134,17 @@ class Deliverable:
         """For its job only. Raises UnknownWorkOrderError."""
         if all(line.work_order.code != code for line in self._estimate_lines):
             raise UnknownWorkOrderError(code)
+
+    def _replace_work_order(self, work_order: WorkOrder) -> None:
+        """For its job only: the lines with the code of that work order take it, and keep their hours. The lines stay
+        in the order of the catalog."""
+        self._estimate_lines = sorted(
+            (
+                EstimateLine(work_order, line.hours) if line.work_order.code == work_order.code else line
+                for line in self._estimate_lines
+            ),
+            key=_catalog_order,
+        )
 
     def _set_hours(self, code: str, hours: Decimal) -> None:
         """For its job only: puts in the place of the line with that code another with those hours. Raises
@@ -234,14 +250,23 @@ class Job:
 
     def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
         """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,
-        without hours. The same type can be added several times."""
+        without hours. The same type can be added several times.
+
+        A work order the job already has keeps its description and its rate (RF-39), but takes the place the catalog
+        gives it now, in all the deliverables that have it and without touching their hours, so that they all follow
+        the order of the current catalog (RF-41). The ones the type does not bring keep theirs.
+        """
         self._check_unlocked()
         pinned = self._pinned_work_orders()
-        lines = [
-            EstimateLine(pinned.get(work_order.code, work_order), Decimal(0))
+        work_orders = [
+            replace(pinned[work_order.code], position=work_order.position) if work_order.code in pinned else work_order
             for work_order in deliverable_type.default_work_orders
         ]
+        lines = [EstimateLine(work_order, Decimal(0)) for work_order in work_orders]
         deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description, estimate_lines=lines)
+        for work_order in work_orders:
+            for each in self._deliverables:
+                each._replace_work_order(work_order)
         self._deliverables.append(deliverable)
         return deliverable
 

@@ -707,15 +707,53 @@ def test_two_work_orders_with_the_same_place_go_by_code() -> None:
     assert [line.work_order.code for line in deliverable.estimate_lines] == ["140-101", "140-102"]
 
 
-def test_a_work_order_keeps_the_place_it_had_when_the_job_took_it() -> None:
-    """RF-39, RF-41: if the catalog moves the 140-100 later, another deliverable of the job still takes the one the job
-    has, with its place, and a job that has none takes the new place."""
+def test_adding_a_deliverable_puts_the_place_of_the_catalog_in_the_work_orders_the_job_has() -> None:
+    """RF-39, RF-41: if the catalog moves the 140-100 later, the next deliverable and the one the job already had both
+    follow the new order, with the hours of the old one intact; a job that has none takes the new place as well."""
     job = Job(ContractNumber(2026, 31))
-    job.add_deliverable(_in_catalog(("140-100", 1), ("140-101", 2)))
+    first = job.add_deliverable(_in_catalog(("140-100", 1), ("140-101", 2)))
+    job.set_hours(first, "140-100", Decimal("8"))
     moved = _in_catalog(("140-101", 1), ("140-100", 2))
 
     second = job.add_deliverable(moved)
     other = Job(ContractNumber(2026, 32)).add_deliverable(moved)
 
-    assert [line.work_order.code for line in second.estimate_lines] == ["140-100", "140-101"]
+    assert [line.work_order.code for line in second.estimate_lines] == ["140-101", "140-100"]
+    assert [line.work_order.code for line in first.estimate_lines] == ["140-101", "140-100"]
+    assert _hours(first)["140-100"] == Decimal("8")
     assert [line.work_order.code for line in other.estimate_lines] == ["140-101", "140-100"]
+
+
+def test_the_place_is_updated_but_the_description_and_rate_stay_as_they_came_in() -> None:
+    """RF-39, RF-41, AR-3: the 140-103 of the job moves from the place 3 to the 5, because the catalog put two work
+    orders before it, but it keeps its rate; the new deliverable comes out in the order of the current catalog."""
+    job = Job(ContractNumber(2026, 31))
+    first = job.add_deliverable(_in_catalog(("140-103", 3)))
+    current = DeliverableType(
+        "Planta",
+        "Planta a…",
+        (
+            WorkOrder("140-103", "Otra descripción", Decimal("25.00"), 5),
+            WorkOrder("140-104", "Orden", Decimal("22.00"), 4),
+        ),
+    )
+
+    second = job.add_deliverable(current)
+
+    assert [line.work_order.code for line in second.estimate_lines] == ["140-104", "140-103"]
+    [kept, *_] = [line.work_order for line in second.estimate_lines if line.work_order.code == "140-103"]
+    assert (kept.description, kept.rate, kept.position) == ("Orden 140-103", Decimal("22.00"), 5)
+    assert first.estimate_lines[0].work_order == kept
+
+
+def test_a_work_order_the_new_deliverable_does_not_bring_keeps_its_place() -> None:
+    """RF-41: a known limit. Only the work orders of the type that comes in are brought up to date."""
+    job = Job(ContractNumber(2026, 31))
+    first = job.add_deliverable(_in_catalog(("140-101", 1), ("140-102", 2)))
+
+    job.add_deliverable(_in_catalog(("140-102", 5)))
+
+    assert [(line.work_order.code, line.work_order.position) for line in first.estimate_lines] == [
+        ("140-101", 1),
+        ("140-102", 5),
+    ]
