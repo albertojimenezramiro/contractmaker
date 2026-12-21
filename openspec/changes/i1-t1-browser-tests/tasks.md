@@ -56,7 +56,7 @@ código en inglés, con tipos y con Ruff.
   notas del ticket. Se verifica con: la nota tiene las tres cifras de cada opción; si la
   oficial es claramente mejor, se cambia el `FROM` en un commit aparte y `./tests-browser.sh`
   vuelve a pasar (D2).
-- [ ] 1.11 Ejecutar `./tests-browser.sh` 5 veces seguidas y anotar el tiempo de
+- [x] 1.11 Ejecutar `./tests-browser.sh` 5 veces seguidas y anotar el tiempo de
   construcción desde cero, el de ejecución y el peso de la imagen. Se verifica con: las
   5 ejecuciones pasan y la nota tiene las cifras; si alguna falla sin motivo, no se
   sigue: se averigua antes.

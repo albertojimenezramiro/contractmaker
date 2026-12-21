@@ -81,3 +81,14 @@ La oficial no trae Python 3.14, que exige el proyecto (`requires-python >= 3.14`
 que instalarlo encima con sus dependencias y la ventaja de tiempo desaparece. Pesa un 60 %
 más por los otros dos navegadores, que ADR-0021 deja fuera. **Decisión: se queda la etapa
 propia (D2).** La imagen oficial descargada para la comparación se borró del equipo.
+
+### Tiempos y estabilidad en el equipo (tarea 1.11, 21/12/2026)
+
+| Medida | Resultado |
+|---|---|
+| Construir la etapa `browser` sin caché (`docker build --no-cache`) | 190 s |
+| Tamaño de la imagen `browser` | 1,53 GB (la de test, 253 MB) |
+| Cinco ejecuciones seguidas de `./tests-browser.sh`, con la imagen ya construida | 5 de 5 en verde, 4 tests; pytest tarda de 10,4 a 10,6 s y el script entero, de 12,7 a 13,0 s |
+
+En GitHub Actions todavía no hay medida: se anota tras el primer push de la rama con el
+trabajo `browser` (criterio de ADR-0011: menos de 10 minutos en total).
