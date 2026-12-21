@@ -155,6 +155,10 @@ Severidad:
 
 - No edites ningún fichero del repositorio de trabajo. Solo puedes escribir dentro del
   worktree temporal, y lo borras al terminar.
+- Docker: `./tests.sh` ya borra la imagen anterior de cada etiqueta que reconstruye. Si
+  construyes una imagen con otra etiqueta (por ejemplo para ejecutar un mutante), bórrala con
+  `docker rmi` al terminar, junto con el worktree, y no dejes imágenes sin etiqueta. No purgues
+  la caché de construcción (`docker builder prune`): es de todos los proyectos del equipo.
 - Git solo para leer (`diff`, `log`, `show`, `status`, `blame`) y para crear y borrar
   el worktree temporal. Nunca `commit`, `checkout` ni `switch` en el repositorio de
   trabajo, ni `reset`, `stash` o `push`.

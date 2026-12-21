@@ -41,7 +41,8 @@ WARNING
     esac
 fi
 
-docker build --tag contractmaker "$script_dir"
+. "$script_dir/docker-build.sh"
+build_image contractmaker "$script_dir"
 
 tty_flags=""
 if [ -t 0 ] && [ -t 1 ]; then

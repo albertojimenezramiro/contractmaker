@@ -3,8 +3,9 @@
 # tests.sh does not run them. Extra arguments go to pytest, for example: ./tests-browser.sh -k keyboard
 set -eu
 cd "$(dirname "$0")"
+. ./docker-build.sh
 
-docker build --quiet --target browser --tag contractmaker:browser . >/dev/null
+build_image contractmaker:browser --quiet --target browser . >/dev/null
 # Without the project's addopts: no coverage, because the application runs in another process, and no NiceGUI user plugin.
 # Hence the ignored warning: pyproject.toml has main_file, which only that plugin knows.
 docker run --rm contractmaker:browser pytest tests/browser -o addopts="" --import-mode=importlib \

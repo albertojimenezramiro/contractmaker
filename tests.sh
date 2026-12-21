@@ -7,12 +7,13 @@
 # Extra arguments go to pytest, for example: ./tests.sh tests/domain
 set -eu
 cd "$(dirname "$0")"
+. ./docker-build.sh
 
-docker build --quiet --target test --tag contractmaker:test . >/dev/null
+build_image contractmaker:test --quiet --target test . >/dev/null
 docker run --rm contractmaker:test sh -c 'ruff check . && ruff format --check . && pytest "$@"' pytest "$@"
 
 echo "Smoke test of the production image..."
-docker build --quiet --tag contractmaker . >/dev/null
+build_image contractmaker --quiet . >/dev/null
 container=$(docker run --detach --user 54321:54321 --publish 127.0.0.1::8080 contractmaker)
 trap 'docker rm --force "$container" >/dev/null' EXIT
 port=$(docker port "$container" 8080/tcp | head -n 1 | cut -d: -f2)
