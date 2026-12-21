@@ -1135,3 +1135,123 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   110-101 a «Presupuestos – presupuesto para futuro cliente»; la repetición solo está en
   la copia de la hoja del ejemplo 20240024. El PRD no cambia, y E2-H2, CA-4, se refiere a
   la plantilla.
+
+## Revisión adversarial 21/12/2026
+
+### H-58 — M-2 excluye justo lo que debe detectar: editar una cláusula para una sola oferta
+
+- **Clasificación:** confirmado. Severidad: alta. Lo introduce la decisión de H-53.
+- **Qué ocurre:** M-2 no cuenta como retoque lo que deja fuera el no-alcance, y el
+  no-alcance incluye editar cláusulas; el glosario, en cambio, cuenta como retoque editar
+  el texto del contrato para una sola oferta.
+- **Evidencia:** M-2, Definición, «Tampoco cuenta como retoque añadir lo que el MVP deja
+  fuera a propósito (no-alcance)»; M-2, Se podrá medir, «salvo lo que deja fuera el
+  no-alcance»; no-alcance, «Editar cláusulas del contrato | Principio "se elige, no se
+  redacta"»; glosario, Retoque, «o en el texto del contrato solo para esa oferta».
+- **Escenario de fallo:** si en abril se lee que editar cláusulas está en el no-alcance y
+  no cuenta, M-2 no puede llegar nunca al abandono por haber tenido que redactar, que es
+  justo el que tumba el principio «se elige, no se redacta» («elegir no basta y hace
+  falta redactar»).
+- **Propuesta:** en M-2, limitar la excepción del no-alcance a lo que el contrato válido
+  del MVP deja fuera (las entradas que no son entregables, por ejemplo) y decir de forma
+  explícita que retocar el texto de una cláusula para una sola oferta sí es retoque,
+  aunque «editar cláusulas» esté en el no-alcance.
+
+### H-59 — Un plazo de cambios manual puede quedar más corto que el de realización
+
+- **Clasificación:** confirmado. Severidad: media. Afecta a E6.
+- **Qué ocurre:** el valor manual del plazo de cambios se queda fijo aunque crezca el de
+  realización, sin ninguna comprobación.
+- **Evidencia:** RF-20, «un número entero de días laborables mayor o igual que 1 […] Si
+  se pone un valor manual, se queda fijo» y «Con un valor manual de 7 días, al añadir
+  horas el plazo sigue en 7»; glosario, Plazo de realización, el plazo de cambios
+  «empieza a contar el mismo día pero dura más».
+- **Escenario de fallo:** en un encargo no urgente con 7 días de cambios manuales, el
+  diseñador añade horas hasta 10 días de realización. El contrato da 7 días para pedir
+  cambios en un trabajo que termina el día 10, y RF-22 no lo detiene.
+- **Propuesta:** decidir la regla y escribirla en RF-20 con su escenario: por ejemplo,
+  que el valor manual no pueda ser menor que el de realización, o que RF-22 lo avise
+  antes de generar.
+
+### H-60 — Ampliar un catálogo para atender una petición no lo registra ninguna métrica
+
+- **Clasificación:** dudoso. Severidad: alta. Que un cambio permanente del catálogo no
+  sea retoque se decidió en H-53; lo nuevo es que con eso nada pone a prueba el supuesto
+  de los catálogos, y que no está claro si ese tiempo cuenta en M-1.
+- **Qué ocurre:** editar el catálogo para una petición, si el cambio se queda, no cuenta
+  en M-2, y su tiempo, hecho fuera de la herramienta, no se sabe si cuenta en M-1.
+- **Evidencia:** M-2, Se podrá medir, «Si el cambio se queda para las siguientes, no
+  cuenta»; M-1, Definición, «Los retoques fuera de la herramienta no cuentan aquí,
+  porque los cuenta M-2»; §9, «Los catálogos, editados por fichero, cubren las variantes
+  que hagan falta»; §4, «Cambiarlos supone editar ficheros (sección 2), y debería ser
+  raro».
+- **Escenario de fallo:** cada una de las 4 ofertas obliga a añadir un tipo de
+  entregable al catálogo, editando el fichero y reiniciando. M-1 y M-2 salen limpias, y
+  el supuesto de los catálogos y que editarlos sea raro nunca se comprueban.
+- **Propuesta:** decir en M-1 que el tiempo de editar ficheros y reiniciar para atender
+  la oferta que se mide cuenta en el cronómetro, y apuntar en cada medición cuántas
+  ediciones del catálogo hicieron falta, con un umbral (por ejemplo, si se edita en 2 de
+  4 ofertas, se revisa el supuesto).
+
+### H-61 — No está claro cuándo se recalculan los totales: mientras se escribe o al salir del campo
+
+- **Clasificación:** dudoso. Severidad: media. La guía de interfaz guarda al salir del
+  campo, pero el PRD no dice cuándo cambian los totales.
+- **Qué ocurre:** RF-17 pide recalcular sin ningún paso adicional, y RNF-7 da un cambio
+  por confirmado al salir del campo.
+- **Evidencia:** RF-17, «Todo se recalcula al cambiar cualquier dato, sin ningún paso
+  adicional»; RNF-7, «Un cambio queda confirmado al salir del campo donde se escribe»;
+  RNF-5, «tiempo hasta que se ven los totales actualizados tras un cambio».
+- **Escenario de fallo:** una implementación recalcula con cada tecla y otra al salir del
+  campo; el test de RNF-5 empieza a contar el segundo en momentos distintos, y en la
+  segunda el diseñador revisa totales que no reflejan las horas que acaba de escribir.
+- **Propuesta:** decir en RF-17 en qué momento cuenta como cambiado un dato que se está
+  escribiendo, y alinearlo con el punto de partida de RNF-5.
+
+### H-62 — RF-39 da por hecha una confirmación al quitar un entregable que ningún requisito pide
+
+- **Clasificación:** dudoso. Severidad: media. La confirmación está en la guía de
+  interfaz y en E2-H1 (CA-14), no en el PRD; el motivo de RF-39 se escribió en H-52.
+- **Qué ocurre:** el motivo de RF-39 se apoya en una confirmación que RF-11 no pide.
+- **Evidencia:** RF-39, Motivo, «quitar un entregable con horas ya pide confirmación»;
+  RF-11, «El sistema debe permitir quitar un entregable […] Con él desaparecen su
+  estimación y su entrada en el presupuesto», sin confirmación en su aceptación.
+- **Escenario de fallo:** quien implementa RF-11 desde el PRD quita el entregable con un
+  clic. Con el guardado automático y sin deshacer, un clic equivocado borra las horas y,
+  si era el único con esa orden, la tarifa negociada (RF-39). La salvaguarda en la que se
+  apoya la decisión de olvidar lo fijado no existe para el PRD.
+- **Propuesta:** añadir a RF-11 la confirmación cuando el entregable tiene horas, con su
+  escenario, o quitar de RF-39 el motivo que la da por hecha.
+
+### H-63 — No se define qué pasa si el mismo encargo está abierto en dos vistas
+
+- **Clasificación:** dudoso. Severidad: media. La guía de interfaz cubre que una pestaña
+  con un dato antiguo no deshace lo cambiado en otra, pero no el encargo bloqueado.
+- **Qué ocurre:** ningún requisito dice qué hace una vista desactualizada de un encargo
+  que otra vista ha bloqueado o cambiado.
+- **Evidencia:** RF-40, «En ese estado no se puede editar ni añadir nada, ni volver a
+  generar el PDF»; RNF-7, «0 cambios confirmados perdidos»; RF-4, «Cerrar la herramienta
+  es cerrar su ventana del navegador».
+- **Escenario de fallo:** con el encargo abierto en dos pestañas, en una se genera el PDF
+  y el encargo pasa a «PDF generado»; la otra sigue en «en preparación», y un cambio
+  hecho en ella se guarda sobre un encargo bloqueado, rompiendo que el encargo coincide
+  siempre con su último PDF.
+- **Propuesta:** un escenario de aceptación en RF-40 (y en RNF-7): una vista
+  desactualizada no puede editar un encargo bloqueado ni pisar un cambio confirmado desde
+  otra vista.
+
+### H-64 — El plan B de M-1 rompe su condición de que nada esté decidido de antemano
+
+- **Clasificación:** dudoso. Severidad: media. El plan B se decidió en H-29; lo nuevo es
+  que no se registra ni se limita su efecto.
+- **Qué ocurre:** si el diseñador escribe una petición, ya ha decidido sus entregables,
+  notas y documentación, que es la parte que M-1 cronometra.
+- **Evidencia:** M-1, Población, «sin entregables, órdenes ni horas decididas de
+  antemano. Las 4 peticiones las escriben otras personas […] Si no se consiguen
+  peticiones de otras personas, las que falten las escribe el diseñador a partir de los
+  contratos del registro».
+- **Escenario de fallo:** las ofertas del plan B salen más rápidas y la media se inclina
+  a favor de la herramienta, sin que quede registrado cuáles salieron de él.
+- **Propuesta:** apuntar en cada medición quién escribió la petición y no dar M-1 por
+  cumplida si el umbral solo se alcanza gracias a las peticiones del diseñador, o limitar
+  el plan B a una sola oferta.
