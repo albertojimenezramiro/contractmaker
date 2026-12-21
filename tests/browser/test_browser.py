@@ -134,8 +134,9 @@ def test_a_field_of_hours_with_its_error_does_not_make_the_page_scroll_sideways(
 def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_the_next_with_tab(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
-    """RF-14, RNF-5, RNF-7, C-UI-6: writing 8 hours and pressing Tab saves them, shows the amounts and leaves the focus in
-    the field of the next work order: nothing is drawn again under the keyboard."""
+    """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them, shows the amounts and leaves
+    the focus in the field of the next work order, where what is written at once is kept: nothing is drawn again under
+    the keyboard."""
     job = Job(JOB_NUMBER)
     job.add_deliverable(
         next(
@@ -150,12 +151,17 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
 
     fields.nth(10).fill("8")
     fields.nth(10).press("Tab")
+    # At once, without waiting for the server: if the amounts drew the rows again, this field would be drawn again
+    # and would lose the focus and the text when the answer arrives.
+    page.keyboard.type("2")
 
-    expect(fields.nth(11)).to_be_focused()
     expect(page.get_by_text("56,00 €")).to_have_count(2)
-    page.wait_for_timeout(300)
+    expect(fields.nth(11)).to_be_focused()
+    expect(fields.nth(11)).to_have_value("2")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(500)
     hours = {line.work_order.code: line.hours for line in _stored(data_dir).deliverables[0].estimate_lines}
-    assert hours["140-110"] == Decimal(8)
+    assert (hours["140-110"], hours["140-111"]) == (Decimal(8), Decimal(2))
 
 
 def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(

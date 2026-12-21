@@ -1712,3 +1712,19 @@ async def test_writing_hours_in_a_deliverable_removed_in_another_tab_takes_it_of
     assert len(_shown_estimates(other)) == 1
     assert _row(other, 0, "140-110")[2:] == ["", "7,00 €/h", "0,00 €"]
     assert [dict(lines)["140-110"] for lines in _stored_lines(data_dir)] == [Decimal(0)]
+
+
+async def test_writing_hours_does_not_draw_the_rows_again(user: User, data_dir: Path) -> None:
+    """RF-14, RNF-5, E2-H1 AR-1: after the hours of two work orders written one after the other, the rows and the
+    fields are the same elements, so that nothing the designer is writing in another one is lost."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    [shown] = user.find(DeliverableList).elements
+    rows = [each for each in shown.descendants() if isinstance(each, EstimateLineRow)]
+    fields = _hours_fields(user, 0)
+
+    _write_hours(user, 0, "140-110", "8")
+    _write_hours(user, 0, "140-111", "2")
+
+    assert [each for each in shown.descendants() if isinstance(each, EstimateLineRow)] == rows
+    assert _hours_fields(user, 0) == fields
