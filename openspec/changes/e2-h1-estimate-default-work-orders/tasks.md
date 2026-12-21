@@ -134,7 +134,7 @@ commit salvo que cambien ficheros.
   migraciones de una base de datos nueva y de una en la versión 1 siguen pasando; una
   violación llega como `IntegrityError` y no como `JobNotSavedError` (ADR-0022, ADR-0018).
   Se verifica con `./tests.sh` en verde.
-- [ ] 2.3 Añadir la migración 5, con `job_work_orders` (con su `position`), `estimate_lines`
+- [x] 2.3 Añadir la migración 5, con `job_work_orders` (con su `position`), `estimate_lines`
   y el índice de su referencia a `job_work_orders` (decisión 7, ADR-0022).
   Tests en `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo
   queda en la versión 5; una base de datos en la versión 4 con el 20260025, un entregable

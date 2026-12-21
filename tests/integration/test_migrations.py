@@ -64,14 +64,16 @@ def _indexes(database: sqlite3.Connection) -> list[str]:
 
 
 def test_new_database_gets_the_last_version_without_a_copy(tmp_path: Path) -> None:
-    """ADR-0016, RF-4: an empty data directory gets the schema of version 4, with the start date, the deliverables and
-    the required documents, and nothing to copy."""
+    """ADR-0016, RF-4: an empty data directory gets the schema of version 5, with the start date, the deliverables, the
+    required documents and the work orders with their hours, and nothing to copy."""
     SqliteJobRepository(tmp_path).close()
     with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
-        assert _version(database) == 4
+        assert _version(database) == 5
         assert "start_date" in _columns(database)
         assert _columns(database, "deliverables") == ["id", "contract_number", "short_name", "description", "note"]
         assert _columns(database, "required_documents") == ["id", "contract_number", "description", "catalog_position"]
+        assert _columns(database, "job_work_orders") == ["contract_number", "code", "description", "rate", "position"]
+        assert _columns(database, "estimate_lines") == ["deliverable_id", "contract_number", "code", "hours"]
     assert [path.name for path in tmp_path.iterdir()] == [DATABASE_NAME]
 
 
@@ -112,7 +114,7 @@ def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_p
         None,
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 4
+        assert _version(database) == 5
     [copy_path] = database_path.parent.glob("contractmaker-v1-*.sqlite3")
     with closing(sqlite3.connect(copy_path)) as copy:
         assert _version(copy) == 1
@@ -142,7 +144,7 @@ def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path:
         (),
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 4
+        assert _version(database) == 5
         assert database.execute("SELECT count(*) FROM deliverables").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v2-")
@@ -153,7 +155,7 @@ def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path:
 
 
 def test_a_database_before_the_documentation_keeps_its_jobs_and_deliverables(tmp_path: Path) -> None:
-    """RF-4, ADR-0016: a database at version 3 is copied, goes to version 4 and keeps the data of 20260025 and its
+    """RF-4, ADR-0016: a database at version 3 is copied, goes to the last version and keeps the data of 20260025 and its
     deliverable with its note, with no documentation."""
     database_path = tmp_path / DATABASE_NAME
     with closing(sqlite3.connect(database_path, autocommit=True)) as database:
@@ -185,7 +187,7 @@ def test_a_database_before_the_documentation_keeps_its_jobs_and_deliverables(tmp
     )
     assert job.required_documents == ()
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 4
+        assert _version(database) == 5
         assert database.execute("SELECT count(*) FROM required_documents").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v3-")
@@ -193,6 +195,77 @@ def test_a_database_before_the_documentation_keeps_its_jobs_and_deliverables(tmp
         assert _version(copy) == 3
         assert _columns(copy, "required_documents") == []
         assert copy.execute("SELECT note FROM deliverables").fetchall() == [("Vista de zona de baño",)]
+
+
+def test_a_database_before_the_work_orders_keeps_its_jobs_and_has_none(tmp_path: Path) -> None:
+    """RF-4, ADR-0016, ADR-0022: a database at version 4 is copied, goes to version 5 and keeps the data of 20260025,
+    its deliverable with its note and its document, with no work orders, and the foreign keys hold."""
+    database_path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(database_path, autocommit=True)) as database:
+        migrate(database, database_path, MIGRATIONS[:4])
+        database.execute(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status, start_date) VALUES (?, ?, ?, ?, ?)",
+            (20260025, "Interiorismos García", "Reforma para baño estrecho", "draft", "2027-02-05"),
+        )
+        database.execute(
+            "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (?, ?, ?, ?)",
+            (20260025, "Perspectiva peatonal interior", "Perspectiva interior.", "Vista de zona de baño"),
+        )
+        database.execute(
+            "INSERT INTO required_documents (contract_number, description, catalog_position) VALUES (?, ?, ?)",
+            (20260025, "Plano de planta", 1),
+        )
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 25))
+    repository.close()
+
+    assert (job.client_name, job.project_name, job.start_date, job.status) == (
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        date(2027, 2, 5),
+        JobStatus.DRAFT,
+    )
+    [deliverable] = job.deliverables
+    assert (deliverable.short_name, deliverable.note, deliverable.estimate_lines) == (
+        "Perspectiva peatonal interior",
+        "Vista de zona de baño",
+        (),
+    )
+    assert [document.description for document in job.required_documents] == ["Plano de planta"]
+    with closing(sqlite3.connect(database_path)) as database:
+        assert _version(database) == 5
+        assert database.execute("SELECT count(*) FROM job_work_orders").fetchone() == (0,)
+        assert database.execute("SELECT count(*) FROM estimate_lines").fetchone() == (0,)
+        assert database.execute("PRAGMA foreign_key_check").fetchall() == []
+    [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
+    assert copy_path.name.startswith("contractmaker-v4-")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        assert _version(copy) == 4
+        assert _columns(copy, "job_work_orders") == []
+        assert copy.execute("SELECT note FROM deliverables").fetchall() == [("Vista de zona de baño",)]
+
+
+def test_the_hours_refer_to_their_deliverable_and_to_the_work_order_of_the_job(tmp_path: Path) -> None:
+    """ADR-0022, ADR-0016: the lines refer to their deliverable and to the work order pinned in their job, and the
+    second reference has an index, so that checking it does not go through the whole table."""
+    SqliteJobRepository(tmp_path).close()
+    with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
+        # Table, column, column it refers to, and what happens when the parent is deleted: nothing, it is not allowed.
+        references = {
+            (row[2], row[3], row[4], row[6]) for row in database.execute("PRAGMA foreign_key_list(estimate_lines)")
+        }
+        assert references == {
+            ("deliverables", "deliverable_id", "id", "NO ACTION"),
+            ("job_work_orders", "contract_number", "contract_number", "NO ACTION"),
+            ("job_work_orders", "code", "code", "NO ACTION"),
+        }
+        assert [row[2] for row in database.execute("PRAGMA foreign_key_list(job_work_orders)")] == ["jobs"]
+        indexed = [
+            [column[2] for column in database.execute(f"PRAGMA index_info({index[1]})")]
+            for index in database.execute("PRAGMA index_list(estimate_lines)")
+        ]
+        assert ["contract_number", "code"] in indexed
 
 
 def test_the_database_keeps_each_description_once_per_job(tmp_path: Path) -> None:

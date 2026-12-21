@@ -71,8 +71,49 @@ def _create_required_documents(connection: sqlite3.Connection) -> None:
     )
 
 
+def _create_work_orders_and_estimate_lines(connection: sqlite3.Connection) -> None:
+    """The work orders pinned in a job and the hours of each one in each deliverable (RF-39, RF-14).
+
+    A pinned work order keeps what the catalog had when it came in: its description, its rate as text (ADR-0012) and
+    its position, the place among all the work orders of the catalog. Every work order of a deliverable has its line,
+    with its hours as text, also when they are 0. The deliverables that already existed have none (ADR-0022).
+    """
+    connection.execute(
+        """
+        CREATE TABLE job_work_orders (
+            contract_number INTEGER NOT NULL REFERENCES jobs (contract_number),
+            code TEXT NOT NULL,
+            description TEXT NOT NULL,
+            rate TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            PRIMARY KEY (contract_number, code)
+        )
+        """
+    )
+    connection.execute(
+        """
+        CREATE TABLE estimate_lines (
+            deliverable_id INTEGER NOT NULL REFERENCES deliverables (id),
+            contract_number INTEGER NOT NULL,
+            code TEXT NOT NULL,
+            hours TEXT NOT NULL,
+            PRIMARY KEY (deliverable_id, code),
+            FOREIGN KEY (contract_number, code) REFERENCES job_work_orders (contract_number, code)
+        )
+        """
+    )
+    # The reference to the work order is not covered by the primary key, and checking it would go through the table.
+    connection.execute("CREATE INDEX estimate_lines_work_order ON estimate_lines (contract_number, code)")
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
-MIGRATIONS: tuple[Migration, ...] = (_create_jobs, _add_start_date, _create_deliverables, _create_required_documents)
+MIGRATIONS: tuple[Migration, ...] = (
+    _create_jobs,
+    _add_start_date,
+    _create_deliverables,
+    _create_required_documents,
+    _create_work_orders_and_estimate_lines,
+)
 
 
 def _back_up(connection: sqlite3.Connection, database_path: Path, version: int) -> None:
