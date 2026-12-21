@@ -30,7 +30,7 @@ código en inglés, con tipos y con Ruff.
 - [x] 1.5 Añadir el test de que una casilla de documentación se marca y se desmarca con la
   barra espaciadora y conserva el foco (RF-12). Se verifica con: `./tests-browser.sh` pasa
   con 4 tests.
-- [ ] 1.6 Añadir a `tests.sh` el paso que comprueba que la imagen de producción no lleva
+- [x] 1.6 Añadir a `tests.sh` el paso que comprueba que la imagen de producción no lleva
   Playwright y falla si lo lleva o si el comando no pudo ejecutarse (D3). Se verifica con:
   `./tests.sh` pasa y muestra el mensaje del paso nuevo; con `pip install playwright`
   añadido a la etapa `base` a modo de prueba, `./tests.sh` termina con un código distinto

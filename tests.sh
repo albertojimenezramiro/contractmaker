@@ -3,6 +3,7 @@
 # 1. inside the test container: Ruff lint, Ruff format check and the three test levels with a coverage report;
 # 2. a smoke test of the production image, run as an arbitrary user (ADR-0013, ADR-0015).
 # 3. a check that the production image does not contain the state catalog (ADR-0017).
+# 4. a check that the production image does not contain Playwright (ADR-0021).
 # Extra arguments go to pytest, for example: ./tests.sh tests/domain
 set -eu
 cd "$(dirname "$0")"
@@ -55,3 +56,12 @@ if ! docker run --rm --entrypoint test contractmaker ! -e /app/dev; then
     exit 1
 fi
 echo "Production image check passed: the state catalog (/app/dev) is not in it."
+
+# Playwright belongs to the browser stage only (ADR-0021). Same pattern: the check succeeds only if Python runs and
+# finds no playwright package, so any other failure of docker run fails it too.
+if ! docker run --rm --entrypoint python contractmaker -c \
+    "import importlib.util, sys; sys.exit(importlib.util.find_spec('playwright') is not None)"; then
+    echo "Production image check failed: it contains Playwright, or the check could not run" >&2
+    exit 1
+fi
+echo "Production image check passed: Playwright is not in it."
