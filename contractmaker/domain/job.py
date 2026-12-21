@@ -158,6 +158,10 @@ class Deliverable:
         """For its job only: puts the line in its place in the order of the catalog."""
         self._estimate_lines = sorted([*self._estimate_lines, line], key=_catalog_order)
 
+    def _remove_line(self, code: str) -> None:
+        """For its job only: takes out the line with that code, with its hours."""
+        self._estimate_lines = [line for line in self._estimate_lines if line.work_order.code != code]
+
     def _set_hours(self, code: str, hours: Decimal) -> None:
         """For its job only: puts in the place of the line with that code another with those hours. Raises
         InvalidQuantityError, and changes nothing, if the amount of the line or of the deliverable cannot be
@@ -311,6 +315,19 @@ class Job:
         deliverable._check_has_work_order(code)
         validate_quantity(hours)
         deliverable._set_hours(code, hours)
+
+    def remove_work_order(self, deliverable: Deliverable, code: str) -> None:
+        """Remove the work order with that code, with its hours, from that deliverable and from no other. Raises
+        UnknownDeliverableError if the deliverable is not in the job, and UnknownWorkOrderError if it does not have that
+        work order.
+
+        The deliverable can be left without any. The job forgets a work order no deliverable has (RF-39), so one that
+        comes back later takes the description and the rate of the catalog.
+        """
+        self._check_unlocked()
+        self._check_contains(deliverable)
+        deliverable._check_has_work_order(code)
+        deliverable._remove_line(code)
 
     def remove_deliverable(self, deliverable: Deliverable) -> None:
         """Remove that deliverable and no other. Raises UnknownDeliverableError if it is not in the job."""

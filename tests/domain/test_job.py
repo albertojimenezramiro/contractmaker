@@ -128,6 +128,7 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.set_deliverable_note(job.deliverables[0], "Otra"),
         lambda job: job.set_hours(job.deliverables[0], "140-100", Decimal(8)),
         lambda job: job.add_work_order(job.deliverables[0], FURNITURE_150_102),
+        lambda job: job.remove_work_order(job.deliverables[0], "140-100"),
         lambda job: job.add_required_document(ELEVATION),
         lambda job: job.remove_required_document(PLAN.description),
     ],
@@ -140,6 +141,7 @@ def test_draft_job_accepts_changes() -> None:
         "note",
         "hours",
         "add work order",
+        "remove work order",
         "add document",
         "remove document",
     ],
@@ -925,3 +927,100 @@ def test_adding_a_work_order_to_a_deliverable_that_is_not_in_the_job_is_an_error
         job.add_work_order(removed, FURNITURE_150_102)
 
     assert "150-102" not in _lines(removed)
+
+
+def test_removing_a_work_order_takes_its_hours_and_its_amount_out_of_that_deliverable_only() -> None:
+    """RF-42, RF-39, CA-7: the 140-109 with 0,2 h at 22,00 €/h goes, the deliverable comes down 4,40 € and no other
+    changes."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    for each in (first, second):
+        job.set_hours(each, "140-109", Decimal("0.2"))
+
+    job.remove_work_order(first, "140-109")
+
+    assert "140-109" not in _lines(first)
+    assert (str(first.amount()), str(second.amount())) == ("0.00", "4.40")
+    assert _hours(second)["140-109"] == Decimal("0.2")
+    assert len(first.estimate_lines) == 11
+
+
+def test_a_work_order_that_was_removed_comes_back_without_hours_and_in_its_place() -> None:
+    """RF-42, RF-41, CA-8: between the 140-108 and the 140-110, with 0,00 €."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(FULL)
+    job.set_hours(deliverable, "140-109", Decimal("0.2"))
+    job.remove_work_order(deliverable, "140-109")
+
+    job.add_work_order(deliverable, SAMPLE_WORK_ORDERS[9])
+
+    assert _lines(deliverable)[8:11] == ["140-108", "140-109", "140-110"]
+    assert _hours(deliverable)["140-109"] == Decimal(0)
+    assert str(deliverable.amount()) == "0.00"
+
+
+def test_a_deliverable_can_be_left_without_work_orders_and_admits_new_ones() -> None:
+    """RF-42, CA-9: with no lines and 0,00 €, an exact quantity."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(FULL)
+    job.set_hours(deliverable, "140-110", Decimal("8"))
+
+    for code in _lines(deliverable):
+        job.remove_work_order(deliverable, code)
+
+    assert deliverable.estimate_lines == ()
+    assert not deliverable.has_hours
+    assert isinstance(deliverable.amount(), Decimal)
+    assert str(deliverable.amount()) == "0.00"
+    assert job.deliverables == (deliverable,)
+    job.add_work_order(deliverable, RENDERING)
+    assert _lines(deliverable) == ["140-110"]
+
+
+def test_a_removed_work_order_comes_back_with_the_rate_another_deliverable_keeps() -> None:
+    """RF-39, RF-42, CA-11: the catalog now has the 140-109 at 25,00 €/h, but the second deliverable still has it at
+    22,00 €/h, so it comes back to the first at 22,00."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    in_catalog = replace(SAMPLE_WORK_ORDERS[9], rate=Decimal("25.00"))
+    job.remove_work_order(first, "140-109")
+
+    line = job.add_work_order(first, in_catalog)
+
+    assert line.work_order.rate == Decimal("22.00")
+    assert second.estimate_lines[9].work_order == line.work_order
+
+
+def test_a_work_order_no_deliverable_keeps_comes_back_with_the_rate_of_the_catalog() -> None:
+    """RF-39, RF-42, CA-11: after removing it from both, the job forgets it, and it comes back at 25,00 €/h."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    in_catalog = replace(SAMPLE_WORK_ORDERS[9], rate=Decimal("25.00"))
+    job.remove_work_order(first, "140-109")
+    job.remove_work_order(second, "140-109")
+
+    line = job.add_work_order(first, in_catalog)
+
+    assert line.work_order.rate == Decimal("25.00")
+
+
+def test_removing_a_work_order_the_deliverable_does_not_have_is_an_error() -> None:
+    """RF-42: for example because it was removed in another tab; nothing changes."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(DeliverableType("Planta", "Planta a…", (RENDERING,)))
+    before = deliverable.estimate_lines
+
+    with pytest.raises(UnknownWorkOrderError, match="140-100"):
+        job.remove_work_order(deliverable, "140-100")
+
+    assert deliverable.estimate_lines == before
+
+
+def test_removing_a_work_order_of_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
+    """RF-42: for example because it was removed in another tab."""
+    job = Job(ContractNumber(2026, 31))
+    removed = job.add_deliverable(FULL)
+    job.remove_deliverable(removed)
+
+    with pytest.raises(UnknownDeliverableError):
+        job.remove_work_order(removed, "140-110")

@@ -21,7 +21,7 @@ que cambien ficheros.
   día en todos los entregables que la tienen, sin tocar sus horas; un entregable quitado da
   `UnknownDeliverableError`; con «PDF generado» no se añade. Se verifica con `./tests.sh` en
   verde.
-- [ ] 1.2 Añadir `Job.remove_work_order` (decisión 1). Tests en `tests/domain/test_job.py`
+- [x] 1.2 Añadir `Job.remove_work_order` (decisión 1). Tests en `tests/domain/test_job.py`
   (RF-42, RF-39, RF-40): quitar la 140-109 con 0,2 h a 22,00 €/h baja el entregable 4,40 € y
   no cambia ningún otro; vuelta a añadir, entra sin horas entre la 140-108 y la 140-110;
   quitarlas todas deja el entregable sin líneas, a 0,00 €, y admite órdenes nuevas; CA-11,
