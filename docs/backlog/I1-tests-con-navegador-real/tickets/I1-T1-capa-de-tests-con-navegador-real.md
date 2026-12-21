@@ -3,7 +3,7 @@
 **Estado:** hecho, a falta de la decisión de la persona sobre las reglas de la rama `main`
 **Origen:** [I1 · Tests con navegador real](../README.md)
 **Depende de:** — (ADR-0021 aceptado y fusionado)
-**Cambio de OpenSpec:** `openspec/changes/i1-t1-browser-tests`
+**Cambio de OpenSpec:** `openspec/changes/archive/2026-12-21-i1-t1-browser-tests`
 **Naturaleza:** Habilitador · **Capas:** Entorno
 **Talla:** M. Lo difícil ya está probado en la prueba de concepto; lo nuevo es repartirlo
 entre la imagen, dos scripts, la integración continua y la configuración de pytest sin
