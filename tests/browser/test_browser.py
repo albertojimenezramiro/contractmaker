@@ -87,3 +87,23 @@ def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
 
     expect(page).to_have_url(re.compile(r"/encargo/\d{8}$"))
     assert _stored(data_dir, int(page.url[-4:])).start_date == date(2027, 2, 5)
+
+
+def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_focus(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-12, C-UI-6: Space checks and unchecks the first box and the focus stays on it."""
+    page = new_page()
+    page.goto(start_app(Job(ContractNumber(2026, 31))) + "/encargo/20260031")
+    box = page.get_by_role("checkbox").first
+    box.focus()
+
+    page.keyboard.press("Space")
+    expect(box).to_be_checked()
+    assert page.evaluate("document.activeElement.getAttribute('role')") == "checkbox"
+    assert len(_stored(data_dir).required_documents) == 1
+
+    page.keyboard.press("Space")
+    expect(box).not_to_be_checked()
+    assert page.evaluate("document.activeElement.getAttribute('role')") == "checkbox"
+    assert len(_stored(data_dir).required_documents) == 0
