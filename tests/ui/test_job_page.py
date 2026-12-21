@@ -1914,6 +1914,10 @@ async def test_a_deliverable_with_hours_removed_in_another_tab_while_asking_does
     _answer(other, "Quitar")
     await other.should_not_see(REMOVAL_ASKED)
     assert len(_stored_lines(data_dir)) == 1
+    # This tab learns it while the dialog is open: writing in the removed deliverable takes its row away.
+    _write_hours(user, 0, "140-110", "5")
+    assert len(_shown_estimates(user)) == 1
+    await user.should_see(REMOVAL_ASKED)
 
     _answer(user, "Quitar")
 
