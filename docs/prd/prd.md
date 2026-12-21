@@ -550,7 +550,8 @@ El sistema debe calcular:
 - el último pago, que es el total menos el anticipo.
 
 El recargo, el IVA y el anticipo se redondean al céntimo, y el medio céntimo hacia
-arriba. Todo se recalcula al cambiar cualquier dato, sin ningún paso adicional.
+arriba. Todo se recalcula en cuanto se confirma un cambio de cualquier dato (RNF-7), sin
+ningún paso adicional: no hay que pedir que se recalcule ni que se guarde.
 
 - **Aceptación:** con un subtotal de 370,40 € salen IVA 77,78 €, total 448,18 €,
   anticipo 224,09 € y último pago 224,09 €, que son los datos del contrato 20240024.
@@ -922,8 +923,8 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 ### RNF-5 — Rapidez de respuesta
 
 - **Atributo:** rapidez.
-- **Métrica:** tiempo hasta que se ven los totales actualizados tras un cambio, y tiempo
-  hasta tener el PDF.
+- **Métrica:** tiempo desde que se confirma un cambio (RNF-7) hasta que se ven los
+  totales actualizados, y tiempo hasta tener el PDF.
 - **Umbral:** 1 segundo o menos para recalcular y 10 segundos o menos para generar el
   PDF.
 - **Condición:** un encargo con 10 entregables y 12 órdenes en cada uno.

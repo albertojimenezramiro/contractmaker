@@ -1202,7 +1202,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   ediciones del catálogo hicieron falta, con un umbral (por ejemplo, si se edita en 2 de
   4 ofertas, se revisa el supuesto).
 
-### H-61 — No está claro cuándo se recalculan los totales: mientras se escribe o al salir del campo
+### H-61 — No está claro cuándo se recalculan los totales: mientras se escribe o al salir del campo [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: media. La guía de interfaz guarda al salir del
   campo, pero el PRD no dice cuándo cambian los totales.
@@ -1216,6 +1216,11 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   segunda el diseñador revisa totales que no reflejan las horas que acaba de escribir.
 - **Propuesta:** decir en RF-17 en qué momento cuenta como cambiado un dato que se está
   escribiendo, y alinearlo con el punto de partida de RNF-5.
+- **Decisión (21/12/2026):** se recalcula cuando el cambio se confirma (RNF-7): al salir
+  del campo, al elegir una opción o al añadir o quitar algo. «Sin ningún paso adicional»
+  significa que no hay que pedir que se recalcule ni que se guarde. RF-17 lo dice así y
+  RNF-5 mide desde que se confirma el cambio. Coincide con la guía de interfaz y con la
+  prueba de concepto de ADR-0004; E2-H3, E2-H4 y RF-20 no cambian.
 
 ### H-62 — RF-39 da por hecha una confirmación al quitar un entregable que ningún requisito pide [RESUELTO]
 
