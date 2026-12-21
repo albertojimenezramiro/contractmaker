@@ -134,3 +134,15 @@ async def test_refreshing_a_grid_that_is_up_to_date_does_not_draw_it_again(user:
     estimate.refresh()
 
     assert [row for row in estimate.descendants() if isinstance(row, EstimateLineRow)] == before
+
+
+async def test_the_headers_of_the_numbers_are_aligned_to_the_right_like_their_values(user: User) -> None:
+    """RNF-10, docs/interfaz.md §5: the text to the left, the hours, the rates and the amounts to the right."""
+    estimate = await _open(user, _deliverable(BATHROOM_4K))
+
+    headers = {each.text: each for each in estimate.descendants() if isinstance(each, ui.label) and each.text in HEADER}
+    assert [name for name, header in headers.items() if "text-right" in header.classes] == [
+        "Horas",
+        "Tarifa",
+        "Importe",
+    ]

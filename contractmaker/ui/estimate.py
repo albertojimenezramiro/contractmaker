@@ -9,6 +9,7 @@ from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState
 
 NO_WORK_ORDERS = "Este entregable no tiene órdenes de trabajo."
 COLUMNS = ("Código", "Descripción", "Horas", "Tarifa", "Importe")
+NUMERIC_COLUMNS = COLUMNS[2:]
 # Five columns: the description takes what is left and is split in several lines, and the rest are as wide as their
 # text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
 _GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
@@ -62,7 +63,8 @@ class DeliverableEstimate(ui.element):
         with self:
             if lines:
                 for column in COLUMNS:
-                    ui.label(column).classes("text-muted")
+                    # Over their values: the numbers go to the right (docs/interfaz.md, §5).
+                    ui.label(column).classes("text-muted text-right" if column in NUMERIC_COLUMNS else "text-muted")
                 for line in lines:
                     EstimateLineRow(line)
             else:
