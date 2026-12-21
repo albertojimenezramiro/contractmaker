@@ -347,12 +347,48 @@ commit salvo que cambien ficheros.
   RNF-7): CA-14 con sus tres scenarios (cancelar, confirmar y sin horas, sin diálogo);
   con dos pestañas, si la otra quita el entregable mientras el diálogo está abierto, al
   confirmar no falla ni quita otro. Se verifica con `./tests.sh` en verde.
-- [ ] 5.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 5.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-14, también con el teclado (Escape cancela); con
   `./components.sh`, el estado de `ConfirmDialog`. Recorrer también lo que los tickets T1 y
   T2 dejan para el final de la historia (N-FUN-2): con un catálogo cambiado, la tarifa
   fijada en el encargo y la del catálogo en otro encargo (T1); la apertura de datos de la
   versión 4 se recorrió en 2.8 (T2).
+  - Comprobado el 21/12/2026, con 709 tests en `./tests.sh`, 10 en `./tests-browser.sh` y todos
+    los commits con el ámbito `E2-H1.T5`:
+    - A mano, con `./start.sh` y Chrome a 1366 × 768, con un directorio de datos propio: CA-14, un
+      entregable sin horas se quita sin preguntar; con 8 h en la 140-110, «Quitar» pregunta
+      «¿Quitar «Perspectiva peatonal interior» y sus horas? Se pierde su estimación.»; «Cancelar» lo
+      deja con sus 8 h, también al recargar; confirmar lo quita, también al recargar; sin
+      desplazamiento horizontal con el diálogo abierto.
+    - Con el teclado solo: Enter en «Quitar» abre el diálogo con el foco dentro; Tab recorre
+      «Cancelar» y «Quitar»; Escape cancela y devuelve el foco al «Quitar» de la fila; Enter en el
+      «Quitar» del diálogo confirma.
+    - Dos pestañas (dos Chrome): las dos preguntan por el mismo entregable; la segunda confirma y
+      después la primera, sin error y con el otro entregable intacto, también al recargar.
+    - T1, con un catálogo cambiado (140-100 de 22,00 a 30,00 €/h): el encargo que ya tenía el
+      entregable sigue en 22,00 €/h (2 h dan 44,00 €) y el encargo nuevo trae 30,00 €/h (60,00 €).
+      La apertura de datos de la versión 4 se recorrió en 2.8 (T2).
+    - Con `./components.sh`, el estado «abierto» de `ConfirmDialog`: pregunta, «Cancelar» y «Quitar»,
+      sin desplazamiento horizontal; Escape lo cierra.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan RF-11 y RNF-7, ADR-0016
+      o ADR-0017.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-21-adversarial-review-E2-H1.T5.md`. Sus tres hallazgos (AR-1, Major; AR-2 y
+      AR-3, Minor) están cerrados con la aprobación del usuario. AR-1 la reprodujo el revisor y yo,
+      en Chrome: escribir horas y pulsar «Quitar» sin salir del campo quitaba el entregable sin
+      preguntar.
+    - P-4: cada tarea tiene su commit, y cada corrección posterior, el suyo.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: «Entregable» está en el glosario y «horas» es un nombre corriente de columna; en el
+      código, `ConfirmDialog` y `has_written_hours` no son términos del dominio.
+    - C-UI-1: textos en castellano. C-UI-2: `tests/ui/test_base.py`, `test_job_page.py` y
+      `test_component_catalog.py`. C-UI-3: sin desplazamiento horizontal con el diálogo, a mano; el
+      test de `tests/browser` de AR-1 recorre el caso real. C-UI-4: ningún color literal. C-UI-5: el
+      estado «abierto» está en el catálogo y su test, que comprueba que el diálogo está abierto,
+      pasa. C-UI-6: Escape cancela, el foco entra en el diálogo y vuelve al botón de la fila.
+    - N-FUN-1: los tres scenarios de CA-14 de `jobs` tienen su test. N-FUN-2: CA-14 a mano,
+      arriba, y lo que T1 y T2 dejaron para el final.
+    - P-1: la integración continua tras el push.
 
 ## Workflow follow-up
 
