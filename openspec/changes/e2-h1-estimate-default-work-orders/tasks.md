@@ -161,7 +161,7 @@ commit salvo que cambien ficheros.
   README de E2 las dos notas «Pendiente de E1-H4». Se verifica comparando el diagrama y las
   tablas de atributos con `PRAGMA table_info` de una base de datos nueva y pintando el
   diagrama.
-- [ ] 2.7 Medir la lista con 500 encargos de 10 entregables con 12 órdenes, en Chrome y
+- [x] 2.7 Medir la lista con 500 encargos de 10 entregables con 12 órdenes, en Chrome y
   como las mediciones anteriores, y añadir la fila a RNF-6 en `docs/prd/mediciones-rnf.md`.
   Se verifica con un resultado de 2 segundos o menos; si no cumple, se para y se aplica lo
   que dice ADR-0016.
