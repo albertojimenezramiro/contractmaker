@@ -122,10 +122,11 @@ La migración 5 crea, como en el modelo del `README.md`:
   `rate` como texto (ADR-0012), con clave primaria `(contract_number, code)`;
 - `estimate_lines`: `deliverable_id` (referencia a `deliverables`), `contract_number`,
   `code` y `hours` como texto, con clave primaria `(deliverable_id, code)` y referencia
-  `(contract_number, code)` a `job_work_orders`.
+  `(contract_number, code)` a `job_work_orders`, con su índice (ADR-0022).
 
-La conexión activa `PRAGMA foreign_keys` al abrirse, antes de migrar (decidido por el
-usuario el 21/12/2026). Guardar borra en orden líneas, entregables y órdenes fijadas del
+La conexión activa `PRAGMA foreign_keys` al abrirse, antes de migrar (ADR-0022). Una
+violación es un error de programación: llega como `IntegrityError` y no como
+`JobNotSavedError`. Guardar borra en orden líneas, entregables y órdenes fijadas del
 encargo, y vuelve a insertar órdenes fijadas, entregables y, con el `id` que acaba de
 recibir cada uno, sus líneas. Todas las líneas se guardan, también las que no tienen horas.
 No se usa `ON DELETE CASCADE`: un borrado olvidado debe fallar, no arrastrar horas.
@@ -180,10 +181,9 @@ En `ui/base.py`, como reserva la guía:
 - Las decisiones 1, 2, 4, 5 y 6 son del dominio y se deshacen sin tocar datos guardados.
 - La 3 cambia un tipo del dominio, no el formato del fichero del catálogo (ADR-0009).
 - La 7 crea tablas como dice el modelo del `README.md`, con texto para las cantidades
-  (ADR-0012) y la transacción de ADR-0016. **Activar `PRAGMA foreign_keys` fija una regla
-  que seguirán las historias siguientes** (cada tabla nueva se guarda en orden y sus
-  referencias se comprueban): se propone recogerla en un ADR con
-  `/arch-decisions:make-decision` antes de implementar E2-H1.T2.
+  (ADR-0012) y la transacción de ADR-0016. Activar `PRAGMA foreign_keys` fija una regla
+  que seguirán las historias siguientes, así que se decidió aparte, en ADR-0022 (D-18),
+  el 21/12/2026.
 - Las 8 y 9 aplican piezas y patrones que la guía de interfaz ya reserva. Lo que añaden
   (la rejilla de una fila por componente, los textos de las piezas) entra en la guía con la
   aprobación del usuario, en los tickets de interfaz (C-UI-5).

@@ -48,6 +48,7 @@ decisión está en su ADR.
 | D-15 | Cómo se guardan las fechas | Transversal | Dada (existente) → [ADR-0019](adr/0019-fechas-como-texto-iso.md) | D-5 | antes de E3 | que la fecha guardada no dependa del formato de pantalla |
 | D-16 | En qué nivel se prueba cada regla y con qué valores | Transversal | Decidida → [ADR-0020](adr/0020-nivel-y-valores-de-los-tests.md) | D-10 | antes de E2 | — |
 | D-17 | Una capa de tests con navegador real: para qué, con qué herramienta y dónde se ejecuta | Transversal | Decidida → [ADR-0021](adr/0021-tests-con-navegador-real.md) | D-10, D-12 | antes de E2 | que corra sin intervención y dentro del contenedor, sin cambiar la imagen de producción |
+| D-18 | Integridad de las referencias entre tablas: si SQLite comprueba las claves foráneas y cómo se borra y se vuelve a escribir lo que cuelga de un encargo al guardarlo | Transversal | Decidida → [ADR-0022](adr/0022-claves-foraneas-comprobadas.md) | D-5 | antes de E2-H1.T2 | — |
 
 Notas del mapa:
 
@@ -104,6 +105,9 @@ Notas del mapa:
 - D-17: nace de AR-1 de E1-H4.T5, un fallo que el fixture `User` no podía ver, y del
   disparador de ADR-0010. La prueba de concepto está en la rama `poc/e2e-playwright` (sin
   fusionar).
+- D-18: nace de AR-2 de la revisión adversarial de E1-H4.T2, aplazado a E2. Se decidió
+  (21/12/2026) al diseñar cómo se guardan las horas de E2-H1, porque fija una regla para
+  cada tabla que añadan las historias siguientes.
 - Fuera del mapa: la autenticación (un solo usuario y sin acceso desde internet: lo
   cubre D-7); el formato español de importes y fechas, al mostrarlos y al escribirlos
   (lo fijan la [guía de interfaz](../interfaz.md) y ADR-0010);

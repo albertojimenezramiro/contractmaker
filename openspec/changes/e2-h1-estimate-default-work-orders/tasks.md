@@ -59,16 +59,21 @@ commit salvo que cambien ficheros.
 
 ## 2. E2-H1.T2 · Guardar las órdenes y sus horas
 
-- [ ] 2.1 Escribir con `/arch-decisions:make-decision` el ADR de las claves foráneas
+- [x] 2.1 Escribir con `/arch-decisions:make-decision` el ADR de las claves foráneas
   comprobadas (design, decisión 7), y añadirlo al mapa de decisiones cuando el usuario lo
   acepte. Se verifica con el ADR aceptado y enlazado desde `docs/architecture/decisions.md`.
+  - Hecho el 21/12/2026, antes de implementar la historia: ADR-0022 (D-18), aceptado por
+    el usuario con la opción A, el índice en `estimate_lines (contract_number, code)` y la
+    violación como error de programación.
 - [ ] 2.2 Activar `PRAGMA foreign_keys` al abrir la conexión, antes de migrar (decisión 7).
   Tests en `tests/integration/test_job_repository.py` y
   `tests/integration/test_migrations.py` (RNF-7, ADR-0016): la conexión lo tiene activo;
   insertar un entregable de un encargo que no existe da un error de clave foránea; las
-  migraciones de una base de datos nueva y de una en la versión 1 siguen pasando. Se
-  verifica con `./tests.sh` en verde.
-- [ ] 2.3 Añadir la migración 5, con `job_work_orders` y `estimate_lines` (decisión 7).
+  migraciones de una base de datos nueva y de una en la versión 1 siguen pasando; una
+  violación llega como `IntegrityError` y no como `JobNotSavedError` (ADR-0022, ADR-0018).
+  Se verifica con `./tests.sh` en verde.
+- [ ] 2.3 Añadir la migración 5, con `job_work_orders`, `estimate_lines` y el índice de su
+  referencia a `job_work_orders` (decisión 7, ADR-0022).
   Tests en `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo
   queda en la versión 5; una base de datos en la versión 4 con el 20260025, un entregable
   con nota y un documento se copia, pasa a la 5, conserva sus datos sin órdenes y
