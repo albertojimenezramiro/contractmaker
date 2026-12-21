@@ -15,6 +15,9 @@ from playwright.sync_api import Browser, Page, sync_playwright
 from contractmaker.domain.job import Job
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
+# pytester runs a pytest in a subprocess to check the fixtures themselves (test_fixtures.py).
+pytest_plugins = ["pytester"]
+
 ROOT = Path(__file__).resolve().parents[2]
 SERVE = Path(__file__).with_name("serve.py")
 VIEWPORT = {"width": 1366, "height": 768}

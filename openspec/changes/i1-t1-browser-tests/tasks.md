@@ -42,7 +42,7 @@ código en inglés, con tipos y con Ruff.
 - [x] 1.8 Documentar cómo se ejecutan estos tests en la §1.4 del `README.md` (requisito y
   comando) y en «Comandos» de `CLAUDE.md` (C-ENT-3). Se verifica con: el comando
   documentado, ejecutado tal cual desde un clon limpio de la rama, hace lo que dice.
-- [ ] 1.14 Añadir a `tests/browser` el test de la fixture de la consola: con `pytester`
+- [x] 1.14 Añadir a `tests/browser` el test de la fixture de la consola: con `pytester`
   (`runpytest_subprocess`) ejecuta un test mínimo que escribe `console.error('boom')` en una
   página y comprueba que termina con un error al cerrarse y que la salida lleva `boom`
   (ADR-0021, D6). Se verifica con: `./tests-browser.sh` pasa con 5 tests; sin el
