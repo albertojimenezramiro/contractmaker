@@ -171,8 +171,9 @@ encargo, y vuelve a insertar órdenes fijadas, entregables y, con el `id` que ac
 recibir cada uno, sus líneas. Todas las líneas se guardan, también las que no tienen horas.
 No se usa `ON DELETE CASCADE`: un borrado olvidado debe fallar, no arrastrar horas.
 
-`get` lee con dos consultas más y `list_jobs` también con dos, sea cual sea el número de
-encargos (RNF-6). El repositorio en memoria copia también las líneas.
+`get` lee con una consulta más y `list_jobs` también con una, sea cual sea el número de
+encargos (RNF-6): las líneas se leen unidas a la orden fijada de su encargo, y una orden que
+ningún entregable usa no se guarda. El repositorio en memoria copia también las líneas.
 
 Los entregables que ya había quedan sin órdenes (decidido por el usuario el 21/12/2026):
 no se les ponen las del catálogo actual, que puede no ser el que había al añadirlos.

@@ -140,7 +140,7 @@ commit salvo que cambien ficheros.
   queda en la versión 5; una base de datos en la versión 4 con el 20260025, un entregable
   con nota y un documento se copia, pasa a la 5, conserva sus datos sin órdenes y
   `PRAGMA foreign_key_check` no da nada. Se verifica con `./tests.sh` en verde.
-- [ ] 2.4 Guardar y leer las órdenes fijadas y las líneas en los dos repositorios, en la
+- [x] 2.4 Guardar y leer las órdenes fijadas y las líneas en los dos repositorios, en la
   misma transacción y en el orden de la decisión 7, y copiar las líneas en el repositorio
   en memoria. Tests en `tests/integration/test_job_repository.py` (RF-4, RF-14, RF-39,
   RF-41, RNF-7, ADR-0012, ADR-0018): comunes a los dos, con `get` y con `list_jobs`, las
