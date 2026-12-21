@@ -95,7 +95,7 @@ class Deliverable:
         self._short_name = short_name
         self._description = description
         self._set_note(note)
-        self._estimate_lines = sorted(estimate_lines, key=lambda line: line.work_order.code)
+        self._estimate_lines = sorted(estimate_lines, key=lambda line: (line.work_order.position, line.work_order.code))
 
     @property
     def short_name(self) -> str:
@@ -112,7 +112,7 @@ class Deliverable:
 
     @property
     def estimate_lines(self) -> tuple[EstimateLine, ...]:
-        """Its work orders with their hours, ordered by code (RF-41)."""
+        """Its work orders with their hours, in the order of the catalog (by position and, if they tie, by code) (RF-41)."""
         return tuple(self._estimate_lines)
 
     @property
@@ -170,7 +170,7 @@ class Job:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
         the same position in the catalog. Raises DuplicateRequiredDocumentError, and ValueError if two of its deliverables
-        have the same work order with another description or rate."""
+        have the same work order with another description, rate or place in the catalog."""
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
@@ -301,7 +301,7 @@ class Job:
         for deliverable in self._deliverables:
             for line in deliverable.estimate_lines:
                 if pinned.setdefault(line.work_order.code, line.work_order) != line.work_order:
-                    raise ValueError(f"the work order {line.work_order.code} has two descriptions or rates in the job")
+                    raise ValueError(f"the work order {line.work_order.code} has two versions in the job")
         return pinned
 
     def _check_unlocked(self) -> None:

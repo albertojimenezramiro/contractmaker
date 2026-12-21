@@ -24,7 +24,7 @@ from contractmaker.domain.job import (
     UnknownWorkOrderError,
 )
 
-CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"))
+CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1)
 INTERIOR = DeliverableType(
     "Perspectiva peatonal interior",
     "Perspectiva peatonal interior a una resolución de 2160 px de alto",
@@ -428,10 +428,10 @@ def test_a_job_cannot_be_created_asking_twice_for_the_same_description() -> None
         Job(ContractNumber(2026, 31), required_documents=repeated)
 
 
-RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"))
+RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)
 # The twelve work orders of the sample catalog, from 140-100 to 140-111.
 SAMPLE_WORK_ORDERS = tuple(
-    RENDERING if number == 110 else WorkOrder(f"140-{number}", f"Orden {number}", Decimal("22.00"))
+    RENDERING if number == 110 else WorkOrder(f"140-{number}", f"Orden {number}", Decimal("22.00"), number - 99)
     for number in range(100, 112)
 )
 FULL = DeliverableType("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", SAMPLE_WORK_ORDERS)
@@ -449,8 +449,8 @@ def test_a_new_deliverable_brings_the_default_work_orders_of_its_type_without_ho
     assert str(added.amount()) == "0.00"
 
 
-def test_the_default_work_orders_are_ordered_by_code() -> None:
-    """RF-41: a type that lists the 140-110 before the 140-100 gives them the other way round."""
+def test_the_default_work_orders_follow_the_order_of_the_catalog_and_not_the_list_of_the_type() -> None:
+    """RF-41: a type that lists the 140-110 before the 140-100 gives them as the catalog has them."""
     lines = Job(ContractNumber(2026, 31)).add_deliverable(
         DeliverableType("Planta", "Planta a…", (RENDERING, CREATIVE_DIRECTION))
     )
@@ -494,7 +494,7 @@ def test_a_line_of_a_deliverable_cannot_be_changed() -> None:
 
 def _with_rate(deliverable_type: DeliverableType, rate: str) -> DeliverableType:
     """The same type with the 140-100 at another rate, as if the catalog had changed."""
-    changed = WorkOrder("140-100", "Render - Dirección creativa (nueva)", Decimal(rate))
+    changed = WorkOrder("140-100", "Render - Dirección creativa (nueva)", Decimal(rate), 1)
     return DeliverableType(deliverable_type.short_name, deliverable_type.description, (changed,))
 
 
@@ -542,13 +542,14 @@ def test_a_work_order_is_kept_while_any_deliverable_has_it() -> None:
 @pytest.mark.parametrize(
     "other",
     [
-        WorkOrder("140-100", "Render - Dirección creativa", Decimal("25.00")),
-        WorkOrder("140-100", "Otra descripción", Decimal("22.00")),
+        WorkOrder("140-100", "Render - Dirección creativa", Decimal("25.00"), 1),
+        WorkOrder("140-100", "Otra descripción", Decimal("22.00"), 1),
+        WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 2),
     ],
-    ids=["another rate", "another description"],
+    ids=["another rate", "another description", "another place"],
 )
 def test_a_job_cannot_be_created_with_two_versions_of_the_same_work_order(other: WorkOrder) -> None:
-    """RF-39: a job has one description and one rate for each work order, in all its deliverables."""
+    """RF-39: a job has one description, one rate and one place for each work order, in all its deliverables."""
     deliverables = [
         Deliverable("A", "A a…", estimate_lines=[EstimateLine(CREATIVE_DIRECTION, Decimal(0))]),
         Deliverable("B", "B a…", estimate_lines=[EstimateLine(other, Decimal(0))]),
@@ -673,3 +674,48 @@ def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() ->
 
     assert _hours(added)["140-100"] == Decimal(0)
     assert str(added.amount()) == "70000000000000000000000000.00"
+
+
+def _in_catalog(*codes_and_positions: tuple[str, int]) -> DeliverableType:
+    work_orders = tuple(
+        WorkOrder(code, f"Orden {code}", Decimal("22.00"), position) for code, position in codes_and_positions
+    )
+    return DeliverableType("Planta", "Planta a…", work_orders)
+
+
+def test_the_work_orders_go_by_their_place_in_the_catalog_even_if_the_codes_say_otherwise() -> None:
+    """RF-41: the 140-102 placed before the 140-101 in the catalog comes before it in the deliverable."""
+    deliverable_type = _in_catalog(("140-101", 3), ("140-100", 1), ("140-102", 2))
+
+    added = Job(ContractNumber(2026, 31)).add_deliverable(deliverable_type)
+
+    assert [line.work_order.code for line in added.estimate_lines] == ["140-100", "140-102", "140-101"]
+
+
+def test_two_work_orders_with_the_same_place_go_by_code() -> None:
+    """RF-41: it can happen when the catalog changes between two deliverables, and the order must not depend on how
+    they were read."""
+    deliverable = Deliverable(
+        "Planta",
+        "Planta a…",
+        estimate_lines=[
+            EstimateLine(WorkOrder("140-102", "Orden", Decimal("22.00"), 2), Decimal(0)),
+            EstimateLine(WorkOrder("140-101", "Orden", Decimal("22.00"), 2), Decimal(0)),
+        ],
+    )
+
+    assert [line.work_order.code for line in deliverable.estimate_lines] == ["140-101", "140-102"]
+
+
+def test_a_work_order_keeps_the_place_it_had_when_the_job_took_it() -> None:
+    """RF-39, RF-41: if the catalog moves the 140-100 later, another deliverable of the job still takes the one the job
+    has, with its place, and a job that has none takes the new place."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(_in_catalog(("140-100", 1), ("140-101", 2)))
+    moved = _in_catalog(("140-101", 1), ("140-100", 2))
+
+    second = job.add_deliverable(moved)
+    other = Job(ContractNumber(2026, 32)).add_deliverable(moved)
+
+    assert [line.work_order.code for line in second.estimate_lines] == ["140-100", "140-101"]
+    assert [line.work_order.code for line in other.estimate_lines] == ["140-101", "140-100"]

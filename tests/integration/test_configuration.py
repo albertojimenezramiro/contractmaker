@@ -137,6 +137,13 @@ def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
         ]
 
 
+def test_sample_work_orders_know_their_place_in_the_catalog() -> None:
+    """ADR-0009, RF-41: from the 140-100 to the 140-111, their positions are 1 to 12, counted from 1."""
+    [category] = load_configuration(None, SAMPLE_DIR).catalog.categories
+
+    assert [order.position for order in category.work_orders] == list(range(1, 13))
+
+
 def test_the_default_work_orders_of_a_type_are_the_ones_of_the_file(example_dir: Path) -> None:
     """ADR-0009, RF-41: with a catalog of its own, a type brings the description and rate the file gives them."""
     catalog = example_dir / "catalogos.toml"
@@ -153,6 +160,36 @@ def test_the_default_work_orders_of_a_type_are_the_ones_of_the_file(example_dir:
         ("140-110", "Render – Renderizado final", Decimal("7.50")),
         ("140-100", "Render - Dirección creativa", Decimal("22.00")),
     ]
+
+
+def test_positions_follow_the_file_across_categories_and_not_the_codes(example_dir: Path) -> None:
+    """ADR-0009, RF-41: the position counts every work order of the file, category after category, in the order in
+    which they are written, whatever their codes; the order of the default work orders of a type does not count."""
+    catalog = example_dir / "catalogos.toml"
+    parts = catalog.read_text(encoding="utf-8").split("[[categoria.orden]]\n")
+    # Swaps the 140-101 and the 140-102.
+    parts[2], parts[3] = parts[3], parts[2]
+    text = "[[categoria.orden]]\n".join(parts)
+    other_category = (
+        '[[categoria]]\ncodigo = "150"\nnombre = "Otra"\n\n'
+        '[[categoria.orden]]\ncodigo = "150-100"\ndescripcion = "Otra orden"\ntarifa = 1.00\n\n[[entregable]]\n'
+    )
+    catalog.write_text(text.replace("[[entregable]]\n", other_category, 1), encoding="utf-8")
+
+    catalog_read = load_configuration(None, example_dir).catalog
+
+    work_orders = [order for category in catalog_read.categories for order in category.work_orders]
+    assert [(order.code, order.position) for order in work_orders][:4] == [
+        ("140-100", 1),
+        ("140-102", 2),
+        ("140-101", 3),
+        ("140-103", 4),
+    ]
+    assert work_orders[-1].code == "150-100"
+    assert work_orders[-1].position == 13
+    # A type brings them as its list says, each with the position it has in the catalog.
+    brought = catalog_read.deliverable_types[0].default_work_orders
+    assert [(order.code, order.position) for order in brought][:3] == [("140-100", 1), ("140-101", 3), ("140-102", 2)]
 
 
 def test_sample_catalog_has_the_6_kinds_of_documentation_of_the_template() -> None:

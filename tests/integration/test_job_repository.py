@@ -155,7 +155,7 @@ def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None
 
 
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).
-RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"))
+RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)
 INTERIOR = DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", (RENDERING,))
 EXTERIOR = DeliverableType("Perspectiva peatonal exterior", "Perspectiva exterior, en *.JPG.", ())
 

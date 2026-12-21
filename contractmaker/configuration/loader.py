@@ -243,6 +243,8 @@ def _read_categories(file: _TomlFile, codes: set[str]) -> tuple[Category, ...]:
     """Read the categories and add the code of each of their work orders to `codes`."""
     categories = []
     category_codes: set[str] = set()
+    # Counts the work orders of the whole file, not of each category.
+    catalog_position = 0
     for position, table in enumerate(file.tables(file.content, "categoria", "categoria"), start=1):
         code = file.text(table, "codigo", f"categoría n.º {position}: ")
         if code in category_codes:
@@ -258,7 +260,8 @@ def _read_categories(file: _TomlFile, codes: set[str]) -> tuple[Category, ...]:
             order_code = file.text(order, "codigo", unnamed)
             where = f"orden {order_code}: " if order_code else unnamed
             description = file.text(order, "descripcion", where)
-            work_orders.append(WorkOrder(order_code, description, file.rate(order, where)))
+            catalog_position += 1
+            work_orders.append(WorkOrder(order_code, description, file.rate(order, where), catalog_position))
             if not order_code:
                 continue
             if order_code in codes:

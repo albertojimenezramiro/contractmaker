@@ -9,6 +9,9 @@ class WorkOrder:
     code: str
     description: str
     rate: Decimal
+    # Its place among all the work orders of the catalog, counted from 1 in the order of the file, category after
+    # category. It gives the order of the work orders of a deliverable (RF-41).
+    position: int
 
 
 @dataclass(frozen=True)

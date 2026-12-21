@@ -64,7 +64,7 @@ commit salvo que cambien ficheros.
   da `InvalidQuantityError` y la orden conserva sus horas y su importe, y el entregable el
   suyo; con la suma que no cabe, la segunda orden se rechaza y la primera conserva sus horas;
   el mismo número de horas a 7,00 €/h sí se acepta. Se verifica con `./tests.sh` en verde.
-- [ ] 1.9 Ordenar las órdenes de un entregable por su lugar en el catálogo (design,
+- [x] 1.9 Ordenar las órdenes de un entregable por su lugar en el catálogo (design,
   decisiones 1, 2 y 3; decisión del usuario sobre el hallazgo R-2 de la revisión adversarial
   de E2-H1.T1, que sustituye lo de «ordenadas por código» de la tarea 1.3). Añadir `position`
   a `WorkOrder`, que pone el cargador contando desde 1 todas las órdenes del fichero,

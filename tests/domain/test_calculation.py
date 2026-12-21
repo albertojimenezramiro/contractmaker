@@ -137,7 +137,9 @@ def test_the_total_of_a_job_whose_deliverables_have_no_work_orders_is_zero() -> 
 def _deliverable(*hours_and_rates: tuple[str, str]) -> Deliverable:
     """A deliverable with one work order per pair, with its hours and its rate."""
     lines = [
-        EstimateLine(WorkOrder(f"140-{100 + position}", f"Orden {position}", Decimal(rate)), Decimal(hours))
+        EstimateLine(
+            WorkOrder(f"140-{100 + position}", f"Orden {position}", Decimal(rate), position + 1), Decimal(hours)
+        )
         for position, (hours, rate) in enumerate(hours_and_rates)
     ]
     return Deliverable("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", estimate_lines=lines)
