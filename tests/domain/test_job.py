@@ -852,17 +852,19 @@ def test_the_work_orders_added_go_in_the_order_of_the_catalog_and_not_in_the_ord
 
 
 def test_a_work_order_the_deliverable_already_has_is_not_added_again() -> None:
-    """RF-14, CA-6: it is an error and nothing changes, neither its hours nor the others."""
+    """RF-14, RF-41, CA-6, AR-1: it is an error and nothing changes, neither its hours nor the others, nor the place
+    of the work order in the deliverables that have it, even if the catalog now gives it another."""
     job = Job(ContractNumber(2026, 31))
-    deliverable = job.add_deliverable(FULL)
-    job.set_hours(deliverable, "140-110", Decimal("8"))
-    before = deliverable.estimate_lines
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    job.set_hours(first, "140-110", Decimal("8"))
+    before = first.estimate_lines, second.estimate_lines
+    moved = replace(RENDERING, position=0)
 
     with pytest.raises(DuplicateWorkOrderError, match="140-110"):
-        job.add_work_order(deliverable, RENDERING)
+        job.add_work_order(first, moved)
 
-    assert deliverable.estimate_lines == before
-    assert _hours(deliverable)["140-110"] == Decimal("8")
+    assert (first.estimate_lines, second.estimate_lines) == before
+    assert _hours(first)["140-110"] == Decimal("8")
 
 
 def test_a_work_order_one_deliverable_has_can_be_added_to_another() -> None:
