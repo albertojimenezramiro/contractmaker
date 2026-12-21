@@ -17,8 +17,8 @@ hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de
 
 ## Pendiente de E2
 
-- La aceptación de RF-42 dice que, si ningún otro entregable del encargo tenía la orden
-  quitada, al volver a añadirla toma la tarifa del catálogo (RF-39). En E2 la tarifa de
-  una orden es siempre la del catálogo, así que ese criterio no se distingue de no hacer
-  nada y no está en E2-H2. Recogerlo en los criterios de la historia de E5 que fije la
-  descripción y la tarifa de cada orden en el encargo (RF-39).
+- Desde E2-H1 las órdenes se fijan en el encargo con su descripción y su tarifa (RF-39): las
+  toma del catálogo al entrar y las conserva mientras algún entregable las tenga. Por eso la
+  aceptación de RF-42 (si ningún otro entregable del encargo tenía la orden quitada, al
+  volver a añadirla toma la tarifa del catálogo) ya se distingue de no hacer nada, pero
+  sigue sin estar en E2-H2: recogerla en los criterios de E2-H2.

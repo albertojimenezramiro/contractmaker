@@ -16,21 +16,6 @@ trabajo; reviso el desglose y los totales)
 | RF | RF-14, RF-15, RF-17, RF-18, RF-19, RF-21, RF-35, RF-41, RF-42 |
 | RNF | RNF-3; RNF-5 (recalcular) |
 
-## Pendiente de E1-H2
-
-- `format_amount` no tiene decidido qué hacer con un -0, que escribe como «-0,00 €», ni
-  con un importe no finito o demasiado grande, que lanza `InvalidOperation` y no
-  `ValueError`. En E1-H2 no se puede llegar a ninguno de los dos, porque el único total
-  es 0,00 €. Al calcular importes con entregables, decidirlo y recogerlo en la spec de
-  `calculations` (revisión adversarial de E1-H2.T1).
-- `job_total(job)` está en `calculation.py` porque el diseño de E1-H2 (decisión 1)
-  descartó `Job.total` al entender que ADR-0012 quiere esa regla en el módulo de cálculo.
-  ADR-0012 solo dice que nadie más redondea, y el criterio «Clases y funciones» de
-  `CLAUDE.md` pide que las entidades hagan cumplir sus reglas. Al añadir los
-  entregables, decidir en el diseño de E2 si el importe de cada entregable y el total
-  del encargo los dan sus objetos (`deliverable.amount()`, `job.total()`), delegando el
-  redondeo en `calculation.py`, sin tomar aquella decisión de E1-H2 como precedente.
-
 ## Pendiente de E1-H4
 
 - Los entregables que se añaden en E1 no llevan órdenes habituales, porque las órdenes de

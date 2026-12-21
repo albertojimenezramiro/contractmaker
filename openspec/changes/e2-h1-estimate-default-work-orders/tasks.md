@@ -49,7 +49,7 @@ commit salvo que cambien ficheros.
   mensaje en castellano; unas horas demasiado grandes, con el de `validate_quantity`; 8,
   0,7, 0,25 y 0 se escriben «8», «0,7», «0,25» y vacío. Se verifica con `./tests.sh` en
   verde.
-- [ ] 1.7 Quitar del README de E2 las dos notas «Pendiente de E1-H2», que resuelven las
+- [x] 1.7 Quitar del README de E2 las dos notas «Pendiente de E1-H2», que resuelven las
   decisiones 4 y 5, y cambiar la nota «Pendiente de E2» del README de E5 para decir que las
   órdenes ya se fijan en el encargo desde E2-H1, con el texto que apruebe el usuario. Se
   verifica leyendo los dos README.
