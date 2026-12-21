@@ -43,7 +43,7 @@ commit salvo que cambien ficheros.
   anteriores; un entregable quitado da `UnknownDeliverableError`, y una orden que no tiene,
   `UnknownWorkOrderError`; con «PDF generado» no se cambian. Se verifica con `./tests.sh`
   en verde.
-- [ ] 1.6 Añadir `parse_hours`, `format_hours` e `InvalidHoursError` (decisión 6). Tests en
+- [x] 1.6 Añadir `parse_hours`, `format_hours` e `InvalidHoursError` (decisión 6). Tests en
   `tests/domain/test_formats.py` (RF-14, RNF-10): «0,7», «8», «0,25» y « 8 » se leen; vacío
   y solo espacios son 0; `0,333`, `-1`, `abc`, `0.5`, «1.000» y «,5» se rechazan con el
   mensaje en castellano; unas horas demasiado grandes, con el de `validate_quantity`; 8,

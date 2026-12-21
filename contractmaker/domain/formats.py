@@ -1,13 +1,15 @@
-"""Dates, "dd/mm/aaaa", and amounts, "1.234,56 €", as the designer reads them (RNF-10). For the UI and the PDF."""
+"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", and hours, "0,7", as the designer reads them (RNF-10). For the UI and
+the PDF."""
 
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from contractmaker.domain.calculation import round_to_cent
+from contractmaker.domain.calculation import round_to_cent, validate_quantity
 
 # [0-9] and not \d, which in Python also matches the digits of other scripts.
 _DATE_PATTERN = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
+_HOURS_PATTERN = re.compile(r"[0-9]+(?:,[0-9]{1,2})?")
 # Python groups the thousands with a comma and marks the decimals with a dot: Spanish does the opposite.
 _SPANISH_SEPARATORS = str.maketrans(",.", ".,")
 
@@ -17,6 +19,13 @@ class InvalidDateError(ValueError):
 
     def __init__(self) -> None:
         super().__init__("La fecha no existe. Escríbela como dd/mm/aaaa")
+
+
+class InvalidHoursError(ValueError):
+    """Hours not written with a decimal comma and 2 decimals at most. The message is in Spanish: the designer reads it."""
+
+    def __init__(self) -> None:
+        super().__init__("Escribe las horas con coma y como mucho 2 decimales, por ejemplo 0,5")
 
 
 def parse_date(text: str) -> date | None:
@@ -58,3 +67,30 @@ def format_amount(value: Decimal) -> str:
         value = Decimal(0)
     # Not the locale module: it depends on the system where the application runs.
     return f"{value:,.2f}".translate(_SPANISH_SEPARATORS) + " €"
+
+
+def parse_hours(text: str) -> Decimal:
+    """The hours written with a decimal comma and 2 decimals at most, "0,7", or 0 if the text is empty or only spaces
+    (RF-14, RF-41).
+
+    The format is checked before converting, so that a dot or a sign never goes through Decimal. Raises
+    InvalidHoursError, and InvalidQuantityError if the hours do not fit in a Decimal.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return Decimal(0)
+    if _HOURS_PATTERN.fullmatch(stripped) is None:
+        raise InvalidHoursError
+    hours = Decimal(stripped.replace(",", "."))
+    validate_quantity(hours)
+    return hours
+
+
+def format_hours(hours: Decimal) -> str:
+    """The hours as "0,7", with no needless zeros and nothing for no hours, so that parse_hours reads them back."""
+    if not hours:
+        return ""
+    text = f"{hours:f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text.replace(".", ",")
