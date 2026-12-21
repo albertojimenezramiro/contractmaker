@@ -8,6 +8,8 @@ import pytest
 from nicegui import app, ui
 from nicegui.testing import User
 
+from contractmaker.ui.base import ConfirmDialog
+
 pytestmark = pytest.mark.nicegui_main_file("dev/component_catalog.py")
 
 UI_DIR = Path(__file__).resolve().parents[2] / "contractmaker" / "ui"
@@ -77,3 +79,15 @@ async def test_the_tool_does_not_show_the_catalog(user: User) -> None:
     await user.open("/")
     response = await user.http_client.get("/joblist/nombre-largo")
     assert response.status_code == 404
+
+
+async def test_the_open_state_of_the_confirm_dialog_shows_its_question_and_its_two_buttons(user: User) -> None:
+    """ADR-0017, C-UI-5: "abierto" is the dialog open and waiting, not an empty page."""
+    await user.open("/confirmdialog/abierto")
+
+    await user.should_see("¿Quitar «Perspectiva peatonal interior» y sus horas? Se pierde su estimación.")
+    await user.should_see(kind=ui.button, content="Cancelar")
+    await user.should_see(kind=ui.button, content="Quitar")
+    # The simulated user also sees the text of a dialog that is closed: it has to be open.
+    [dialog] = user.find(ConfirmDialog).elements
+    assert dialog._dialog.value
