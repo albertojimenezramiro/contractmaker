@@ -47,7 +47,7 @@ código en inglés, con tipos y con Ruff.
   página y comprueba que termina con un error al cerrarse y que la salida lleva `boom`
   (ADR-0021, D6). Se verifica con: `./tests-browser.sh` pasa con 5 tests; sin el
   `assert errors == []` de la fixture, el test nuevo falla (se deshace sin commit).
-- [ ] 1.15 Hacer que `tests.sh` compruebe también que la imagen de producción no tiene
+- [x] 1.15 Hacer que `tests.sh` compruebe también que la imagen de producción no tiene
   `/ms-playwright`, con el patrón `test ! -e` de ADR-0017 y fallando también si el comando no
   pudo ejecutarse (D3). Se verifica con: `./tests.sh` pasa y muestra el mensaje del paso
   nuevo; con `RUN mkdir /ms-playwright` añadido a la etapa `base` a modo de prueba,
