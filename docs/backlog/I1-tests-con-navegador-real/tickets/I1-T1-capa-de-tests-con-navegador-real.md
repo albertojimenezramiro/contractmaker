@@ -92,3 +92,19 @@ propia (D2).** La imagen oficial descargada para la comparación se borró del e
 
 En GitHub Actions todavía no hay medida: se anota tras el primer push de la rama con el
 trabajo `browser` (criterio de ADR-0011: menos de 10 minutos en total).
+
+### Definición de terminado (tarea 1.12, 21/12/2026)
+
+| Condición | Evidencia |
+|---|---|
+| P-1 | Pasa `./tests.sh` en el equipo (520 tests, 100 %, y las dos comprobaciones de la imagen de producción). **Pendiente del primer push**: ver `checks` y `browser` en GitHub |
+| P-2 | `test_every_test_cites_what_it_tests` recorre también `tests/browser` y pasa; los 4 tests citan RF-9, RNF-9, RNF-10 y RF-12 |
+| P-3 | Pendiente: `/adversarial-review` tras la verificación |
+| P-4 | Una tarea, un commit con ámbito `I1-T1`: 1.1 a 1.11 hechas y marcadas; 1.12 y 1.13 con este commit y el siguiente |
+| P-5 | El diff contra `main` no tiene firmas, IBAN ni emails reales (las únicas coincidencias son `@pytest.fixture`) |
+| P-6 | No se añade ningún término de dominio al código |
+| N-HAB-1 | El ticket dice que desbloquea los tickets de E2 en adelante que solo un navegador comprueba, y lo que entrega tiene sus 4 tests y la comprobación de la imagen de producción |
+| N-HAB-2 | `git diff main -- contractmaker main.py start.sh` está vacío: nada visible para el usuario |
+| C-ENT-1 | `ci.yml` solo ejecuta `./tests.sh` y `./tests-browser.sh`, cada uno en su trabajo, sin `needs` |
+| C-ENT-2 | `requirements-browser.txt` fija `playwright==1.66.1`; lo demás viene de `requirements-test.txt` |
+| C-ENT-3 | La §1.4 del `README.md` (apartado «Tests con navegador real»), su árbol de ficheros y §2.4, y «Comandos» de `CLAUDE.md` |

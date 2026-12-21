@@ -60,7 +60,7 @@ código en inglés, con tipos y con Ruff.
   construcción desde cero, el de ejecución y el peso de la imagen. Se verifica con: las
   5 ejecuciones pasan y la nota tiene las cifras; si alguna falla sin motivo, no se
   sigue: se averigua antes.
-- [ ] 1.12 Verificar la definición de terminado del ticket: P-1 a P-6, N-HAB-1, N-HAB-2,
+- [x] 1.12 Verificar la definición de terminado del ticket: P-1 a P-6, N-HAB-1, N-HAB-2,
   C-ENT-1, C-ENT-2 y C-ENT-3. Se verifica con: cada condición tiene su evidencia en las
   notas del ticket; P-1 queda pendiente del primer push. No produce commit si no cambia
   ficheros.
