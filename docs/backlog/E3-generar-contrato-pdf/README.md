@@ -62,3 +62,12 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
   nada, y la casilla quedaría distinta de lo que pide el encargo. No puede pasar, porque
   ningún encargo llega a ese estado. Desde que se genere el primer PDF, las casillas van en
   solo lectura (guía de interfaz, §5; RF-40).
+
+## Pendiente de E2-H1
+
+- Con «PDF generado», las horas de las órdenes no se pueden escribir desde la página. Hoy
+  los campos de horas seguirían activos: el encargo rechaza el cambio con `JobLockedError`,
+  que la fila no captura, y la página muestra lo que se escribió sin decir nada. No puede
+  pasar, porque ningún encargo llega a ese estado. Desde que se genere el primer PDF, los
+  campos de horas de todos los entregables van en solo lectura (guía de interfaz, §5;
+  RF-40). Viene de la revisión adversarial de E2-H1.T4.
