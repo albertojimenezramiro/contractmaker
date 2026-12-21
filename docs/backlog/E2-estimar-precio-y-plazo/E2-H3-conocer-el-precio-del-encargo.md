@@ -56,3 +56,8 @@
 **DADO** un encargo con 10 entregables y 12 órdenes con horas en cada uno \
 **CUANDO** el diseñador cambia las horas de una orden \
 **ENTONCES** ve los importes del encargo actualizados en 1 segundo o menos
+
+**CA-10 — Al quitar una orden con horas, el precio se recalcula solo** \
+**DADO** el encargo 20260031 de CA-1 \
+**CUANDO** el diseñador quita la 140-109, con 0,2 horas a 22,00 €/h, de la «Perspectiva baño 4K» \
+**ENTONCES** ve, sin hacer nada más, un subtotal de 366,00 €, IVA 76,86 €, total 442,86 €, anticipo 221,43 € y último pago 221,43 €
