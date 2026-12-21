@@ -12,6 +12,7 @@ from contractmaker.domain.formats import (
     format_amount,
     format_date,
     format_hours,
+    format_rate,
     parse_date,
     parse_hours,
 )
@@ -158,3 +159,12 @@ def test_hours_are_written_with_a_comma_and_no_needless_zeros(hours: str, text: 
 def test_written_hours_read_back_the_same(text: str) -> None:
     """RF-14: what the field shows is accepted again as it is."""
     assert format_hours(parse_hours(text)) == text
+
+
+@pytest.mark.parametrize(
+    ("rate", "text"),
+    [("7.00", "7,00 €/h"), ("22.5", "22,50 €/h"), ("1234.56", "1.234,56 €/h"), ("0", "0,00 €/h")],
+)
+def test_a_rate_is_written_as_an_amount_per_hour(rate: str, text: str) -> None:
+    """RF-16, RNF-10: the rate of a work order is read as "7,00 €/h"."""
+    assert format_rate(Decimal(rate)) == text

@@ -199,7 +199,7 @@ commit salvo que cambien ficheros.
 
 ## 3. E2-H1.T3 · Ver las órdenes de cada entregable
 
-- [ ] 3.1 Añadir `DeliverableEstimate` y `EstimateLineRow` en `ui/estimate.py`, con las
+- [x] 3.1 Añadir `DeliverableEstimate` y `EstimateLineRow` en `ui/estimate.py`, con las
   horas como texto (design, decisión 8), sus estados en el docstring y en el catálogo de
   estados. Tests en `tests/ui/test_estimate.py` (RF-21, RF-35, RNF-10): cada orden con su
   código, descripción, horas, tarifa «7,00 €/h» e importe; el importe del entregable; sin

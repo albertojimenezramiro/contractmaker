@@ -11,15 +11,16 @@ from decimal import Decimal
 
 from nicegui import ui
 
-from contractmaker.domain.catalog import Catalog, DeliverableType, RequiredDocumentType
+from contractmaker.domain.catalog import Catalog, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError
-from contractmaker.domain.job import Deliverable, Job, JobNotSavedError, JobStatus, RequiredDocument
+from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
+from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
@@ -74,16 +75,38 @@ LONG_EMPTY_STATE = (
 )
 
 
-def _deliverable_type(short_name: str) -> DeliverableType:
+# Work orders as in the sample catalog. The third one has the longest description of it (70 characters).
+WORK_ORDERS = (
+    WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1),
+    WorkOrder("140-103", "Render – Configuración de iluminación", Decimal("22.00"), 4),
+    WorkOrder("140-104", "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles", Decimal("22.00"), 5),
+    WorkOrder("140-107", "Render – Adquisición de mapas o texturas", Decimal("0.00"), 8),
+    WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11),
+)
+# The hours of each one, in the same order: 0,5 h, 0,2 h, no hours, no hours and 8 h.
+HOURS = (Decimal("0.5"), Decimal("0.2"), Decimal(0), Decimal(0), Decimal(8))
+
+
+def _deliverable_type(short_name: str, default_work_orders: tuple[WorkOrder, ...] = WORK_ORDERS) -> DeliverableType:
     description = (
         f"{short_name} a una resolución de 2160 px de alto y una relación de aspecto a decidir con el cliente, "
         "que se entregará en soporte digital mediante un fichero *.JPG."
     )
-    return DeliverableType(short_name, description, default_work_orders=())
+    return DeliverableType(short_name, description, default_work_orders)
+
+
+def _deliverable(deliverable_type: DeliverableType, note: str = "", *, with_hours: bool = False) -> Deliverable:
+    """A deliverable with the work orders of its type, with hours in them or without."""
+    lines = [
+        EstimateLine(work_order, hours if with_hours else Decimal(0))
+        for work_order, hours in zip(deliverable_type.default_work_orders, HOURS, strict=False)
+    ]
+    return Deliverable(deliverable_type.short_name, deliverable_type.description, note, lines)
 
 
 INTERIOR = _deliverable_type("Perspectiva peatonal interior")
-# The longest short name of the sample catalog.
+# The longest short name of the sample catalog. Its deliverable in the sample job has no work orders: it was added
+# before they existed.
 INTERIOR_AT_NIGHT = _deliverable_type("Perspectiva peatonal interior con iluminación artificial nocturna")
 # 140 characters, the most a note can have (RF-10).
 LONG_NOTE = (
@@ -116,8 +139,8 @@ def _job_with_data() -> Job:
         "Reforma para baño estrecho",
         start_date=date(2027, 2, 5),
         deliverables=[
-            Deliverable(INTERIOR.short_name, INTERIOR.description, "Vista de zona de baño"),
-            Deliverable(INTERIOR.short_name, INTERIOR.description),
+            _deliverable(INTERIOR, "Vista de zona de baño", with_hours=True),
+            _deliverable(INTERIOR),
             Deliverable(INTERIOR_AT_NIGHT.short_name, INTERIOR_AT_NIGHT.description, LONG_NOTE),
         ],
         required_documents=[RequiredDocument(each.description, each.position) for each in DOCUMENT_TYPES[::2]],
@@ -143,6 +166,10 @@ class _RefusingRepository(InMemoryJobRepository):
 
     def save(self, job: Job) -> None:
         raise JobNotSavedError
+
+
+def _deliverable_estimate(deliverable: Deliverable) -> None:
+    DeliverableEstimate(deliverable)
 
 
 def _deliverable_picker() -> DeliverablePicker:
@@ -245,6 +272,11 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "DeliverableList": {
         "sin entregables": lambda: _deliverable_list(Job(ContractNumber(2026, 27))),
         "con entregables": lambda: _deliverable_list(_job_with_data()),
+    },
+    "DeliverableEstimate": {
+        "con horas": lambda: _deliverable_estimate(_deliverable(INTERIOR, with_hours=True)),
+        "sin horas": lambda: _deliverable_estimate(_deliverable(INTERIOR)),
+        "sin órdenes": lambda: _deliverable_estimate(Deliverable(INTERIOR.short_name, INTERIOR.description)),
     },
     "DeliverablePicker": {
         "sin elegir": lambda: _deliverable_picker(),

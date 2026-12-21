@@ -86,6 +86,11 @@ def parse_hours(text: str) -> Decimal:
     return hours
 
 
+def format_rate(rate: Decimal) -> str:
+    """The rate of a work order as "7,00 €/h". Like format_amount, it does not round."""
+    return f"{format_amount(rate)}/h"
+
+
 def format_hours(hours: Decimal) -> str:
     """The hours as "0,7", with no needless zeros and nothing for no hours, so that parse_hours reads them back."""
     if not hours:
