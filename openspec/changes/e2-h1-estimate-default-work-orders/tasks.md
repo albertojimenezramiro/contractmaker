@@ -337,7 +337,7 @@ commit salvo que cambien ficheros.
 
 ## 5. E2-H1.T5 · Confirmar antes de quitar un entregable con horas
 
-- [ ] 5.1 Añadir la pieza base `ConfirmDialog` (decisión 9), con su estado en el docstring
+- [x] 5.1 Añadir la pieza base `ConfirmDialog` (decisión 9), con su estado en el docstring
   y en el catálogo de estados. Tests en `tests/ui/test_base.py` (RF-11): devuelve que se
   confirma al pulsar el botón de la acción y que no al pulsar «Cancelar» o al cerrarlo.
   Añadirla a la guía de interfaz (§4), con la aprobación del usuario. Se verifica con
