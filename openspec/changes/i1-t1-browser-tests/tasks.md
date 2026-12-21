@@ -64,7 +64,7 @@ código en inglés, con tipos y con Ruff.
   C-ENT-1, C-ENT-2 y C-ENT-3. Se verifica con: cada condición tiene su evidencia en las
   notas del ticket; P-1 queda pendiente del primer push. No produce commit si no cambia
   ficheros.
-- [ ] 1.13 Cerrar el ticket I1-T1 y su habilitador: marcar en el ticket cada criterio de
+- [x] 1.13 Cerrar el ticket I1-T1 y su habilitador: marcar en el ticket cada criterio de
   «Terminado cuando» con su evidencia, escribir su tabla «Verificación manual» y el
   resultado de 1.9 a 1.11, y poner el estado «hecho» (el de I1 pasa a «hecho» con él, que
   es su único ticket). Se verifica con: cada criterio tiene una tarea hecha que lo cubre y
@@ -76,7 +76,7 @@ código en inglés, con tipos y con Ruff.
 - Revisarlo con `/adversarial-review`; con un veredicto FAIL no se archiva.
 - Tras el push de la rama, anotar en las notas del ticket cuánto tardan los dos trabajos
   en GitHub Actions y que `browser` pasa (condición del ticket y de ADR-0011: menos de
-  10 minutos), y subir ese commit.
+  10 minutos),, pasar el ticket a «hecho» y subir ese commit.
 - Archivar el cambio en esta misma rama con `/openspec-archive-change`, antes de abrir el
   pull request. Después de archivar, la línea «Cambio de OpenSpec» del ticket apunta a la
   ruta del cambio archivado (`openspec/changes/archive/<fecha>-i1-t1-browser-tests`).

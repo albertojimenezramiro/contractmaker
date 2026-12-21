@@ -1,6 +1,6 @@
 # I1-T1 · Capa de tests con navegador real
 
-**Estado:** pendiente
+**Estado:** implementado; falta ver los dos trabajos en la integración continua y la revisión adversarial
 **Origen:** [I1 · Tests con navegador real](../README.md)
 **Depende de:** — (ADR-0021 aceptado y fusionado)
 **Cambio de OpenSpec:** `openspec/changes/i1-t1-browser-tests`
@@ -27,20 +27,22 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
 ## Terminado cuando
 
 - [ ] `./tests-browser.sh` pasa en el equipo y en la integración continua con los 4 tests
-  (ADR-0021).
-- [ ] `./tests.sh` sigue en verde, con la cobertura del 100 %, sin ejecutar `tests/browser`
-  y sin Playwright en su imagen (ADR-0021, C-ENT-1).
-- [ ] La imagen de producción no lleva Playwright, y `tests.sh` lo comprueba como hace con
-  el catálogo de estados (ADR-0017).
-- [ ] El test del doble clic falla sin la corrección de AR-1, y el del teclado falla si la
-  casilla pierde el foco (mutantes; ADR-0021).
+  (ADR-0021). *Hecho en el equipo (5 de 5 ejecuciones); falta la integración continua.*
+- [x] `./tests.sh` sigue en verde, con la cobertura del 100 %, sin ejecutar `tests/browser`
+  y sin Playwright en su imagen (ADR-0021, C-ENT-1). *Tareas 1.2 a 1.6: 520 tests, 100 %,
+  también con `./tests.sh tests`.*
+- [x] La imagen de producción no lleva Playwright, y `tests.sh` lo comprueba como hace con
+  el catálogo de estados (ADR-0017). *Tarea 1.6, con el mutante de Playwright en `base`.*
+- [x] El test del doble clic falla sin la corrección de AR-1, y el del teclado falla si la
+  casilla pierde el foco (mutantes; ADR-0021). *Tarea 1.9: tabla de mutantes más abajo.*
 - [ ] Se anota cuánto tardan la construcción y la ejecución en GitHub Actions
-  (ADR-0021, ADR-0011).
+  (ADR-0021, ADR-0011). *En el equipo: tarea 1.11; falta GitHub Actions.*
 - [ ] Se compara una vez con la imagen oficial de Playwright (tamaño, tiempo y si trae
   Python 3.14) y se anota el resultado; si no es claramente mejor, se queda la imagen
-  propia (ADR-0021).
-- [ ] La §1.4 del `README.md` y «Comandos» de `CLAUDE.md` dicen cómo se ejecutan estos
-  tests (C-ENT-3).
+  propia (ADR-0021). *Tarea 1.10: la oficial trae Python 3.12 y pesa un 60 % más; se queda
+  la propia.*
+- [x] La §1.4 del `README.md` y «Comandos» de `CLAUDE.md` dicen cómo se ejecutan estos
+  tests (C-ENT-3). *Tarea 1.8, probado desde un clon limpio de la rama.*
 - [ ] *(De la persona, a mano)* decidir si el trabajo nuevo se exige en las reglas de la
   rama `main` de GitHub.
 
