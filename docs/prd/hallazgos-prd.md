@@ -1060,3 +1060,26 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** con 0 horas, el plazo de realización es de 0 días laborables, y el de
   cambios, el doble, 0 días. Recogerlo en la aceptación de RF-18. Que el contrato no
   salga con un plazo de 0 días es cosa de RF-22 (comprobar que el encargo está completo).
+
+## Reglas nuevas de las historias de E2 21/12/2026
+
+### H-56 — Las órdenes de un entregable se ordenan por código
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E2-H2.
+- **Qué regla:** las órdenes de un entregable se muestran siempre ordenadas por código,
+  sea cual sea el orden en que se añadieron. Una orden quitada y vuelta a añadir recupera
+  su sitio.
+- **Dónde:** E2-H2, CA-3 y CA-8. Se nota en el desglose de la estimación (RF-21).
+- **Propuesta:** añadir a RF-14, o a RF-21, que las órdenes de cada entregable aparecen
+  ordenadas por código, como en la hoja de presupuesto.
+
+### H-57 — La plantilla repite el código 110-100
+
+- **Clasificación:** errata de la plantilla. Surge al escribir los criterios de E2-H2.
+- **Qué ocurre:** la hoja «órdenes de trabajo» de la plantilla de presupuesto da el
+  código 110-100 a dos órdenes, «Presupuestos – misc» y «Presupuestos – presupuesto para
+  futuro cliente». RF-32 exige códigos únicos y que el catálogo coincida con la plantilla,
+  y solo recoge dos excepciones.
+- **Dónde:** E2-H2, CA-4.
+- **Propuesta:** añadir a la aceptación de RF-32 una tercera excepción: «Presupuestos –
+  presupuesto para futuro cliente» tiene en el catálogo el código 110-101.
