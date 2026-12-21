@@ -21,7 +21,7 @@ commit salvo que cambien ficheros.
   ejemplo, cada uno de los 8 tipos tiene de la 140-100 a la 140-111 con su descripción y su
   tarifa; con un catálogo propio, las del tipo son las del fichero; los errores de una
   orden habitual que no existe o repetida no cambian. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Añadir `EstimateLine` y, en `Deliverable`, `estimate_lines`, `amount()` y
+- [x] 1.3 Añadir `EstimateLine` y, en `Deliverable`, `estimate_lines`, `amount()` y
   `has_hours`; hacer que `add_deliverable` traiga las órdenes habituales sin horas,
   ordenadas por código, y que `calculation.py` importe `Job` solo para las anotaciones
   (decisiones 2 y 4). Tests en `tests/domain/test_job.py` y

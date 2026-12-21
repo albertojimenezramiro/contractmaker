@@ -6,9 +6,12 @@ against a float, an error.
 
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, DefaultContext, FloatOperation, InvalidOperation, getcontext
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from contractmaker.domain.job import Job
+if TYPE_CHECKING:
+    # Only for the annotations: job.py imports this module.
+    from contractmaker.domain.job import Job
 
 # DefaultContext covers the contexts created from now on; getcontext(), the one already in use.
 DefaultContext.traps[FloatOperation] = True
@@ -39,7 +42,7 @@ def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
 def job_total(job: Job) -> Decimal:
     """Total of a job, VAT included, calculated every time it is asked for and never stored (ADR-0014).
 
-    The deliverables of a job have no work orders yet, so there is nothing to add up.
+    Until the subtotal, the VAT and the payments exist, it is always 0,00 €.
     """
     return round_to_cent(Decimal(0))
 

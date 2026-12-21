@@ -17,9 +17,9 @@ from contractmaker.domain.calculation import (
     validate_quantity,
     work_order_amount,
 )
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Deliverable, EstimateLine, Job
 
 
 def test_rates_are_the_exact_ones() -> None:
@@ -131,3 +131,45 @@ def test_the_total_of_a_job_whose_deliverables_have_no_work_orders_is_zero() -> 
     total = job_total(job)
     assert isinstance(total, Decimal)
     assert str(total) == "0.00"
+
+
+def _deliverable(*hours_and_rates: tuple[str, str]) -> Deliverable:
+    """A deliverable with one work order per pair, with its hours and its rate."""
+    lines = [
+        EstimateLine(WorkOrder(f"140-{100 + position}", f"Orden {position}", Decimal(rate)), Decimal(hours))
+        for position, (hours, rate) in enumerate(hours_and_rates)
+    ]
+    return Deliverable("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", estimate_lines=lines)
+
+
+def test_the_amount_of_a_deliverable_adds_up_the_amounts_already_rounded() -> None:
+    """RF-15, RF-17, CA-5, CA-6: two work orders of 0,33 h at 22,50 €/h are 7,43 € each (7,425 rounded up), and the
+    deliverable 14,86 €, not 14,85 €, which is what rounding the exact sum would give."""
+    deliverable = _deliverable(("0.33", "22.50"), ("0.33", "22.50"))
+
+    assert [str(line.amount()) for line in deliverable.estimate_lines] == ["7.43", "7.43"]
+    assert str(deliverable.amount()) == "14.86"
+
+
+def test_the_amount_of_a_deliverable_with_the_hours_of_the_bathroom_4k_perspective() -> None:
+    """RF-15, RF-17, CA-7: eight work orders at 22 €/h and the rendering, 8 h at 7 €/h, make 117,60 €."""
+    hours = ["0.5", "0.3", "0.2", "0.5", "0.4", "0.2", "0.2", "0.5"]
+    deliverable = _deliverable(*((each, "22.00") for each in hours), ("8", "7.00"))
+
+    assert str(deliverable.amount()) == "117.60"
+
+
+def test_the_amount_of_a_deliverable_without_hours_is_zero() -> None:
+    """RF-17, RF-41: its work orders are there, but none has hours, and the zero is an exact quantity."""
+    amount = _deliverable(("0", "22.00"), ("0", "7.00")).amount()
+
+    assert isinstance(amount, Decimal)
+    assert str(amount) == "0.00"
+
+
+def test_the_amount_of_a_deliverable_without_work_orders_is_zero() -> None:
+    """RF-17, RF-41: a deliverable that has no work orders is worth 0,00 €, an exact quantity."""
+    amount = _deliverable().amount()
+
+    assert isinstance(amount, Decimal)
+    assert str(amount) == "0.00"

@@ -12,6 +12,7 @@ from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
     Deliverable,
     DuplicateRequiredDocumentError,
+    EstimateLine,
     Job,
     JobLockedError,
     JobStatus,
@@ -420,3 +421,67 @@ def test_a_job_cannot_be_created_asking_twice_for_the_same_description() -> None
     repeated = [RequiredDocument(PLAN.description, 1), RequiredDocument(PLAN.description, 4)]
     with pytest.raises(DuplicateRequiredDocumentError):
         Job(ContractNumber(2026, 31), required_documents=repeated)
+
+
+RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"))
+# The twelve work orders of the sample catalog, from 140-100 to 140-111.
+SAMPLE_WORK_ORDERS = tuple(
+    RENDERING if number == 110 else WorkOrder(f"140-{number}", f"Orden {number}", Decimal("22.00"))
+    for number in range(100, 112)
+)
+FULL = DeliverableType("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", SAMPLE_WORK_ORDERS)
+
+
+def test_a_new_deliverable_brings_the_default_work_orders_of_its_type_without_hours() -> None:
+    """RF-41: from 140-100 to 140-111, none with hours, and the deliverable and each of them worth 0,00 €."""
+    job = Job(ContractNumber(2026, 31))
+
+    added = job.add_deliverable(FULL)
+
+    assert [line.work_order for line in added.estimate_lines] == list(SAMPLE_WORK_ORDERS)
+    assert all(line.hours == 0 and str(line.amount()) == "0.00" for line in added.estimate_lines)
+    assert not added.has_hours
+    assert str(added.amount()) == "0.00"
+
+
+def test_the_default_work_orders_are_ordered_by_code() -> None:
+    """RF-41: a type that lists the 140-110 before the 140-100 gives them the other way round."""
+    lines = Job(ContractNumber(2026, 31)).add_deliverable(
+        DeliverableType("Planta", "Planta a…", (RENDERING, CREATIVE_DIRECTION))
+    )
+
+    assert [line.work_order.code for line in lines.estimate_lines] == ["140-100", "140-110"]
+
+
+def test_a_type_without_default_work_orders_gives_a_deliverable_without_work_orders() -> None:
+    """RF-41: it has no work orders, no hours and an amount of 0,00 €, an exact quantity."""
+    added = Job(ContractNumber(2026, 31)).add_deliverable(DeliverableType("Planta", "Planta a…", ()))
+
+    assert added.estimate_lines == ()
+    assert not added.has_hours
+    assert isinstance(added.amount(), Decimal)
+    assert str(added.amount()) == "0.00"
+
+
+def test_a_deliverable_is_created_with_the_work_orders_and_hours_it_already_had() -> None:
+    """RF-14, RF-41: what is read from where the job is kept keeps its hours, and they give its amounts."""
+    deliverable = Deliverable(
+        "Planta",
+        "Planta a…",
+        estimate_lines=[EstimateLine(RENDERING, Decimal("8")), EstimateLine(CREATIVE_DIRECTION, Decimal(0))],
+    )
+
+    assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [
+        ("140-100", Decimal(0)),
+        ("140-110", Decimal(8)),
+    ]
+    assert deliverable.has_hours
+    assert str(deliverable.amount()) == "56.00"
+
+
+def test_a_line_of_a_deliverable_cannot_be_changed() -> None:
+    """RF-14: hours are changed through the job, which checks the lock, so a line is read-only."""
+    line = EstimateLine(RENDERING, Decimal(0))
+
+    with pytest.raises(AttributeError):
+        line.hours = Decimal(8)

@@ -3,9 +3,11 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
+from contractmaker.domain.calculation import round_to_cent, work_order_amount
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -59,6 +61,21 @@ class RequiredDocument:
     catalog_position: int
 
 
+@dataclass(frozen=True)
+class EstimateLine:
+    """The hours of one work order in one deliverable. Without hours, they are 0.
+
+    Nothing in it changes: other hours are another line, put in its place by the job.
+    """
+
+    work_order: WorkOrder
+    hours: Decimal
+
+    def amount(self) -> Decimal:
+        """Its amount, rounded to the cent (RF-15)."""
+        return work_order_amount(self.hours, self.work_order.rate)
+
+
 class Deliverable:
     """One of the things the job delivers. It keeps the texts its type had in the catalog when it was added (RF-39).
 
@@ -66,11 +83,15 @@ class Deliverable:
     same data are different ones, so they are compared by identity.
     """
 
-    def __init__(self, short_name: str, description: str, note: str = "") -> None:
-        """`note` is the one it already had, if it is read from where it is kept. Raises NoteTooLongError."""
+    def __init__(
+        self, short_name: str, description: str, note: str = "", estimate_lines: Iterable[EstimateLine] = ()
+    ) -> None:
+        """`note` and `estimate_lines` are the ones it already had, if it is read from where it is kept. Raises
+        NoteTooLongError."""
         self._short_name = short_name
         self._description = description
         self._set_note(note)
+        self._estimate_lines = sorted(estimate_lines, key=lambda line: line.work_order.code)
 
     @property
     def short_name(self) -> str:
@@ -84,6 +105,21 @@ class Deliverable:
     def note(self) -> str:
         """What tells it from others of its type, or empty."""
         return self._note
+
+    @property
+    def estimate_lines(self) -> tuple[EstimateLine, ...]:
+        """Its work orders with their hours, ordered by code (RF-41)."""
+        return tuple(self._estimate_lines)
+
+    @property
+    def has_hours(self) -> bool:
+        """Whether any of its work orders has hours."""
+        return any(line.hours for line in self._estimate_lines)
+
+    def amount(self) -> Decimal:
+        """The sum of the amounts of its work orders, each one already rounded to the cent: the sum is not rounded
+        again (RF-17)."""
+        return sum((line.amount() for line in self._estimate_lines), round_to_cent(Decimal(0)))
 
     def _set_note(self, note: str) -> None:
         """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is
@@ -175,9 +211,11 @@ class Job:
         self._start_date = start_date
 
     def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
-        """Add at the end a new deliverable of that type, without a note. The same type can be added several times."""
+        """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,
+        without hours. The same type can be added several times."""
         self._check_unlocked()
-        deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description)
+        lines = [EstimateLine(work_order, Decimal(0)) for work_order in deliverable_type.default_work_orders]
+        deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description, estimate_lines=lines)
         self._deliverables.append(deliverable)
         return deliverable
 
