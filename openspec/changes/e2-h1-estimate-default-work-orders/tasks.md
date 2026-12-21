@@ -251,7 +251,7 @@ commit salvo que cambien ficheros.
 
 ## 4. E2-H1.T4 · Escribir las horas
 
-- [ ] 4.1 Añadir la pieza base `HoursField` (decisión 9), con sus estados en el docstring y
+- [x] 4.1 Añadir la pieza base `HoursField` (decisión 9), con sus estados en el docstring y
   en el catálogo de estados. Tests en `tests/ui/test_base.py` (RF-14, RNF-10): al salir del
   campo llama a `on_commit`; muestra y quita el error debajo; conserva lo escrito. Añadirla
   a la guía de interfaz (§4), con la aprobación del usuario. Se verifica con `./tests.sh`

@@ -1,4 +1,4 @@
-"""Base pieces of the interface: Notice, DateField, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, HoursField, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
 
 from decimal import Decimal
 
@@ -13,6 +13,7 @@ from contractmaker.ui.base import (
     Amount,
     DateField,
     EmptyState,
+    HoursField,
     Notice,
     PageHeader,
     StatusBadge,
@@ -108,6 +109,56 @@ async def test_a_date_field_shows_its_error_below_and_keeps_what_was_written(use
     field.hide_error()
     assert not text.props["error"]
     assert field.text == "31/02/2027"
+
+
+async def _open_hours_field(user: User, commits: list[str] | None = None) -> HoursField:
+    fields: list[HoursField] = []
+
+    @ui.page("/hours-field-check")
+    def page() -> None:
+        on_commit = None if commits is None else lambda: commits.append(fields[0].text)
+        fields.append(HoursField(on_commit=on_commit))
+
+    await user.open("/hours-field-check")
+    [field] = fields
+    return field
+
+
+async def test_an_hours_field_is_aligned_to_the_right_and_asks_for_a_decimal_keyboard(user: User) -> None:
+    """RF-14, RNF-10: "Horas", with the text to the right and figures of the same width like the amounts."""
+    field = await _open_hours_field(user)
+    [text] = user.find("Horas").elements
+
+    assert field.text == ""
+    assert text.props["inputmode"] == "decimal"
+    assert {"text-right", "tabular-nums"} <= set(text.props["input-class"].split())
+
+
+async def test_an_hours_field_is_committed_on_leaving_it_and_not_while_writing(user: User) -> None:
+    """RF-14: what was written is taken on leaving the field, so that "0," is never taken half written."""
+    commits: list[str] = []
+    field = await _open_hours_field(user, commits)
+
+    field.text = "0,7"
+    assert commits == []
+    user.find(kind=ui.input).trigger("blur")
+    assert commits == ["0,7"]
+
+
+async def test_an_hours_field_shows_its_error_below_and_keeps_what_was_written(user: User) -> None:
+    """RF-14, RNF-10: the error goes below the field, in Spanish, and the text stays to be corrected."""
+    message = "Escribe las horas con coma y como mucho 2 decimales, por ejemplo 0,5"
+    field = await _open_hours_field(user)
+    user.find("Horas").type("0.5")
+
+    field.show_error(message)
+    [text] = user.find("Horas").elements
+    assert (text.props["error"], text.props["error-message"]) == (True, message)
+    assert field.text == "0.5"
+
+    field.hide_error()
+    assert not text.props["error"]
+    assert field.text == "0.5"
 
 
 @pytest.mark.parametrize("bold", [False, True])

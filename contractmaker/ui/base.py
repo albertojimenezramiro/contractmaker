@@ -101,6 +101,42 @@ class DateField(ui.element):
         self._input.error = None
 
 
+class HoursField(ui.element):
+    """The hours of a work order, written with a decimal comma, with its error below the field (RF-14).
+
+    The format is checked by parse_hours in the domain, not here. The text is aligned to the right with figures of the
+    same width, like the amounts, and a phone or a tablet shows its numeric keyboard.
+
+    `on_commit` is called when what the field has is to be taken: on leaving it.
+
+    States (in the state catalog): "vacías", "con horas", "no válidas".
+    """
+
+    def __init__(self, on_commit: Callable[[], None] | None = None) -> None:
+        super().__init__()
+        with self:
+            self._input = ui.input("Horas").props('dense inputmode="decimal" input-class="text-right tabular-nums"')
+            self._input.classes("w-28")
+            if on_commit is not None:
+                self._input.on("blur", on_commit)
+
+    @property
+    def text(self) -> str:
+        """What is written in the field, which may be empty or not hours."""
+        return self._input.value or ""
+
+    @text.setter
+    def text(self, text: str) -> None:
+        self._input.value = text
+
+    def show_error(self, message: str) -> None:
+        """Show the message below the field, which keeps what was written so that it can be corrected."""
+        self._input.error = message
+
+    def hide_error(self) -> None:
+        self._input.error = None
+
+
 class Amount(ui.element):
     """An amount as "1.234,56 €", aligned to the right and with figures of the same width.
 

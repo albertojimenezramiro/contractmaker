@@ -121,7 +121,7 @@ su nombre y su comportamiento.
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
 | `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2 |
-| `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2 |
+| `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2-H1 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
 `StatusBadge` pinta «en preparación» en `primary` y «PDF generado» en `positive`, siempre

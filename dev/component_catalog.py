@@ -13,11 +13,11 @@ from nicegui import ui
 
 from contractmaker.domain.catalog import Catalog, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import InvalidDateError
+from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import Amount, DateField, EmptyState, Notice, PageHeader, StatusBadge
+from contractmaker.ui.base import Amount, DateField, EmptyState, HoursField, Notice, PageHeader, StatusBadge
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate
@@ -158,6 +158,13 @@ def _date_field(text: str = "", error: str | None = None) -> None:
         field.show_error(error)
 
 
+def _hours_field(text: str = "", error: str | None = None) -> None:
+    field = HoursField()
+    field.text = text
+    if error is not None:
+        field.show_error(error)
+
+
 class _RefusingRepository(InMemoryJobRepository):
     """A data directory where nothing can be written."""
 
@@ -221,6 +228,11 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "vacía": lambda: _date_field(),
         "con fecha": lambda: _date_field("05/02/2027"),
         "no válida": lambda: _date_field("31/02/2027", str(InvalidDateError())),
+    },
+    "HoursField": {
+        "vacías": lambda: _hours_field(),
+        "con horas": lambda: _hours_field("0,7"),
+        "no válidas": lambda: _hours_field("0.5", str(InvalidHoursError())),
     },
     "Notice": {
         "negative": lambda: Notice(NOT_SAVED, "negative"),
