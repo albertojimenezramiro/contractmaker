@@ -3,7 +3,8 @@
 **Fecha:** 21/12/2026
 **Veredicto del revisor:** FAIL (un Blocker, un Major y un Minor).
 **Estado tras resolverlos:** AR-1, AR-2 y AR-3 corregidos con la aprobación del usuario; los tres
-cerrados. Las correcciones no pasaron por otra revisión.
+cerrados. Las correcciones pasaron por una segunda revisión, al final de este informe, con
+veredicto PASS y un hallazgo más (AR-4), también corregido.
 **Rango revisado:** `5094a6f..421d2ea`, los tres commits con el ámbito `E2-H1.T3` hasta la
 tarea 3.3.
 
@@ -76,4 +77,37 @@ Ninguno.
 - El diff solo lee: no añade caminos de escritura ni rutas, y la prueba de humo pasa el filtro de
   `Host`.
 - Los textos y formatos son los de la guía: importes y tarifas en formato español, horas con coma.
+- Ni emails, ni IBAN, ni firmas en el diff.
+
+## Segunda revisión
+
+**Fecha:** 21/12/2026
+**Veredicto del revisor:** PASS (un Minor).
+**Rango revisado:** `5094a6f..02fa324`, los seis commits del ticket, con las correcciones de AR-1
+a AR-3 y el informe anterior.
+
+| Comando | Resultado |
+|---|---|
+| `./tests.sh` y `./tests-browser.sh` en `02fa324` | verdes: 656 y 6 tests |
+| 5 mutantes ejecutados | 4 muertos y 1 equivalente (quitar `del self._estimate_of[gone]`: solo retiene memoria hasta cerrar la página) |
+| Búsqueda de `@`, IBAN y firmas en el diff | no hay ninguno |
+
+### AR-4 · Las cabeceras de las columnas numéricas no estaban alineadas a la derecha · Minor · Confirmado · Corregido
+
+«Horas», «Tarifa» e «Importe» llevaban solo `text-muted`, y sus valores, `text-right`. La guía
+(`docs/interfaz.md`, §5) dice «los números y los importes, a la derecha», y la lista de encargos
+ya alinea así su cabecera «Importe total». No se veía con columnas tan estrechas como su cabecera,
+pero con 1234,5 h en una orden la cabecera quedaba en el borde izquierdo y su valor, en el derecho.
+
+**Decisión del usuario:** alinearlas a la derecha. **Corrección:** `text-right` en las tres
+cabeceras numéricas y un test de interfaz que falla sin ella. No toca ningún artefacto: el código
+solo cumple la guía.
+
+### Lo que resistió
+
+- Los scenarios de AR-1 y AR-2 tienen test de interfaz con un catálogo propio reordenado, que de
+  verdad se carga; los mutantes del repintado mueren.
+- CA-1, CA-2, CA-7 y CA-10 tienen test de página que lee la base de datos.
+- Ni `float` ni `quantize` en el diff, ni caminos de escritura nuevos, ni rutas nuevas.
+- `ui.element` no tiene un método `refresh`: el nuevo no pisa nada de NiceGUI.
 - Ni emails, ni IBAN, ni firmas en el diff.

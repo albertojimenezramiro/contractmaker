@@ -218,7 +218,7 @@ commit salvo que cambien ficheros.
 - [x] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-1, CA-2, CA-7 y CA-10; con `./components.sh`, los
   estados de `DeliverableEstimate`, `DeliverableList` y `JobPage`.
-  - Comprobado el 21/12/2026, con 656 tests en `./tests.sh`, 6 en `./tests-browser.sh` y todos
+  - Comprobado el 21/12/2026, con 657 tests en `./tests.sh`, 6 en `./tests-browser.sh` y todos
     los commits con el ámbito `E2-H1.T3`:
     - A mano, con `./start.sh` y Chrome a 1366 × 768 y un catálogo propio (la planta con corte
       superior con la 140-110 y la 140-100): CA-1, un entregable nuevo trae las 12 órdenes, en
@@ -233,9 +233,9 @@ commit salvo que cambien ficheros.
       de `JobPage` los abre `test_every_state_of_the_catalog_opens`. `EstimateLineRow` no tiene
       estados propios: son los de las filas de `DeliverableEstimate` (guía de interfaz, §4).
     - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
-    - P-3: una revisión adversarial, FAIL por un Blocker; informe en
-      `reports/2026-12-21-adversarial-review-E2-H1.T3.md`. Sus tres hallazgos (AR-1, un Blocker;
-      AR-2, un Major, y AR-3, un Minor) están corregidos con la aprobación del usuario.
+    - P-3: dos revisiones adversariales, FAIL por un Blocker y PASS; informe en
+      `reports/2026-12-21-adversarial-review-E2-H1.T3.md`. Sus cuatro hallazgos (AR-1, un Blocker;
+      AR-2, un Major, y AR-3 y AR-4, dos Minor) están corregidos con la aprobación del usuario.
     - P-4: cada tarea tiene su commit; las tres correcciones de la revisión llevan el suyo.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
     - P-6: «Importe» y «Tarifa» están en el glosario, y «Código», «Descripción» y «Horas» son los
