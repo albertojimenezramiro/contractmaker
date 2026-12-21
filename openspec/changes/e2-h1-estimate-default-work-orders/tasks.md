@@ -259,7 +259,7 @@ commit salvo que cambien ficheros.
 - [x] 4.2 Hacer que `Amount` pueda cambiar su valor sin pintarse de nuevo (decisión 8).
   Tests en `tests/ui/test_base.py` (RF-17, RNF-10): después de cambiarlo muestra el nuevo
   importe con formato. Se verifica con `./tests.sh` en verde.
-- [ ] 4.3 Escribir las horas en `EstimateLineRow` con `HoursField`, recalcular el importe
+- [x] 4.3 Escribir las horas en `EstimateLineRow` con `HoursField`, recalcular el importe
   de la orden y el del entregable sin repintar, y guardar (decisión 8). Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-14, RF-15, RF-17, RF-41,
   RNF-7, ADR-0018): CA-3, CA-4 y CA-11, también al volver a abrir; CA-5 y CA-6, con un

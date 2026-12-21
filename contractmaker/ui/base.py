@@ -115,7 +115,7 @@ class HoursField(ui.element):
     def __init__(self, on_commit: Callable[[], None] | None = None) -> None:
         super().__init__()
         with self:
-            self._input = ui.input("Horas").props('dense inputmode="decimal" input-class="text-right tabular-nums"')
+            self._input = ui.input("Horas").props('inputmode="decimal" input-class="text-right tabular-nums"')
             self._input.classes("w-28")
             if on_commit is not None:
                 self._input.on("blur", on_commit)

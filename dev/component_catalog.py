@@ -176,7 +176,9 @@ class _RefusingRepository(InMemoryJobRepository):
 
 
 def _deliverable_estimate(deliverable: Deliverable) -> None:
-    DeliverableEstimate(deliverable)
+    job = Job(ContractNumber(2026, 25), deliverables=[deliverable])
+    # Nothing is removed from the catalog: a removed deliverable would have no one to take its row away.
+    DeliverableEstimate(job, deliverable, JobSaver(_open_jobs(job), job), on_removed=lambda: None)
 
 
 def _deliverable_picker() -> DeliverablePicker:

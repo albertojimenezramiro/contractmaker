@@ -94,5 +94,7 @@ class DeliverableList(ui.column):
                 ui.button("Quitar").props("flat").on(
                     "click", lambda: self._remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
                 )
-            self._estimate_of[deliverable] = DeliverableEstimate(deliverable)
+            self._estimate_of[deliverable] = DeliverableEstimate(
+                self._job, deliverable, self._saver, on_removed=self._update_rows
+            )
         return block
