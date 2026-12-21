@@ -44,6 +44,16 @@ trabajo; reviso el desglose y los totales)
   antes podrían quedar en otro entregable, sin ningún error. Al diseñar cómo se guardan,
   decidir si se activa la comprobación (AR-2 de la revisión adversarial de E1-H4.T2).
 
+## Pendiente de los criterios de E2
+
+- Las horas de una orden no tienen máximo: el PRD no lo fija y se decidió no inventar
+  una cifra al escribir los criterios de E2-H1. Por eso ningún criterio lo prueba.
+- Con el mismo encargo abierto en dos ventanas, las horas y las órdenes siguen la regla
+  de RNF-7 y de la guía de interfaz: un cambio confirmado solo sustituye el dato que
+  cambia, y si las dos cambian el mismo, vale el último. Ningún criterio de E2 lo prueba,
+  como en E1-H4 y E1-H5: que los tickets lo lleven en su nota de riesgo, con un test de
+  dos ventanas (E1-H3, CA-11).
+
 ## Historias
 
 En orden de entrega. El id no indica el orden.
