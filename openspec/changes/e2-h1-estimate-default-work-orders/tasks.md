@@ -272,7 +272,7 @@ commit salvo que cambien ficheros.
   pestañas: horas en órdenes distintas; en la misma, vale la última; salir sin cambiar unas
   horas antiguas no las devuelve; escribir en un entregable quitado en la otra lo quita de
   la página sin cambiar el otro. Se verifica con `./tests.sh` en verde.
-- [ ] 4.5 Añadir a `tests/browser` un campo de horas con su error a 1366 × 768, sin
+- [x] 4.5 Añadir a `tests/browser` un campo de horas con su error a 1366 × 768, sin
   desplazamiento horizontal (RNF-9, C-UI-3). Se verifica con `./tests-browser.sh` en
   verde.
 - [ ] 4.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale
