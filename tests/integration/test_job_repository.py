@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
@@ -23,6 +24,8 @@ from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.migrations import DatabaseUnavailableError
 from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
+
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 
 
 @pytest.fixture(params=["memory", "sqlite"])
@@ -308,6 +311,30 @@ def test_the_work_orders_of_each_deliverable_are_kept_with_their_hours(
     assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
 
 
+def test_the_twelve_work_orders_of_the_catalog_are_kept_with_their_hours(repository: JobRepository) -> None:
+    """RF-4, RF-14, RF-39, RF-41: two interior perspectives of the example catalog, the first with 0,7 hours in the
+    140-108 and 8 in the 140-110, are read with the 140-100 to the 140-111 each, and the same hours."""
+    interior = load_configuration(None, SAMPLE_DIR).catalog.deliverable_types[1]
+    job = Job(ContractNumber(2026, 31))
+    first = job.add_deliverable(interior)
+    job.add_deliverable(interior)
+    job.set_hours(first, "140-108", Decimal("0.7"))
+    job.set_hours(first, "140-110", Decimal(8))
+    repository.add(job)
+
+    stored = _stored_lines(repository, ContractNumber(2026, 31))
+    assert [[line[0] for line in deliverable] for deliverable in stored] == [[f"140-{n}" for n in range(100, 112)]] * 2
+    assert [{line[0]: line[4] for line in deliverable if line[4]} for deliverable in stored] == [
+        {"140-108": Decimal("0.7"), "140-110": Decimal(8)},
+        {},
+    ]
+    assert stored[0][8][1:4] == (
+        interior.default_work_orders[8].description,
+        interior.default_work_orders[8].rate,
+        interior.default_work_orders[8].position,
+    )
+
+
 def test_changed_hours_are_kept(repository: JobRepository) -> None:
     """RF-14, RF-4: other hours in a work order, and back to none, are what is read after saving."""
     repository.add(_job_with_hours())
@@ -400,29 +427,6 @@ def test_a_work_order_that_no_deliverable_uses_is_not_kept(tmp_path: Path) -> No
 
     codes = repository._connection.execute("SELECT code FROM job_work_orders ORDER BY position").fetchall()
     assert codes == [(MODELING.code,), (RENDERING.code,)]
-    repository.close()
-
-
-def test_a_save_that_fails_halfway_keeps_the_hours_that_were_saved(tmp_path: Path) -> None:
-    """RNF-7, RF-14, ADR-0018: the hours of the last save stay, and the changes can be saved whole afterwards."""
-    repository = SqliteJobRepository(tmp_path)
-    repository.add(_job_with_hours())
-    job = repository.get(ContractNumber(2026, 31))
-    job.set_hours(job.deliverables[0], MODELING.code, Decimal(8))
-    job.set_hours(job.deliverables[1], RENDERING.code, Decimal(2))
-    job.add_deliverable(LONG)
-
-    with _full_disk(repository), pytest.raises(JobNotSavedError) as caught:
-        repository.save(job)
-    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
-    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
-
-    repository.save(job)
-    assert _stored_lines(repository, ContractNumber(2026, 31)) == [
-        [(*MODELING_LINE, Decimal(8)), (*RENDERING_LINE, Decimal("0.33"))],
-        [(*MODELING_LINE, ZERO), (*RENDERING_LINE, Decimal(2))],
-        [],
-    ]
     repository.close()
 
 
@@ -806,6 +810,33 @@ def test_an_add_that_fails_halfway_leaves_no_job(tmp_path: Path, failure: Failur
 
     repository.add(job)
     assert _stored(repository, ContractNumber(2026, 31)) == [(LONG.short_name, LONG.description, "")]
+    repository.close()
+
+
+@failures
+def test_a_save_that_fails_halfway_keeps_the_hours_that_were_saved(
+    tmp_path: Path, failure: Failure, error_name: str
+) -> None:
+    """RNF-7, RF-14, ADR-0018: the hours of the last save stay, and the changes can be saved whole afterwards."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_hours())
+    job = repository.get(ContractNumber(2026, 31))
+    job.set_hours(job.deliverables[0], MODELING.code, Decimal(8))
+    job.set_hours(job.deliverables[1], RENDERING.code, Decimal(2))
+    job.add_deliverable(LONG)
+
+    with failure(repository), pytest.raises(JobNotSavedError) as caught:
+        repository.save(job)
+    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
+    assert caught.value.__cause__.sqlite_errorname == error_name
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
+
+    repository.save(job)
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [
+        [(*MODELING_LINE, Decimal(8)), (*RENDERING_LINE, Decimal("0.33"))],
+        [(*MODELING_LINE, ZERO), (*RENDERING_LINE, Decimal(2))],
+        [],
+    ]
     repository.close()
 
 
