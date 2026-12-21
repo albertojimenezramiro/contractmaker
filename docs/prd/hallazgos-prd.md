@@ -1138,7 +1138,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Revisión adversarial 21/12/2026
 
-### H-58 — M-2 excluye justo lo que debe detectar: editar una cláusula para una sola oferta
+### H-58 — M-2 excluye justo lo que debe detectar: editar una cláusula para una sola oferta [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: alta. Lo introduce la decisión de H-53.
 - **Qué ocurre:** M-2 no cuenta como retoque lo que deja fuera el no-alcance, y el
@@ -1156,6 +1156,15 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   del MVP deja fuera (las entradas que no son entregables, por ejemplo) y decir de forma
   explícita que retocar el texto de una cláusula para una sola oferta sí es retoque,
   aunque «editar cláusulas» esté en el no-alcance.
+- **Decisión (21/12/2026):** no procede. El no-alcance «Editar cláusulas del contrato»
+  significa que la herramienta no tiene casos de uso para cambiar el texto fijo; editar
+  una plantilla, un fichero o el código no es usar la herramienta. Un cambio que el
+  diseñador quiere para todos los contratos a partir de entonces (otra forma de prestar
+  el servicio, una condición nueva) no es un retoque ni incumple el MVP. Un retoque de
+  M-2 es cualquier corrección que muestra que la herramienta no hizo bien su trabajo
+  dentro de su alcance, sus specs y sus requisitos, y M-2 y el glosario ya lo dicen así
+  desde H-53. Para quitar la lectura literal, la fila del no-alcance pasa a decir
+  «Editar cláusulas del contrato desde la herramienta», como RF-34.
 
 ### H-59 — Un plazo de cambios manual puede quedar más corto que el de realización
 

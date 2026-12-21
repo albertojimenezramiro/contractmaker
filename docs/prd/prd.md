@@ -282,7 +282,7 @@ corrijo y lo genero de nuevo.
 | Gestionar los catálogos desde la herramienta | Recorte del MVP. Queda para el futuro, al menos para entregables y documentación. |
 | Cambiar a mano el plazo de realización de un encargo no urgente | El plazo de realización mide el trabajo estimado. Si la carga de trabajo del diseñador no permite cumplirlo desde la fecha propuesta, lo que se mueve es la fecha de comienzo. Solo un encargo urgente lo acorta (RF-38). |
 | Plazo de trabajo adicional | Se quitó del proceso por exceso de burocracia. |
-| Editar cláusulas del contrato | Principio «se elige, no se redacta». |
+| Editar cláusulas del contrato desde la herramienta | Principio «se elige, no se redacta». |
 | Enviar la oferta desde la herramienta | Principio «el envío es cosa del diseñador». |
 | Registro de clientes reutilizable | Recorte del MVP: escribir el nombre basta para el recorrido. Con más volumen podría volver. |
 | Búsquedas y filtros de encargos | Recorte del MVP: la lista simple basta. Con más volumen podría volver. |
