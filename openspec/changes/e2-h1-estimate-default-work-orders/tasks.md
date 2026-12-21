@@ -279,11 +279,59 @@ commit salvo que cambien ficheros.
   del campo de horas hasta que se ve el importe del entregable, en Chrome, y anotarlo en
   `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 1 segundo o menos; si no
   cumple, se para.
-- [ ] 4.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 4.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-3 a CA-9, CA-11; CA-12, matando el contenedor con
   `docker kill`; CA-13, con un directorio de datos sin escritura y la página desplazada;
   escribir las horas solo con el teclado, pasando de una orden a otra con Tab; dos
   pestañas. Con `./components.sh`, los estados de `HoursField` y `DeliverableEstimate`.
+  - Comprobado el 21/12/2026, con 686 tests en `./tests.sh`, 9 en `./tests-browser.sh` y todos
+    los commits con el ámbito `E2-H1.T4`:
+    - A mano, con `./start.sh` y Chrome a 1366 × 768, con un encargo nuevo y un entregable
+      «Perspectiva peatonal interior»: CA-3, 0,7 en la 140-108 y 8 en la 140-110 dan 15,40 €,
+      56,00 € y 71,40 €, guardados; CA-4, con 7 la 140-110 da 49,00 € y el entregable 64,40 €;
+      CA-8, `0,333`, `-1`, `abc` y `0.5` dejan el error debajo del campo, con lo escrito, y la
+      orden y el disco con 7 h; con `0,5` el error se va y la orden da 3,50 €; un 1 con 25 ceros
+      dice «Esas horas son demasiadas…»; CA-9, vaciar el campo o escribir 0 deja la orden en 0,00 €
+      y el entregable baja 56,00 €, con el campo vacío; CA-11, con un segundo entregable las horas
+      del primero no mueven el segundo. CA-5 y CA-6 (tarifas de 22,50 €/h) y los saltos de
+      precisión: solo con test de interfaz, porque piden un catálogo propio.
+    - CA-12: se escribieron 3 h en la 140-109 del segundo entregable, se salió del campo y se
+      mató el contenedor con `docker kill`; al volver a arrancar, la orden tenía 3 h y 66,00 €.
+    - CA-13: con `chmod -R a-w` en el directorio de datos y la página desplazada 1267 px, el
+      aviso quedó a la vista (borde superior a 0 px), la orden siguió con 5 h y 110,00 €, y no
+      había nada en disco; al devolver el permiso y salir de otro campo de horas sin cambiarlo,
+      el aviso se fue y las 5 h se guardaron.
+    - Con el teclado solo: Tab desde la 140-100 pasa a la 140-101, a la 140-102 y a la 140-103
+      con el foco en el campo siguiente y sin repintar nada; las tres órdenes se guardan.
+    - Dos pestañas (dos Chrome): horas en órdenes distintas, se conservan las dos; en la misma
+      orden vale la última; salir de un campo con horas antiguas, sin cambiarlas, no las
+      devuelve; escribir en un entregable que la otra pestaña ha quitado lo quita de la página
+      y deja el otro entregable intacto.
+    - Con `./components.sh` se miraron los estados de `HoursField` (vacías, con horas, no
+      válidas) y de `DeliverableEstimate` (con horas, sin horas, sin órdenes); sin
+      desplazamiento horizontal en ninguno. Al mirarlos y la página del encargo se vieron dos
+      defectos, corregidos en `fix(E2-H1.T4)`: los importes quedaban más arriba que el resto de la
+      fila (`Amount` se estiraba en alto dentro de la rejilla; ahora ocupa solo el ancho) y el error
+      se partía en cinco líneas (el campo pasa de 7 a 12 rem y el error ocupa tres). Un test de
+      `tests/browser` comprueba que el importe de cada orden está en la línea de su código.
+    - RNF-5: de 62 a 95 ms en 13 medidas, en Chrome, con 10 entregables de 12 órdenes (umbral de
+      1 s); anotado en `docs/prd/mediciones-rnf.md`.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
+    - P-3: la revisión adversarial, en `reports/2026-12-21-adversarial-review-E2-H1.T4.md`.
+    - P-4: cada tarea tiene su commit, y cada corrección posterior, el suyo.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: «Horas», «Importe» y «Tarifa» están en el glosario o son nombres corrientes de columna;
+      en el código, `HoursField`, `Amount.set_value` y `HOURS_TOO_BIG` no son términos del dominio.
+    - C-UI-1: textos en castellano, horas con coma, importes y tarifas con su formato. C-UI-2:
+      `tests/ui/test_base.py`, `test_estimate.py` y `test_job_page.py`. C-UI-3: tres tests de
+      `tests/browser` (sin desplazamiento con el error, importes en su línea y teclado). C-UI-4:
+      ningún color literal. C-UI-5: los estados están en el catálogo y el test que los abre
+      pasa. C-UI-6: Tab pasa de una orden a otra, el error lo lee el campo y el foco no se pierde
+      al recalcular.
+    - N-FUN-1: los scenarios de `estimates` de escribir horas, horas no válidas, importe que no
+      se calcula y orden sin horas, y los de `jobs` sobre el aviso de las horas, tienen su test.
+      N-FUN-2: CA-3 a CA-9, CA-11, CA-12 y CA-13, a mano arriba; CA-10 ya estaba en T3.
+    - P-1: la integración continua tras el push.
 
 ## 5. E2-H1.T5 · Confirmar antes de quitar un entregable con horas
 
