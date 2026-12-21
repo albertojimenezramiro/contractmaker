@@ -1,6 +1,6 @@
 # I1-T1 · Capa de tests con navegador real
 
-**Estado:** implementado; falta ver los dos trabajos en la integración continua y la revisión adversarial
+**Estado:** hecho, a falta de la decisión de la persona sobre las reglas de la rama `main`
 **Origen:** [I1 · Tests con navegador real](../README.md)
 **Depende de:** — (ADR-0021 aceptado y fusionado)
 **Cambio de OpenSpec:** `openspec/changes/i1-t1-browser-tests`
@@ -26,8 +26,9 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
 
 ## Terminado cuando
 
-- [ ] `./tests-browser.sh` pasa en el equipo y en la integración continua con los 5 tests
-  (ADR-0021). *Hecho en el equipo (5 de 5 ejecuciones); falta la integración continua.*
+- [x] `./tests-browser.sh` pasa en el equipo y en la integración continua con los 5 tests
+  (ADR-0021). *En el equipo, 5 de 5 ejecuciones; en GitHub Actions, el trabajo `browser`
+  pasó en el push de `683bccc`.*
 - [x] `./tests.sh` sigue en verde, con la cobertura del 100 %, sin ejecutar `tests/browser`
   y sin Playwright en su imagen (ADR-0021, C-ENT-1). *Tareas 1.2 a 1.6: 520 tests, 100 %,
   también con `./tests.sh tests`.*
@@ -36,8 +37,8 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
   cada una con su mutante en `base`.*
 - [x] El test del doble clic falla sin la corrección de AR-1, y el del teclado falla si la
   casilla pierde el foco (mutantes; ADR-0021). *Tarea 1.9: tabla de mutantes más abajo.*
-- [ ] Se anota cuánto tardan la construcción y la ejecución en GitHub Actions
-  (ADR-0021, ADR-0011). *En el equipo: tarea 1.11; falta GitHub Actions.*
+- [x] Se anota cuánto tardan la construcción y la ejecución en GitHub Actions
+  (ADR-0021, ADR-0011). *En el equipo: tarea 1.11. En GitHub Actions: ver más abajo.*
 - [x] Se compara una vez con la imagen oficial de Playwright (tamaño, tiempo y si trae
   Python 3.14) y se anota el resultado; si no es claramente mejor, se queda la imagen
   propia (ADR-0021). *Tarea 1.10: la oficial trae Python 3.12 y pesa un 60 % más; se queda
@@ -93,8 +94,7 @@ propia (D2).** La imagen oficial descargada para la comparación se borró del e
 | Tamaño de la imagen `browser` | 1,53 GB (la de test, 253 MB) |
 | Cinco ejecuciones seguidas de `./tests-browser.sh`, con la imagen ya construida | 5 de 5 en verde, 4 tests; pytest tarda de 10,4 a 10,6 s y el script entero, de 12,7 a 13,0 s |
 
-En GitHub Actions todavía no hay medida: se anota tras el primer push de la rama con el
-trabajo `browser` (criterio de ADR-0011: menos de 10 minutos en total).
+En GitHub Actions: ver la sección siguiente.
 
 ### Definición de terminado (tarea 1.12, 21/12/2026)
 
@@ -126,3 +126,16 @@ La revisión pidió un test de la fixture de la consola (tarea 1.14) y la compro
   no cambia por ello.
 - **Año del test en inglés:** pasó a leer el número completo de la URL en vez de fijar 2026
   (R-1 de la revisión). Se comprobó con el reloj de la aplicación en 2027.
+
+### Tiempos en GitHub Actions (21/12/2026)
+
+Push de `683bccc`, con los dos trabajos a la vez (`ubuntu-latest`, sin caché de capas):
+
+| Trabajo | Resultado | Tiempo |
+|---|---|---|
+| `checks` (`./tests.sh`) | pasa | 1 min 9 s |
+| `browser` (`./tests-browser.sh`, construcción de la imagen incluida) | pasa, 5 tests | 2 min 1 s |
+
+Como corren en paralelo, el pull request espera unos 2 minutos, muy por debajo de los
+10 minutos de ADR-0011, y la construcción de la imagen sin caché no hace falta optimizarla
+(D5). Una sola ejecución no mide la estabilidad: ADR-0021 la vigila en E1 y E2.
