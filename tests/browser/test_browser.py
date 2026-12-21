@@ -14,18 +14,19 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 INTERIOR = "Perspectiva peatonal interior"
+JOB_NUMBER = ContractNumber(2026, 31)
 
 
-def _stored(data_dir: Path, number: int = 31) -> Job:
+def _stored(data_dir: Path, number: ContractNumber = JOB_NUMBER) -> Job:
     repository = SqliteJobRepository(data_dir)
-    job = repository.get(ContractNumber(2026, number))
+    job = repository.get(number)
     repository.close()
     return job
 
 
 def _job_with_six_deliverables_and_all_the_documents() -> Job:
     job = Job(
-        ContractNumber(2026, 31),
+        JOB_NUMBER,
         "Interiorismos García",
         "Reforma para baño estrecho",
         deliverables=[Deliverable(INTERIOR, "...", f"Nota {position}") for position in range(1, 7)],
@@ -87,7 +88,10 @@ def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
     page.get_by_role("button", name="Crear encargo").click()
 
     expect(page).to_have_url(re.compile(r"/encargo/\d{8}$"))
-    assert _stored(data_dir, int(page.url[-4:])).start_date == date(2027, 2, 5)
+    # The application numbers the job with the year of its clock, which is not always the one of the tests.
+    created = re.search(r"/encargo/(\d{4})(\d{4})$", page.url)
+    assert created is not None
+    assert _stored(data_dir, ContractNumber(int(created[1]), int(created[2]))).start_date == date(2027, 2, 5)
 
 
 def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_focus(
@@ -95,7 +99,7 @@ def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_foc
 ) -> None:
     """RF-12, C-UI-6: Space checks and unchecks the first box and the focus stays on it."""
     page = new_page()
-    page.goto(start_app(Job(ContractNumber(2026, 31))) + "/encargo/20260031")
+    page.goto(start_app(Job(JOB_NUMBER)) + "/encargo/20260031")
     box = page.get_by_role("checkbox").first
     box.focus()
 
