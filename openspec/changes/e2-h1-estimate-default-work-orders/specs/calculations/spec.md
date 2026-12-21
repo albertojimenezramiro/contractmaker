@@ -5,7 +5,9 @@
 ### Requirement: Importe de un entregable
 El importe de un entregable SHALL ser la suma de los importes de sus órdenes, cada uno ya
 redondeado al céntimo; la suma MUST NOT volver a redondearse. Un entregable sin órdenes, o
-con órdenes sin horas, MUST importar 0,00 € (RF-15, RF-17, RF-41).
+con órdenes sin horas, MUST importar 0,00 €. Un importe, de una orden o de un entregable,
+que no se puede calcular exactamente al céntimo MUST rechazarse con un error de cantidad, y
+nunca redondearse en silencio (RF-15, RF-17, RF-41, RNF-3).
 
 #### Scenario: Se suman los importes ya redondeados
 - **GIVEN** un entregable con 0,33 h en dos órdenes a 22,50 €/h
@@ -26,6 +28,21 @@ con órdenes sin horas, MUST importar 0,00 € (RF-15, RF-17, RF-41).
 - **GIVEN** un entregable sin órdenes de trabajo
 - **WHEN** se calcula su importe
 - **THEN** el resultado es 0,00 €, como cantidad exacta y no de coma flotante
+
+#### Scenario: Importe de una orden que no se puede calcular
+- **GIVEN** una orden a 22,00 €/h con un 1 seguido de 25 ceros de horas
+- **WHEN** se calcula su importe
+- **THEN** se rechaza con un error de cantidad, el mismo que con unas horas demasiado grandes, y no con un error de la aritmética
+
+#### Scenario: Importe de un entregable que no se puede calcular
+- **GIVEN** un entregable con dos órdenes a 7,00 €/h, cada una con un 1 seguido de 25 ceros de horas, de modo que cada orden importa 70.000.000.000.000.000.000.000.000,00 € y las dos juntas no caben
+- **WHEN** se calcula su importe
+- **THEN** se rechaza con un error de cantidad
+
+#### Scenario: Importe de una orden con un producto que se redondearía en silencio
+- **GIVEN** una orden a 22,05 €/h con 1000000000000000000000000,05 horas, cuyo producto exacto tiene más cifras de las que caben
+- **WHEN** se calcula su importe
+- **THEN** se rechaza con un error de cantidad, y no devuelve un importe calculado con un producto redondeado
 
 ## MODIFIED Requirements
 

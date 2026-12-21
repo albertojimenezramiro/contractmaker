@@ -10,7 +10,7 @@ en la página del encargo (RF-14, RF-15, RF-17, RF-21, RF-35, RF-39, RF-41).
 
 ### Requirement: Órdenes habituales al añadir un entregable
 Al añadir un entregable, SHALL traer sin horas las órdenes habituales de su tipo, tal como
-están en el fichero del catálogo en ese momento, ordenadas por código. El entregable y
+están en el fichero del catálogo en ese momento, en el orden en que aparecen en él. El entregable y
 cada una de sus órdenes MUST importar 0,00 € mientras no tengan horas. Un tipo sin órdenes
 habituales da un entregable sin órdenes (RF-41).
 
@@ -25,10 +25,15 @@ habituales da un entregable sin órdenes (RF-41).
 - **WHEN** el diseñador añade ese tipo de entregable al encargo 20260031
 - **THEN** el entregable trae solo la 140-100 y la 140-110, sin horas
 
-#### Scenario: Las órdenes se ordenan por código
+#### Scenario: Las órdenes siguen el orden del catálogo, no el de la lista del tipo
 - **GIVEN** que en el fichero del catálogo la «Perspectiva de planta con corte superior» tiene como órdenes habituales la 140-110 y la 140-100, en ese orden, y se ha reiniciado la herramienta
 - **WHEN** el diseñador añade ese tipo de entregable al encargo 20260031
-- **THEN** el entregable muestra primero la 140-100 y después la 140-110
+- **THEN** el entregable muestra primero la 140-100 y después la 140-110, que es el orden en que están en el catálogo
+
+#### Scenario: Las órdenes siguen el orden del catálogo, aunque no sea el de los códigos
+- **GIVEN** que en el fichero del catálogo la 140-102 está antes que la 140-101, y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade una «Perspectiva peatonal interior» al encargo 20260031
+- **THEN** el entregable muestra la 140-100, la 140-102, la 140-101 y, después, las órdenes de la 140-103 a la 140-111
 
 #### Scenario: Un tipo sin órdenes habituales da un entregable sin órdenes
 - **GIVEN** que en el fichero del catálogo la «Perspectiva de planta con corte superior» no tiene órdenes habituales, y se ha reiniciado la herramienta
@@ -119,6 +124,19 @@ importe anteriores (RF-14, RNF-10).
 - **GIVEN** que el campo de la 140-110 de un entregable del encargo 20260031 muestra un error por `0.5`
 - **WHEN** el diseñador escribe `0,5` y sale del campo
 - **THEN** el error desaparece y la orden muestra 3,50 €
+
+### Requirement: Horas cuyo importe no se puede calcular
+Unas horas que cumplen el formato, pero cuyo importe, o el del entregable, no se puede
+calcular exactamente al céntimo, SHALL rechazarse como las no válidas: el campo MUST mostrar
+debajo un error en castellano y la orden MUST conservar sus horas y su importe anteriores.
+No hay un máximo de horas: el límite lo pone el importe y depende de la tarifa de la orden
+(RF-14, RNF-3, RNF-10).
+
+#### Scenario: Unas horas cuyo importe no se puede calcular no cambian la orden
+- **GIVEN** que la 140-100 de un entregable del encargo 20260031 tiene 8 horas y 176,00 €, a 22,00 €/h
+- **WHEN** el diseñador escribe en ella un 1 seguido de 25 ceros, sin separadores, y sale del campo
+- **THEN** ve un error en el campo, en castellano, y la orden conserva sus 8 horas y sus 176,00 €
+- **AND** al volver a abrir el encargo, la orden tiene 8 horas
 
 ### Requirement: Una orden sin horas
 Una orden con el campo de horas vacío o con 0 horas SHALL quedar sin horas: cuenta como 0

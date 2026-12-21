@@ -14,10 +14,10 @@ los plazos del encargo.
 Agrupado por ticket, en su orden de implementación:
 
 - **E2-H1.T1 · Las órdenes de un entregable y sus importes.** Un entregable nuevo trae sin
-  horas las órdenes habituales de su tipo, ordenadas por código. Cada orden entra en el
+  horas las órdenes habituales de su tipo, en el orden del catálogo. Cada orden entra en el
   encargo con la descripción y la tarifa del catálogo de ese momento, y las conserva
   mientras algún entregable del encargo la tenga (RF-39). Las horas de cada orden se
-  cambian a través del encargo y se validan. Cada orden tiene su importe redondeado al
+  cambian a través del encargo y se validan, también que su importe se pueda calcular. Cada orden tiene su importe redondeado al
   céntimo, y el importe del entregable es la suma de esos importes. Además, `format_amount`
   deja de aceptar importes no finitos con un error que no es el suyo, y escribe el -0 como
   «0,00 €».
@@ -49,7 +49,8 @@ Agrupado por ticket, en su orden de implementación:
 - `job-storage`: las órdenes y las horas se guardan con el encargo, sobreviven a un cierre
   forzado y no se cruzan entre entregables; el esquema pasa a la versión 5.
 - `calculations`: el importe de un entregable suma los importes ya redondeados de sus
-  órdenes, y un importe que no se puede escribir da un error de valor.
+  órdenes, y un importe que no se puede escribir da un error de valor, y uno que no se puede calcular
+  exactamente, un error de cantidad.
 
 ## Impact
 

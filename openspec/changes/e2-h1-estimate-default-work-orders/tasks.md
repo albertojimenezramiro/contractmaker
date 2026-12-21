@@ -53,7 +53,31 @@ commit salvo que cambien ficheros.
   decisiones 4 y 5, y cambiar la nota «Pendiente de E2» del README de E5 para decir que las
   órdenes ya se fijan en el encargo desde E2-H1, con el texto que apruebe el usuario. Se
   verifica leyendo los dos README.
-- [ ] 1.8 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
+- [ ] 1.8 Rechazar unas horas cuyo importe no se puede calcular (design, decisión 2; hallazgo
+  R-1 de la revisión adversarial de E2-H1.T1). Hacer que `work_order_amount` dé
+  `InvalidQuantityError` en lugar de `InvalidOperation`, y también cuando el producto no es
+  exacto; añadir `sum_amounts` en `calculation.py` para la suma de un entregable, que usa
+  `Deliverable.amount()`; y hacer que `Job.set_hours` calcule con las horas nuevas antes de
+  cambiar nada. Tests en `tests/domain/test_calculation.py` y `tests/domain/test_job.py`
+  (RF-14, RF-15, RF-17, RNF-3, ADR-0012): los tres scenarios nuevos de «Importe de un
+  entregable» (`calculations`); con `set_hours`, un 1 seguido de 25 ceros de horas a 22,00 €/h
+  da `InvalidQuantityError` y la orden conserva sus horas y su importe, y el entregable el
+  suyo; con la suma que no cabe, la segunda orden se rechaza y la primera conserva sus horas;
+  el mismo número de horas a 7,00 €/h sí se acepta. Se verifica con `./tests.sh` en verde.
+- [ ] 1.9 Ordenar las órdenes de un entregable por su lugar en el catálogo (design,
+  decisiones 1, 2 y 3; decisión del usuario sobre el hallazgo R-2 de la revisión adversarial
+  de E2-H1.T1, que sustituye lo de «ordenadas por código» de la tarea 1.3). Añadir `position`
+  a `WorkOrder`, que pone el cargador contando desde 1 todas las órdenes del fichero,
+  categoría tras categoría; hacer que `Deliverable` ordene sus líneas por `(position, code)`;
+  y ajustar los tests que construyen un `WorkOrder`. Tests en
+  `tests/integration/test_configuration.py` y `tests/domain/test_job.py` (RF-41, RF-33,
+  RF-39, ADR-0009): con el catálogo de ejemplo, de la 140-100 a la 140-111 tienen las
+  posiciones de 1 a 12; con un catálogo propio, las posiciones siguen el fichero; con la
+  140-102 antes que la 140-101 en el catálogo, un entregable las da en ese orden; el orden de
+  `ordenes_habituales` del tipo no cuenta; dos órdenes con la misma posición van por código;
+  un segundo entregable conserva la posición ya fijada aunque el catálogo haya movido la
+  orden. Se verifica con `./tests.sh` en verde.
+- [ ] 1.10 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1 a
   C-DOM-3 y la condición propia del ticket (las notas de E1-H2 resueltas en el design y
   quitadas del README de E2).
 
@@ -72,8 +96,8 @@ commit salvo que cambien ficheros.
   migraciones de una base de datos nueva y de una en la versión 1 siguen pasando; una
   violación llega como `IntegrityError` y no como `JobNotSavedError` (ADR-0022, ADR-0018).
   Se verifica con `./tests.sh` en verde.
-- [ ] 2.3 Añadir la migración 5, con `job_work_orders`, `estimate_lines` y el índice de su
-  referencia a `job_work_orders` (decisión 7, ADR-0022).
+- [ ] 2.3 Añadir la migración 5, con `job_work_orders` (con su `position`), `estimate_lines`
+  y el índice de su referencia a `job_work_orders` (decisión 7, ADR-0022).
   Tests en `tests/integration/test_migrations.py` (RF-4, ADR-0016): un directorio nuevo
   queda en la versión 5; una base de datos en la versión 4 con el 20260025, un entregable
   con nota y un documento se copia, pasa a la 5, conserva sus datos sin órdenes y
@@ -82,8 +106,9 @@ commit salvo que cambien ficheros.
   misma transacción y en el orden de la decisión 7, y copiar las líneas en el repositorio
   en memoria. Tests en `tests/integration/test_job_repository.py` (RF-4, RF-14, RF-39,
   RF-41, RNF-7, ADR-0012, ADR-0018): comunes a los dos, con `get` y con `list_jobs`, las
-  órdenes de cada entregable con su descripción, su tarifa y sus horas, 0,33 y 22,50
-  exactos; dos entregables del mismo tipo con horas distintas; quitar el primero de tres
+  órdenes de cada entregable, en el orden del catálogo, con su descripción, su tarifa, su
+  lugar en el catálogo y sus horas, 0,33 y 22,50 exactos, y sin moverse si el catálogo se
+  reordena después; dos entregables del mismo tipo con horas distintas; quitar el primero de tres
   y volver a guardar no mueve horas; unas horas cambiadas sin guardar no quedan; un
   encargo con «PDF generado» y horas se lee entero. Solo en SQLite: un fallo a mitad del
   guardado deja las horas anteriores y llega como `JobNotSavedError`; unas horas de un
@@ -119,7 +144,7 @@ commit salvo que cambien ficheros.
 - [ ] 3.2 Ponerlo en `DeliverableList`, debajo de cada entregable (decisión 8), y poner al
   día los estados «con entregables» y «con datos» del catálogo. Tests en
   `tests/ui/test_job_page.py`, leyendo la base de datos (RF-41, RF-21, RF-35, RNF-7,
-  ADR-0018): CA-1, también al volver a abrir; CA-2 y el orden por código, con un catálogo
+  ADR-0018): CA-1, también al volver a abrir; CA-2 y el orden del catálogo, con un catálogo
   propio; CA-7, con las horas de la «Perspectiva baño 4K»; CA-10; un entregable guardado
   sin órdenes lo dice. Se verifica con `./tests.sh` en verde.
 - [ ] 3.3 Añadir al test de `tests/browser` sin desplazamiento horizontal un encargo con un

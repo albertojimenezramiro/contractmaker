@@ -37,20 +37,24 @@ El motivo está en `proposal.md`. Lo que hay hoy y condiciona el enfoque:
   E2-H3, que lo calcula con el subtotal, el IVA y los pagos.
 - Repintar las demás pestañas cuando cambian unas horas (ADR-0016): cada una muestra lo
   que tenía hasta que actúa sobre ello.
-- Un máximo de horas: el PRD no lo fija (README de E2). Solo se rechaza lo que no cabe en
-  la precisión de `Decimal`, como ya hace `validate_quantity`.
+- Un máximo de horas: el PRD no lo fija (README de E2). Solo se rechazan unas horas cuyo
+  importe, o el del entregable, no se puede calcular exactamente al céntimo con la precisión
+  de `Decimal`, además de lo que ya rechaza `validate_quantity`: el límite depende de la
+  tarifa de la orden.
 
 ## Decisions
 
 ### 1. La orden fijada en el encargo es el mismo `WorkOrder` del catálogo
 
 `WorkOrder` es un valor inmutable: el encargo fija una orden guardando el valor que tenía
-el catálogo al entrar, sin una clase nueva. `JobWorkOrder`, que el `README.md` dejaba como
+el catálogo al entrar, sin una clase nueva. Además de su código, su descripción y su
+tarifa, el valor lleva su `position`: el lugar de la orden entre todas las del fichero,
+contado desde 1 categoría tras categoría, que pone el cargador (decisión 2). `JobWorkOrder`, que el `README.md` dejaba como
 propuesta, queda como el nombre de la tabla (`job_work_orders`), no de una clase. El
 glosario no cambia: `WorkOrder` es la orden de trabajo y `EstimateLine`, sus horas en un
 entregable.
 
-- **Alternativa:** una clase `JobWorkOrder` con los mismos tres campos. Duplica `WorkOrder`
+- **Alternativa:** una clase `JobWorkOrder` con los mismos campos. Duplica `WorkOrder`
   sin ninguna regla propia hasta RF-16 (E6), que puede añadirla si la necesita.
 
 ### 2. Las órdenes de un entregable, dentro del agregado
@@ -58,7 +62,8 @@ entregable.
 - `EstimateLine`, en `domain/job.py`, es una `@dataclass(frozen=True)` con `work_order` y
   `hours` (`Decimal`; 0 es «sin horas»). `amount()` llama a
   `calculation.work_order_amount`.
-- `Deliverable` recibe en su constructor sus `estimate_lines` y las da ordenadas por código.
+- `Deliverable` recibe en su constructor sus `estimate_lines` y las da en el orden del
+  catálogo: por `position` de su `WorkOrder` y, si dos empatan, por código.
   `amount()` suma los importes de sus líneas sin volver a redondear, y `has_hours` dice si
   alguna tiene horas. Cambiar unas horas sustituye la línea; solo lo hace su encargo.
 - `Job.add_deliverable(deliverable_type)` crea una línea sin horas por cada orden habitual
@@ -66,13 +71,31 @@ entregable.
   el del catálogo (RF-39).
 - `Job.set_hours(deliverable, code, hours)` comprueba el bloqueo, que el entregable está
   (`UnknownDeliverableError`) y tiene la orden (`UnknownWorkOrderError`, nuevo), y valida
-  las horas con `validate_quantity` (`InvalidQuantityError`).
+  las horas con `validate_quantity` (`InvalidQuantityError`). Antes de cambiar nada calcula
+  con las horas nuevas el importe de la orden y el del entregable, y si no se pueden
+  calcular exactamente da el mismo `InvalidQuantityError` («es demasiado grande»).
+- Unas horas válidas por sí solas pueden dar un importe que no cabe en la precisión de
+  `Decimal` (hallazgo R-1 de la revisión adversarial de E2-H1.T1). `calculation.py` lo trata
+  como una cantidad no válida: `work_order_amount` multiplica sin dejar que el producto se
+  redondee en silencio y da `InvalidQuantityError` si no es exacto o si el importe no cabe
+  al céntimo, y `sum_amounts` hace lo mismo con la suma de un entregable (ningún importe es
+  negativo: si la suma cabe, no se perdió ningún céntimo por el camino). `Deliverable.amount()`
+  usa `sum_amounts`.
 - Las órdenes fijadas no son un estado aparte: son las de las líneas de sus entregables.
   Así, cuando ningún entregable tiene ya una orden, se olvida sola. El constructor de `Job`
   rechaza con `ValueError` dos líneas de la misma orden con distinta descripción o tarifa.
 
-Las órdenes van por código y no en el orden del fichero: es lo que pide E2-H2 (CA-3), y en
-el catálogo de ejemplo los dos órdenes coinciden.
+Las órdenes van en el orden del catálogo, el de las órdenes en el fichero, y no en el de la
+lista `ordenes_habituales` del tipo, porque E2-H2 añade órdenes de otras categorías que no
+están en esa lista (CA-3, CA-8). Es el criterio de la documentación (RF-12): cada orden
+guarda su `position` y reordenar el catálogo después no mueve lo que el encargo ya tiene. Un
+empate solo puede salir si el catálogo cambia entre dos entregables, y lo deshace el código.
+Lo decidió el usuario el 21/12/2026, al revisar E2-H1.T1 (hallazgo R-2), para que el ticket,
+las specs y el diseño digan lo mismo; en el catálogo de ejemplo coincide con el orden por
+código.
+
+- **Alternativa:** ordenar por código, sin guardar nada más. Es lo que decía E2-H2 (CA-3),
+  pero el ticket de E2-H1 ya decía «en el orden del catálogo».
 
 - **Alternativa:** guardar en `Job` un diccionario de órdenes fijadas. Habría que
   mantenerlo al quitar un entregable (y en E2-H2, una orden), y podría quedar una orden
@@ -118,8 +141,9 @@ En `domain/formats.py`, junto a las fechas:
 
 La migración 5 crea, como en el modelo del `README.md`:
 
-- `job_work_orders`: `contract_number` (referencia a `jobs`), `code`, `description` y
-  `rate` como texto (ADR-0012), con clave primaria `(contract_number, code)`;
+- `job_work_orders`: `contract_number` (referencia a `jobs`), `code`, `description`,
+  `rate` como texto (ADR-0012) y `position` como entero, con clave primaria
+  `(contract_number, code)`;
 - `estimate_lines`: `deliverable_id` (referencia a `deliverables`), `contract_number`,
   `code` y `hours` como texto, con clave primaria `(deliverable_id, code)` y referencia
   `(contract_number, code)` a `job_work_orders`, con su índice (ADR-0022).
@@ -210,6 +234,15 @@ En `ui/base.py`, como reserva la guía:
 
 ## Risks / Trade-offs
 
+- [Unas horas válidas con un importe que no cabe en `Decimal` darían `InvalidOperation` al
+  calcular, y si se guardaran, el encargo no se podría abrir] → `set_hours` calcula antes de
+  cambiar nada y rechaza con `InvalidQuantityError`; tests con un 1 seguido de 25 ceros a
+  22,00 €/h, con la suma de dos órdenes que no cabe y con un producto que se redondearía en
+  silencio.
+- [Las órdenes de un entregable podrían salir en otro orden al leerlas, o moverse si se
+  reordena el catálogo] → Cada orden guarda su `position`; tests con un catálogo en el que
+  la 140-102 va antes que la 140-101, con el orden de la lista del tipo distinto, y con un
+  catálogo reordenado después de guardar el encargo.
 - [Un céntimo de diferencia no hace fallar nada] → Los casos de 7,425, 14,86 € y 117,60 €
   están en los tests del dominio, no solo en pantalla.
 - [Si la tarifa se leyera del catálogo cada vez, todo funcionaría hasta que cambiara] →
