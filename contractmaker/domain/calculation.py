@@ -4,8 +4,18 @@ Quantities are Decimal. Importing this module makes building one from a float, o
 against a float, an error.
 """
 
+from collections.abc import Iterable
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal, DefaultContext, FloatOperation, InvalidOperation, getcontext
+from decimal import (
+    ROUND_HALF_UP,
+    Decimal,
+    DefaultContext,
+    FloatOperation,
+    Inexact,
+    InvalidOperation,
+    getcontext,
+    localcontext,
+)
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
@@ -25,6 +35,9 @@ CENT = Decimal("0.01")
 CONTRACT_TIME_ZONE = ZoneInfo("Europe/Madrid")
 
 
+_TOO_BIG = "es demasiado grande"
+
+
 class InvalidQuantityError(ValueError):
     """Hours or a rate that cannot be accepted. The message is in Spanish: the designer reads it."""
 
@@ -35,8 +48,34 @@ def round_to_cent(value: Decimal) -> Decimal:
 
 
 def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
-    """Amount of a work order: hours by rate, rounded to the cent."""
-    return round_to_cent(hours * rate)
+    """Amount of a work order: hours by rate, rounded to the cent.
+
+    Raises InvalidQuantityError if the amount cannot be calculated exactly: the product has more digits than a Decimal
+    keeps, so rounding it would round twice, or the rounded amount does not fit with its cents.
+    """
+    with localcontext() as context:
+        context.traps[Inexact] = True
+        try:
+            product = hours * rate
+        except Inexact:
+            raise InvalidQuantityError(_TOO_BIG) from None
+    return _fit_to_cent(product)
+
+
+def sum_amounts(amounts: Iterable[Decimal]) -> Decimal:
+    """Sum of amounts that are already rounded to the cent, which is not rounded again (RF-17).
+
+    No amount is negative, so if the sum fits with its cents no partial sum lost a digit. Raises InvalidQuantityError if
+    it does not fit.
+    """
+    return _fit_to_cent(sum(amounts, round_to_cent(Decimal(0))))
+
+
+def _fit_to_cent(value: Decimal) -> Decimal:
+    try:
+        return round_to_cent(value)
+    except InvalidOperation:
+        raise InvalidQuantityError(_TOO_BIG) from None
 
 
 def job_total(job: Job) -> Decimal:
@@ -56,7 +95,7 @@ def validate_quantity(value: Decimal) -> None:
     try:
         rounded = round_to_cent(value)
     except InvalidOperation:
-        raise InvalidQuantityError("es demasiado grande") from None
+        raise InvalidQuantityError(_TOO_BIG) from None
     # Not normalize(): it rounds to the context precision first, and would hide decimals beyond it.
     if value != rounded:
         raise InvalidQuantityError("admite como mucho 2 decimales")

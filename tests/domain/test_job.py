@@ -635,3 +635,41 @@ def test_setting_the_hours_of_a_work_order_the_deliverable_does_not_have_is_an_e
         job.set_hours(added, "140-110", Decimal("8"))
 
     assert not added.has_hours
+
+
+def test_hours_whose_amount_does_not_fit_do_not_change_the_work_order() -> None:
+    """RF-14, RF-15, RNF-3: 10^25 hours pass the check of the hours, but at 22,00 €/h their amount cannot be
+    calculated, so they are rejected like any other invalid hours and the work order keeps its hours and its amount."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-100", Decimal("8"))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", Decimal("1" + "0" * 25))
+
+    assert _hours(added)["140-100"] == Decimal("8")
+    assert str(added.amount()) == "176.00"
+
+
+def test_the_same_hours_are_accepted_where_their_amount_fits() -> None:
+    """RF-14: there is no maximum of hours, only what the amount allows: at 7,00 €/h, 10^25 hours fit."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+
+    job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+
+    assert str(added.amount()) == "70000000000000000000000000.00"
+
+
+def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() -> None:
+    """RF-14, RF-17, RNF-3: each amount fits, but the deliverable would not, so the hours that go over are rejected
+    and the earlier ones stay."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
+
+    assert _hours(added)["140-100"] == Decimal(0)
+    assert str(added.amount()) == "70000000000000000000000000.00"

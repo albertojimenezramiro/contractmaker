@@ -14,6 +14,7 @@ from contractmaker.domain.calculation import (
     contract_date,
     job_total,
     round_to_cent,
+    sum_amounts,
     validate_quantity,
     work_order_amount,
 )
@@ -173,3 +174,45 @@ def test_the_amount_of_a_deliverable_without_work_orders_is_zero() -> None:
 
     assert isinstance(amount, Decimal)
     assert str(amount) == "0.00"
+
+
+HUGE_HOURS = Decimal("1" + "0" * 25)
+
+
+def test_the_amount_of_a_work_order_that_does_not_fit_is_a_quantity_error() -> None:
+    """RF-15, RNF-3, ADR-0012: 10^25 hours at 22,00 €/h pass the check of the hours but their amount is 2,2 x 10^26,
+    which does not fit in a Decimal with the cents. It is the error of the quantities, not one of the arithmetic."""
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        work_order_amount(HUGE_HOURS, Decimal("22.00"))
+
+
+def test_the_amount_of_a_work_order_is_never_calculated_from_a_rounded_product() -> None:
+    """RF-15, RNF-3, ADR-0012: the exact product of these hours and rate has more digits than a Decimal keeps, so
+    rounding it would round twice. It is rejected instead."""
+    hours = Decimal("1000000000000000000000000.05")
+    validate_quantity(hours)
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        work_order_amount(hours, Decimal("22.05"))
+
+
+def test_the_largest_amounts_that_fit_are_calculated() -> None:
+    """RF-15: there is no maximum of hours: the same hours at 7,00 €/h give an amount that fits, and it is exact."""
+    amount = work_order_amount(HUGE_HOURS, Decimal("7.00"))
+
+    assert str(amount) == "70000000000000000000000000.00"
+
+
+def test_the_amount_of_a_deliverable_that_does_not_fit_is_a_quantity_error() -> None:
+    """RF-17, RNF-3: each of two work orders of 7 x 10^25 € fits, but their sum does not, and it is not rounded."""
+    deliverable = _deliverable(("1" + "0" * 25, "7.00"), ("1" + "0" * 25, "7.00"))
+
+    assert [str(line.amount()) for line in deliverable.estimate_lines] == ["70000000000000000000000000.00"] * 2
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        deliverable.amount()
+
+
+def test_the_sum_of_amounts_is_exact_and_zero_without_amounts() -> None:
+    """RF-17, ADR-0012: it adds without rounding again, and nothing to add is a zero with its two decimals."""
+    assert str(sum_amounts([Decimal("7.43"), Decimal("7.43")])) == "14.86"
+    assert str(sum_amounts([])) == "0.00"

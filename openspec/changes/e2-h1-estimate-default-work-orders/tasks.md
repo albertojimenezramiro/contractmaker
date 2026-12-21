@@ -53,7 +53,7 @@ commit salvo que cambien ficheros.
   decisiones 4 y 5, y cambiar la nota «Pendiente de E2» del README de E5 para decir que las
   órdenes ya se fijan en el encargo desde E2-H1, con el texto que apruebe el usuario. Se
   verifica leyendo los dos README.
-- [ ] 1.8 Rechazar unas horas cuyo importe no se puede calcular (design, decisión 2; hallazgo
+- [x] 1.8 Rechazar unas horas cuyo importe no se puede calcular (design, decisión 2; hallazgo
   R-1 de la revisión adversarial de E2-H1.T1). Hacer que `work_order_amount` dé
   `InvalidQuantityError` en lugar de `InvalidOperation`, y también cuando el producto no es
   exacto; añadir `sum_amounts` en `calculation.py` para la suma de un entregable, que usa
