@@ -227,3 +227,34 @@ def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_foc
     expect(box).not_to_be_checked()
     assert page.evaluate("document.activeElement.getAttribute('role')") == "checkbox"
     assert len(_stored(data_dir).required_documents) == 0
+
+
+def test_removing_a_deliverable_just_after_writing_its_hours_asks_first(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-11, RNF-7, E2-H1.T5 AR-1: the hours are written and "Quitar" is pressed without leaving the field: the browser
+    sends the click before the leaving, so the hours are not yet in the job when the click arrives. The question is
+    asked all the same, and cancelling keeps the deliverable with its hours."""
+    job = Job(JOB_NUMBER)
+    job.add_deliverable(
+        next(
+            each
+            for each in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+            if each.short_name == INTERIOR
+        )
+    )
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.get_by_label("Horas").nth(10).fill("8")
+
+    page.get_by_role("button", name="Quitar").first.click()
+
+    question = page.get_by_text(f"¿Quitar «{INTERIOR}» y sus horas? Se pierde su estimación.")
+    expect(question).to_be_visible()
+    page.get_by_role("button", name="Cancelar").click()
+    expect(question).to_have_count(0)
+    expect(page.get_by_label("Horas").nth(10)).to_have_value("8")
+    page.wait_for_timeout(500)
+    stored = _stored(data_dir)
+    assert len(stored.deliverables) == 1
+    assert {line.work_order.code: line.hours for line in stored.deliverables[0].estimate_lines}["140-110"] == Decimal(8)

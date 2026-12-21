@@ -1830,6 +1830,48 @@ async def test_removing_a_deliverable_with_hours_and_confirming_removes_it(user:
     await user.should_see(NO_DELIVERABLES)
 
 
+async def test_removing_a_deliverable_with_hours_just_written_and_not_taken_yet_asks_first(
+    user: User, data_dir: Path
+) -> None:
+    """RF-11, RNF-7, E2-H1.T5 AR-1: the field has already sent its text but not its leaving, which the browser sends
+    after the click: the job has no hours yet and the question is asked all the same."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+    _hours_fields(user, 0)["140-110"].value = "8"
+
+    _remove(user, 0)
+
+    await user.should_see(REMOVAL_ASKED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+
+@pytest.mark.parametrize("text", ["", "0", "  ", "0,0", "abc", "0.5", "-1"])
+async def test_removing_a_deliverable_whose_fields_have_no_hours_written_does_not_ask(
+    user: User, data_dir: Path, text: str
+) -> None:
+    """RF-11: an empty field, a zero or a text that is not hours is not worth asking for."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+    _hours_fields(user, 0)["140-110"].value = text
+
+    _remove(user, 0)
+
+    await user.should_see(NO_DELIVERABLES)
+    await user.should_not_see(kind=ConfirmDialog)
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_removing_a_deliverable_with_hours_too_big_to_take_written_asks_first(user: User, data_dir: Path) -> None:
+    """RF-11, RNF-7: hours that do not fit are not taken, but they are written: the question is asked."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+    _hours_fields(user, 0)["140-110"].value = "1" + "0" * 25
+
+    _remove(user, 0)
+
+    await user.should_see(REMOVAL_ASKED)
+
+
 async def test_closing_the_confirmation_without_answering_keeps_the_deliverable(user: User, data_dir: Path) -> None:
     """RF-11: Escape or a click outside the dialog is not confirming."""
     _store(data_dir, _deliverable_with_hours({"140-110": "8"}))

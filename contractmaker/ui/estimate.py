@@ -56,6 +56,18 @@ class EstimateLineRow(ui.element):
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
 
+    @property
+    def has_written_hours(self) -> bool:
+        """Whether the field has hours other than zero, which the job may not have taken yet: they are taken on leaving
+        the field, and the browser sends that after the click on another button."""
+        try:
+            return parse_hours(self._hours.text) > 0
+        except InvalidHoursError:
+            return False
+        except InvalidQuantityError:
+            # Too many to take, but written.
+            return True
+
     def _leave(self) -> None:
         try:
             self._take(self._hours.text)
@@ -109,7 +121,13 @@ class DeliverableEstimate(ui.element):
         self._saver = saver
         self._on_removed = on_removed
         self._drawn: tuple[WorkOrder, ...] | None = None
+        self._rows: list[EstimateLineRow] = []
         self.refresh()
+
+    @property
+    def has_written_hours(self) -> bool:
+        """Whether any of its fields has hours other than zero written, taken by the job or not yet."""
+        return any(row.has_written_hours for row in self._rows)
 
     def refresh(self) -> None:
         """Draw the grid again if the work orders of the deliverable, or their order, are not those drawn."""
@@ -118,6 +136,7 @@ class DeliverableEstimate(ui.element):
         if work_orders == self._drawn:
             return
         self._drawn = work_orders
+        self._rows = []
         self.clear()
         with self:
             if lines:
@@ -125,7 +144,9 @@ class DeliverableEstimate(ui.element):
                     # Over their values: the numbers go to the right (docs/interfaz.md, §5).
                     ui.label(column).classes("text-muted text-right" if column in NUMERIC_COLUMNS else "text-muted")
                 for line in lines:
-                    EstimateLineRow(line, self._saver, partial(self._change_hours, line.work_order.code))
+                    self._rows.append(
+                        EstimateLineRow(line, self._saver, partial(self._change_hours, line.work_order.code))
+                    )
             else:
                 EmptyState(NO_WORK_ORDERS).classes("col-span-5")
             ui.label("Importe del entregable").classes("col-span-4 text-right")

@@ -51,8 +51,11 @@ class DeliverableList(ui.column):
 
     def _ask_to_remove(self, deliverable: Deliverable) -> Coroutine[None, None, None] | None:
         """What the button does. One without hours goes at once: the removal is not left for later. One with hours asks
-        first, and NiceGUI runs what this returns while the dialog waits for its answer."""
-        if not deliverable.has_hours:
+        first, and NiceGUI runs what this returns while the dialog waits for its answer.
+
+        The hours just written count too, though the job has not taken them yet: the field sends its text when it is
+        written but its leaving after the click, so the job would still say that there are none (RF-11)."""
+        if not (deliverable.has_hours or self._estimate_of[deliverable].has_written_hours):
             self._remove(deliverable)
             return None
         return self._remove_if_confirmed(deliverable)
