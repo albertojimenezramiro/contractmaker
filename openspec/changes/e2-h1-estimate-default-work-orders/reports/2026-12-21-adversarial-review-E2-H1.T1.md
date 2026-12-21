@@ -4,8 +4,8 @@
 **Veredicto del revisor:** PASS WITH GAPS (un Major y una duda).
 **Estado tras resolverlos:** AR-1 corregido y AR-2 decidido por el usuario; los dos cerrados.
 **Rango revisado:** `12a0058..037a987`, los siete commits con el ámbito `E2-H1.T1` hasta la
-tarea 1.7. Las correcciones (commits `12ea8a0`, `56373f1` y `5f18d3a`) no han pasado por una
-segunda revisión adversarial.
+tarea 1.7. Las correcciones (commits `12ea8a0`, `56373f1` y `5f18d3a`) pasaron por una
+segunda revisión, que está al final de este informe.
 
 ## Evidencia ejecutada
 
@@ -86,3 +86,85 @@ Ninguno.
 - Privacidad: ni emails, ni IBAN, ni firmas en el diff.
 - Los repositorios aún no guardan `estimate_lines`: es el estado previsto hasta T2, y la rama
   solo se fusiona al terminar la historia.
+
+---
+
+# Segunda revisión adversarial · E2-H1.T1
+
+**Fecha:** 21/12/2026
+**Veredicto del revisor:** PASS (solo hallazgos Minor).
+**Estado tras resolverlos:** AR-3, AR-4 y AR-5 corregidos; los tres cerrados.
+**Rango revisado:** `12a0058..d2d3f6c`, los diez commits con el ámbito `E2-H1.T1`, con las
+correcciones de AR-1 y AR-2.
+
+## Evidencia ejecutada
+
+| Comando | Resultado |
+|---|---|
+| `./tests.sh` en `d2d3f6c` | verde: 600 tests, cobertura del 100 %, Ruff limpio, prueba de humo bien |
+| 7 mutantes ejecutados en un worktree temporal (borrado) | los 7 muertos |
+| Un catálogo que pone dos órdenes delante de la 140-103, en un encargo que ya la tenía | el entregable nuevo sale `['140-103', '140-104']` en ese encargo y `['140-104', '140-103']` en otro |
+| `sum_amounts([99999999999999999999999999.99, 0.02, -1.00])` | `...99.00`; el exacto es `...99.01` |
+| `Deliverable` con dos líneas de la 140-110 de 8 h | se acepta, con 2 líneas y 112,00 € |
+
+## Hallazgos
+
+### AR-3 · El lugar fijado en el encargo y el del catálogo actual se mezclan · Minor · Confirmado · Corregido
+
+`add_deliverable` mezclaba `position` de dos versiones del fichero: la fijada en el encargo y
+la del catálogo actual. El entregable nuevo salía en un orden que no era el de ninguno de
+los dos, y con E2-H2 la 130-102 podía quedar entre la 140-102 y la 140-103 (CA-3).
+
+**Decisión del usuario (opción 1):** el lugar se pone al día con el del catálogo actual al
+añadir un entregable, en todos los entregables del encargo y sin tocar sus horas; la
+descripción y la tarifa siguen fijadas (RF-39).
+
+**Corrección:** requirement «El lugar de una orden se pone al día con el catálogo»
+(`estimates`), decisión 2 del diseño, tarea 1.10. Commits `eaa4ddc` y `c16fc21`.
+
+**Límite conocido:** solo se ponen al día las órdenes habituales del tipo que entra, que es lo
+que `add_deliverable` conoce. E2-H2, que sí conoce el catálogo entero al añadir una orden,
+tiene que poner al día las demás.
+
+### AR-4 · `Deliverable` acepta la misma orden dos veces · Minor · Confirmado · Corregido
+
+Dos líneas de la 140-110 con 8 h daban 2 líneas y 112,00 €. RF-14 dice que una orden no puede
+estar dos veces en un mismo entregable. **Corrección:** el constructor lanza `ValueError`
+(tarea 1.11, commit `ae03487`).
+
+### AR-5 · `sum_amounts` dependía de que no hubiera importes negativos · Minor · Confirmado · Corregido
+
+Con un importe negativo, la suma redondeaba una suma parcial y perdía un céntimo sin avisar
+(RNF-3, ADR-0012). **Corrección:** `sum_amounts` suma con la trampa `Inexact`, sobre una lista
+ya calculada para no atrapar el redondeo legítimo de cada importe (tarea 1.12, commit
+`1481cfa`).
+
+## Mutantes
+
+| Mutante | Dónde | Ejecutado | Estado |
+|---|---|---|---|
+| `traps[Inexact] = False` (el producto se redondea en silencio) | `calculation.py` `work_order_amount` | sí | Muerto |
+| `_fit_to_cent(product)` por `round_to_cent(product)` | `calculation.py` `work_order_amount` | sí | Muerto |
+| `sum_amounts` sin `_fit_to_cent` | `calculation.py` | sí | Muerto |
+| Quitar la comprobación `sum_amounts(...)` de `_set_hours` | `job.py` | sí | Muerto |
+| Ordenar solo por `position`, sin desempatar por código | `job.py` | sí | Muerto |
+| Posición contada por categoría y no en todo el fichero | `loader.py` | sí | Muerto |
+| `_pinned_work_orders` sin comparar `position` | `job.py` | sí | Muerto |
+| `sum(...)` empezando en `Decimal(0)` en lugar de `0.00` | `calculation.py` | razonado | Equivalente |
+| Quitar el filtro `if order.code` del diccionario `orders` | `loader.py` | razonado | Equivalente |
+
+## Descartados
+
+Ninguno.
+
+## Lo que resistió
+
+- Los 7 scenarios de `calculations` y los de dominio de `estimates` tienen su test con el
+  `THEN` comprobado.
+- Dinero (RNF-3, ADR-0012): sin `float`, solo `calculation.py` cuantiza, `ROUND_HALF_UP` y la
+  trampa `FloatOperation` intactos, `format_amount` con -0 y no finitos.
+- Bloqueo (RF-40): `set_hours` y `add_deliverable` lo comprueban primero.
+- Configuración (ADR-0009), formatos de horas (RNF-10), capas (ADR-0003) y reglas de
+  `CLAUDE.md`.
+- La nota de E5 coincide con el texto aprobado y el título de E2-H2 CA-3 está actualizado.
+- Privacidad: ni emails, ni IBAN, ni firmas en el diff.
