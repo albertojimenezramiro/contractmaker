@@ -58,8 +58,8 @@ class DeliverableList(ui.column):
         return self._remove_if_confirmed(deliverable)
 
     async def _remove_if_confirmed(self, deliverable: Deliverable) -> None:
-        # The dialog is not in the row: if another tab removes the deliverable, the row goes, and the answer is still
-        # taken. Then, if it is already removed, _remove does not remove another one.
+        # The dialog hangs from the list, not from the row: if another tab removes the deliverable, the row goes, and the
+        # answer is still taken. Then, if it is already removed, _remove does not remove another one.
         with self:
             dialog = ConfirmDialog(REMOVAL_QUESTION.format(name=deliverable.short_name), "Quitar")
         if await dialog.ask():
