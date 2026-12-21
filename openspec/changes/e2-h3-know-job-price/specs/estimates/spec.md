@@ -1,0 +1,74 @@
+## ADDED Requirements
+
+### Requirement: Precio del encargo en su página
+La página del encargo SHALL mostrar el subtotal, el IVA, el importe total, el anticipo y
+el último pago del encargo, sin generar el PDF y con el importe total en negrita (RF-17,
+RF-21, RNF-3).
+
+#### Scenario: El precio del encargo cuadra con el contrato 20240024
+- **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en tres entregables: la «Perspectiva frontal desde la puerta 4K», con la maqueta y el mobiliario (159,40 €), la «Perspectiva baño 4K» (117,60 €) y la «Perspectiva inodoro 4K» (93,40 €)
+- **WHEN** el diseñador abre el encargo, sin generar el PDF
+- **THEN** ve un subtotal de 370,40 €, IVA 77,78 €, total 448,18 €, anticipo 224,09 € y último pago 224,09 €
+
+#### Scenario: El precio del encargo cuadra con el contrato 20230023
+- **GIVEN** que un encargo tiene las horas del contrato 20230023 en dos entregables: la «Perspectiva 4K – general salón», con la maqueta y el mueble de TV (373,50 €), y la «Perspectiva 1080 – detalle mueble de tv», con el aparador (82,20 €)
+- **WHEN** el diseñador abre el encargo
+- **THEN** ve un subtotal de 455,70 €, IVA 95,70 €, total 551,40 €, anticipo 275,70 € y último pago 275,70 €
+
+#### Scenario: El IVA y el anticipo se redondean con el medio céntimo hacia arriba
+- **GIVEN** que el único entregable de un encargo tiene 4,5 horas en la 140-100 y 0,5 en la 140-110 (subtotal 102,50 €)
+- **WHEN** el diseñador abre el encargo
+- **THEN** ve IVA 21,53 €, total 124,03 €, anticipo 62,02 € y último pago 62,01 €
+
+#### Scenario: Un encargo sin horas tiene todos los importes a cero
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» sin horas
+- **WHEN** el diseñador abre el encargo
+- **THEN** ve un subtotal, IVA, total, anticipo y último pago de 0,00 €
+
+### Requirement: El precio del encargo se pone al día solo
+Cada cambio confirmado en la página del encargo que mueve un importe (unas horas, quitar un
+entregable o quitar una orden) SHALL poner al día el subtotal, el IVA, el total, el
+anticipo y el último pago, sin ningún paso más del diseñador, sin volver a cargar la
+página y en 1 segundo o menos con 10 entregables de 12 órdenes (RF-17, RNF-5, RNF-7).
+
+#### Scenario: Al quitar un entregable, el precio se recalcula solo
+- **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en la «Perspectiva frontal desde la puerta 4K» (159,40 €), la «Perspectiva baño 4K» (117,60 €) y la «Perspectiva inodoro 4K» (93,40 €)
+- **WHEN** el diseñador quita la «Perspectiva inodoro 4K» y lo confirma
+- **THEN** ve, sin hacer nada más, un subtotal de 277,00 €, IVA 58,17 €, total 335,17 €, anticipo 167,59 € y último pago 167,58 €
+
+#### Scenario: Al cambiar unas horas, el precio se recalcula solo
+- **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en la «Perspectiva frontal desde la puerta 4K» (159,40 €), la «Perspectiva baño 4K» (117,60 €) y la «Perspectiva inodoro 4K» (93,40 €)
+- **WHEN** el diseñador cambia la 140-110 de la «Perspectiva baño 4K» de 8 a 7 horas
+- **THEN** ve, sin hacer nada más, un subtotal de 363,40 €, IVA 76,31 €, total 439,71 €, anticipo 219,86 € y último pago 219,85 €
+
+#### Scenario: Al quitar una orden con horas, el precio se recalcula solo
+- **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en la «Perspectiva frontal desde la puerta 4K» (159,40 €), la «Perspectiva baño 4K» (117,60 €) y la «Perspectiva inodoro 4K» (93,40 €)
+- **WHEN** el diseñador quita la 140-109, con 0,2 horas a 22,00 €/h, de la «Perspectiva baño 4K»
+- **THEN** ve, sin hacer nada más, un subtotal de 366,00 €, IVA 76,86 €, total 442,86 €, anticipo 221,43 € y último pago 221,43 €
+
+#### Scenario: El precio se actualiza en 1 segundo o menos en un encargo grande
+- **GIVEN** un encargo con 10 entregables y 12 órdenes con horas en cada uno
+- **WHEN** el diseñador cambia las horas de una orden
+- **THEN** ve los importes del encargo actualizados en 1 segundo o menos
+
+#### Scenario: El precio recalculado incluye lo confirmado en otra pestaña
+- **GIVEN** que el encargo 20260031, con las horas del contrato 20240024, está abierto en dos pestañas
+- **WHEN** el diseñador cambia en la primera la 140-110 de la «Perspectiva baño 4K» de 8 a 7 horas y, después, quita en la segunda la 140-109 de la «Perspectiva baño 4K»
+- **THEN** la segunda pestaña muestra un subtotal de 359,00 €, IVA 75,39 €, total 434,39 €, anticipo 217,20 € y último pago 217,19 €
+
+## MODIFIED Requirements
+
+### Requirement: Los importes no se escriben a mano
+El importe de cada orden, el del entregable y los del encargo (el subtotal, el IVA, el
+total, el anticipo y el último pago) MUST NOT poder escribirse ni cambiarse directamente:
+solo cambian al cambiar las horas, las órdenes o los entregables (RF-35).
+
+#### Scenario: Los importes solo se leen
+- **GIVEN** que el encargo 20260031 tiene un entregable con horas
+- **WHEN** el diseñador intenta cambiar directamente el importe de una orden o el del entregable
+- **THEN** no puede: no hay ningún campo en el que escribirlos
+
+#### Scenario: Los importes del encargo solo se leen
+- **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en tres entregables
+- **WHEN** el diseñador intenta cambiar directamente el subtotal, el IVA, el total, el anticipo o el último pago
+- **THEN** no puede: no hay ningún campo en el que escribirlos, y solo cambian a través de las horas, las órdenes y los entregables
