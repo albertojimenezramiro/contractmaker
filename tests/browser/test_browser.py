@@ -79,6 +79,7 @@ def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
     """RNF-10, ADR-0010 (H-8): with navigator.language en-US, 05/02/2027 is the 5th of February, not the 2nd of May."""
     page = new_page(locale="en-US")
     assert page.evaluate("navigator.language") == "en-US"
+    assert page.evaluate("[innerWidth, innerHeight]") == [1366, 768]
     page.goto(start_app())
 
     page.get_by_label("Cliente").fill("Interiorismos García")
