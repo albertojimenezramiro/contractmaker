@@ -29,7 +29,22 @@ que cambien ficheros.
   a 22,00 €/h, y si ninguno la tiene, a 25,00 €/h; una orden que el entregable no tiene da
   `UnknownWorkOrderError`; un entregable quitado da `UnknownDeliverableError`; con «PDF
   generado» no se quita. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3.
+- [x] 1.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3.
+    - P-1: `./tests.sh` en verde en local (732 tests, lint, formato y prueba de humo); la integración
+      continua, tras el push del ticket.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan RF-14, RF-39, RF-41 y RF-42,
+      y los criterios CA-1 a CA-3, CA-6 a CA-9 y CA-11 que prueban en el dominio.
+    - P-3: pendiente de la revisión adversarial del ticket.
+    - P-4: 1.1 y 1.2 tienen su commit, `feat(E2-H2.T1)`; este, el de las notas.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: `WorkOrder`, `EstimateLine` y `Deliverable` son los de «En código» del glosario; no hay términos
+      nuevos (`DuplicateWorkOrderError` y `UnknownWorkOrderError` siguen el nombre de `WorkOrder`).
+    - N-FUN-1: T1 es solo dominio y no cierra ningún criterio entero; los scenarios que prueba (CA-1 a CA-3,
+      CA-6 a CA-9, CA-11 y el cambio de lugar al añadir una orden) tienen su test en `tests/domain/test_job.py`,
+      y los cierran T3 y T4 con la interfaz. N-FUN-2: no tiene capa de interfaz, así que se recorre al terminar
+      la historia, junto con los de los demás tickets.
+    - C-DOM-1: `tests/domain/test_layers.py` pasa. C-DOM-2: `job.py` no redondea ni usa `float`; los importes
+      salen de `calculation.py`. C-DOM-3: no usa fechas ni reloj.
 
 ## 2. E2-H2.T2 · Las 29 órdenes de la plantilla en el catálogo
 
