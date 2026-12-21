@@ -23,6 +23,17 @@ COPY tests/ tests/
 # The state catalog is a development tool: only in this stage, never in production (ADR-0017).
 COPY dev/ dev/
 
+# Browser: the test stage plus Playwright and its Chromium, for the real-browser tests (ADR-0021).
+# Only tests-browser.sh builds it: production does not come from it, and tests.sh does not need it.
+FROM test AS browser
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+COPY requirements-browser.txt .
+# The Node that Playwright brings needs libatomic, which python:slim does not have.
+RUN apt-get update && apt-get install --yes --no-install-recommends libatomic1 \
+    && pip install --no-cache-dir -r requirements-browser.txt \
+    && python -m playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
 # Production: the default target, used by start.sh. Last so that a plain `docker build` builds it.
 FROM base AS production
 EXPOSE 8080

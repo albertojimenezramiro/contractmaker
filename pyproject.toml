@@ -19,4 +19,5 @@ pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 main_file = "main.py"
-addopts = "-p nicegui.testing.user_plugin --import-mode=importlib --cov=contractmaker --cov-report=term-missing"
+# tests/browser needs Playwright, which only its image has: tests-browser.sh runs it with its own options (ADR-0021).
+addopts = "-p nicegui.testing.user_plugin --import-mode=importlib --ignore=tests/browser --cov=contractmaker --cov-report=term-missing"
