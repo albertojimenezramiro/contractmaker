@@ -127,7 +127,7 @@ commit salvo que cambien ficheros.
   - Hecho el 21/12/2026, antes de implementar la historia: ADR-0022 (D-18), aceptado por
     el usuario con la opción A, el índice en `estimate_lines (contract_number, code)` y la
     violación como error de programación.
-- [ ] 2.2 Activar `PRAGMA foreign_keys` al abrir la conexión, antes de migrar (decisión 7).
+- [x] 2.2 Activar `PRAGMA foreign_keys` al abrir la conexión, antes de migrar (decisión 7).
   Tests en `tests/integration/test_job_repository.py` y
   `tests/integration/test_migrations.py` (RNF-7, ADR-0016): la conexión lo tiene activo;
   insertar un entregable de un encargo que no existe da un error de clave foránea; las

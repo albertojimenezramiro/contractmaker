@@ -100,6 +100,8 @@ class SqliteJobRepository:
         try:
             self._connection.execute("PRAGMA journal_mode=DELETE")
             self._connection.execute("PRAGMA synchronous=EXTRA")
+            # Before migrating, and outside any transaction, where it does nothing and does not say so (ADR-0022).
+            self._connection.execute("PRAGMA foreign_keys=ON")
             migrate(self._connection, database_path)
         except BaseException as error:
             self._connection.close()

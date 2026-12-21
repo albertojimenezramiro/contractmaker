@@ -81,6 +81,24 @@ def test_database_up_to_date_is_not_copied(connection: sqlite3.Connection, datab
     assert [path.name for path in database_path.parent.iterdir()] == [DATABASE_NAME]
 
 
+@pytest.mark.parametrize("from_version", [0, 1])
+def test_the_migrations_pass_with_the_foreign_keys_checked(tmp_path: Path, from_version: int) -> None:
+    """ADR-0022, ADR-0016: the connection checks them before it migrates, so no migration can leave a row orphaned."""
+    path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(path, autocommit=True)) as database:
+        database.execute("PRAGMA foreign_keys = ON")
+        if from_version:
+            migrate(database, path, MIGRATIONS[:from_version])
+            database.execute(
+                "INSERT INTO jobs (contract_number, client_name, project_name, status) VALUES (?, ?, ?, ?)",
+                (20260025, "Interiorismos García", "Reforma para baño estrecho", "draft"),
+            )
+        migrate(database, path)
+
+        assert _version(database) == len(MIGRATIONS)
+        assert database.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
 def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_path: Path) -> None:
     """RF-4, ADR-0016: a database at version 1 is copied, goes to the last one and keeps 20260025 with an empty
     date."""

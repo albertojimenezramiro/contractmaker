@@ -421,6 +421,49 @@ def test_database_uses_the_classic_journal_and_extra_synchronous(tmp_path: Path)
     repository.close()
 
 
+def test_the_connection_checks_the_foreign_keys(tmp_path: Path) -> None:
+    """ADR-0022, RNF-7: SQLite does not check them unless the connection asks for it."""
+    repository = SqliteJobRepository(tmp_path)
+    assert repository._connection.execute("PRAGMA foreign_keys").fetchone() == (1,)
+    repository.close()
+
+
+def test_database_rejects_a_deliverable_of_a_job_that_does_not_exist(tmp_path: Path) -> None:
+    """ADR-0022, RNF-7: a row without its parent is an error that is seen and not data that is lost without notice."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError) as error:
+        repository._connection.execute(
+            "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (20269999, '', '', '')"
+        )
+    assert error.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_broken_foreign_key_comes_out_as_it_is_and_keeps_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    """ADR-0022, ADR-0018, RNF-7: it is a bug and not a write failure, so it is not a JobNotSavedError."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_deliverables())
+    number = ContractNumber(2026, 31 if operation == "save" else 32)
+
+    def orphan_deliverable(job: Job) -> None:
+        repository._connection.execute(
+            "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (20269999, '', '', '')"
+        )
+
+    monkeypatch.setattr(repository, "_insert_deliverables", orphan_deliverable)
+    with pytest.raises(sqlite3.IntegrityError) as error:
+        getattr(repository, operation)(Job(number, "Estudio Pérez"))
+    assert error.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+
+    [job] = repository.list_jobs()
+    assert (job.contract_number, job.client_name) == (ContractNumber(2026, 31), "Interiorismos García")
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+    repository.close()
+
+
 def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
     """ADR-0016: the schema only admits the two statuses of a job."""
     repository = SqliteJobRepository(tmp_path)
