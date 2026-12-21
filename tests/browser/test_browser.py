@@ -1,6 +1,8 @@
 """What only a real browser sees, which the `User` fixture of NiceGUI cannot (ADR-0021)."""
 
+import re
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 from playwright.sync_api import Page, expect
@@ -69,3 +71,19 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         page.wait_for_load_state("networkidle")
         widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
+def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RNF-10, ADR-0010 (H-8): with navigator.language en-US, 05/02/2027 is the 5th of February, not the 2nd of May."""
+    page = new_page(locale="en-US")
+    assert page.evaluate("navigator.language") == "en-US"
+    page.goto(start_app())
+
+    page.get_by_label("Cliente").fill("Interiorismos García")
+    page.get_by_label("Fecha de comienzo").fill("05/02/2027")
+    page.get_by_role("button", name="Crear encargo").click()
+
+    expect(page).to_have_url(re.compile(r"/encargo/\d{8}$"))
+    assert _stored(data_dir, int(page.url[-4:])).start_date == date(2027, 2, 5)

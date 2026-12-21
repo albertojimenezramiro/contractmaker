@@ -25,7 +25,7 @@ código en inglés, con tipos y con Ruff.
 - [x] 1.3 Añadir el test de que la lista y la página más larga de un encargo no tienen
   desplazamiento horizontal a 1366 × 768 (RNF-9, C-UI-3). Se verifica con:
   `./tests-browser.sh` pasa con 2 tests.
-- [ ] 1.4 Añadir el test de que, con el navegador en inglés, `05/02/2027` se guarda como el
+- [x] 1.4 Añadir el test de que, con el navegador en inglés, `05/02/2027` se guarda como el
   5 de febrero de 2027 (RNF-10). Se verifica con: `./tests-browser.sh` pasa con 3 tests.
 - [ ] 1.5 Añadir el test de que una casilla de documentación se marca y se desmarca con la
   barra espaciadora y conserva el foco (RF-12). Se verifica con: `./tests-browser.sh` pasa
