@@ -212,7 +212,7 @@ commit salvo que cambien ficheros.
   ADR-0018): CA-1, también al volver a abrir; CA-2 y el orden del catálogo, con un catálogo
   propio; CA-7, con las horas de la «Perspectiva baño 4K»; CA-10; un entregable guardado
   sin órdenes lo dice. Se verifica con `./tests.sh` en verde.
-- [ ] 3.3 Añadir al test de `tests/browser` sin desplazamiento horizontal un encargo con un
+- [x] 3.3 Añadir al test de `tests/browser` sin desplazamiento horizontal un encargo con un
   entregable con sus 12 órdenes (RNF-9, C-UI-3). Se verifica con `./tests-browser.sh` en
   verde.
 - [ ] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con

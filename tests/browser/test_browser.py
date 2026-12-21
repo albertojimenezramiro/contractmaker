@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from playwright.sync_api import Page, expect
@@ -36,6 +37,18 @@ def _job_with_six_deliverables_and_all_the_documents() -> Job:
     return job
 
 
+def _longest_job() -> Job:
+    """The job above, with one more deliverable that has its 12 work orders, with hours in the longest ones."""
+    job = _job_with_six_deliverables_and_all_the_documents()
+    interior = next(
+        each for each in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types if each.short_name == INTERIOR
+    )
+    deliverable = job.add_deliverable(interior)
+    for code in ("140-104", "140-105", "140-110"):
+        job.set_hours(deliverable, code, Decimal("1234.5"))
+    return job
+
+
 def test_a_double_click_on_remove_takes_away_only_one_deliverable(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
@@ -64,9 +77,10 @@ def test_a_double_click_on_remove_takes_away_only_one_deliverable(
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
-    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes and the six descriptions."""
+    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions and a deliverable
+    with its 12 work orders."""
     page = new_page()
-    base = start_app(_job_with_six_deliverables_and_all_the_documents())
+    base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
         page.goto(base + path)
         page.wait_for_load_state("networkidle")
