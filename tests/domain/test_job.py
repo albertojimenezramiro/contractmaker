@@ -2,10 +2,11 @@
 
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
@@ -20,13 +21,16 @@ from contractmaker.domain.job import (
     UnknownRequiredDocumentError,
 )
 
+CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"))
 INTERIOR = DeliverableType(
     "Perspectiva peatonal interior",
     "Perspectiva peatonal interior a una resolución de 2160 px de alto",
-    ("140-100",),
+    (CREATIVE_DIRECTION,),
 )
 EXTERIOR = DeliverableType(
-    "Perspectiva peatonal exterior", "Perspectiva peatonal exterior a una resolución de 2160 px de alto", ("140-100",)
+    "Perspectiva peatonal exterior",
+    "Perspectiva peatonal exterior a una resolución de 2160 px de alto",
+    (CREATIVE_DIRECTION,),
 )
 PLAN = RequiredDocumentType("Plano arquitectónico ortogonal de planta", 1)
 ELEVATION = RequiredDocumentType("Plano arquitectónico ortogonal de alzado", 2)

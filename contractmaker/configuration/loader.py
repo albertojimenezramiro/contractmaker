@@ -217,7 +217,9 @@ def _read_catalog(path: Path) -> Catalog:
     file = _TomlFile(path)
     codes: set[str] = set()
     categories = _read_categories(file, codes)
-    deliverable_types = _read_deliverable_types(file, codes)
+    # An empty code has its own error already, and no default work order can name it.
+    orders = {order.code: order for category in categories for order in category.work_orders if order.code}
+    deliverable_types = _read_deliverable_types(file, orders)
     required_document_types = _read_required_document_types(file)
     file.check()
     return Catalog(categories, deliverable_types, required_document_types)
@@ -268,8 +270,10 @@ def _read_categories(file: _TomlFile, codes: set[str]) -> tuple[Category, ...]:
     return tuple(categories)
 
 
-def _read_deliverable_types(file: _TomlFile, codes: set[str]) -> tuple[DeliverableType, ...]:
-    """Read the deliverable types, whose default work orders have to be among `codes`, without repeating any."""
+def _read_deliverable_types(file: _TomlFile, orders: dict[str, WorkOrder]) -> tuple[DeliverableType, ...]:
+    """Read the deliverable types, whose default work orders have to be among `orders` (by code), without repeating any.
+
+    Each type gets the work orders themselves, in the order of the file, and not their codes."""
     deliverable_types = []
     short_names: set[str] = set()
     for position, table in enumerate(file.tables(file.content, "entregable", "entregable"), start=1):
@@ -280,11 +284,14 @@ def _read_deliverable_types(file: _TomlFile, codes: set[str]) -> tuple[Deliverab
             short_names.add(short_name)
         where = f"tipo de entregable «{short_name}»: " if short_name else f"tipo de entregable n.º {position}: "
         description = file.text(table, "descripcion", where)
-        default_work_orders = file.texts(table, "ordenes_habituales", where)
-        for order_position, code in enumerate(default_work_orders):
-            if code not in codes:
+        default_codes = file.texts(table, "ordenes_habituales", where)
+        default_work_orders = []
+        for order_position, code in enumerate(default_codes):
+            if code not in orders:
                 file.report(f"{where}la orden habitual {code} no está en ninguna categoría")
-            elif code in default_work_orders[:order_position]:
+                continue
+            if code in default_codes[:order_position]:
                 file.report(f"{where}la orden habitual {code} está repetida")
-        deliverable_types.append(DeliverableType(short_name, description, default_work_orders))
+            default_work_orders.append(orders[code])
+        deliverable_types.append(DeliverableType(short_name, description, tuple(default_work_orders)))
     return tuple(deliverable_types)

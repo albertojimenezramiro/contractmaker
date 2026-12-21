@@ -125,12 +125,34 @@ def test_sample_short_names_are_the_start_of_their_descriptions() -> None:
 
 
 def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
-    """ADR-0009, RF-32, RF-33: the default work orders of each type go from 140-100 to 140-111."""
-    expected = tuple(f"140-{number}" for number in range(100, 112))
+    """ADR-0009, RF-32, RF-33, RF-41: the default work orders of each type go from 140-100 to 140-111, complete."""
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    [category] = catalog.categories
 
-    deliverable_types = load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+    assert len(catalog.deliverable_types) == 8
+    for deliverable_type in catalog.deliverable_types:
+        assert deliverable_type.default_work_orders == category.work_orders
+        assert [order.code for order in deliverable_type.default_work_orders] == [
+            f"140-{number}" for number in range(100, 112)
+        ]
 
-    assert [each.default_work_orders for each in deliverable_types] == [expected] * 8
+
+def test_the_default_work_orders_of_a_type_are_the_ones_of_the_file(example_dir: Path) -> None:
+    """ADR-0009, RF-41: with a catalog of its own, a type brings the description and rate the file gives them."""
+    catalog = example_dir / "catalogos.toml"
+    _replace(catalog, 'descripcion = "Render – Renderizado"', 'descripcion = "Render – Renderizado final"')
+    _replace(catalog, "tarifa = 7.00", "tarifa = 7.50")
+    text = catalog.read_text(encoding="utf-8")
+    start = text.index("ordenes_habituales = [")
+    end = text.index("]", start) + 1
+    catalog.write_text(text[:start] + 'ordenes_habituales = ["140-110", "140-100"]' + text[end:], encoding="utf-8")
+
+    first_type = load_configuration(None, example_dir).catalog.deliverable_types[0]
+
+    assert [(order.code, order.description, order.rate) for order in first_type.default_work_orders] == [
+        ("140-110", "Render – Renderizado final", Decimal("7.50")),
+        ("140-100", "Render - Dirección creativa", Decimal("22.00")),
+    ]
 
 
 def test_sample_catalog_has_the_6_kinds_of_documentation_of_the_template() -> None:

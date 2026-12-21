@@ -14,7 +14,7 @@ commit salvo que cambien ficheros.
   Tests en `tests/domain/test_formats.py` (RNF-10, ADR-0012): los dos scenarios nuevos de
   `calculations` y que los tres anteriores siguen igual. Se verifica con `./tests.sh` en
   verde.
-- [ ] 1.2 Hacer que `DeliverableType.default_work_orders` dé las órdenes habituales
+- [x] 1.2 Hacer que `DeliverableType.default_work_orders` dé las órdenes habituales
   completas, que pone el cargador a partir de los códigos (decisión 3), y ajustar los
   tipos de prueba de los tests y de `dev/component_catalog.py`. Tests en
   `tests/integration/test_configuration.py` (RF-41, RF-33, ADR-0009): con el catálogo de

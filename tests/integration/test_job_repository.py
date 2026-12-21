@@ -4,11 +4,12 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, closing, contextmanager
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     Deliverable,
@@ -154,7 +155,8 @@ def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None
 
 
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).
-INTERIOR = DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ("140-110",))
+RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"))
+INTERIOR = DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", (RENDERING,))
 EXTERIOR = DeliverableType("Perspectiva peatonal exterior", "Perspectiva exterior, en *.JPG.", ())
 
 
