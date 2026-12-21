@@ -88,6 +88,30 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
 
 
+def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_work_orders(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-21, RNF-10, E2-H1 AR-3: the total of a deliverable and the amounts of its 12 work orders end at the same
+    place, which a test with the User fixture cannot see."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    edges = page.evaluate(
+        """() => {
+            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            const right = (element) => Math.round(element.getBoundingClientRect().right);
+            return {
+                amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.lastElementChild)),
+                total: right(grid.lastElementChild),
+            };
+        }"""
+    )
+
+    assert len(edges["amounts"]) == 12
+    assert set(edges["amounts"]) == {edges["total"]}
+
+
 def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
