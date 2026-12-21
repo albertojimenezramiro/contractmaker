@@ -155,7 +155,7 @@ commit salvo que cambien ficheros.
 - [x] 2.5 Añadir a `tests/integration/test_durability.py` el cierre forzado después de poner
   8 horas en la 140-110 con `OpenJobs` (RNF-7, RF-14, ADR-0016; CA-12). Se comprueba que el
   test falla si el proceso no llama a `save`. Se verifica con `./tests.sh` en verde.
-- [ ] 2.6 Poner al día el modelo de datos del `README.md` (§3): `job_work_orders` guarda
+- [x] 2.6 Poner al día el modelo de datos del `README.md` (§3): `job_work_orders` guarda
   el `WorkOrder` fijado en el encargo, en lugar de una clase `JobWorkOrder`; están
   implementadas las dos tablas (versión 5); las claves foráneas se comprueban. Quitar del
   README de E2 las dos notas «Pendiente de E1-H4». Se verifica comparando el diagrama y las
