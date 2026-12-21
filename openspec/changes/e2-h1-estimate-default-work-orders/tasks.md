@@ -36,7 +36,7 @@ commit salvo que cambien ficheros.
   quitar el único entregable que la tenía, el siguiente toma la del tipo; el constructor
   rechaza dos líneas de la misma orden con distinta tarifa. Se verifica con `./tests.sh`
   en verde.
-- [ ] 1.5 Añadir `Job.set_hours` y `UnknownWorkOrderError` (decisión 2). Tests en
+- [x] 1.5 Añadir `Job.set_hours` y `UnknownWorkOrderError` (decisión 2). Tests en
   `tests/domain/test_job.py` (RF-14, RF-41, RF-40): cambia las horas de esa orden de ese
   entregable y de ningún otro, también entre dos entregables del mismo tipo (CA-11); 0
   deja la orden sin horas; `0,333` y -1 dan `InvalidQuantityError` y conservan las horas

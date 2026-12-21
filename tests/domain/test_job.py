@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 
+from contractmaker.domain.calculation import InvalidQuantityError
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
@@ -20,6 +21,7 @@ from contractmaker.domain.job import (
     RequiredDocument,
     UnknownDeliverableError,
     UnknownRequiredDocumentError,
+    UnknownWorkOrderError,
 )
 
 CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"))
@@ -122,6 +124,7 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.add_deliverable(EXTERIOR),
         lambda job: job.remove_deliverable(job.deliverables[0]),
         lambda job: job.set_deliverable_note(job.deliverables[0], "Otra"),
+        lambda job: job.set_hours(job.deliverables[0], "140-100", Decimal(8)),
         lambda job: job.add_required_document(ELEVATION),
         lambda job: job.remove_required_document(PLAN.description),
     ],
@@ -132,6 +135,7 @@ def test_draft_job_accepts_changes() -> None:
         "add deliverable",
         "remove deliverable",
         "note",
+        "hours",
         "add document",
         "remove document",
     ],
@@ -146,6 +150,7 @@ def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -
     assert job.deliverables == deliverables
     assert job.required_documents == documents
     assert [each.note for each in deliverables] == ["Vista de zona de baño"]
+    assert [line.hours for line in deliverables[0].estimate_lines] == [0]
     assert job.status is JobStatus.PDF_GENERATED
 
 
@@ -551,3 +556,82 @@ def test_a_job_cannot_be_created_with_two_versions_of_the_same_work_order(other:
 
     with pytest.raises(ValueError, match="140-100"):
         Job(ContractNumber(2026, 31), deliverables=deliverables)
+
+
+def _hours(deliverable: Deliverable) -> dict[str, Decimal]:
+    return {line.work_order.code: line.hours for line in deliverable.estimate_lines}
+
+
+def test_setting_the_hours_of_a_work_order_changes_that_work_order_of_that_deliverable_only() -> None:
+    """RF-14, RF-41, CA-11: the other work orders of the deliverable and the other deliverable, even of the same type,
+    keep their hours."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+
+    job.set_hours(first, "140-110", Decimal("8"))
+
+    assert _hours(first)["140-110"] == Decimal("8")
+    assert all(hours == 0 for code, hours in _hours(first).items() if code != "140-110")
+    assert all(hours == 0 for hours in _hours(second).values())
+    assert (first.has_hours, second.has_hours) == (True, False)
+    assert str(first.amount()) == "56.00"
+    assert str(second.amount()) == "0.00"
+
+
+def test_the_hours_of_a_work_order_can_be_changed_again() -> None:
+    """RF-14: the new hours replace the old ones, and the work order keeps its place."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-110", Decimal("8"))
+
+    job.set_hours(added, "140-110", Decimal("7"))
+
+    assert [line.work_order.code for line in added.estimate_lines] == [f"140-{number}" for number in range(100, 112)]
+    assert _hours(added)["140-110"] == Decimal("7")
+    assert str(added.amount()) == "49.00"
+
+
+def test_zero_hours_leave_a_work_order_without_hours() -> None:
+    """RF-41: a work order that had hours and gets 0 counts as 0 hours and is worth 0,00 €."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-110", Decimal("8"))
+
+    job.set_hours(added, "140-110", Decimal(0))
+
+    assert not added.has_hours
+    assert str(added.amount()) == "0.00"
+
+
+@pytest.mark.parametrize("hours", ["0.333", "-1", "NaN", "Infinity"])
+def test_hours_that_are_not_valid_do_not_change_the_work_order(hours: str) -> None:
+    """RF-14, RNF-10: hours with more than 2 decimals, negative or not a number are rejected, and the previous ones stay."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-110", Decimal("8"))
+
+    with pytest.raises(InvalidQuantityError):
+        job.set_hours(added, "140-110", Decimal(hours))
+
+    assert _hours(added)["140-110"] == Decimal("8")
+
+
+def test_setting_the_hours_of_a_deliverable_that_is_not_in_the_job_is_an_error() -> None:
+    """RF-14: for example because it was removed in another tab."""
+    job = Job(ContractNumber(2026, 31))
+    removed = job.add_deliverable(FULL)
+    job.remove_deliverable(removed)
+
+    with pytest.raises(UnknownDeliverableError):
+        job.set_hours(removed, "140-110", Decimal("8"))
+
+
+def test_setting_the_hours_of_a_work_order_the_deliverable_does_not_have_is_an_error() -> None:
+    """RF-41: a work order that is not among its work orders cannot get hours."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(INTERIOR)
+
+    with pytest.raises(UnknownWorkOrderError, match="140-110"):
+        job.set_hours(added, "140-110", Decimal("8"))
+
+    assert not added.has_hours

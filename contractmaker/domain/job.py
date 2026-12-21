@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.calculation import round_to_cent, work_order_amount
+from contractmaker.domain.calculation import round_to_cent, validate_quantity, work_order_amount
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 
@@ -34,6 +34,10 @@ class JobNotSavedError(Exception):
 
 class UnknownDeliverableError(Exception):
     """The deliverable is not in the job, for example because it was removed in another tab."""
+
+
+class UnknownWorkOrderError(Exception):
+    """The deliverable does not have that work order."""
 
 
 class NoteTooLongError(ValueError):
@@ -120,6 +124,18 @@ class Deliverable:
         """The sum of the amounts of its work orders, each one already rounded to the cent: the sum is not rounded
         again (RF-17)."""
         return sum((line.amount() for line in self._estimate_lines), round_to_cent(Decimal(0)))
+
+    def _check_has_work_order(self, code: str) -> None:
+        """For its job only. Raises UnknownWorkOrderError."""
+        if all(line.work_order.code != code for line in self._estimate_lines):
+            raise UnknownWorkOrderError(code)
+
+    def _set_hours(self, code: str, hours: Decimal) -> None:
+        """For its job only: puts in the place of the line with that code another with those hours."""
+        self._estimate_lines = [
+            EstimateLine(line.work_order, hours) if line.work_order.code == code else line
+            for line in self._estimate_lines
+        ]
 
     def _set_note(self, note: str) -> None:
         """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is
@@ -231,6 +247,16 @@ class Job:
         self._check_unlocked()
         self._check_contains(deliverable)
         deliverable._set_note(note)
+
+    def set_hours(self, deliverable: Deliverable, code: str, hours: Decimal) -> None:
+        """Change the hours of the work order with that code in that deliverable and in no other; 0 leaves it without
+        hours. Raises UnknownDeliverableError if the deliverable is not in the job, UnknownWorkOrderError if it does not
+        have that work order, and InvalidQuantityError if the hours are negative or have more than 2 decimals."""
+        self._check_unlocked()
+        self._check_contains(deliverable)
+        deliverable._check_has_work_order(code)
+        validate_quantity(hours)
+        deliverable._set_hours(code, hours)
 
     def remove_deliverable(self, deliverable: Deliverable) -> None:
         """Remove that deliverable and no other. Raises UnknownDeliverableError if it is not in the job."""
