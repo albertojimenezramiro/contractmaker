@@ -1044,3 +1044,19 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   acaban en el repositorio, en contra de la restricción de privacidad.
 - **Propuesta:** añadir a RF-24 el nombre, el email y el IBAN del diseñador, y ampliar la
   aceptación de RF-33 a los tres datos.
+
+## Hallazgos al sacar las historias de E2 21/12/2026
+
+### H-55 — No se dice qué plazo de realización tiene un encargo sin horas
+
+- **Clasificación:** hueco. Severidad: baja. Surge al sacar las historias de E2 (E2-H4).
+- **Qué ocurre:** RF-18 calcula el plazo de realización como el total de horas entre 8,
+  redondeado hacia arriba, pero no dice qué se muestra cuando el encargo aún no tiene
+  horas, que es lo habitual mientras se prepara (RF-41: las órdenes llegan sin horas).
+- **Evidencia:** RF-18, «el total de horas del encargo dividido entre 8 y redondeado
+  hacia arriba, expresado en días laborables»; su aceptación solo trae 33,2 h y 32 h.
+- **Escenario de fallo:** un agente muestra 0 días, otro 1 día como mínimo y otro deja el
+  plazo vacío; los criterios de E2-H4 no tienen una regla en la que apoyarse.
+- **Propuesta:** con 0 horas, el plazo de realización es de 0 días laborables, y el de
+  cambios, el doble, 0 días. Recogerlo en la aceptación de RF-18. Que el contrato no
+  salga con un plazo de 0 días es cosa de RF-22 (comprobar que el encargo está completo).

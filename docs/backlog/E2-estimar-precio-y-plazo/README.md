@@ -43,3 +43,14 @@ trabajo; reviso el desglose y los totales)
   su entregable, que cambia en cada guardado y se reutiliza: unas horas que no se borraran
   antes podrían quedar en otro entregable, sin ningún error. Al diseñar cómo se guardan,
   decidir si se activa la comprobación (AR-2 de la revisión adversarial de E1-H4.T2).
+
+## Historias
+
+En orden de entrega. El id no indica el orden.
+
+| Orden | Historia | Depende de |
+|---|---|---|
+| 1 | [E2-H1 · Estimar las órdenes habituales de un entregable](E2-H1-estimar-las-ordenes-habituales-de-un-entregable.md) | E1-H4 |
+| 2 | [E2-H2 · Ajustar las órdenes de un entregable](E2-H2-ajustar-las-ordenes-de-un-entregable.md) | E2-H1 |
+| 3 | [E2-H3 · Conocer el precio del encargo](E2-H3-conocer-el-precio-del-encargo.md) | E2-H2 |
+| 4 | [E2-H4 · Conocer los plazos del encargo](E2-H4-conocer-los-plazos-del-encargo.md) | E2-H2 |
