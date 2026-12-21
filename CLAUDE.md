@@ -177,5 +177,7 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   salida se cambian con `CONTRACTMAKER_DATA_DIR` y `CONTRACTMAKER_OUTPUT_DIR`).
 - Lint, formato, tests y prueba de humo, dentro de Docker: `./tests.sh`. Los argumentos
   pasan a pytest, por ejemplo `./tests.sh tests/domain`.
+- Tests con navegador real (Playwright), dentro de Docker: `./tests-browser.sh`. No los
+  ejecuta `./tests.sh`; los argumentos pasan a pytest (ADR-0021).
 - Catálogo de estados: `./components.sh` (en `http://localhost:8081`, con datos fijos;
   ADR-0017).

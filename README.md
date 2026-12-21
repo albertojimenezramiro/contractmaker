@@ -240,10 +240,23 @@ docker run --rm --publish 127.0.0.1:8080:8080 contractmaker
 Construye la imagen de test y pasa, dentro del contenedor, el lint y el formato con Ruff
 y los tests de los tres niveles (`tests/domain`, `tests/integration` y `tests/ui`) con
 un informe de cobertura. Después arranca la imagen de producción, comprueba que
-responde y que no lleva el catálogo de estados. Lo mismo se ejecuta en GitHub Actions
-en cada push y cada pull request.
+responde y que no lleva el catálogo de estados ni Playwright. Lo mismo se ejecuta en
+GitHub Actions en cada push y cada pull request.
 
 Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/domain`.
+
+#### Tests con navegador real
+
+```sh
+./tests-browser.sh
+```
+
+Construye una imagen con Playwright y su Chromium (más de 1 GB; la primera vez tarda unos
+dos minutos y medio) y pasa dentro de ella los tests de `tests/browser`: los que solo un
+navegador real puede comprobar, como el doble clic, la ventana de 1366 × 768 o el navegador
+en inglés (ADR-0021). `./tests.sh` no los ejecuta. GitHub Actions ejecuta los dos scripts
+en cada push y cada pull request, cada uno en su trabajo. Para pasar solo un test se añade
+el filtro de pytest: `./tests-browser.sh -k keyboard`.
 
 #### Catálogo de estados
 
@@ -367,7 +380,8 @@ contractmaker/          Código de la aplicación
 tests/
 ├── domain/             Reglas y cálculos, sin interfaz ni base de datos
 ├── integration/        Repositorio, migraciones, arranque, filtro de Host
-└── ui/                 Interfaz con el simulador de NiceGUI, sin navegador
+├── ui/                 Interfaz con el simulador de NiceGUI, sin navegador
+└── browser/            Unos pocos tests con un navegador real (Playwright), aparte de tests.sh
 config-sample/          Datos del diseñador, firma y catálogos de ejemplo
 docs/
 ├── prd/                PRD, hallazgos y mediciones de la línea base
@@ -383,8 +397,8 @@ harness/                Copia de consulta de los plugins del arnés de IA
 ├── agents/             Subagente code-reviewer (revisión adversarial del código)
 └── skills/             Skill adversarial-review y enlaces a las skills de OpenSpec
 .agents/skills/         Skills de OpenSpec, instaladas en el proyecto
-.github/workflows/      Integración continua: ci.yml ejecuta tests.sh
-main.py, start.sh, tests.sh, Dockerfile, pyproject.toml
+.github/workflows/      Integración continua: ci.yml ejecuta tests.sh y tests-browser.sh
+main.py, start.sh, tests.sh, tests-browser.sh, Dockerfile, pyproject.toml
 ```
 
 ### **2.4. Infraestructura y despliegue**
@@ -403,7 +417,7 @@ flowchart LR
   end
   subgraph gh["GitHub"]
     pr["Pull request"]
-    ci["GitHub Actions<br/><i>el mismo ./tests.sh</i>"]
+    ci["GitHub Actions<br/><i>los mismos ./tests.sh y ./tests-browser.sh</i>"]
     main["main"]
   end
   subgraph equipo["Equipo del diseñador"]
@@ -415,9 +429,9 @@ flowchart LR
 ```
 
 Cada cambio va en una rama corta que vuelve a `main` por pull request. La integración
-continua ejecuta el mismo `./tests.sh` que en local (lint, formato, tests y una prueba
-de humo de la imagen de producción), y el PR solo se fusiona en verde y sin aplastar
-commits.
+continua ejecuta lo mismo que en local: `./tests.sh` (lint, formato, tests y una prueba
+de humo de la imagen de producción) y `./tests-browser.sh` (los tests con navegador real),
+cada uno en su trabajo, y el PR solo se fusiona en verde y sin aplastar commits.
 
 ### **2.5. Seguridad**
 

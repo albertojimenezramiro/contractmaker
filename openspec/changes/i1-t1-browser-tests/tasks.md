@@ -39,7 +39,7 @@ código en inglés, con tipos y con Ruff.
   `checks`, con `timeout-minutes: 15`, que ejecuta `./tests-browser.sh` (D5). Se verifica
   con: el YAML se carga, tiene los dos trabajos y ninguno lleva `needs`; el resultado real
   se ve en GitHub tras el push.
-- [ ] 1.8 Documentar cómo se ejecutan estos tests en la §1.4 del `README.md` (requisito y
+- [x] 1.8 Documentar cómo se ejecutan estos tests en la §1.4 del `README.md` (requisito y
   comando) y en «Comandos» de `CLAUDE.md` (C-ENT-3). Se verifica con: el comando
   documentado, ejecutado tal cual desde un clon limpio de la rama, hace lo que dice.
 - [ ] 1.9 Comprobar con mutantes que los tests fallan por el motivo que dicen, sin dejar
