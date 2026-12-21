@@ -1,11 +1,21 @@
-"""Dates, "dd/mm/aaaa" and back, and amounts, "1.234,56 €", as the designer reads them (RF-43, RNF-10)."""
+"""Dates, "dd/mm/aaaa" and back, amounts, "1.234,56 €", and hours, "0,7", as the designer reads them (RF-43, RNF-10)."""
 
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.formats import InvalidDateError, format_amount, format_date, parse_date
+from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.formats import (
+    InvalidDateError,
+    InvalidHoursError,
+    format_amount,
+    format_date,
+    format_hours,
+    format_rate,
+    parse_date,
+    parse_hours,
+)
 
 INVALID_DATE_MESSAGE = "La fecha no existe. Escríbela como dd/mm/aaaa"
 # "05/02/2027" in Arabic-Indic digits: Python's \d would accept them.
@@ -81,3 +91,80 @@ def test_an_amount_that_is_not_rounded_to_the_cent_is_rejected(value: str) -> No
     """RNF-10, ADR-0012: writing an amount never rounds it, so more than two decimals is an error."""
     with pytest.raises(ValueError, match="cent"):
         format_amount(Decimal(value))
+
+
+@pytest.mark.parametrize("value", ["-0", "-0.00"])
+def test_a_negative_zero_is_written_as_zero(value: str) -> None:
+    """RNF-10: an amount of -0, which a calculation can leave behind, is written "0,00 €", never "-0,00 €"."""
+    assert format_amount(Decimal(value)) == "0,00 €"
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["Infinity", "-Infinity", "NaN", "sNaN", "1E+30"],
+    ids=["infinite", "negative infinite", "not a number", "signalling not a number", "too big to round"],
+)
+def test_an_amount_that_is_not_a_finite_number_to_the_cent_is_a_value_error(value: str) -> None:
+    """RNF-10, ADR-0012: any amount that cannot be written fails with the same ValueError, not with InvalidOperation."""
+    with pytest.raises(ValueError, match="cent"):
+        format_amount(Decimal(value))
+
+
+@pytest.mark.parametrize(
+    ("text", "hours"),
+    [("0,7", "0.7"), ("8", "8"), ("0,25", "0.25"), (" 8 ", "8"), ("12,5", "12.5"), ("0", "0")],
+)
+def test_hours_are_read_with_a_decimal_comma(text: str, hours: str) -> None:
+    """RF-14, RNF-10: digits with a comma and up to 2 decimals, and the spaces at the ends do not matter."""
+    parsed = parse_hours(text)
+
+    assert isinstance(parsed, Decimal)
+    assert parsed == Decimal(hours)
+
+
+@pytest.mark.parametrize("text", ["", "   "])
+def test_empty_hours_are_zero(text: str) -> None:
+    """RF-41: a work order whose field is emptied is left without hours."""
+    assert parse_hours(text) == Decimal(0)
+
+
+@pytest.mark.parametrize(
+    "text", ["0,333", "-1", "abc", "0.5", "1.000", ",5", "1,", "1,5,5", "٣", "1 000", "1e2", "NaN"]
+)
+def test_hours_written_any_other_way_are_rejected_with_how_to_write_them(text: str) -> None:
+    """RF-14, RNF-10, CA-8: more than 2 decimals, a sign, letters, a dot and a missing integer part have one error,
+    in Spanish, that says how to write them."""
+    with pytest.raises(InvalidHoursError, match="coma") as error:
+        parse_hours(text)
+
+    assert str(error.value) == "Escribe las horas con coma y como mucho 2 decimales, por ejemplo 0,5"
+
+
+def test_hours_that_are_too_big_are_rejected_with_the_message_of_the_quantities() -> None:
+    """RF-14: they pass the format but do not fit in a Decimal, and say what validate_quantity says."""
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        parse_hours("1" + "0" * 40)
+
+
+@pytest.mark.parametrize(
+    ("hours", "text"),
+    [("8", "8"), ("0.7", "0,7"), ("0.25", "0,25"), ("0", ""), ("8.00", "8"), ("12.50", "12,5"), ("100", "100")],
+)
+def test_hours_are_written_with_a_comma_and_no_needless_zeros(hours: str, text: str) -> None:
+    """RF-14, RNF-10: 8, 0,7 and 0,25, and nothing for no hours."""
+    assert format_hours(Decimal(hours)) == text
+
+
+@pytest.mark.parametrize("text", ["8", "0,7", "0,25", "12,5", "100"])
+def test_written_hours_read_back_the_same(text: str) -> None:
+    """RF-14: what the field shows is accepted again as it is."""
+    assert format_hours(parse_hours(text)) == text
+
+
+@pytest.mark.parametrize(
+    ("rate", "text"),
+    [("7.00", "7,00 €/h"), ("22.5", "22,50 €/h"), ("1234.56", "1.234,56 €/h"), ("0", "0,00 €/h")],
+)
+def test_a_rate_is_written_as_an_amount_per_hour(rate: str, text: str) -> None:
+    """RF-16, RNF-10: the rate of a work order is read as "7,00 €/h"."""
+    assert format_rate(Decimal(rate)) == text

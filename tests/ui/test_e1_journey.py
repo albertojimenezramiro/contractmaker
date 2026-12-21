@@ -29,7 +29,7 @@ def _add(user: User, short_name: str, note: str) -> None:
     select.value = short_name
     user.find(kind=ui.button, content="Añadir entregable").click()
     [shown] = user.find(DeliverableList).elements
-    last = [each for each in shown.descendants() if isinstance(each, ui.input)][-1]
+    last = [each for each in shown.descendants() if isinstance(each, ui.input) and each.props["label"] == "Nota"][-1]
     last.value = note
     UserInteraction(user, {last}, None).trigger("blur")
 

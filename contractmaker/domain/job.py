@@ -1,11 +1,13 @@
 """The job: its client, project and dates, its deliverables and required documents, its contract number and status."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
+from contractmaker.domain.calculation import sum_amounts, validate_quantity, work_order_amount
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -34,6 +36,10 @@ class UnknownDeliverableError(Exception):
     """The deliverable is not in the job, for example because it was removed in another tab."""
 
 
+class UnknownWorkOrderError(Exception):
+    """The deliverable does not have that work order."""
+
+
 class NoteTooLongError(ValueError):
     """A note with more than NOTE_MAX_LENGTH characters."""
 
@@ -59,6 +65,26 @@ class RequiredDocument:
     catalog_position: int
 
 
+@dataclass(frozen=True)
+class EstimateLine:
+    """The hours of one work order in one deliverable. Without hours, they are 0.
+
+    Nothing in it changes: other hours are another line, put in its place by the job.
+    """
+
+    work_order: WorkOrder
+    hours: Decimal
+
+    def amount(self) -> Decimal:
+        """Its amount, rounded to the cent (RF-15)."""
+        return work_order_amount(self.hours, self.work_order.rate)
+
+
+def _catalog_order(line: EstimateLine) -> tuple[int, str]:
+    """The place of a work order in the catalog and, if two have the same, its code (RF-41)."""
+    return line.work_order.position, line.work_order.code
+
+
 class Deliverable:
     """One of the things the job delivers. It keeps the texts its type had in the catalog when it was added (RF-39).
 
@@ -66,11 +92,19 @@ class Deliverable:
     same data are different ones, so they are compared by identity.
     """
 
-    def __init__(self, short_name: str, description: str, note: str = "") -> None:
-        """`note` is the one it already had, if it is read from where it is kept. Raises NoteTooLongError."""
+    def __init__(
+        self, short_name: str, description: str, note: str = "", estimate_lines: Iterable[EstimateLine] = ()
+    ) -> None:
+        """`note` and `estimate_lines` are the ones it already had, if it is read from where it is kept. Raises
+        NoteTooLongError, and ValueError if two lines have the same work order (RF-14)."""
         self._short_name = short_name
         self._description = description
         self._set_note(note)
+        self._estimate_lines = sorted(estimate_lines, key=_catalog_order)
+        codes = [line.work_order.code for line in self._estimate_lines]
+        for code in codes:
+            if codes.count(code) > 1:
+                raise ValueError(f"the work order {code} is twice in the deliverable")
 
     @property
     def short_name(self) -> str:
@@ -84,6 +118,48 @@ class Deliverable:
     def note(self) -> str:
         """What tells it from others of its type, or empty."""
         return self._note
+
+    @property
+    def estimate_lines(self) -> tuple[EstimateLine, ...]:
+        """Its work orders with their hours, in the order of the catalog (by position and, if they tie, by code) (RF-41)."""
+        return tuple(self._estimate_lines)
+
+    @property
+    def has_hours(self) -> bool:
+        """Whether any of its work orders has hours."""
+        return any(line.hours for line in self._estimate_lines)
+
+    def amount(self) -> Decimal:
+        """The sum of the amounts of its work orders, each one already rounded to the cent: the sum is not rounded
+        again (RF-17)."""
+        return sum_amounts(line.amount() for line in self._estimate_lines)
+
+    def _check_has_work_order(self, code: str) -> None:
+        """For its job only. Raises UnknownWorkOrderError."""
+        if all(line.work_order.code != code for line in self._estimate_lines):
+            raise UnknownWorkOrderError(code)
+
+    def _replace_work_order(self, work_order: WorkOrder) -> None:
+        """For its job only: the lines with the code of that work order take it, and keep their hours. The lines stay
+        in the order of the catalog."""
+        self._estimate_lines = sorted(
+            (
+                EstimateLine(work_order, line.hours) if line.work_order.code == work_order.code else line
+                for line in self._estimate_lines
+            ),
+            key=_catalog_order,
+        )
+
+    def _set_hours(self, code: str, hours: Decimal) -> None:
+        """For its job only: puts in the place of the line with that code another with those hours. Raises
+        InvalidQuantityError, and changes nothing, if the amount of the line or of the deliverable cannot be
+        calculated with them."""
+        lines = [
+            EstimateLine(line.work_order, hours) if line.work_order.code == code else line
+            for line in self._estimate_lines
+        ]
+        sum_amounts(line.amount() for line in lines)
+        self._estimate_lines = lines
 
     def _set_note(self, note: str) -> None:
         """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is
@@ -113,7 +189,8 @@ class Job:
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
-        the same position in the catalog. Raises DuplicateRequiredDocumentError."""
+        the same position in the catalog. Raises DuplicateRequiredDocumentError, and ValueError if two of its deliverables
+        have the same work order with another description, rate or place in the catalog."""
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
@@ -121,6 +198,7 @@ class Job:
         self._status = status
         self._last_pdf_date = last_pdf_date
         self._deliverables = list(deliverables)
+        self._pinned_work_orders()
         # In the order in which they were added, which breaks the ties between equal positions.
         self._required_documents: list[RequiredDocument] = []
         for document in required_documents:
@@ -175,9 +253,24 @@ class Job:
         self._start_date = start_date
 
     def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
-        """Add at the end a new deliverable of that type, without a note. The same type can be added several times."""
+        """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,
+        without hours. The same type can be added several times.
+
+        A work order the job already has keeps its description and its rate (RF-39), but takes the place the catalog
+        gives it now, in all the deliverables that have it and without touching their hours, so that they all follow
+        the order of the current catalog (RF-41). The ones the type does not bring keep theirs.
+        """
         self._check_unlocked()
-        deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description)
+        pinned = self._pinned_work_orders()
+        work_orders = [
+            replace(pinned[work_order.code], position=work_order.position) if work_order.code in pinned else work_order
+            for work_order in deliverable_type.default_work_orders
+        ]
+        lines = [EstimateLine(work_order, Decimal(0)) for work_order in work_orders]
+        deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description, estimate_lines=lines)
+        for work_order in work_orders:
+            for each in self._deliverables:
+                each._replace_work_order(work_order)
         self._deliverables.append(deliverable)
         return deliverable
 
@@ -187,6 +280,17 @@ class Job:
         self._check_unlocked()
         self._check_contains(deliverable)
         deliverable._set_note(note)
+
+    def set_hours(self, deliverable: Deliverable, code: str, hours: Decimal) -> None:
+        """Change the hours of the work order with that code in that deliverable and in no other; 0 leaves it without
+        hours. Raises UnknownDeliverableError if the deliverable is not in the job, UnknownWorkOrderError if it does not
+        have that work order, and InvalidQuantityError if the hours are negative, have more than 2 decimals or give an
+        amount, of the work order or of the deliverable, that cannot be calculated."""
+        self._check_unlocked()
+        self._check_contains(deliverable)
+        deliverable._check_has_work_order(code)
+        validate_quantity(hours)
+        deliverable._set_hours(code, hours)
 
     def remove_deliverable(self, deliverable: Deliverable) -> None:
         """Remove that deliverable and no other. Raises UnknownDeliverableError if it is not in the job."""
@@ -218,6 +322,16 @@ class Job:
     def reopen(self) -> None:
         """Put the job back "en preparación" so that it can be changed."""
         self._status = JobStatus.DRAFT
+
+    def _pinned_work_orders(self) -> dict[str, WorkOrder]:
+        """The work orders the job keeps, by code: those of its deliverables, which are the description and the rate
+        the catalog had when each one came in (RF-39). Raises ValueError if a code has two versions."""
+        pinned: dict[str, WorkOrder] = {}
+        for deliverable in self._deliverables:
+            for line in deliverable.estimate_lines:
+                if pinned.setdefault(line.work_order.code, line.work_order) != line.work_order:
+                    raise ValueError(f"the work order {line.work_order.code} has two versions in the job")
+        return pinned
 
     def _check_unlocked(self) -> None:
         if self._status is JobStatus.PDF_GENERATED:

@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 from playwright.sync_api import Page, expect
@@ -36,6 +37,18 @@ def _job_with_six_deliverables_and_all_the_documents() -> Job:
     return job
 
 
+def _longest_job() -> Job:
+    """The job above, with one more deliverable that has its 12 work orders, with hours in the longest ones."""
+    job = _job_with_six_deliverables_and_all_the_documents()
+    interior = next(
+        each for each in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types if each.short_name == INTERIOR
+    )
+    deliverable = job.add_deliverable(interior)
+    for code in ("140-104", "140-105", "140-110"):
+        job.set_hours(deliverable, code, Decimal("1234.5"))
+    return job
+
+
 def test_a_double_click_on_remove_takes_away_only_one_deliverable(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
@@ -64,14 +77,116 @@ def test_a_double_click_on_remove_takes_away_only_one_deliverable(
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
-    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes and the six descriptions."""
+    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions and a deliverable
+    with its 12 work orders."""
     page = new_page()
-    base = start_app(_job_with_six_deliverables_and_all_the_documents())
+    base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
         page.goto(base + path)
         page.wait_for_load_state("networkidle")
         widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
+def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_work_orders(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-21, RNF-10, E2-H1 AR-3: the total of a deliverable and the amounts of its 12 work orders end at the same
+    place, which a test with the User fixture cannot see."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    edges = page.evaluate(
+        """() => {
+            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            const right = (element) => Math.round(element.getBoundingClientRect().right);
+            return {
+                amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.lastElementChild)),
+                total: right(grid.lastElementChild),
+            };
+        }"""
+    )
+
+    assert len(edges["amounts"]) == 12
+    assert set(edges["amounts"]) == {edges["total"]}
+
+
+def test_a_field_of_hours_with_its_error_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-14, RNF-9, RNF-10, C-UI-3: with an error below its field, in the longest page, there is still no horizontal
+    scroll at 1366 x 768, and the error is in sight."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    fields = page.get_by_label("Horas")
+    expect(fields).to_have_count(12)
+
+    fields.nth(0).fill("0.5")
+    fields.nth(0).press("Tab")
+
+    error = page.get_by_text("Escribe las horas con coma y como mucho 2 decimales, por ejemplo 0,5")
+    expect(error).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
+def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_the_next_with_tab(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them, shows the amounts and leaves
+    the focus in the field of the next work order, where what is written at once is kept: nothing is drawn again under
+    the keyboard."""
+    job = Job(JOB_NUMBER)
+    job.add_deliverable(
+        next(
+            each
+            for each in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+            if each.short_name == INTERIOR
+        )
+    )
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    fields = page.get_by_label("Horas")
+
+    fields.nth(10).fill("8")
+    fields.nth(10).press("Tab")
+    # At once, without waiting for the server: if the amounts drew the rows again, this field would be drawn again
+    # and would lose the focus and the text when the answer arrives.
+    page.keyboard.type("2")
+
+    expect(page.get_by_text("56,00 €")).to_have_count(2)
+    expect(fields.nth(11)).to_be_focused()
+    expect(fields.nth(11)).to_have_value("2")
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(500)
+    hours = {line.work_order.code: line.hours for line in _stored(data_dir).deliverables[0].estimate_lines}
+    assert (hours["140-110"], hours["140-111"]) == (Decimal(8), Decimal(2))
+
+
+def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-10, E2-H1 T4: the cells of a row are on the baseline of the text of the field, which is taller than they are:
+    the amount is not left on top of the row, above the code and the description."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    gaps = page.evaluate(
+        """() => {
+            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            const middle = (element) => {
+                const box = element.getBoundingClientRect();
+                return box.top + box.height / 2;
+            };
+            return [...grid.querySelectorAll(":scope > .contents")].map((row) =>
+                Math.abs(middle(row.lastElementChild) - middle(row.firstElementChild)));
+        }"""
+    )
+
+    assert len(gaps) == 12
+    assert max(gaps) < 4, f"the amounts are {max(gaps)} px away from the code of their row"
 
 
 def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
@@ -112,3 +227,34 @@ def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_foc
     expect(box).not_to_be_checked()
     assert page.evaluate("document.activeElement.getAttribute('role')") == "checkbox"
     assert len(_stored(data_dir).required_documents) == 0
+
+
+def test_removing_a_deliverable_just_after_writing_its_hours_asks_first(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-11, RNF-7, E2-H1.T5 AR-1: the hours are written and "Quitar" is pressed without leaving the field: the browser
+    sends the click before the leaving, so the hours are not yet in the job when the click arrives. The question is
+    asked all the same, and cancelling keeps the deliverable with its hours."""
+    job = Job(JOB_NUMBER)
+    job.add_deliverable(
+        next(
+            each
+            for each in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+            if each.short_name == INTERIOR
+        )
+    )
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.get_by_label("Horas").nth(10).fill("8")
+
+    page.get_by_role("button", name="Quitar").first.click()
+
+    question = page.get_by_text(f"¿Quitar «{INTERIOR}» y sus horas? Se pierde su estimación.")
+    expect(question).to_be_visible()
+    page.get_by_role("button", name="Cancelar").click()
+    expect(question).to_have_count(0)
+    expect(page.get_by_label("Horas").nth(10)).to_have_value("8")
+    page.wait_for_timeout(500)
+    stored = _stored(data_dir)
+    assert len(stored.deliverables) == 1
+    assert {line.work_order.code: line.hours for line in stored.deliverables[0].estimate_lines}["140-110"] == Decimal(8)

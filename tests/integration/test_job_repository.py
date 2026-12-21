@@ -4,11 +4,13 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, closing, contextmanager
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
+from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     Deliverable,
@@ -22,6 +24,8 @@ from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.migrations import DatabaseUnavailableError
 from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
+
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 
 
 @pytest.fixture(params=["memory", "sqlite"])
@@ -154,7 +158,10 @@ def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None
 
 
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).
-INTERIOR = DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ("140-110",))
+MODELING = WorkOrder("140-108", "Modelado – Edificación", Decimal("22.50"), 9)
+RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)
+# In the opposite order to the catalog's: the deliverable puts them in the order of the catalog (RF-41).
+INTERIOR = DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", (RENDERING, MODELING))
 EXTERIOR = DeliverableType("Perspectiva peatonal exterior", "Perspectiva exterior, en *.JPG.", ())
 
 
@@ -244,6 +251,229 @@ def test_a_locked_job_is_read_with_its_deliverables(repository: JobRepository) -
     obtained = repository.get(ContractNumber(2026, 31))
     with pytest.raises(JobLockedError):
         obtained.remove_deliverable(obtained.deliverables[0])
+
+
+Line = tuple[str, str, Decimal, int, Decimal]
+ZERO = Decimal(0)
+MODELING_LINE = (MODELING.code, MODELING.description, MODELING.rate, MODELING.position)
+RENDERING_LINE = (RENDERING.code, RENDERING.description, RENDERING.rate, RENDERING.position)
+
+
+def _lines(job: Job) -> list[list[Line]]:
+    """For each deliverable, its work orders in order, with what the job pinned of each one and its hours."""
+    return [
+        [
+            (
+                line.work_order.code,
+                line.work_order.description,
+                line.work_order.rate,
+                line.work_order.position,
+                line.hours,
+            )
+            for line in deliverable.estimate_lines
+        ]
+        for deliverable in job.deliverables
+    ]
+
+
+def _stored_lines(repository: JobRepository, contract_number: ContractNumber) -> list[list[Line]]:
+    """The work orders of a stored job, after checking that getting it and listing it give the same."""
+    obtained = _lines(repository.get(contract_number))
+    [listed] = [_lines(job) for job in repository.list_jobs() if job.contract_number == contract_number]
+    assert obtained == listed
+    return obtained
+
+
+def _job_with_hours() -> Job:
+    """20260031 with two deliverables of the same type, the first with hours in two work orders and the second without."""
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    first = job.add_deliverable(INTERIOR)
+    job.add_deliverable(INTERIOR)
+    job.set_hours(first, MODELING.code, Decimal("22.50"))
+    job.set_hours(first, RENDERING.code, Decimal("0.33"))
+    return job
+
+
+WITH_HOURS = [(*MODELING_LINE, Decimal("22.50")), (*RENDERING_LINE, Decimal("0.33"))]
+WITHOUT_HOURS = [(*MODELING_LINE, ZERO), (*RENDERING_LINE, ZERO)]
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_the_work_orders_of_each_deliverable_are_kept_with_their_hours(
+    repository: JobRepository, operation: str
+) -> None:
+    """RF-4, RF-14, RF-39, RF-41, ADR-0012: each deliverable is read with all its work orders in the order of the
+    catalog, with the description, the rate and the place they had when they came in and its exact hours, also those
+    without hours."""
+    if operation == "save":
+        repository.add(Job(ContractNumber(2026, 31)))
+    getattr(repository, operation)(_job_with_hours())
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
+
+
+def test_the_twelve_work_orders_of_the_catalog_are_kept_with_their_hours(repository: JobRepository) -> None:
+    """RF-4, RF-14, RF-39, RF-41: two interior perspectives of the example catalog, the first with 0,7 hours in the
+    140-108 and 8 in the 140-110, are read with the 140-100 to the 140-111 each, and the same hours."""
+    interior = load_configuration(None, SAMPLE_DIR).catalog.deliverable_types[1]
+    job = Job(ContractNumber(2026, 31))
+    first = job.add_deliverable(interior)
+    job.add_deliverable(interior)
+    job.set_hours(first, "140-108", Decimal("0.7"))
+    job.set_hours(first, "140-110", Decimal(8))
+    repository.add(job)
+
+    stored = _stored_lines(repository, ContractNumber(2026, 31))
+    assert [[line[0] for line in deliverable] for deliverable in stored] == [[f"140-{n}" for n in range(100, 112)]] * 2
+    assert [{line[0]: line[4] for line in deliverable if line[4]} for deliverable in stored] == [
+        {"140-108": Decimal("0.7"), "140-110": Decimal(8)},
+        {},
+    ]
+    assert stored[0][8][1:4] == (
+        interior.default_work_orders[8].description,
+        interior.default_work_orders[8].rate,
+        interior.default_work_orders[8].position,
+    )
+
+
+def test_hours_with_many_digits_come_back_exact(repository: JobRepository) -> None:
+    """RNF-3, ADR-0012: 19 significant digits are more than a float keeps, and they are read as they were stored."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(INTERIOR)
+    job.set_hours(deliverable, RENDERING.code, Decimal("12345678901234567.89"))
+    repository.add(job)
+
+    [deliverable] = repository.get(ContractNumber(2026, 31)).deliverables
+    assert {line.work_order.code: line.hours for line in deliverable.estimate_lines}[RENDERING.code] == Decimal(
+        "12345678901234567.89"
+    )
+
+
+def test_hours_and_rates_are_stored_as_the_text_of_their_decimal(tmp_path: Path) -> None:
+    """ADR-0012: the columns hold the digits as they are, '22.50' and not 22.5, and never go through a float."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_hours())
+
+    hours = repository._connection.execute("SELECT code, hours FROM estimate_lines ORDER BY deliverable_id, code")
+    assert hours.fetchall()[:2] == [(MODELING.code, "22.50"), (RENDERING.code, "0.33")]
+    rates = repository._connection.execute("SELECT code, rate FROM job_work_orders ORDER BY position")
+    assert rates.fetchall() == [(MODELING.code, "22.50"), (RENDERING.code, "7.00")]
+    repository.close()
+
+
+def test_changed_hours_are_kept(repository: JobRepository) -> None:
+    """RF-14, RF-4: other hours in a work order, and back to none, are what is read after saving."""
+    repository.add(_job_with_hours())
+    job = repository.get(ContractNumber(2026, 31))
+    job.set_hours(job.deliverables[0], MODELING.code, Decimal(8))
+    job.set_hours(job.deliverables[1], RENDERING.code, Decimal("1.5"))
+    repository.save(job)
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [
+        [(*MODELING_LINE, Decimal(8)), (*RENDERING_LINE, Decimal("0.33"))],
+        [(*MODELING_LINE, ZERO), (*RENDERING_LINE, Decimal("1.5"))],
+    ]
+
+    job.set_hours(job.deliverables[0], MODELING.code, ZERO)
+    repository.save(job)
+    assert _stored_lines(repository, ContractNumber(2026, 31))[0] == [
+        (*MODELING_LINE, ZERO),
+        (*RENDERING_LINE, Decimal("0.33")),
+    ]
+
+
+def test_removing_a_deliverable_does_not_move_the_hours_of_another(repository: JobRepository) -> None:
+    """RF-14, RF-11, RF-4: of three of the same type with 1, 2 and 3 hours, remove the first and save, and add another
+    without hours and save: the hours stay with their deliverable."""
+    job = Job(ContractNumber(2026, 31))
+    for hours in (1, 2, 3):
+        job.set_hours(job.add_deliverable(INTERIOR), RENDERING.code, Decimal(hours))
+    repository.add(job)
+
+    job = repository.get(ContractNumber(2026, 31))
+    job.remove_deliverable(job.deliverables[0])
+    repository.save(job)
+    job.add_deliverable(INTERIOR)
+    repository.save(job)
+
+    rendering_hours = [
+        [line[4] for line in deliverable if line[0] == RENDERING.code]
+        for deliverable in _stored_lines(repository, ContractNumber(2026, 31))
+    ]
+    assert rendering_hours == [[Decimal(2)], [Decimal(3)], [ZERO]]
+
+
+def test_each_job_keeps_the_work_orders_it_pinned(repository: JobRepository) -> None:
+    """RF-39, RF-4: another job with the same code at another rate, description and place does not change this one."""
+    repriced = WorkOrder(RENDERING.code, "Render nuevo", Decimal("9.00"), 3)
+    other = Job(ContractNumber(2026, 32))
+    other.add_deliverable(DeliverableType(INTERIOR.short_name, INTERIOR.description, (repriced,)))
+    repository.add(_job_with_hours())
+    repository.add(other)
+
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
+    assert _stored_lines(repository, ContractNumber(2026, 32)) == [
+        [(repriced.code, "Render nuevo", Decimal("9.00"), 3, ZERO)]
+    ]
+
+
+def test_an_unsaved_change_of_the_hours_is_not_kept(repository: JobRepository) -> None:
+    """RF-14, ADR-0016: the repository does not share its lines, neither with who stored them nor with who reads them."""
+    added = _job_with_hours()
+    repository.add(added)
+    obtained = repository.get(ContractNumber(2026, 31))
+    [listed] = repository.list_jobs()
+    for job in (added, obtained, listed):
+        job.set_hours(job.deliverables[1], MODELING.code, Decimal(5))
+        job.set_hours(job.deliverables[0], RENDERING.code, ZERO)
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
+
+
+def test_a_locked_job_is_read_with_its_hours(repository: JobRepository) -> None:
+    """RF-40, RF-14: a job with the PDF generated is read whole, with its hours, and is still locked."""
+    job = _job_with_hours()
+    job.mark_pdf_generated()
+    repository.add(job)
+
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
+    obtained = repository.get(ContractNumber(2026, 31))
+    assert obtained.status is JobStatus.PDF_GENERATED
+    with pytest.raises(JobLockedError):
+        obtained.set_hours(obtained.deliverables[0], MODELING.code, Decimal(1))
+
+
+def test_a_work_order_that_no_deliverable_uses_is_not_kept(tmp_path: Path) -> None:
+    """RF-39, ADR-0016: the work orders pinned are those of the deliverables of the job, and no more."""
+    repository = SqliteJobRepository(tmp_path)
+    job = _job_with_hours()
+    job.add_deliverable(DeliverableType("Otro", "Otro.", (WorkOrder("140-999", "Otra", Decimal(1), 99),)))
+    repository.add(job)
+    job = repository.get(ContractNumber(2026, 31))
+    job.remove_deliverable(job.deliverables[2])
+    repository.save(job)
+
+    codes = repository._connection.execute("SELECT code FROM job_work_orders ORDER BY position").fetchall()
+    assert codes == [(MODELING.code,), (RENDERING.code,)]
+    repository.close()
+
+
+@pytest.mark.parametrize(
+    "insert",
+    [
+        # A deliverable that does not exist.
+        "INSERT INTO estimate_lines (deliverable_id, contract_number, code, hours) VALUES (999, 20260031, '140-110', '1')",
+        # A work order that the job has not pinned.
+        "INSERT INTO estimate_lines (deliverable_id, contract_number, code, hours) VALUES (1, 20260031, '140-999', '1')",
+    ],
+    ids=["no deliverable", "no work order"],
+)
+def test_database_rejects_hours_without_their_deliverable_or_their_work_order(tmp_path: Path, insert: str) -> None:
+    """RF-14, RNF-7, ADR-0022: hours that belong to no deliverable or to no work order of the job do not get in."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_hours())
+
+    with pytest.raises(sqlite3.IntegrityError) as error:
+        repository._connection.execute(insert)
+    assert error.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+    repository.close()
 
 
 # Their texts are in no catalog either. The elevation goes before the plan alphabetically, but after it in the catalog.
@@ -419,6 +649,49 @@ def test_database_uses_the_classic_journal_and_extra_synchronous(tmp_path: Path)
     repository.close()
 
 
+def test_the_connection_checks_the_foreign_keys(tmp_path: Path) -> None:
+    """ADR-0022, RNF-7: SQLite does not check them unless the connection asks for it."""
+    repository = SqliteJobRepository(tmp_path)
+    assert repository._connection.execute("PRAGMA foreign_keys").fetchone() == (1,)
+    repository.close()
+
+
+def test_database_rejects_a_deliverable_of_a_job_that_does_not_exist(tmp_path: Path) -> None:
+    """ADR-0022, RNF-7: a row without its parent is an error that is seen and not data that is lost without notice."""
+    repository = SqliteJobRepository(tmp_path)
+    with pytest.raises(sqlite3.IntegrityError) as error:
+        repository._connection.execute(
+            "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (20269999, '', '', '')"
+        )
+    assert error.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+    repository.close()
+
+
+@pytest.mark.parametrize("operation", ["add", "save"])
+def test_a_broken_foreign_key_comes_out_as_it_is_and_keeps_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    """ADR-0022, ADR-0018, RNF-7: it is a bug and not a write failure, so it is not a JobNotSavedError."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_deliverables())
+    number = ContractNumber(2026, 31 if operation == "save" else 32)
+
+    def orphan_deliverable(job: Job) -> None:
+        repository._connection.execute(
+            "INSERT INTO deliverables (contract_number, short_name, description, note) VALUES (20269999, '', '', '')"
+        )
+
+    monkeypatch.setattr(repository, "_insert_deliverables", orphan_deliverable)
+    with pytest.raises(sqlite3.IntegrityError) as error:
+        getattr(repository, operation)(Job(number, "Estudio Pérez"))
+    assert error.value.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+
+    [job] = repository.list_jobs()
+    assert (job.contract_number, job.client_name) == (ContractNumber(2026, 31), "Interiorismos García")
+    assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
+    repository.close()
+
+
 def test_database_rejects_an_unknown_status(tmp_path: Path) -> None:
     """ADR-0016: the schema only admits the two statuses of a job."""
     repository = SqliteJobRepository(tmp_path)
@@ -562,6 +835,33 @@ def test_an_add_that_fails_halfway_leaves_no_job(tmp_path: Path, failure: Failur
 
     repository.add(job)
     assert _stored(repository, ContractNumber(2026, 31)) == [(LONG.short_name, LONG.description, "")]
+    repository.close()
+
+
+@failures
+def test_a_save_that_fails_halfway_keeps_the_hours_that_were_saved(
+    tmp_path: Path, failure: Failure, error_name: str
+) -> None:
+    """RNF-7, RF-14, ADR-0018: the hours of the last save stay, and the changes can be saved whole afterwards."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(_job_with_hours())
+    job = repository.get(ContractNumber(2026, 31))
+    job.set_hours(job.deliverables[0], MODELING.code, Decimal(8))
+    job.set_hours(job.deliverables[1], RENDERING.code, Decimal(2))
+    job.add_deliverable(LONG)
+
+    with failure(repository), pytest.raises(JobNotSavedError) as caught:
+        repository.save(job)
+    assert isinstance(caught.value.__cause__, sqlite3.OperationalError)
+    assert caught.value.__cause__.sqlite_errorname == error_name
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
+
+    repository.save(job)
+    assert _stored_lines(repository, ContractNumber(2026, 31)) == [
+        [(*MODELING_LINE, Decimal(8)), (*RENDERING_LINE, Decimal("0.33"))],
+        [(*MODELING_LINE, ZERO), (*RENDERING_LINE, Decimal(2))],
+        [],
+    ]
     repository.close()
 
 

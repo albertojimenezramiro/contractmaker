@@ -103,7 +103,8 @@ repetirlo en cada uso:
 | Páginas | `ui/*_page.py` | Componen componentes y tienen una ruta | El ticket que la necesita |
 
 - Los componentes y las páginas solo escriben clases de disposición (`row`, `column`,
-  `gap-*`, `w-*`, `items-*`) y las de tipografía de la sección 3.
+  `gap-*`, `w-*`, `items-*`, `grid`, `grid-cols-*`, `col-span-*`, `contents`) y las de
+  tipografía de la sección 3.
 - Cada componente lista sus estados con nombre en su docstring, y esos estados están en
   el catálogo de estados (sección 7).
 
@@ -119,8 +120,8 @@ su nombre y su comportamiento.
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
-| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2 |
-| `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2 |
+| `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2-H1 |
+| `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2-H1 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
 `StatusBadge` pinta «en preparación» en `primary` y «PDF generado» en `positive`, siempre
@@ -137,6 +138,8 @@ con su texto.
 | `JobSaver` | `ui/job_saver.py` | no guardado |
 | `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
 | `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables |
+| `DeliverableEstimate` | `ui/estimate.py` | con horas, sin horas, sin órdenes |
+| `EstimateLineRow` | `ui/estimate.py` | los de las filas de `DeliverableEstimate` |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
 
@@ -234,6 +237,10 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
 - Una lista larga de solo lectura, como la de encargos, es un solo `ui.table`, con las
   filas como datos y no como un componente por fila (H-6, RNF-6).
 - Las filas que se editan, como las órdenes de un entregable, son un componente por fila.
+- Las órdenes de un entregable son una rejilla de cinco columnas (`grid`) con una
+  `EstimateLineRow` por fila, que se pinta con `contents` para que sus celdas caigan en las
+  columnas de la rejilla; la cabecera va en `text-muted` y la descripción larga se parte en
+  varias líneas.
 - Se muestran todas las filas, sin paginar, con la cabecera fija. Si la lista de 500
   encargos pasa de 2 segundos, se activa el desplazamiento virtual de Quasar.
 - El texto largo se parte en varias líneas (`wrap-cells`), nunca se recorta ni obliga a

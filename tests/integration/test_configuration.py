@@ -125,12 +125,71 @@ def test_sample_short_names_are_the_start_of_their_descriptions() -> None:
 
 
 def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
-    """ADR-0009, RF-32, RF-33: the default work orders of each type go from 140-100 to 140-111."""
-    expected = tuple(f"140-{number}" for number in range(100, 112))
+    """ADR-0009, RF-32, RF-33, RF-41: the default work orders of each type go from 140-100 to 140-111, complete."""
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    [category] = catalog.categories
 
-    deliverable_types = load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
+    assert len(catalog.deliverable_types) == 8
+    for deliverable_type in catalog.deliverable_types:
+        assert deliverable_type.default_work_orders == category.work_orders
+        assert [order.code for order in deliverable_type.default_work_orders] == [
+            f"140-{number}" for number in range(100, 112)
+        ]
 
-    assert [each.default_work_orders for each in deliverable_types] == [expected] * 8
+
+def test_sample_work_orders_know_their_place_in_the_catalog() -> None:
+    """ADR-0009, RF-41: from the 140-100 to the 140-111, their positions are 1 to 12, counted from 1."""
+    [category] = load_configuration(None, SAMPLE_DIR).catalog.categories
+
+    assert [order.position for order in category.work_orders] == list(range(1, 13))
+
+
+def test_the_default_work_orders_of_a_type_are_the_ones_of_the_file(example_dir: Path) -> None:
+    """ADR-0009, RF-41: with a catalog of its own, a type brings the description and rate the file gives them."""
+    catalog = example_dir / "catalogos.toml"
+    _replace(catalog, 'descripcion = "Render – Renderizado"', 'descripcion = "Render – Renderizado final"')
+    _replace(catalog, "tarifa = 7.00", "tarifa = 7.50")
+    text = catalog.read_text(encoding="utf-8")
+    start = text.index("ordenes_habituales = [")
+    end = text.index("]", start) + 1
+    catalog.write_text(text[:start] + 'ordenes_habituales = ["140-110", "140-100"]' + text[end:], encoding="utf-8")
+
+    first_type = load_configuration(None, example_dir).catalog.deliverable_types[0]
+
+    assert [(order.code, order.description, order.rate) for order in first_type.default_work_orders] == [
+        ("140-110", "Render – Renderizado final", Decimal("7.50")),
+        ("140-100", "Render - Dirección creativa", Decimal("22.00")),
+    ]
+
+
+def test_positions_follow_the_file_across_categories_and_not_the_codes(example_dir: Path) -> None:
+    """ADR-0009, RF-41: the position counts every work order of the file, category after category, in the order in
+    which they are written, whatever their codes; the order of the default work orders of a type does not count."""
+    catalog = example_dir / "catalogos.toml"
+    parts = catalog.read_text(encoding="utf-8").split("[[categoria.orden]]\n")
+    # Swaps the 140-101 and the 140-102.
+    parts[2], parts[3] = parts[3], parts[2]
+    text = "[[categoria.orden]]\n".join(parts)
+    other_category = (
+        '[[categoria]]\ncodigo = "150"\nnombre = "Otra"\n\n'
+        '[[categoria.orden]]\ncodigo = "150-100"\ndescripcion = "Otra orden"\ntarifa = 1.00\n\n[[entregable]]\n'
+    )
+    catalog.write_text(text.replace("[[entregable]]\n", other_category, 1), encoding="utf-8")
+
+    catalog_read = load_configuration(None, example_dir).catalog
+
+    work_orders = [order for category in catalog_read.categories for order in category.work_orders]
+    assert [(order.code, order.position) for order in work_orders][:4] == [
+        ("140-100", 1),
+        ("140-102", 2),
+        ("140-101", 3),
+        ("140-103", 4),
+    ]
+    assert work_orders[-1].code == "150-100"
+    assert work_orders[-1].position == 13
+    # A type brings them as its list says, each with the position it has in the catalog.
+    brought = catalog_read.deliverable_types[0].default_work_orders
+    assert [(order.code, order.position) for order in brought][:3] == [("140-100", 1), ("140-101", 3), ("140-102", 2)]
 
 
 def test_sample_catalog_has_the_6_kinds_of_documentation_of_the_template() -> None:

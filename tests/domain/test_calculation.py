@@ -14,12 +14,13 @@ from contractmaker.domain.calculation import (
     contract_date,
     job_total,
     round_to_cent,
+    sum_amounts,
     validate_quantity,
     work_order_amount,
 )
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Deliverable, EstimateLine, Job
 
 
 def test_rates_are_the_exact_ones() -> None:
@@ -131,3 +132,98 @@ def test_the_total_of_a_job_whose_deliverables_have_no_work_orders_is_zero() -> 
     total = job_total(job)
     assert isinstance(total, Decimal)
     assert str(total) == "0.00"
+
+
+def _deliverable(*hours_and_rates: tuple[str, str]) -> Deliverable:
+    """A deliverable with one work order per pair, with its hours and its rate."""
+    lines = [
+        EstimateLine(
+            WorkOrder(f"140-{100 + position}", f"Orden {position}", Decimal(rate), position + 1), Decimal(hours)
+        )
+        for position, (hours, rate) in enumerate(hours_and_rates)
+    ]
+    return Deliverable("Perspectiva peatonal interior", "Perspectiva peatonal interior a…", estimate_lines=lines)
+
+
+def test_the_amount_of_a_deliverable_adds_up_the_amounts_already_rounded() -> None:
+    """RF-15, RF-17, CA-5, CA-6: two work orders of 0,33 h at 22,50 €/h are 7,43 € each (7,425 rounded up), and the
+    deliverable 14,86 €, not 14,85 €, which is what rounding the exact sum would give."""
+    deliverable = _deliverable(("0.33", "22.50"), ("0.33", "22.50"))
+
+    assert [str(line.amount()) for line in deliverable.estimate_lines] == ["7.43", "7.43"]
+    assert str(deliverable.amount()) == "14.86"
+
+
+def test_the_amount_of_a_deliverable_with_the_hours_of_the_bathroom_4k_perspective() -> None:
+    """RF-15, RF-17, CA-7: eight work orders at 22 €/h and the rendering, 8 h at 7 €/h, make 117,60 €."""
+    hours = ["0.5", "0.3", "0.2", "0.5", "0.4", "0.2", "0.2", "0.5"]
+    deliverable = _deliverable(*((each, "22.00") for each in hours), ("8", "7.00"))
+
+    assert str(deliverable.amount()) == "117.60"
+
+
+def test_the_amount_of_a_deliverable_without_hours_is_zero() -> None:
+    """RF-17, RF-41: its work orders are there, but none has hours, and the zero is an exact quantity."""
+    amount = _deliverable(("0", "22.00"), ("0", "7.00")).amount()
+
+    assert isinstance(amount, Decimal)
+    assert str(amount) == "0.00"
+
+
+def test_the_amount_of_a_deliverable_without_work_orders_is_zero() -> None:
+    """RF-17, RF-41: a deliverable that has no work orders is worth 0,00 €, an exact quantity."""
+    amount = _deliverable().amount()
+
+    assert isinstance(amount, Decimal)
+    assert str(amount) == "0.00"
+
+
+HUGE_HOURS = Decimal("1" + "0" * 25)
+
+
+def test_the_amount_of_a_work_order_that_does_not_fit_is_a_quantity_error() -> None:
+    """RF-15, RNF-3, ADR-0012: 10^25 hours at 22,00 €/h pass the check of the hours but their amount is 2,2 x 10^26,
+    which does not fit in a Decimal with the cents. It is the error of the quantities, not one of the arithmetic."""
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        work_order_amount(HUGE_HOURS, Decimal("22.00"))
+
+
+def test_the_amount_of_a_work_order_is_never_calculated_from_a_rounded_product() -> None:
+    """RF-15, RNF-3, ADR-0012: the exact product of these hours and rate has more digits than a Decimal keeps, so
+    rounding it would round twice. It is rejected instead."""
+    hours = Decimal("1000000000000000000000000.05")
+    validate_quantity(hours)
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        work_order_amount(hours, Decimal("22.05"))
+
+
+def test_the_largest_amounts_that_fit_are_calculated() -> None:
+    """RF-15: there is no maximum of hours: the same hours at 7,00 €/h give an amount that fits, and it is exact."""
+    amount = work_order_amount(HUGE_HOURS, Decimal("7.00"))
+
+    assert str(amount) == "70000000000000000000000000.00"
+
+
+def test_the_amount_of_a_deliverable_that_does_not_fit_is_a_quantity_error() -> None:
+    """RF-17, RNF-3: each of two work orders of 7 x 10^25 € fits, but their sum does not, and it is not rounded."""
+    deliverable = _deliverable(("1" + "0" * 25, "7.00"), ("1" + "0" * 25, "7.00"))
+
+    assert [str(line.amount()) for line in deliverable.estimate_lines] == ["70000000000000000000000000.00"] * 2
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        deliverable.amount()
+
+
+def test_the_sum_of_amounts_is_exact_and_zero_without_amounts() -> None:
+    """RF-17, ADR-0012: it adds without rounding again, and nothing to add is a zero with its two decimals."""
+    assert str(sum_amounts([Decimal("7.43"), Decimal("7.43")])) == "14.86"
+    assert str(sum_amounts([])) == "0.00"
+
+
+def test_a_sum_that_would_lose_a_cent_is_rejected_even_with_negative_amounts() -> None:
+    """RF-17, RNF-3, ADR-0012: the guarantee does not depend on the sign. The exact sum of these amounts is
+    99999999999999999999999999,01, and a Decimal that rounded its partial sums would give ...99,00."""
+    amounts = [Decimal("99999999999999999999999999.99"), Decimal("0.02"), Decimal("-1.00")]
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        sum_amounts(amounts)

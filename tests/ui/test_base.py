@@ -1,5 +1,6 @@
-"""Base pieces of the interface: Notice, DateField, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, HoursField, ConfirmDialog, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
 
+import asyncio
 from decimal import Decimal
 
 import pytest
@@ -11,8 +12,10 @@ from contractmaker.ui.base import (
     AMOUNT_CLASSES,
     STATUS_CELL,
     Amount,
+    ConfirmDialog,
     DateField,
     EmptyState,
+    HoursField,
     Notice,
     PageHeader,
     StatusBadge,
@@ -110,6 +113,56 @@ async def test_a_date_field_shows_its_error_below_and_keeps_what_was_written(use
     assert field.text == "31/02/2027"
 
 
+async def _open_hours_field(user: User, commits: list[str] | None = None) -> HoursField:
+    fields: list[HoursField] = []
+
+    @ui.page("/hours-field-check")
+    def page() -> None:
+        on_commit = None if commits is None else lambda: commits.append(fields[0].text)
+        fields.append(HoursField(on_commit=on_commit))
+
+    await user.open("/hours-field-check")
+    [field] = fields
+    return field
+
+
+async def test_an_hours_field_is_aligned_to_the_right_and_asks_for_a_decimal_keyboard(user: User) -> None:
+    """RF-14, RNF-10: "Horas", with the text to the right and figures of the same width like the amounts."""
+    field = await _open_hours_field(user)
+    [text] = user.find("Horas").elements
+
+    assert field.text == ""
+    assert text.props["inputmode"] == "decimal"
+    assert {"text-right", "tabular-nums"} <= set(text.props["input-class"].split())
+
+
+async def test_an_hours_field_is_committed_on_leaving_it_and_not_while_writing(user: User) -> None:
+    """RF-14: what was written is taken on leaving the field, so that "0," is never taken half written."""
+    commits: list[str] = []
+    field = await _open_hours_field(user, commits)
+
+    field.text = "0,7"
+    assert commits == []
+    user.find(kind=ui.input).trigger("blur")
+    assert commits == ["0,7"]
+
+
+async def test_an_hours_field_shows_its_error_below_and_keeps_what_was_written(user: User) -> None:
+    """RF-14, RNF-10: the error goes below the field, in Spanish, and the text stays to be corrected."""
+    message = "Escribe las horas con coma y como mucho 2 decimales, por ejemplo 0,5"
+    field = await _open_hours_field(user)
+    user.find("Horas").type("0.5")
+
+    field.show_error(message)
+    [text] = user.find("Horas").elements
+    assert (text.props["error"], text.props["error-message"]) == (True, message)
+    assert field.text == "0.5"
+
+    field.hide_error()
+    assert not text.props["error"]
+    assert field.text == "0.5"
+
+
 @pytest.mark.parametrize("bold", [False, True])
 async def test_an_amount_is_shown_the_spanish_way_aligned_to_the_right(user: User, bold: bool) -> None:
     """RNF-10: "1.234,56 €", to the right and with figures of the same width; in bold only if asked."""
@@ -123,6 +176,25 @@ async def test_an_amount_is_shown_the_spanish_way_aligned_to_the_right(user: Use
     [amount] = user.find(Amount).elements
     assert {"text-right", "tabular-nums", "whitespace-nowrap"} <= set(AMOUNT_CLASSES.split()) <= set(amount.classes)
     assert ("font-bold" in amount.classes) is bold
+
+
+async def test_an_amount_can_show_another_one_without_being_drawn_again(user: User) -> None:
+    """RF-17, RNF-10: the new amount comes with its format, in the same element, which keeps its bold."""
+    amounts: list[Amount] = []
+
+    @ui.page("/amount-check")
+    def page() -> None:
+        amounts.append(Amount(Decimal("56"), bold=True))
+
+    await user.open("/amount-check")
+    [amount] = amounts
+
+    amount.set_value(Decimal("1234.5"))
+
+    await user.should_see("1.234,50 €")
+    await user.should_not_see("56,00 €")
+    assert user.find(Amount).elements == {amount}
+    assert "font-bold" in amount.classes
 
 
 async def test_an_empty_state_says_what_is_missing_as_secondary_text(user: User) -> None:
@@ -203,3 +275,67 @@ async def test_a_page_header_without_a_way_back_has_no_link(user: User) -> None:
     """RF-7: the list of jobs is the first page, with nowhere to go back to."""
     await _open_page_header(user, back=False)
     await user.should_not_see(kind=ui.link)
+
+
+QUESTION = "¿Quitar «Perspectiva peatonal interior» y sus horas? Se pierde su estimación."
+
+
+async def _ask(user: User) -> tuple[ConfirmDialog, asyncio.Task[bool]]:
+    """Open a page, ask its question and leave the dialog open and unanswered."""
+    dialogs: list[ConfirmDialog] = []
+
+    @ui.page("/confirm-dialog-check")
+    def page() -> None:
+        dialogs.append(ConfirmDialog(QUESTION, "Quitar"))
+
+    await user.open("/confirm-dialog-check")
+    [dialog] = dialogs
+    answer = asyncio.create_task(dialog.ask())
+    # The task opens the dialog when it runs, which is not before the test lets the loop go.
+    await asyncio.sleep(0)
+    assert dialog._dialog.value
+    await user.should_see(QUESTION)
+    return dialog, answer
+
+
+async def test_a_confirm_dialog_shows_its_question_with_the_cancel_and_the_action_buttons(user: User) -> None:
+    """RF-11, RNF-10: the question in Spanish and two buttons: "Cancelar", secondary, and the action, primary."""
+    _, answer = await _ask(user)
+
+    [cancel] = user.find(kind=ui.button, content="Cancelar").elements
+    [action] = user.find(kind=ui.button, content="Quitar").elements
+    assert "flat" in cancel.props
+    assert "flat" not in action.props
+    assert not answer.done()
+    answer.cancel()
+
+
+async def test_a_confirm_dialog_answers_yes_on_pressing_the_button_of_the_action(user: User) -> None:
+    """RF-11: pressing the button of the action confirms."""
+    _, answer = await _ask(user)
+
+    user.find(kind=ui.button, content="Quitar").click()
+
+    assert await answer is True
+    await user.should_not_see(QUESTION)
+
+
+async def test_a_confirm_dialog_answers_no_on_pressing_cancel(user: User) -> None:
+    """RF-11: "Cancelar" does not confirm."""
+    _, answer = await _ask(user)
+
+    user.find(kind=ui.button, content="Cancelar").click()
+
+    assert await answer is False
+    await user.should_not_see(QUESTION)
+
+
+async def test_a_confirm_dialog_answers_no_on_closing_it_without_answering(user: User) -> None:
+    """RF-11: closing it, with Escape or with a click outside, does not confirm."""
+    dialog, answer = await _ask(user)
+
+    # What Escape or a click outside do in the browser; the test has no one to press them.
+    dialog._dialog.close()
+
+    assert await answer is False
+    await user.should_not_see(QUESTION)

@@ -1,0 +1,186 @@
+# Spec Delta
+
+## Purpose
+
+Estimar cada entregable de un encargo por órdenes de trabajo: qué órdenes trae, las horas
+de cada una y los importes que salen de ellas, tal como el diseñador los ve y los escribe
+en la página del encargo (RF-14, RF-15, RF-17, RF-21, RF-35, RF-39, RF-41).
+
+## ADDED Requirements
+
+### Requirement: Órdenes habituales al añadir un entregable
+Al añadir un entregable, SHALL traer sin horas las órdenes habituales de su tipo, tal como
+están en el fichero del catálogo en ese momento, en el orden en que aparecen en él. El entregable y
+cada una de sus órdenes MUST importar 0,00 € mientras no tengan horas. Un tipo sin órdenes
+habituales da un entregable sin órdenes (RF-41).
+
+#### Scenario: Un entregable nuevo trae las órdenes habituales de su tipo, sin horas
+- **GIVEN** que el encargo 20260031 no tiene entregables
+- **WHEN** el diseñador le añade un entregable de tipo «Perspectiva peatonal interior»
+- **THEN** el entregable muestra las órdenes de la 140-100 «Render - Dirección creativa» a la 140-111 «Render – Postproducción y generación de entregables», en ese orden y sin horas
+- **AND** cada orden y el entregable tienen un importe de 0,00 €
+
+#### Scenario: Las órdenes habituales son las que dice el fichero del catálogo
+- **GIVEN** que en el fichero del catálogo la «Perspectiva de planta con corte superior» tiene como órdenes habituales solo la 140-100 y la 140-110, y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade ese tipo de entregable al encargo 20260031
+- **THEN** el entregable trae solo la 140-100 y la 140-110, sin horas
+
+#### Scenario: Las órdenes siguen el orden del catálogo, no el de la lista del tipo
+- **GIVEN** que en el fichero del catálogo la «Perspectiva de planta con corte superior» tiene como órdenes habituales la 140-110 y la 140-100, en ese orden, y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade ese tipo de entregable al encargo 20260031
+- **THEN** el entregable muestra primero la 140-100 y después la 140-110, que es el orden en que están en el catálogo
+
+#### Scenario: Las órdenes siguen el orden del catálogo, aunque no sea el de los códigos
+- **GIVEN** que en el fichero del catálogo la 140-102 está antes que la 140-101, y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade una «Perspectiva peatonal interior» al encargo 20260031
+- **THEN** el entregable muestra la 140-100, la 140-102, la 140-101 y, después, las órdenes de la 140-103 a la 140-111
+
+#### Scenario: Un tipo sin órdenes habituales da un entregable sin órdenes
+- **GIVEN** que en el fichero del catálogo la «Perspectiva de planta con corte superior» no tiene órdenes habituales, y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade ese tipo de entregable al encargo 20260031
+- **THEN** el entregable dice «Este entregable no tiene órdenes de trabajo.» y su importe es 0,00 €
+
+### Requirement: Cada orden conserva en el encargo su descripción y su tarifa
+Cuando una orden entra por primera vez en un encargo, SHALL tomar la descripción y la
+tarifa del catálogo en ese momento, y el encargo MUST conservarlas para todos sus
+entregables mientras alguno tenga esa orden, aunque el catálogo cambie. Si ningún
+entregable del encargo la tiene ya, al volver a entrar SHALL tomar las del catálogo
+(RF-39).
+
+#### Scenario: Un cambio en el catálogo no cambia una orden ya añadida
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con la 140-100 a 22,00 €/h
+- **WHEN** la tarifa de la 140-100 se cambia a 25,00 €/h en el fichero del catálogo y se reinicia la herramienta
+- **THEN** la 140-100 de ese entregable sigue a 22,00 €/h, con la descripción que tenía
+
+#### Scenario: Otro entregable del mismo encargo toma la tarifa ya fijada
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con la 140-100 a 22,00 €/h, y que después la tarifa de la 140-100 se ha cambiado a 25,00 €/h en el fichero del catálogo y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade al encargo otra «Perspectiva peatonal interior»
+- **THEN** la 140-100 del entregable nuevo está a 22,00 €/h
+
+#### Scenario: Otro encargo toma la tarifa del catálogo
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con la 140-100 a 22,00 €/h, y que después la tarifa de la 140-100 se ha cambiado a 25,00 €/h en el fichero del catálogo y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade una «Perspectiva peatonal interior» al encargo 20260032
+- **THEN** la 140-100 de ese entregable está a 25,00 €/h
+
+#### Scenario: Lo fijado se olvida cuando ningún entregable tiene ya la orden
+- **GIVEN** que el encargo 20260031 tiene una sola «Perspectiva peatonal interior», con la 140-100 a 22,00 €/h, y que después la tarifa de la 140-100 se ha cambiado a 25,00 €/h en el fichero del catálogo y se ha reiniciado la herramienta
+- **WHEN** el diseñador quita ese entregable y añade otra «Perspectiva peatonal interior»
+- **THEN** la 140-100 del entregable nuevo está a 25,00 €/h
+
+### Requirement: El lugar de una orden se pone al día con el catálogo
+Al contrario que la descripción y la tarifa, el lugar de una orden en el catálogo no queda
+fijado: al entrar un entregable con una orden que el encargo ya tiene, SHALL ponerse al día
+su lugar en todos los entregables del encargo, sin tocar sus horas, para que sigan el orden
+del catálogo actual (RF-39, RF-41).
+
+#### Scenario: Un cambio de lugar en el catálogo se aplica al añadir otro entregable
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con 8 horas en la 140-110, y que después la 140-102 se ha puesto antes de la 140-101 en el fichero del catálogo y se ha reiniciado la herramienta
+- **WHEN** el diseñador añade al encargo otra «Perspectiva peatonal interior»
+- **THEN** el entregable nuevo muestra la 140-100, la 140-102, la 140-101 y después las órdenes de la 140-103 a la 140-111
+- **AND** el primero se muestra igual, con sus 8 horas en la 140-110
+
+### Requirement: Escribir las horas de una orden
+Las horas de cada orden SHALL escribirse en su campo de la página del encargo, y se
+guardan al salir del campo, solo si han cambiado. Cada entregable MUST tener sus propias
+horas, aunque sea del mismo tipo que otro. Al cambiar las horas, el importe de la orden y
+el del entregable SHALL verse recalculados sin más acciones (RF-14, RF-17, RNF-7).
+
+#### Scenario: Con las horas sale el importe de cada orden y del entregable
+- **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» recién añadida
+- **WHEN** el diseñador escribe 0,7 horas en la 140-108 y 8 horas en la 140-110
+- **THEN** la 140-108 muestra 15,40 €, la 140-110 muestra 56,00 € y el entregable, 71,40 €
+
+#### Scenario: Las horas se pueden cambiar
+- **GIVEN** que la 140-110 de la «Perspectiva peatonal interior» del encargo 20260031 tiene 8 horas y el entregable importa 71,40 €
+- **WHEN** el diseñador cambia sus horas a 7
+- **THEN** la 140-110 muestra 49,00 € y el entregable, 64,40 €
+
+#### Scenario: El importe de una orden se redondea al céntimo, y el medio céntimo hacia arriba
+- **GIVEN** que en el fichero del catálogo la 140-100 tiene una tarifa de 22,50 €/h, y se ha reiniciado la herramienta
+- **WHEN** el diseñador escribe 0,33 horas en la 140-100 de un entregable nuevo
+- **THEN** la orden muestra 7,43 €
+
+#### Scenario: El importe del entregable suma los importes ya redondeados
+- **GIVEN** que en el fichero del catálogo la 140-100 y la 140-102 tienen una tarifa de 22,50 €/h, y se ha reiniciado la herramienta
+- **WHEN** el diseñador escribe 0,33 horas en cada una, en un entregable nuevo
+- **THEN** el entregable muestra 14,86 €, y no 14,85 €
+
+#### Scenario: Cada entregable tiene su propia estimación
+- **GIVEN** que el encargo 20260031 tiene dos «Perspectiva peatonal interior», sin horas
+- **WHEN** el diseñador escribe 8 horas en la 140-110 del primero
+- **THEN** el segundo sigue sin horas y con 0,00 €
+
+#### Scenario: Las horas se conservan al volver a abrir el encargo
+- **GIVEN** que el diseñador ha escrito 8 horas en la 140-110 de un entregable del encargo 20260031 y ha salido del campo
+- **WHEN** vuelve a abrir el encargo
+- **THEN** la 140-110 de ese entregable tiene 8 horas y 56,00 €
+
+#### Scenario: Salir del campo sin cambiar las horas no guarda nada
+- **GIVEN** que la 140-110 de un entregable del encargo 20260031 tiene 8 horas
+- **WHEN** el diseñador entra en su campo y sale sin cambiarlo
+- **THEN** el encargo no se guarda
+
+### Requirement: Solo horas válidas
+Las horas SHALL escribirse con coma decimal, sin signo y con como mucho 2 decimales. Si lo
+escrito no lo cumple, el campo MUST mostrar debajo un error en castellano que diga cómo se
+escriben, conservar lo escrito para corregirlo, y la orden MUST conservar sus horas y su
+importe anteriores (RF-14, RNF-10).
+
+#### Scenario: Unas horas no válidas no cambian la orden
+- **GIVEN** que la 140-110 de un entregable del encargo 20260031 tiene 8 horas y 56,00 €
+- **WHEN** el diseñador escribe en ella `0,333`, `-1`, `abc` o `0.5` y sale del campo
+- **THEN** ve un error en el campo, en castellano, y la orden conserva sus 8 horas y sus 56,00 €
+- **AND** al volver a abrir el encargo, la orden tiene 8 horas
+
+#### Scenario: Unas horas válidas quitan el error
+- **GIVEN** que el campo de la 140-110 de un entregable del encargo 20260031 muestra un error por `0.5`
+- **WHEN** el diseñador escribe `0,5` y sale del campo
+- **THEN** el error desaparece y la orden muestra 3,50 €
+
+### Requirement: Horas cuyo importe no se puede calcular
+Unas horas que cumplen el formato, pero cuyo importe, o el del entregable, no se puede
+calcular exactamente al céntimo, SHALL rechazarse como las no válidas: el campo MUST mostrar
+debajo un error en castellano y la orden MUST conservar sus horas y su importe anteriores.
+No hay un máximo de horas: el límite lo pone el importe y depende de la tarifa de la orden
+(RF-14, RNF-3, RNF-10).
+
+#### Scenario: Unas horas cuyo importe no se puede calcular no cambian la orden
+- **GIVEN** que la 140-100 de un entregable del encargo 20260031 tiene 8 horas y 176,00 €, a 22,00 €/h
+- **WHEN** el diseñador escribe en ella un 1 seguido de 25 ceros, sin separadores, y sale del campo
+- **THEN** ve un error en el campo, en castellano, y la orden conserva sus 8 horas y sus 176,00 €
+- **AND** al volver a abrir el encargo, la orden tiene 8 horas
+
+### Requirement: Una orden sin horas
+Una orden con el campo de horas vacío o con 0 horas SHALL quedar sin horas: cuenta como 0
+horas, importa 0,00 € y su campo se ve vacío (RF-41).
+
+#### Scenario: Borrar las horas deja la orden sin horas
+- **GIVEN** que la 140-110 de un entregable del encargo 20260031 tiene 8 horas
+- **WHEN** el diseñador borra sus horas o escribe 0, y sale del campo
+- **THEN** la orden muestra 0,00 € y el entregable baja 56,00 €
+
+### Requirement: Desglose del entregable en el encargo
+La página del encargo SHALL mostrar, por cada entregable, sus órdenes con el código, la
+descripción, las horas, la tarifa en €/h y el importe, y el importe del entregable, sin
+generar el PDF (RF-21).
+
+#### Scenario: El desglose del entregable se ve dentro del encargo
+- **GIVEN** que la «Perspectiva peatonal interior» del encargo 20260031 tiene 0,5 h en la 140-100, 0,3 en la 140-102, 0,2 en la 140-103, 0,5 en la 140-104, 0,4 en la 140-105, 0,2 en la 140-108, 0,2 en la 140-109, 8 en la 140-110 y 0,5 en la 140-111
+- **WHEN** el diseñador abre el encargo
+- **THEN** cada orden muestra su código, descripción, horas, tarifa e importe; por ejemplo, 140-110 «Render – Renderizado», 8 h, 7,00 €/h, 56,00 €
+- **AND** el entregable muestra 117,60 €
+
+#### Scenario: Un entregable añadido antes de las órdenes no tiene ninguna
+- **GIVEN** que el encargo 20260025 tiene una «Perspectiva peatonal interior» guardada con una versión de la herramienta anterior a las órdenes de trabajo
+- **WHEN** el diseñador abre el encargo
+- **THEN** el entregable dice «Este entregable no tiene órdenes de trabajo.» y su importe es 0,00 €
+
+### Requirement: Los importes no se escriben a mano
+El importe de cada orden y el del entregable MUST NOT poder escribirse ni cambiarse
+directamente: solo cambian al cambiar las horas (RF-35).
+
+#### Scenario: Los importes solo se leen
+- **GIVEN** que el encargo 20260031 tiene un entregable con horas
+- **WHEN** el diseñador intenta cambiar directamente el importe de una orden o el del entregable
+- **THEN** no puede: no hay ningún campo en el que escribirlos
+

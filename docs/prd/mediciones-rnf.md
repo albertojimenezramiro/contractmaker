@@ -16,6 +16,21 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 - Si una medición no cumple, se aplica el disparador del ADR que la pide y se anota qué
   se hizo.
 
+## RNF-5 — Rapidez de respuesta
+
+- **Métrica:** tiempo desde que se confirma un cambio hasta que se ven los totales
+  actualizados, y tiempo hasta tener el PDF.
+- **Umbral:** 1 segundo o menos para recalcular y 10 segundos o menos para generar el PDF.
+- **Condición:** un encargo con 10 entregables y 12 órdenes en cada uno.
+- **Cómo se mide:** con cronómetro, en la máquina donde se ejecute.
+- **Cuándo:** el recálculo, con las horas de E2-H1, que son el primer cambio que mueve un
+  importe; se repite cuando E2-H3 sume los importes en el total del encargo. El PDF, cuando
+  exista.
+
+| Fecha | Condición | Resultado | Cumple |
+|---|---|---|---|
+| 21/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e2/e2-h1-estimate-default-work-orders` (`4316ab3`) arrancada con `start.sh`, Google Chrome 156 sin interfaz, ventana de 1366 × 768; un encargo con 10 entregables «Perspectiva peatonal interior», cada uno con sus 12 órdenes de trabajo y 1,50 horas en cada una (120 líneas), cargado con un script de un solo uso. Se escribe en el campo de la 140-110, se sale de él con la tecla Tab, y se mide, con el reloj de la página, hasta el segundo fotograma pintado después de que el importe del entregable muestra el total nuevo | De 62 a 95 ms en 13 medidas, en el primer entregable, en el último y en uno del medio. Los importes de la pantalla y las horas guardadas coinciden con lo escrito. Mide el recálculo de las horas de una orden, que es lo que hay en E2-H1: el total del encargo y el PDF aún no existen | Sí, el recálculo |
+
 ## RNF-6 — Capacidad de la lista
 
 - **Métrica:** tiempo hasta ver la lista de encargos completa.
@@ -31,6 +46,7 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 | 18/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e1/e1-h2-job-list` (`1db5d10`) arrancada con `start.sh`, Google Chrome 156 sin interfaz con la caché vacía, ventana de 1366 × 768; 500 encargos de prueba (del 20260001 al 20260500, con cliente y proyecto) cargados con un script de un solo uso; la lista muestra sus seis datos, con un importe total de 0,00 € porque aún no hay entregables | Desde que se pide la página hasta que está pintada la última fila: 536, 523 y 492 ms. Sin desplazamiento virtual | Sí |
 | 20/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e1/e1-h4-choose-deliverables` (`c1dc0cd`) arrancada con `start.sh`, Google Chrome 156 sin interfaz con la caché vacía, ventana de 1366 × 768; 500 encargos de prueba (del 20260001 al 20260500, con cliente, proyecto y fecha de comienzo) con 10 entregables cada uno, todos con una nota de 140 caracteres, cargados con un script de un solo uso; la lista muestra sus seis datos, con un importe total de 0,00 € porque los entregables aún no tienen órdenes de trabajo | Desde que se pide la página hasta que está pintada la última fila: 820, 804 y 804 ms. Con los mismos 500 encargos sin entregables, medidos igual: 774, 787 y 771 ms. Leerlos de SQLite y montarlos lleva unos 13 ms con entregables y unos 2 ms sin ellos. Sin desplazamiento virtual | Sí |
 | 20/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e1/e1-h5-choose-documents` (`c2ea881`) arrancada con `start.sh`, Google Chrome 156 sin interfaz con la caché vacía, ventana de 1366 × 768; 500 encargos de prueba (del 20260001 al 20260500, con cliente, proyecto y fecha de comienzo) con 10 entregables cada uno, todos con una nota de 140 caracteres, y 6 documentos de unos 250 caracteres, cargados con un script de un solo uso; la lista muestra sus seis datos, con un importe total de 0,00 € | Desde que se pide la página hasta que está pintada la última fila: 752, 734 y 711 ms. Con los mismos 500 encargos sin documentación, medidos igual: 697, 695 y 725 ms. Leerlos de SQLite y montarlos lleva unos 20 ms con documentación y unos 11 ms sin ella. Sin desplazamiento virtual | Sí |
+| 21/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e2/e2-h1-estimate-default-work-orders` (`2dd6802`) arrancada con `start.sh`, Google Chrome 156 sin interfaz con la caché vacía, ventana de 1366 × 768; 500 encargos de prueba (del 20260001 al 20260500, con cliente, proyecto y fecha de comienzo) con 10 entregables cada uno, todos con una nota de 140 caracteres y sus 12 órdenes de trabajo con 1,50 horas en cada una (60.000 líneas), cargados con un script de un solo uso; la lista muestra sus seis datos, con un importe total de 0,00 € porque `job_total` aún no suma las líneas | Desde que se pide la página hasta que está pintada la última fila: 1147, 1098 y 1115 ms. Con los mismos 500 encargos y entregables sin órdenes, medidos igual: 714, 716 y 701 ms. Leerlos de SQLite y montarlos lleva unos 350 ms con las órdenes y unos 18 ms sin ellas. No incluye el coste de calcular el total de cada encargo: E2-H3 tiene que repetir la medición con el total real. Sin desplazamiento virtual | Sí |
 
 ## RNF-8 — Sin acceso desde internet
 

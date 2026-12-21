@@ -499,9 +499,9 @@ de `tests.sh` arranca además la imagen de producción. Para probarla en local, 
 erDiagram
     Job ||--o{ Deliverable : "tiene"
     Job ||--o{ RequiredDocument : "pide al cliente"
-    Job ||--o{ JobWorkOrder : "fija la descripción y la tarifa de"
+    Job ||--o{ WorkOrder : "fija la descripción y la tarifa de"
     Deliverable ||--o{ EstimateLine : "se estima con"
-    JobWorkOrder ||--o{ EstimateLine : "se usa en"
+    WorkOrder ||--o{ EstimateLine : "se usa en"
 
     Job {
         integer contract_number PK "año de creación + correlativo de 4 cifras; no editable"
@@ -527,11 +527,12 @@ erDiagram
         text description "copiado del catálogo; una vez por encargo"
         integer catalog_position "orden del catálogo al añadirse"
     }
-    JobWorkOrder {
+    WorkOrder {
         integer contract_number PK,FK
         text code PK "p. ej. 140-110"
         text description "fijada al entrar en el encargo"
         decimal rate "€/h, 2 decimales; negociable (E6)"
+        integer position "lugar en el catálogo; se pone al día al añadir un entregable con esa orden"
     }
     EstimateLine {
         integer deliverable_id PK,FK
@@ -542,16 +543,22 @@ erDiagram
 ```
 
 Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
-`JobWorkOrder`, `manual_turnaround_days` y `manual_revision_days`, que son una propuesta:
-los fijarán los cambios de E2, E4 y E6. Hoy están implementados `Job`, con el número, el
-cliente, el proyecto, el estado (versión 1 del esquema) y la fecha de comienzo (versión 2),
-`Deliverable` (versión 3) y `RequiredDocument` (versión 4). Al guardar un encargo se borran
-sus entregables y su documentación requerida y se insertan los actuales en orden: por eso el
-`id` de `Deliverable` da también el orden en que se añadieron (RF-9), y el de
-`RequiredDocument`, el orden entre dos documentos con la misma posición en el catálogo
-(RF-12). Los dos cambian en cada guardado, y nada fuera de la persistencia los usa. El resto
-lo añade cada cambio de OpenSpec con su migración, que también decide los nombres de tabla,
-los tipos de SQLite y cómo se aplica cada restricción
+`manual_turnaround_days` y `manual_revision_days`, que son una propuesta: los fijarán los
+cambios de E4 y E6. Hoy están implementados `Job`, con el número, el cliente, el proyecto,
+el estado (versión 1 del esquema) y la fecha de comienzo (versión 2), `Deliverable`
+(versión 3), `RequiredDocument` (versión 4) y, en la versión 5, `WorkOrder` (la tabla
+`job_work_orders`, que guarda la orden tal como quedó fijada en el encargo, con su
+descripción, su tarifa y su lugar en el catálogo) y `EstimateLine` (la tabla
+`estimate_lines`). Al guardar un encargo se borran sus líneas, sus entregables, sus órdenes
+fijadas y su documentación requerida y se insertan los actuales en orden: por eso el `id`
+de `Deliverable` da también el orden en que se añadieron (RF-9), y el de `RequiredDocument`,
+el orden entre dos documentos con la misma posición en el catálogo (RF-12). Los dos cambian
+en cada guardado, y nada fuera de la persistencia los usa; las líneas de un entregable se
+escriben con el `id` que acaba de recibir. Las claves foráneas entre tablas se comprueban,
+y los hijos se borran antes que sus padres
+([ADR-0022](docs/architecture/adr/0022-claves-foraneas-comprobadas.md)). El resto lo añade
+cada cambio de OpenSpec con su migración, que también decide los nombres de tabla, los
+tipos de SQLite (las horas y las tarifas, como texto) y cómo se aplica cada restricción
 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
 [ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
@@ -568,8 +575,8 @@ se copia es `RequiredDocumentType`, como `Deliverable` y `DeliverableType`.
 | `Job` (encargo) | Lo que se registra para preparar una oferta | PK `contract_number`, que no se edita y continúa la serie sin reiniciarse al cambiar de año. Cliente, proyecto y fecha de comienzo pueden quedar vacíos | RF-1, RF-2, RF-43, RF-40, RF-13, RF-20, RF-38, RF-29 |
 | `Deliverable` (entregable) | Un producto concreto del encargo | PK `id`, que da el orden en que se añadieron, cambia en cada guardado y no se usa fuera de la persistencia; FK al encargo (1:N). Guarda una copia de los textos del tipo de entregable, no una referencia; el mismo tipo puede repetirse | RF-9, RF-10, RF-11, RF-39 |
 | `RequiredDocument` (documentación requerida) | Lo que el cliente debe aportar | PK `id`, que cambia en cada guardado y no se usa fuera de la persistencia; FK al encargo (1:N). Guarda una copia de la descripción del tipo de documentación, que va una vez por encargo, y su posición en el catálogo, que da el orden | RF-12, RF-39 |
-| `JobWorkOrder` (orden de trabajo fijada en el encargo) | La descripción y la tarifa de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código). Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16 |
-| `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). FK compuesta (encargo, código) a `JobWorkOrder`; el encargo es el de su entregable. Una orden no se repite en un mismo entregable | RF-14, RF-42 |
+| `WorkOrder` (orden de trabajo fijada en el encargo; tabla `job_work_orders`) | La descripción, la tarifa y el lugar en el catálogo de una orden, tal como quedaron al entrar en el encargo | PK compuesta (encargo, código); FK al encargo. Existe mientras la orden esté en algún entregable del encargo | RF-39, RF-16, RF-41 |
+| `EstimateLine` (línea de estimación) | Las horas de una orden en un entregable | PK compuesta (entregable, código). FK al entregable y FK compuesta (encargo, código) a `WorkOrder`, con su índice; el encargo es el de su entregable, y lo cumple el repositorio al guardar, no el esquema. Una orden no se repite en un mismo entregable | RF-14, RF-42 |
 
 
 **Atributos.** Tipos lógicos; los de SQLite los decide cada migración.
@@ -607,7 +614,7 @@ se copia es `RequiredDocumentType`, como `Deliverable` y `DeliverableType`.
 | `description` | texto | no | copia del catálogo; cada descripción, una vez por encargo | Qué debe aportar el cliente |
 | `catalog_position` | entero | no | — | Orden en el catálogo al añadirse (RF-12) |
 
-`JobWorkOrder`
+`WorkOrder` (tabla `job_work_orders`)
 
 | Atributo | Tipo | Vacío | Restricciones | Descripción |
 |---|---|---|---|---|
@@ -615,14 +622,15 @@ se copia es `RequiredDocumentType`, como `Deliverable` y `DeliverableType`.
 | `code` | texto | no | PK (con `contract_number`) | Código de la orden, p. ej. 140-110 |
 | `description` | texto | no | copia del catálogo al entrar en el encargo | Descripción de la orden |
 | `rate` | decimal | no | €/h, 2 decimales | Tarifa, negociable (RF-16, E6) |
+| `position` | entero | no | — | Lugar entre todas las órdenes del catálogo, que da el orden de las de un entregable (RF-41). Se pone al día al añadir un entregable con esa orden |
 
 `EstimateLine`
 
 | Atributo | Tipo | Vacío | Restricciones | Descripción |
 |---|---|---|---|---|
 | `deliverable_id` | entero | no | PK (con `code`), FK → `Deliverable` | Su entregable |
-| `contract_number` | entero | no | FK (con `code`) → `JobWorkOrder`; el del encargo de su entregable | Su encargo |
-| `code` | texto | no | PK (con `deliverable_id`), FK (con `contract_number`) → `JobWorkOrder` | La orden |
+| `contract_number` | entero | no | FK (con `code`) → `WorkOrder`; el del encargo de su entregable | Su encargo |
+| `code` | texto | no | PK (con `deliverable_id`), FK (con `contract_number`) → `WorkOrder` | La orden |
 | `hours` | decimal | no | 2 decimales, no negativas | Horas estimadas (RF-14) |
 
 ---

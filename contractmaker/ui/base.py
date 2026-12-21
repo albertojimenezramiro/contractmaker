@@ -101,20 +101,90 @@ class DateField(ui.element):
         self._input.error = None
 
 
+class HoursField(ui.element):
+    """The hours of a work order, written with a decimal comma, with its error below the field (RF-14).
+
+    The format is checked by parse_hours in the domain, not here. The text is aligned to the right with figures of the
+    same width, like the amounts, and a phone or a tablet shows its numeric keyboard.
+
+    `on_commit` is called when what the field has is to be taken: on leaving it.
+
+    States (in the state catalog): "vacías", "con horas", "no válidas".
+    """
+
+    def __init__(self, on_commit: Callable[[], None] | None = None) -> None:
+        super().__init__()
+        with self:
+            self._input = ui.input("Horas").props('inputmode="decimal" input-class="text-right tabular-nums"')
+            # Wide enough for its error to take few lines: it goes below the field, in the width of the field.
+            self._input.classes("w-48")
+            if on_commit is not None:
+                self._input.on("blur", on_commit)
+
+    @property
+    def text(self) -> str:
+        """What is written in the field, which may be empty or not hours."""
+        return self._input.value or ""
+
+    @text.setter
+    def text(self, text: str) -> None:
+        self._input.value = text
+
+    def show_error(self, message: str) -> None:
+        """Show the message below the field, which keeps what was written so that it can be corrected."""
+        self._input.error = message
+
+    def hide_error(self) -> None:
+        self._input.error = None
+
+
+class ConfirmDialog(ui.element):
+    """A question with two buttons: "Cancelar", secondary, and the one of the action, primary. ask() opens it and says
+    whether the action was confirmed (RF-11). Closing it without answering, with Escape or with a click outside, is
+    not confirming.
+
+    One dialog asks one question, once: it goes away with its answer.
+
+    States (in the state catalog): "abierto".
+    """
+
+    def __init__(self, question: str, action: str) -> None:
+        super().__init__()
+        with self, ui.dialog() as self._dialog, ui.card():
+            ui.label(question)
+            with ui.row().classes("justify-end w-full"):
+                ui.button("Cancelar", on_click=lambda: self._dialog.submit(False)).props("flat")
+                ui.button(action, on_click=lambda: self._dialog.submit(True))
+
+    async def ask(self) -> bool:
+        """Open the dialog and wait for the answer: True if the action was confirmed, False otherwise."""
+        confirmed = await self._dialog is True
+        # The page may have been left, and with it the dialog.
+        if not self.is_deleted:
+            self.delete()
+        return confirmed
+
+
 class Amount(ui.element):
-    """An amount as "1.234,56 €", aligned to the right and with figures of the same width.
+    """An amount as "1.234,56 €", aligned to the right and with figures of the same width. It can show another amount
+    without being drawn again: see set_value().
 
     States (in the state catalog): "cero", "con miles", "negrita".
     """
 
     def __init__(self, value: Decimal, *, bold: bool = False) -> None:
         super().__init__()
-        # Stretched to the width of its column, so that there is room to align it to the right.
-        self.classes(f"{AMOUNT_CLASSES} self-stretch")
+        # The width of its column, so that there is room to align it to the right. Not stretched: in a grid, that would
+        # also stretch it in height and put its text on top of the row, over the baseline of the other cells.
+        self.classes(f"{AMOUNT_CLASSES} w-full")
         if bold:
             self.classes("font-bold")
         with self:
-            ui.label(format_amount(value))
+            self._label = ui.label(format_amount(value))
+
+    def set_value(self, value: Decimal) -> None:
+        """Show that amount instead, so that what is around it stays where it is."""
+        self._label.text = format_amount(value)
 
 
 class EmptyState(ui.element):

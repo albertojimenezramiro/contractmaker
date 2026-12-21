@@ -4,11 +4,24 @@ Quantities are Decimal. Importing this module makes building one from a float, o
 against a float, an error.
 """
 
+from collections.abc import Iterable
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal, DefaultContext, FloatOperation, InvalidOperation, getcontext
+from decimal import (
+    ROUND_HALF_UP,
+    Decimal,
+    DefaultContext,
+    FloatOperation,
+    Inexact,
+    InvalidOperation,
+    getcontext,
+    localcontext,
+)
+from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from contractmaker.domain.job import Job
+if TYPE_CHECKING:
+    # Only for the annotations: job.py imports this module.
+    from contractmaker.domain.job import Job
 
 # DefaultContext covers the contexts created from now on; getcontext(), the one already in use.
 DefaultContext.traps[FloatOperation] = True
@@ -22,6 +35,9 @@ CENT = Decimal("0.01")
 CONTRACT_TIME_ZONE = ZoneInfo("Europe/Madrid")
 
 
+_TOO_BIG = "es demasiado grande"
+
+
 class InvalidQuantityError(ValueError):
     """Hours or a rate that cannot be accepted. The message is in Spanish: the designer reads it."""
 
@@ -32,14 +48,48 @@ def round_to_cent(value: Decimal) -> Decimal:
 
 
 def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
-    """Amount of a work order: hours by rate, rounded to the cent."""
-    return round_to_cent(hours * rate)
+    """Amount of a work order: hours by rate, rounded to the cent.
+
+    Raises InvalidQuantityError if the amount cannot be calculated exactly: the product has more digits than a Decimal
+    keeps, so rounding it would round twice, or the rounded amount does not fit with its cents.
+    """
+    with localcontext() as context:
+        context.traps[Inexact] = True
+        try:
+            product = hours * rate
+        except Inexact:
+            raise InvalidQuantityError(_TOO_BIG) from None
+    return _fit_to_cent(product)
+
+
+def sum_amounts(amounts: Iterable[Decimal]) -> Decimal:
+    """Sum of amounts that are already rounded to the cent, which is not rounded again (RF-17).
+
+    Raises InvalidQuantityError if the sum does not fit with its cents, or if adding the amounts would round a partial
+    sum and lose a cent, whatever their signs.
+    """
+    # Outside the context: the amounts may be calculated while they are read, and rounding them is expected.
+    values = list(amounts)
+    with localcontext() as context:
+        context.traps[Inexact] = True
+        try:
+            total = sum(values, round_to_cent(Decimal(0)))
+        except Inexact:
+            raise InvalidQuantityError(_TOO_BIG) from None
+    return _fit_to_cent(total)
+
+
+def _fit_to_cent(value: Decimal) -> Decimal:
+    try:
+        return round_to_cent(value)
+    except InvalidOperation:
+        raise InvalidQuantityError(_TOO_BIG) from None
 
 
 def job_total(job: Job) -> Decimal:
     """Total of a job, VAT included, calculated every time it is asked for and never stored (ADR-0014).
 
-    The deliverables of a job have no work orders yet, so there is nothing to add up.
+    Until the subtotal, the VAT and the payments exist, it is always 0,00 €.
     """
     return round_to_cent(Decimal(0))
 
@@ -53,7 +103,7 @@ def validate_quantity(value: Decimal) -> None:
     try:
         rounded = round_to_cent(value)
     except InvalidOperation:
-        raise InvalidQuantityError("es demasiado grande") from None
+        raise InvalidQuantityError(_TOO_BIG) from None
     # Not normalize(): it rounds to the context precision first, and would hide decimals beyond it.
     if value != rounded:
         raise InvalidQuantityError("admite como mucho 2 decimales")

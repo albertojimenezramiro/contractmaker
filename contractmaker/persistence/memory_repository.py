@@ -12,9 +12,9 @@ def _copy(job: Job) -> Job:
         job.project_name,
         job.status,
         job.start_date,
-        # Copied too: shared, a note changed without saving would be kept.
+        # Copied too: shared, a note or some hours changed without saving would be kept. The lines do not change.
         deliverables=[
-            Deliverable(deliverable.short_name, deliverable.description, deliverable.note)
+            Deliverable(deliverable.short_name, deliverable.description, deliverable.note, deliverable.estimate_lines)
             for deliverable in job.deliverables
         ],
         # The documents cannot change, so only the list of them is a new one.

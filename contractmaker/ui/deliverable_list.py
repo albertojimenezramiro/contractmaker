@@ -1,15 +1,18 @@
 """The deliverables of a job."""
 
+from collections.abc import Coroutine
 from contextlib import suppress
 
 from nicegui import ui
 
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, UnknownDeliverableError
-from contractmaker.ui.base import EmptyState
+from contractmaker.ui.base import ConfirmDialog, EmptyState
+from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.job_saver import JobSaver, saved_field
 
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
+REMOVAL_QUESTION = "¿Quitar «{name}» y sus horas? Se pierde su estimación."
 # When a row goes, the one below moves under the pointer: the second click of a double click would remove it too. The
 # browser counts the clicks in "detail", which is 0 with the keyboard.
 _NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
@@ -17,7 +20,8 @@ _NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 
 class DeliverableList(ui.column):
     """The deliverables of a job, in the order in which they were added, or that it has none (RF-9). Each has its note,
-    saved on leaving its field (RF-10), and the button that removes it (RF-11).
+    saved on leaving its field (RF-10), the button that removes it (RF-11, which asks first if it has hours) and, below, its work orders with their
+    amounts (RF-21).
 
     A row already drawn is never drawn again: those of the deliverables that are gone are deleted and the new ones are
     added at the end. The click on "Quitar" may arrive before the leaving of the note that was being written in another
@@ -31,7 +35,8 @@ class DeliverableList(ui.column):
         self._job = job
         self._saver = saver
         # Two deliverables with the same data are different keys: they are compared by identity.
-        self._row_of: dict[Deliverable, ui.row] = {}
+        self._row_of: dict[Deliverable, ui.column] = {}
+        self._estimate_of: dict[Deliverable, DeliverableEstimate] = {}
         with self:
             ui.label("Entregables").classes("text-h6")
             self._empty = EmptyState(NO_DELIVERABLES)
@@ -43,6 +48,25 @@ class DeliverableList(ui.column):
         self._job.add_deliverable(deliverable_type)
         self._update_rows()
         self._saver.save()
+
+    def _ask_to_remove(self, deliverable: Deliverable) -> Coroutine[None, None, None] | None:
+        """What the button does. One without hours goes at once: the removal is not left for later. One with hours asks
+        first, and NiceGUI runs what this returns while the dialog waits for its answer.
+
+        The hours just written count too, though the job has not taken them yet: the field sends its text when it is
+        written but its leaving after the click, so the job would still say that there are none (RF-11)."""
+        if not (deliverable.has_hours or self._estimate_of[deliverable].has_written_hours):
+            self._remove(deliverable)
+            return None
+        return self._remove_if_confirmed(deliverable)
+
+    async def _remove_if_confirmed(self, deliverable: Deliverable) -> None:
+        # The dialog hangs from the list, not from the row: if another tab removes the deliverable, the row goes, and the
+        # answer is still taken. Then, if it is already removed, _remove does not remove another one.
+        with self:
+            dialog = ConfirmDialog(REMOVAL_QUESTION.format(name=deliverable.short_name), "Quitar")
+        if await dialog.ask():
+            self._remove(deliverable)
 
     def _remove(self, deliverable: Deliverable) -> None:
         """Remove that deliverable from the job and save it. If it cannot be saved, it is not shown all the same."""
@@ -65,25 +89,33 @@ class DeliverableList(ui.column):
         deliverables = self._job.deliverables
         for gone in self._row_of.keys() - set(deliverables):
             self._row_of.pop(gone).delete()
+            del self._estimate_of[gone]
         with self._rows:
             for deliverable in deliverables:
                 if deliverable not in self._row_of:
                     self._row_of[deliverable] = self._draw(deliverable)
+        # Adding a deliverable may put the work orders of the others in the place the catalog has now (RF-41).
+        for estimate in self._estimate_of.values():
+            estimate.refresh()
         self._empty.set_visibility(not deliverables)
         self._rows.set_visibility(bool(deliverables))
 
-    def _draw(self, deliverable: Deliverable) -> ui.row:
-        with ui.row().classes("items-center") as row:
-            # Wide enough for the longest short name of the sample catalog, so that the notes are in a column.
-            ui.label(deliverable.short_name).classes("w-128")
-            saved_field(
-                "Nota",
-                self._saver,
-                change=lambda note: self._set_note(deliverable, note),
-                current=lambda: deliverable.note,
-                # The browser does not let more be written or pasted.
-            ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
-            ui.button("Quitar").props("flat").on(
-                "click", lambda: self._remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
+    def _draw(self, deliverable: Deliverable) -> ui.column:
+        with ui.column().classes("w-full gap-2") as block:
+            with ui.row().classes("items-center"):
+                # Wide enough for the longest short name of the sample catalog, so that the notes are in a column.
+                ui.label(deliverable.short_name).classes("w-128")
+                saved_field(
+                    "Nota",
+                    self._saver,
+                    change=lambda note: self._set_note(deliverable, note),
+                    current=lambda: deliverable.note,
+                    # The browser does not let more be written or pasted.
+                ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
+                ui.button("Quitar").props("flat").on(
+                    "click", lambda: self._ask_to_remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
+                )
+            self._estimate_of[deliverable] = DeliverableEstimate(
+                self._job, deliverable, self._saver, on_removed=self._update_rows
             )
-        return row
+        return block

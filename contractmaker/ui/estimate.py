@@ -1,0 +1,162 @@
+"""The work orders of a deliverable and their amounts, in the page of a job (RF-21, RF-35)."""
+
+from collections.abc import Callable
+from decimal import Decimal
+from functools import partial
+
+from nicegui import ui
+
+from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.catalog import WorkOrder
+from contractmaker.domain.formats import InvalidHoursError, format_hours, format_rate, parse_hours
+from contractmaker.domain.job import Deliverable, EstimateLine, Job, UnknownDeliverableError
+from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
+from contractmaker.ui.job_saver import JobSaver
+
+NO_WORK_ORDERS = "Este entregable no tiene órdenes de trabajo."
+HOURS_TOO_BIG = "Esas horas son demasiadas: su importe no se puede calcular. Escribe menos."
+COLUMNS = ("Código", "Descripción", "Horas", "Tarifa", "Importe")
+NUMERIC_COLUMNS = COLUMNS[2:]
+# Five columns: the description takes what is left and is split in several lines, and the rest are as wide as their
+# text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
+_GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
+_ROW_IN_THE_GRID = "contents"
+
+
+class EstimateLineRow(ui.element):
+    """A work order of a deliverable, with its code, description, hours, rate and amount, in the grid of its
+    DeliverableEstimate. Its hours are written in a field and saved on leaving it, like the note of a deliverable.
+
+    `change_hours` takes the hours to the job and gives back the line with them, or None if the deliverable is no longer
+    in the job. It raises InvalidQuantityError if the amount cannot be calculated.
+
+    Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
+    page that still shows old hours never undoes a change made in another one (ADR-0016). Leaving it tries again a save
+    that failed (RNF-7).
+
+    Its states are those of the rows of DeliverableEstimate.
+    """
+
+    def __init__(
+        self, line: EstimateLine, saver: JobSaver, change_hours: Callable[[Decimal], EstimateLine | None]
+    ) -> None:
+        super().__init__()
+        self._saver = saver
+        self._change_hours = change_hours
+        self.classes(_ROW_IN_THE_GRID)
+        # The last text the field took from the job or gave to it, which tells whether it has been changed here. The
+        # hours of the job would not tell: another page may have changed them since.
+        self._known = format_hours(line.hours)
+        with self:
+            ui.label(line.work_order.code)
+            ui.label(line.work_order.description)
+            # No hours is an empty field, like any empty datum (docs/interfaz.md, §5).
+            self._hours = HoursField(on_commit=self._leave)
+            self._hours.text = self._known
+            ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
+            self._amount = Amount(line.amount())
+
+    @property
+    def has_written_hours(self) -> bool:
+        """Whether the field has hours other than zero, which the job may not have taken yet: they are taken on leaving
+        the field, and the browser sends that after the click on another button."""
+        try:
+            return parse_hours(self._hours.text) > 0
+        except InvalidHoursError:
+            return False
+        except InvalidQuantityError:
+            # Too many to take, but written.
+            return True
+
+    def _leave(self) -> None:
+        try:
+            self._take(self._hours.text)
+        except InvalidHoursError as error:
+            self._hours.show_error(str(error))
+        except InvalidQuantityError:
+            # What gets here is only too big: the text has already the form of hours, without sign, and not too many
+            # decimals.
+            self._hours.show_error(HOURS_TOO_BIG)
+
+    def _take(self, text: str) -> None:
+        """Take the hours written to the job and save it, if they are not those the field had. Raises InvalidHoursError
+        and InvalidQuantityError, and changes nothing, if they are not valid."""
+        hours = parse_hours(text)
+        # Written another way, "0,50" or "0", but the same hours: nothing changes.
+        if format_hours(hours) == self._known:
+            self._hours.text = self._known
+            self._hours.hide_error()
+            self._saver.retry()
+            return
+        line = self._change_hours(hours)
+        if line is None:
+            # Removed in another tab: its row goes, and with it the field.
+            return
+        self._hours.hide_error()
+        # The job may keep it otherwise than written, "0,50" as "0,5" or "0" as nothing.
+        self._hours.text = self._known = format_hours(line.hours)
+        self._amount.set_value(line.amount())
+        self._saver.save()
+
+
+class DeliverableEstimate(ui.element):
+    """The work orders of a deliverable in a grid of five columns, with their hours, rates and amounts, and the
+    amount of the deliverable at the end. The hours are written in their fields; the amounts and the rates are only
+    read (RF-35).
+
+    When some hours change, only the amount of their work order and that of the deliverable are shown again. The rest is
+    drawn again only when the work orders are not the ones drawn, or not in the same order, which happens when the job
+    puts them in the place the catalog has now (RF-41): see refresh().
+
+    `on_removed` is called when the job has no longer the deliverable, because another tab has removed it.
+
+    States (in the state catalog): "con horas", "sin horas", "sin órdenes".
+    """
+
+    def __init__(self, job: Job, deliverable: Deliverable, saver: JobSaver, on_removed: Callable[[], None]) -> None:
+        super().__init__()
+        self.classes(_GRID)
+        self._job = job
+        self._deliverable = deliverable
+        self._saver = saver
+        self._on_removed = on_removed
+        self._drawn: tuple[WorkOrder, ...] | None = None
+        self._rows: list[EstimateLineRow] = []
+        self.refresh()
+
+    @property
+    def has_written_hours(self) -> bool:
+        """Whether any of its fields has hours other than zero written, taken by the job or not yet."""
+        return any(row.has_written_hours for row in self._rows)
+
+    def refresh(self) -> None:
+        """Draw the grid again if the work orders of the deliverable, or their order, are not those drawn."""
+        lines = self._deliverable.estimate_lines
+        work_orders = tuple(line.work_order for line in lines)
+        if work_orders == self._drawn:
+            return
+        self._drawn = work_orders
+        self._rows = []
+        self.clear()
+        with self:
+            if lines:
+                for column in COLUMNS:
+                    # Over their values: the numbers go to the right (docs/interfaz.md, §5).
+                    ui.label(column).classes("text-muted text-right" if column in NUMERIC_COLUMNS else "text-muted")
+                for line in lines:
+                    self._rows.append(
+                        EstimateLineRow(line, self._saver, partial(self._change_hours, line.work_order.code))
+                    )
+            else:
+                EmptyState(NO_WORK_ORDERS).classes("col-span-5")
+            ui.label("Importe del entregable").classes("col-span-4 text-right")
+            self._amount = Amount(self._deliverable.amount(), bold=True)
+
+    def _change_hours(self, code: str, hours: Decimal) -> EstimateLine | None:
+        try:
+            self._job.set_hours(self._deliverable, code, hours)
+        except UnknownDeliverableError:
+            self._on_removed()
+            return None
+        self._amount.set_value(self._deliverable.amount())
+        return next(line for line in self._deliverable.estimate_lines if line.work_order.code == code)

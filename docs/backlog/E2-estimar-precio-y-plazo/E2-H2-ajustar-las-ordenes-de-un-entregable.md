@@ -22,7 +22,7 @@
 **CUANDO** el diseñador le añade la 150-102 \
 **ENTONCES** el entregable muestra la 150-102 «Modelado mobiliario – Modelado ortogonal», sin horas, a 22,00 €/h y con 0,00 €
 
-**CA-3 — Las órdenes de un entregable se ordenan por código** \
+**CA-3 — Las órdenes de un entregable van en el orden del catálogo** \
 **DADO** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con sus órdenes habituales \
 **CUANDO** el diseñador le añade la 150-102 y, después, la 130-102 \
 **ENTONCES** el entregable muestra primero la 130-102, después de la 140-100 a la 140-111 y, al final, la 150-102
