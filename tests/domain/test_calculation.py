@@ -218,3 +218,12 @@ def test_the_sum_of_amounts_is_exact_and_zero_without_amounts() -> None:
     """RF-17, ADR-0012: it adds without rounding again, and nothing to add is a zero with its two decimals."""
     assert str(sum_amounts([Decimal("7.43"), Decimal("7.43")])) == "14.86"
     assert str(sum_amounts([])) == "0.00"
+
+
+def test_a_sum_that_would_lose_a_cent_is_rejected_even_with_negative_amounts() -> None:
+    """RF-17, RNF-3, ADR-0012: the guarantee does not depend on the sign. The exact sum of these amounts is
+    99999999999999999999999999,01, and a Decimal that rounded its partial sums would give ...99,00."""
+    amounts = [Decimal("99999999999999999999999999.99"), Decimal("0.02"), Decimal("-1.00")]
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        sum_amounts(amounts)

@@ -65,10 +65,18 @@ def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
 def sum_amounts(amounts: Iterable[Decimal]) -> Decimal:
     """Sum of amounts that are already rounded to the cent, which is not rounded again (RF-17).
 
-    No amount is negative, so if the sum fits with its cents no partial sum lost a digit. Raises InvalidQuantityError if
-    it does not fit.
+    Raises InvalidQuantityError if the sum does not fit with its cents, or if adding the amounts would round a partial
+    sum and lose a cent, whatever their signs.
     """
-    return _fit_to_cent(sum(amounts, round_to_cent(Decimal(0))))
+    # Outside the context: the amounts may be calculated while they are read, and rounding them is expected.
+    values = list(amounts)
+    with localcontext() as context:
+        context.traps[Inexact] = True
+        try:
+            total = sum(values, round_to_cent(Decimal(0)))
+        except Inexact:
+            raise InvalidQuantityError(_TOO_BIG) from None
+    return _fit_to_cent(total)
 
 
 def _fit_to_cent(value: Decimal) -> Decimal:

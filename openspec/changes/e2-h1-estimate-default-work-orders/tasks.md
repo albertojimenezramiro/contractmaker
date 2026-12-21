@@ -91,7 +91,7 @@ commit salvo que cambien ficheros.
   (hallazgo AR-4 de la segunda revisión; RF-14). Test en `tests/domain/test_job.py` (RF-14)
   con dos líneas de la 140-110 y con la misma orden en dos entregables, que sí vale. Se
   verifica con `./tests.sh` en verde.
-- [ ] 1.12 Hacer que `sum_amounts` no pierda un céntimo en silencio con importes negativos,
+- [x] 1.12 Hacer que `sum_amounts` no pierda un céntimo en silencio con importes negativos,
   sumando con la trampa `Inexact` (hallazgo AR-5 de la segunda revisión; RNF-3, ADR-0012).
   Test en `tests/domain/test_calculation.py` con `99999999999999999999999999.99`, `0.02` y
   `-1.00`, que da `InvalidQuantityError`. Se verifica con `./tests.sh` en verde.
