@@ -195,7 +195,7 @@ commit salvo que cambien ficheros.
       en 0,00 € hasta E2-H3, que repite la medición.
     - N-FUN-1: los scenarios de `job-storage` de T2 tienen su test; los de dos pestañas son de T4.
       N-FUN-2: al terminar la historia.
-    - P-1: la integración continua tras el push.
+    - P-1: la integración continua pasó tras el push (`checks` y `browser`, 21/12/2026).
 
 ## 3. E2-H1.T3 · Ver las órdenes de cada entregable
 
@@ -215,9 +215,39 @@ commit salvo que cambien ficheros.
 - [x] 3.3 Añadir al test de `tests/browser` sin desplazamiento horizontal un encargo con un
   entregable con sus 12 órdenes (RNF-9, C-UI-3). Se verifica con `./tests-browser.sh` en
   verde.
-- [ ] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-1, CA-2, CA-7 y CA-10; con `./components.sh`, los
   estados de `DeliverableEstimate`, `DeliverableList` y `JobPage`.
+  - Comprobado el 21/12/2026, con 656 tests en `./tests.sh`, 6 en `./tests-browser.sh` y todos
+    los commits con el ámbito `E2-H1.T3`:
+    - A mano, con `./start.sh` y Chrome a 1366 × 768 y un catálogo propio (la planta con corte
+      superior con la 140-110 y la 140-100): CA-1, un entregable nuevo trae las 12 órdenes, en
+      orden, sin horas y a 0,00 €, y quedan guardadas y se ven al volver a abrir; CA-2, la planta
+      con corte superior trae solo la 140-100 y la 140-110; CA-7, con las horas de la «Perspectiva
+      baño 4K» la 140-110 muestra «8 h», «7,00 €/h» y «56,00 €» y el entregable 117,60 €; CA-10,
+      los únicos campos de la página son los de los datos, la nota, el tipo de entregable y las
+      casillas de la documentación. Un entregable guardado antes de las órdenes dice «Este entregable
+      no tiene órdenes de trabajo.» y sale a 0,00 €. No hay desplazamiento horizontal. El importe del
+      entregable queda bajo la columna «Importe» (AR-3).
+    - Con `./components.sh` se miraron los estados de `DeliverableEstimate` y de `DeliverableList`; los
+      de `JobPage` los abre `test_every_state_of_the_catalog_opens`. `EstimateLineRow` no tiene
+      estados propios: son los de las filas de `DeliverableEstimate` (guía de interfaz, §4).
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
+    - P-3: una revisión adversarial, FAIL por un Blocker; informe en
+      `reports/2026-12-21-adversarial-review-E2-H1.T3.md`. Sus tres hallazgos (AR-1, un Blocker;
+      AR-2, un Major, y AR-3, un Minor) están corregidos con la aprobación del usuario.
+    - P-4: cada tarea tiene su commit; las tres correcciones de la revisión llevan el suyo.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: «Importe» y «Tarifa» están en el glosario, y «Código», «Descripción» y «Horas» son los
+      nombres corrientes de las columnas, no términos nuevos del dominio; en el código,
+      `EstimateLine`, `estimate_lines` y `position` ya estaban.
+    - C-UI-1: textos en castellano, importes como «56,00 €», tarifas como «7,00 €/h» y horas con
+      coma. C-UI-2: `tests/ui/test_estimate.py` y los de `test_job_page.py`. C-UI-3: el test de
+      `tests/browser`. C-UI-4: ningún color literal. C-UI-5: los estados están en el catálogo y el
+      test que los compara pasa. C-UI-6: lista de revisión manual pasada sobre esos estados.
+    - N-FUN-1: los scenarios de interfaz de `estimates` que cierra T3 tienen su test; los de escribir
+      horas son de T4 y el de confirmar, de T5. N-FUN-2: CA-1, CA-2, CA-7 y CA-10, a mano arriba.
+    - P-1: la integración continua tras el push.
 
 ## 4. E2-H1.T4 · Escribir las horas
 
