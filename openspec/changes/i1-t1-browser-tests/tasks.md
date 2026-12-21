@@ -42,7 +42,7 @@ código en inglés, con tipos y con Ruff.
 - [x] 1.8 Documentar cómo se ejecutan estos tests en la §1.4 del `README.md` (requisito y
   comando) y en «Comandos» de `CLAUDE.md` (C-ENT-3). Se verifica con: el comando
   documentado, ejecutado tal cual desde un clon limpio de la rama, hace lo que dice.
-- [ ] 1.9 Comprobar con mutantes que los tests fallan por el motivo que dicen, sin dejar
+- [x] 1.9 Comprobar con mutantes que los tests fallan por el motivo que dicen, sin dejar
   commit: quitar el filtro del segundo clic de «Quitar» (falla el del doble clic); una
   etiqueta ancha en la página del encargo (falla el del desplazamiento); intercambiar día y
   mes en `parse_date` (falla el del idioma); un mutante que haga perder el foco a la

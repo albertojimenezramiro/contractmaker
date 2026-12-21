@@ -48,3 +48,22 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
 
 Sí, sobre los commits del ticket: no entrega funcionalidad, pero tiene código de entorno
 que puede romper la integración continua, y sus tests se prueban con mutantes.
+
+## Notas de la implementación
+
+### Mutantes (tarea 1.9, 21/12/2026)
+
+Cada mutante es una copia de `contractmaker/` montada sobre la de la imagen `browser`, sin
+tocar el repositorio; se ejecutó solo el test que corresponde.
+
+| Mutante | Test que falla | Mensaje |
+|---|---|---|
+| Quitar el filtro del segundo clic de «Quitar» (`js_handler=_NOT_THE_SECOND_CLICK`) | el del doble clic | quedan 4 «Quitar» en vez de 5 |
+| Una etiqueta de 400 caracteres sin saltos en la página del encargo | el del desplazamiento | `/encargo/20260031: scrollWidth 2816 > clientWidth 1366` |
+| Intercambiar día y mes en `parse_date` | el del navegador en inglés | `2027-05-02 != 2027-02-05` |
+| Recrear la casilla al marcarla, en el mismo sitio | el del teclado | `document.activeElement` ya no es una casilla (`None == 'checkbox'`) |
+| `console.error('boom from the page')` en la página del encargo | el del teclado, que la visita | error al cerrar el test: `['boom from the page'] == []` |
+
+- El teclado sí tiene mutante: el que ADR-0021 dejaba como no comprobado.
+- Un error de consola sale como `ERROR` del test al cerrarse (`1 passed, 1 error`), no como
+  `FAILED`. El código de salida del script es distinto de 0 igualmente.
