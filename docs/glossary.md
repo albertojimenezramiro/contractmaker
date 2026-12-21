@@ -374,10 +374,12 @@ la tarifa* (salvo en el texto fijo del contrato, que conserva esa forma).
 
 ### Retoque
 
-Cambio que hay que hacer a mano en el contrato en PDF, fuera de la herramienta, para que
-diga lo que pidió el cliente. Por ejemplo, una fecha que sale como número, o un
-entregable que falta. También lo es tener que editar un fichero del catálogo durante una
-oferta porque no cubría lo pedido. No lo es lo que el MVP deja fuera a propósito.
+Corrección que hay que hacer fuera de la herramienta para que el contrato de una oferta
+concreta diga lo acordado con el cliente: a mano en el PDF, o en un fichero del catálogo
+o en el texto del contrato solo para esa oferta. Por ejemplo, una fecha que sale como
+número, un importe mal calculado o un entregable que falta. No lo es un cambio que el
+diseñador quiere para todos los contratos a partir de entonces, ni lo que el MVP deja
+fuera a propósito.
 
 **No confundir con:** un cambio hecho dentro de la herramienta antes de generar el PDF o
 volviendo a generarlo, que no es un retoque.

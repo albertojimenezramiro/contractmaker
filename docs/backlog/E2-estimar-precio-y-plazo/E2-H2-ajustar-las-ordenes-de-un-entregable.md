@@ -2,8 +2,7 @@
 
 **Épica**: E2 - Estimar el precio y el plazo de cada entregable \
 **Job**: JTBD-3 \
-**RF**: RF-14, RF-42 \
-**Pendiente de incorporar al PRD**: H-56, H-57
+**RF**: RF-14, RF-42
 
 ## Historia
 
@@ -31,8 +30,7 @@
 **CA-4 — Se puede elegir cualquiera de las 29 órdenes del catálogo, agrupadas en sus 7 categorías** \
 **DADO** que la herramienta se arranca por primera vez, sin configurar nada \
 **CUANDO** el diseñador va a añadir una orden a un entregable del encargo 20260031 \
-**ENTONCES** puede elegir entre las 29 órdenes de la hoja de presupuesto, agrupadas en las categorías 100, 110, 120, 130, 140, 150 y 160, cada una con el código, la descripción y la tarifa de la hoja \
-**Y** «Presupuestos – presupuesto para futuro cliente» tiene el código 110-101
+**ENTONCES** puede elegir entre las 29 órdenes de la plantilla de presupuesto, agrupadas en las categorías 100, 110, 120, 130, 140, 150 y 160, cada una con el código, la descripción y la tarifa de la plantilla
 
 **CA-5 — Una categoría no se puede estimar** \
 **DADO** que el encargo 20260031 tiene un entregable \

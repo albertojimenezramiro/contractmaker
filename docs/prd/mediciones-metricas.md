@@ -6,7 +6,7 @@ preparadas con la herramienta. De estos datos salen [M-1](prd.md#m-1--preparar-u
 (tiempo de preparar una oferta), [M-2](prd.md#m-2--los-contratos-salen-sin-retoques)
 (contratos que salen sin retoques) y RNF-2 (uso sin instrucciones), y se resuelve PA-3
 (línea base real). Las peticiones las escriben otras personas, para que el diseñador no
-prepare ofertas para encargos que él mismo ha imaginado. La revisión es en marzo de 2027.
+prepare ofertas para encargos que él mismo ha imaginado. La revisión es en abril de 2027.
 
 Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 
@@ -21,6 +21,8 @@ Resumen de la definición de M-1, para tenerlo delante con el cronómetro:
 - **Cuenta** duplicar el bloque de cada entregable en LibreOffice, o añadir el entregable
   en la herramienta. Escribir horas, quitar las órdenes que sobran y añadir las que faltan
   queda dentro de la pausa.
+- **Orden:** con la herramienta, añadir todos los entregables, con sus notas, antes de
+  poner las órdenes del primero. Si no se sigue ese orden, se apunta en la medición.
 - **Termina** cuando el PDF está listo para enviar: revisado y sin nada que cambiar.
 - **Correcciones:** si al revisar el PDF hay que cambiar algo y volver a generarlo, ese
   tiempo cuenta.
@@ -72,6 +74,8 @@ Ninguna.
 | Fecha | 26/11/2026 |
 | Tiempo con pausa (min) | 53 |
 | Tiempo total, sin pausas (min) | 62 |
+| Número de entregables | se rellena al repetir el encargo con la herramienta |
+| Tipos de documentación | se rellena al repetir el encargo con la herramienta |
 | Número de correcciones | 0 |
 | Consultas a documentación | 5 |
 | Fallos de combinación de correspondencia (y tiempo aproximado) | no cogía el fichero de datos (5 minutos) |
@@ -93,6 +97,8 @@ actualizaciones del software con respecto a cuando se hizo la guía.
 | Tiempo con pausa (min) | |
 | Tiempo total, sin pausas (min) | |
 | Consultas a documentación (RNF-2) | |
+| Número de entregables | |
+| Tipos de documentación | |
 | Número de correcciones | |
 | Retoques fuera de la herramienta (y motivo) | |
 
@@ -137,6 +143,8 @@ Respuestas de LFF el 25/11/2026:
 | Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Consultas a documentación (RNF-2) | |
+| Número de entregables | |
+| Tipos de documentación | |
 | Número de correcciones | |
 | Retoques fuera de la herramienta (y motivo) | |
 
@@ -180,6 +188,8 @@ Respuestas de LFF el 25/11/2026:
 | Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Consultas a documentación (RNF-2) | |
+| Número de entregables | |
+| Tipos de documentación | |
 | Número de correcciones | |
 | Retoques fuera de la herramienta (y motivo) | |
 
@@ -222,6 +232,8 @@ Respuestas de LFF el 26/11/2026:
 | Días desde la oferta anterior con la herramienta | |
 | Tiempo con pausa (min) | |
 | Consultas a documentación (RNF-2) | |
+| Número de entregables | |
+| Tipos de documentación | |
 | Número de correcciones | |
 | Retoques fuera de la herramienta (y motivo) | |
 
@@ -231,11 +243,12 @@ Respuestas de LFF el 26/11/2026:
 
 ## Resumen de resultados
 
-Se rellena en la revisión de marzo de 2027.
+Se rellena en la revisión de abril de 2027.
 
 | Comprobación | Umbral | Resultado | ¿Cumple? |
 |---|---|---|---|
 | M-1: media con pausa de los 4 encargos con la herramienta | Objetivo ≤ 1/3 de la línea base con pausa; abandono ≥ 2/3 | | |
+| M-1: minutos con pausa por entregable (si la media de entregables difiere de la línea base) | Objetivo ≤ 1/3 de la línea base por entregable; abandono ≥ 2/3 | | |
 | M-1: condición adicional, tiempo total del Encargo 1 | Con la herramienta ≤ con LibreOffice | | |
 | M-1: separación entre ofertas | ≥ 2 semanas, y al menos una tras un mes sin preparar ofertas con la herramienta | | |
 | M-2: contratos con retoques fuera de la herramienta | Objetivo 0 de 4; abandono 2 o más de 4 | | |

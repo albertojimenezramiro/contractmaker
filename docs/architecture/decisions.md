@@ -10,7 +10,7 @@ decisión está en su ADR.
 
 | Id | Factor | Origen |
 |---|---|---|
-| F-1 | Una sola persona desarrolla, con Claude Code, y el MVP tiene que estar medido antes de marzo de 2027 | Restricción del PRD (plazo, una sola persona), Equipo |
+| F-1 | Una sola persona desarrolla, con Claude Code, y el MVP tiene que estar medido antes de abril de 2027 | Restricción del PRD (plazo, una sola persona), Equipo |
 | F-2 | Semilla de un producto real: que se pueda mantener y ampliar | Horizonte |
 | F-16 | Código en clases con responsabilidades separadas: interfaz por componentes reutilizables, dominio y persistencia aislados | Equipo |
 | F-3 | El equipo domina Python (lo más reciente) y C++ con Qt/QML | Equipo |

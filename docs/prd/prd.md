@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 13/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 21/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -348,8 +348,10 @@ El sistema debe conservar todos los datos de cada encargo al cerrar la herramien
 volver a abrirla, sin que el diseñador tenga que hacer ninguna acción de guardado.
 
 - **Aceptación:** después de cerrar y volver a abrir la herramienta, un encargo muestra
-  exactamente los mismos datos que tenía. Tras cambiar un dato y cerrar la herramienta
-  sin hacer nada más, el cambio sigue ahí.
+  exactamente los mismos datos que tenía. Con la herramienta arrancada de la forma
+  documentada, tras confirmar un cambio (RNF-7) y cerrarla sin hacer nada más, el
+  cambio sigue ahí. Cerrar la herramienta es cerrar su ventana del navegador o pararla,
+  también de forma inesperada.
 - **Traza:** Sirve a: JTBD-4.
 
 ### RF-5 — Lista de encargos
@@ -517,15 +519,17 @@ la del catálogo.
 ### RF-16 — Cambiar la tarifa de una orden en un encargo (Should)
 
 El sistema debe permitir cambiar la tarifa de una orden dentro de un encargo, sin que
-cambie el catálogo ni los demás encargos. La tarifa admite hasta 2 decimales. El cambio
-se aplica a esa orden en todos los
+cambie el catálogo ni los demás encargos. La tarifa es un importe por hora mayor o igual
+que 0, con hasta 2 decimales. El cambio se aplica a esa orden en todos los
 entregables del encargo, aunque se haga desde uno solo, y a los entregables a los que
 se añada después.
 
 - **Aceptación:** un encargo tiene la 140-100 a 22 €/h en dos entregables. Al cambiar su
   tarifa a 30 €/h en uno de ellos, los dos pasan a 30 €/h y el encargo recalcula sus
   importes; si después se añade la 140-100 a un tercer entregable, entra a 30 €/h. Otro
-  encargo con la misma orden sigue a 22 €/h.
+  encargo con la misma orden sigue a 22 €/h. Una tarifa negativa o con más de 2
+  decimales no se acepta, y la orden conserva la anterior; una de 0 €/h se acepta. Si se
+  quita la 140-100 de los tres entregables y se vuelve a añadir, entra a 22 €/h.
 - **Traza:** Sirve a: JTBD-3.
 
 ### RF-17 — Importes del presupuesto
@@ -557,8 +561,10 @@ El sistema debe calcular el plazo de realización como el total de horas del enc
 dividido entre 8 y redondeado hacia arriba, expresado en días laborables. En un encargo
 urgente se puede sustituir por un valor manual (RF-38).
 
-- **Aceptación:** 33,2 h dan 5 días laborables y 32 h dan 4.
+- **Aceptación:** 33,2 h dan 5 días laborables, 32 h dan 4 y un encargo sin horas da 0.
 - **Traza:** Sirve a: JTBD-3. Principio: Lo que se puede calcular, se calcula.
+- **Motivo:** un plazo de 0 días nunca llega al contrato, porque para generar el PDF
+  cada entregable debe tener más de 0 horas (RF-22).
 
 ### RF-19 — Plazo de cambios calculado
 
@@ -572,7 +578,8 @@ el encargo es urgente.
 ### RF-20 — Ajustar a mano el plazo de cambios (Should)
 
 En un encargo no urgente, el sistema debe permitir sustituir el plazo de cambios
-calculado por un valor manual y volver al automático. Mientras está en automático, se
+calculado por un valor manual, un número entero de días laborables mayor o igual que 1,
+y volver al automático. Mientras está en automático, se
 recalcula al momento cada vez que cambian las horas o la urgencia. Si se pone un valor
 manual, se queda fijo hasta que el diseñador vuelva al automático, y en ese momento se
 recalcula. Marcar el encargo como urgente no borra el valor manual: mientras es urgente
@@ -582,7 +589,9 @@ el plazo de cambios es 0, y al desmarcarlo vuelve el valor manual.
   8 a 10 días. Con un valor manual de 7 días, al añadir horas el plazo sigue en 7, y al
   volver al automático sale el doble del de realización. En un encargo urgente no se
   puede poner un valor manual. Con un valor manual de 7 días, al marcar urgente pasa a 0
-  y al desmarcarlo vuelve a 7.
+  y al desmarcarlo vuelve a 7. Un valor de 0 días, negativo o con decimales no se
+  acepta, y el plazo conserva el anterior. El mínimo solo se aplica al valor manual: en
+  automático, un encargo sin horas tiene 0 días de cambios (RF-18, RF-19).
 - **Traza:** Sirve a: JTBD-4.
 
 ### RF-21 — Desglose de la estimación
@@ -590,11 +599,16 @@ el plazo de cambios es 0, y al desmarcarlo vuelve el valor manual.
 El sistema debe mostrar, para cada entregable, sus órdenes con código, descripción,
 horas, tarifa e importe, y el importe del entregable. Para el encargo debe mostrar el
 total de horas, los plazos, el subtotal, el recargo por urgencia si lo hay, el IVA, el
-total y los pagos.
+total y los pagos. Las órdenes de cada entregable aparecen siempre ordenadas por
+código, sea cual sea el orden en que se añadieron.
 
 - **Aceptación:** todos esos datos se pueden ver dentro del propio encargo, sin generar
-  el PDF.
+  el PDF. Si a una «Perspectiva peatonal interior» con sus órdenes habituales se le
+  añaden la 150-102 y después la 130-102, la 130-102 aparece la primera y la 150-102 la
+  última.
 - **Traza:** Sirve a: JTBD-3.
+- **Motivo:** es el orden de la hoja de presupuesto, y así una orden quitada y vuelta a
+  añadir recupera su sitio.
 
 ### RF-37 — Recargo por urgencia
 
@@ -613,14 +627,16 @@ subtotal, redondeado como dice RF-17. Si no es urgente, no hay recargo.
 ### RF-38 — Ajustar a mano el plazo de realización de un encargo urgente
 
 En un encargo urgente, el sistema debe permitir sustituir el plazo de realización
-calculado por un valor manual en días laborables, y volver al calculado. En un encargo
+calculado por un valor manual, un número entero de días laborables mayor o igual que 1,
+y volver al calculado. En un encargo
 no urgente no se puede. Desmarcar urgente no borra el valor manual: mientras no es
 urgente se usa el calculado, y al volver a marcarlo vuelve el valor manual.
 
 - **Aceptación:** un encargo urgente de 33,2 h muestra 5 días; con un valor manual de 3
   días, el contrato muestra 3 días laborables. En un encargo no urgente no se puede poner
   un valor manual. Con un valor manual de 3 días, al desmarcar urgente muestra los 5
-  calculados y al volver a marcarlo vuelve a 3.
+  calculados y al volver a marcarlo vuelve a 3. Un valor de 0 días, negativo o con
+  decimales no se acepta, y el plazo conserva el anterior.
 - **Traza:** Sirve a: JTBD-2.
 - **Motivo:** en un urgente las horas no cambian; lo que cambia es cuántas horas al día
   dedica el diseñador, y eso depende de su carga de trabajo y de su situación.
@@ -659,19 +675,20 @@ encargo. Después, el diseñador puede copiarlo donde quiera, fuera de la herram
   «Pérez/Hijos», el fichero se llama «20260025 - Pérez-Hijos.pdf».
 - **Traza:** Sirve a: JTBD-1.
 
-### RF-24 — Datos del encargo en el contrato
+### RF-24 — Datos del encargo y del diseñador en el contrato
 
 El contrato debe mostrar, en los mismos sitios que la plantilla actual, el texto fijo de
-la plantilla con estos datos del encargo:
+la plantilla con estos datos del encargo y del diseñador:
 
 - cliente, proyecto, número y fecha del contrato;
 - importe total, anticipo y último pago;
 - fecha de comienzo;
 - plazo de realización y plazo de cambios;
-- validez del presupuesto.
+- validez del presupuesto;
+- nombre, email e IBAN del diseñador.
 
 - **Aceptación:** en un PDF generado no queda ningún dato sin sustituir, y cada uno
-  coincide con el del encargo.
+  coincide con el del encargo o con el del diseñador.
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
 
 ### RF-25 — Entregables en el contrato
@@ -786,8 +803,8 @@ ficheros propios, fuera del repositorio.
 
 - **Aceptación:** al arrancar la herramienta de la forma documentada sin configurar
   nada, se puede generar un PDF completo con los datos y la firma de ejemplo. Si se
-  cambia el IBAN en su fichero desde el equipo del diseñador,
-  cualquier PDF generado después de reiniciar la herramienta muestra el IBAN nuevo. Si
+  cambian el nombre, el email y el IBAN en su fichero desde el equipo del diseñador,
+  cualquier PDF generado después de reiniciar la herramienta muestra los tres nuevos. Si
   se cambia el nombre corto de un tipo de entregable, lo muestran los entregables de ese
   tipo que se añadan después; los ya añadidos conservan el anterior (RF-39).
 - **Traza:** Habilitador de RF-24, RF-28, RF-30, RF-32, RF-41.
@@ -800,7 +817,8 @@ vez en un encargo, debe tomar su descripción y su tarifa del catálogo en ese m
 quedan fijadas para ese encargo: si se añade la misma orden a otro entregable del
 encargo, entra con la descripción y la tarifa fijadas, o con la negociada si se cambió
 (RF-16). Si se quita esa orden de todos los entregables del encargo, lo fijado se
-olvida, y si vuelve a entrar toma otra vez los valores del catálogo. Cambiar o borrar
+olvida, también la tarifa negociada, y si vuelve a entrar toma otra vez los valores del
+catálogo. Cambiar o borrar
 después algo del catálogo no cambia lo que ya se había añadido. Los datos del diseñador
 no se conservan: se toman siempre del fichero actual (RF-33).
 
@@ -811,6 +829,9 @@ no se conservan: se toman siempre del fichero actual (RF-33).
   catálogo un tipo de entregable que usa un encargo, ese encargo conserva el
   entregable con su descripción y genera el PDF igual.
 - **Traza:** Sirve a: JTBD-2. Habilitador de RF-40.
+- **Motivo:** olvidar lo fijado es la opción más sencilla. Al volver a añadir la orden,
+  su tarifa se ve en el desglose (RF-21), y quitar un entregable con horas ya pide
+  confirmación.
 
 ### Requisitos negativos
 
@@ -847,7 +868,9 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 
 - **Atributo:** eficiencia.
 - **Métrica:** minutos desde que se crea el encargo hasta tener el PDF guardado, con el
-  cronómetro parado mientras se ponen las órdenes y las horas de los entregables.
+  cronómetro parado como en M-1: desde que se empiezan a poner las órdenes del primer
+  entregable hasta que están puestas todas las horas, después de añadir todos los
+  entregables.
 - **Umbral:** 10 minutos o menos.
 - **Condición:** el encargo 20240024 (3 entregables y unas 30 órdenes), con sus órdenes y
   horas, para que la prueba se pueda repetir.
@@ -992,10 +1015,13 @@ del presupuesto que no son entregables (PA-6).
   Cuenta duplicar el bloque de cada entregable en LibreOffice, que trae las órdenes
   habituales de su categoría, o añadir el entregable en la herramienta, que trae las
   de su tipo (RF-41). Escribir las horas, quitar las órdenes que sobran y añadir las
-  que faltan queda dentro de la pausa en los dos flujos. Termina cuando el PDF está
-  listo para enviar: revisado y sin nada que cambiar. Si al revisarlo hay que corregir
-  algo en la herramienta y volver a generarlo, ese tiempo cuenta. Los retoques fuera
-  de la herramienta no cuentan aquí, porque los cuenta M-2.
+  que faltan queda dentro de la pausa en los dos flujos. Con la herramienta se añaden
+  todos los entregables, con sus notas, antes de empezar a poner las órdenes del
+  primero, igual que en LibreOffice se duplican todos los bloques antes de estimar; así,
+  dentro de la pausa solo se ponen órdenes y horas, en los dos flujos. Termina cuando el
+  PDF está listo para enviar: revisado y sin nada que cambiar. Si al revisarlo hay que
+  corregir algo en la herramienta y volver a generarlo, ese tiempo cuenta. Los retoques
+  fuera de la herramienta no cuentan aquí, porque los cuenta M-2.
 - **Población:** el diseñador, preparando 4 ofertas nuevas `[SUPUESTO]`. Cada una sale
   de una petición escrita en texto libre antes de preparar la oferta, sin entregables,
   órdenes ni horas decididas de antemano. Las 4 peticiones las escriben otras personas,
@@ -1004,7 +1030,7 @@ del presupuesto que no son entregables (PA-6).
   peticiones de otras personas, las que falten las escribe el diseñador a partir de los
   contratos del registro que no tienen ejemplo completo (no del 20230023 ni del
   20240024), como las habría hecho aquel cliente.
-- **Ventana temporal:** desde que el MVP esté terminado hasta marzo de 2027, con al
+- **Ventana temporal:** desde que el MVP esté terminado hasta abril de 2027, con al
   menos 2 semanas entre una oferta y la siguiente, y al menos una oferta tras un mes sin
   usar la herramienta `[SUPUESTO]`. «Sin usar la herramienta» es sin preparar ofertas
   con ella: construirla, corregirla o probarla no cuenta como uso, porque no ejercita el
@@ -1025,12 +1051,18 @@ del presupuesto que no son entregables (PA-6).
   base con pausa, es decir, 17,7 minutos o menos.
 - **Umbral de abandono:** media con pausa igual o mayor que 2/3 de la línea base con
   pausa, es decir, ahorrar menos de un tercio del tiempo: 35,3 minutos o más.
+- **Comparación por entregable:** si la media de entregables de las 4 ofertas no es
+  la de la línea base, se comparan también los minutos con pausa por entregable, con
+  los mismos umbrales. Si las dos comparaciones no dan el mismo resultado, M-1 se trata
+  como si cayera entre los umbrales.
 - **Fuente:** cronómetro manual.
-- **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
+- **Responsable y fecha de revisión:** el diseñador, abril de 2027.
 - **Se podrá medir:** hay que tener escritas las 4 peticiones antes de empezar y
   cronometrar, parando durante la estimación; en la oferta repetida se mide además el
-  tiempo total. Al dejar fuera ese tiempo, la medida no depende de lo
-  complejo que sea el encargo, y se puede comparar con la línea base.
+  tiempo total. Al dejar fuera ese tiempo, la medida depende menos de lo complejo que
+  sea el encargo, pero no deja de depender: añadir los entregables, sus notas y la
+  documentación crece con su número. Por eso cada medición apunta su número de
+  entregables y de tipos de documentación.
 - **Si cae entre los umbrales:** apuntar en qué paso se va el tiempo, corregirlo y
   repetir la medida con otra oferta.
 - **Si llega al abandono:** la herramienta no ahorra tiempo suficiente para justificar
@@ -1042,10 +1074,13 @@ del presupuesto que no son entregables (PA-6).
 - **Mide:** JTBD-2
 - **Definición:** contratos en los que hay que corregir algo fuera de la herramienta
   antes de enviarlos, por ejemplo una cláusula que no aplica, un dato que no coincide con
-  el encargo, o un entregable o documento que falta o sobra. No cuenta como retoque
-  añadir lo que el MVP deja fuera a propósito (no-alcance), como separar en su propia
-  línea la maqueta o el mobiliario cargados a un entregable: el contrato que cumple lo
-  pactado para el MVP es válido tal como sale.
+  el encargo, o un entregable o documento que falta o sobra. Un retoque es una corrección
+  para que esa oferta diga lo acordado; no lo es un cambio que el diseñador quiere para
+  todos los contratos a partir de entonces (otra redacción, una cláusula nueva, otra
+  forma de prestar el servicio), aunque lo haga durante una oferta. Tampoco cuenta como
+  retoque añadir lo que el MVP deja fuera a propósito (no-alcance), como separar en su
+  propia línea la maqueta o el mobiliario cargados a un entregable: el contrato que
+  cumple lo pactado para el MVP es válido tal como sale.
 - **Población:** los 4 contratos de M-1.
 - **Ventana temporal:** la misma que M-1.
 - **Línea base:** 1 de 2 contratos de referencia con error: la cláusula de urgencias en
@@ -1058,13 +1093,15 @@ del presupuesto que no son entregables (PA-6).
   sus aclaraciones (`docs/prd/mediciones-metricas.md`). Lo que se corrige dentro de la
   herramienta es una corrección y cuenta en el tiempo de M-1; lo que solo se puede
   corregir fuera es un retoque de M-2.
-- **Responsable y fecha de revisión:** el diseñador, marzo de 2027.
+- **Responsable y fecha de revisión:** el diseñador, abril de 2027.
 - **Se podrá medir:** basta una lista de comprobación. RF-24 a RF-28 dicen qué tiene que
   cuadrar, pero cuenta cualquier retoque, aunque su motivo no esté previsto en ningún
   requisito (una petición que los catálogos no cubren, una nota que no cabe, una
   cláusula que no encaja), salvo lo que deja fuera el no-alcance. También cuenta como
-  retoque tener que editar un fichero del catálogo durante una oferta para cubrir lo
-  pedido, porque muestra que el catálogo no lo cubría.
+  retoque editar un fichero del catálogo o el texto del contrato solo para cubrir lo
+  pedido en esa oferta. Si el cambio se queda para las siguientes, no cuenta. La
+  pregunta es si la herramienta obligó a corregir algo que con LibreOffice no habría
+  hecho falta.
 - **Si cae entre los umbrales:** con 1 de 4, corregir la causa y repetir con otra
   oferta.
 - **Si llega al abandono:** con 2 o más contratos retocados fuera, elegir no basta y
@@ -1078,7 +1115,7 @@ del presupuesto que no son entregables (PA-6).
 - **Proyecto final del máster IA4Devs.** Se evaluarán la documentación, el código, la
   funcionalidad, los prompts, el arnés y los tests, así que todo eso tiene que estar en
   el repositorio. Origen: el diseñador.
-- **Plazo.** Las métricas se revisan en marzo de 2027, así que el MVP tiene que estar
+- **Plazo.** Las métricas se revisan en abril de 2027, así que el MVP tiene que estar
   terminado y las 4 ofertas de M-1 hechas antes de esa fecha. Origen: el diseñador
   (sección 8).
 - **Ejecución en local, sin servicios externos, con Docker.** Tiene que funcionar en un
@@ -1132,12 +1169,15 @@ del presupuesto que no son entregables (PA-6).
   conoce sus pantallas: si eso hace que tarde menos o se equivoque menos de lo que lo
   haría otra persona, M-1 y M-2 sobrevaloran el resultado. Lo compensan en parte el
   espaciado de las ofertas, que las peticiones las escriban otras personas y RNF-2.
-- **4 ofertas espaciadas caben entre el fin del MVP y marzo de 2027:** hacen falta unas
+- **4 ofertas espaciadas caben entre el fin del MVP y abril de 2027:** hacen falta unas
   8 semanas desde el fin del MVP. Si el MVP se retrasa, se baja a 3 (unas 6 semanas),
   manteniendo una tras un mes sin preparar ofertas. Si ni siquiera caben 3, la revisión
-  de marzo se hace con las que haya, siempre que una sea tras un mes sin preparar
+  de abril se hace con las que haya, siempre que una sea tras un mes sin preparar
   ofertas, y se decide con criterio además de con la cifra, diciendo con cuántas
-  ofertas se ha medido.
+  ofertas se ha medido. Si ninguna puede ser tras un mes sin preparar ofertas, la
+  revisión de abril se hace igual, diciendo que RNF-2 solo se ha medido la primera vez
+  que se usa; la oferta tras un mes sin uso se hace en cuanto se pueda, y si en ella
+  hay alguna consulta a la documentación, se revisa la decisión de abril.
 - **Una cláusula que no aplica puede llevar a malentendidos con el cliente:** si es
   falso, JTBD-2 pierde peso frente a JTBD-1, y M-2 pierde importancia.
 
@@ -1154,7 +1194,8 @@ del presupuesto que no son entregables (PA-6).
   posible. Afecta a: RNF-8, RNF-11, RF-23, restricciones. Quién y cuándo: el
   diseñador.
 - **PA-2** — Fecha de revisión de las métricas. **Resuelto (19/11/2026):** marzo de
-  2027. Afecta a: M-1, M-2.
+  2027. **Cambiado (21/12/2026):** abril de 2027, para dar margen a la oferta tras un
+  mes sin uso (H-51). Afecta a: M-1, M-2.
 - **PA-3** — Obtener la línea base real de M-1: pedir a otra persona una petición de
   encargo, documentarla con detalle y versionarla en el repositorio, y preparar con ella
   una oferta en LibreOffice midiendo el tiempo con la pausa de M-1 y el total.

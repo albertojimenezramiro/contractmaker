@@ -2,8 +2,7 @@
 
 **Épica**: E2 - Estimar el precio y el plazo de cada entregable \
 **Job**: JTBD-3 \
-**RF**: RF-18, RF-19, RF-21, RF-35 \
-**Pendiente de incorporar al PRD**: H-55
+**RF**: RF-18, RF-19, RF-21, RF-35
 
 ## Historia
 
