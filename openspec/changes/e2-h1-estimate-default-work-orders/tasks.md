@@ -109,8 +109,8 @@ commit salvo que cambien ficheros.
     - P-4: cada tarea tiene su commit; las cuatro tareas añadidas (1.8 a 1.12) van antes de
       esta.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
-    - P-6: `EstimateLine` y `estimate_lines` ya están en el glosario. `position` de
-      `WorkOrder` no tiene entrada: pendiente de lo que decida el usuario.
+    - P-6: `EstimateLine` y `estimate_lines` ya estaban en el glosario, y `position` se
+      añadió el 21/12/2026 como «Lugar en el catálogo», con la aprobación del usuario.
     - C-DOM-1: `test_layers` pasa. C-DOM-2: ningún `quantize`, `round` ni `ROUND_*` fuera de
       `calculation.py`. C-DOM-3: ningún reloj en el dominio de este ticket.
     - Condición propia: las dos notas «Pendiente de E1-H2» ya no están en el README de E2.
