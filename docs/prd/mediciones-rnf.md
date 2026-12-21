@@ -16,6 +16,21 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 - Si una medición no cumple, se aplica el disparador del ADR que la pide y se anota qué
   se hizo.
 
+## RNF-5 — Rapidez de respuesta
+
+- **Métrica:** tiempo desde que se confirma un cambio hasta que se ven los totales
+  actualizados, y tiempo hasta tener el PDF.
+- **Umbral:** 1 segundo o menos para recalcular y 10 segundos o menos para generar el PDF.
+- **Condición:** un encargo con 10 entregables y 12 órdenes en cada uno.
+- **Cómo se mide:** con cronómetro, en la máquina donde se ejecute.
+- **Cuándo:** el recálculo, con las horas de E2-H1, que son el primer cambio que mueve un
+  importe; se repite cuando E2-H3 sume los importes en el total del encargo. El PDF, cuando
+  exista.
+
+| Fecha | Condición | Resultado | Cumple |
+|---|---|---|---|
+| 21/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e2/e2-h1-estimate-default-work-orders` (`4316ab3`) arrancada con `start.sh`, Google Chrome 156 sin interfaz, ventana de 1366 × 768; un encargo con 10 entregables «Perspectiva peatonal interior», cada uno con sus 12 órdenes de trabajo y 1,50 horas en cada una (120 líneas), cargado con un script de un solo uso. Se escribe en el campo de la 140-110, se sale de él con la tecla Tab, y se mide, con el reloj de la página, hasta el segundo fotograma pintado después de que el importe del entregable muestra el total nuevo | De 62 a 95 ms en 13 medidas, en el primer entregable, en el último y en uno del medio. Los importes de la pantalla y las horas guardadas coinciden con lo escrito. Mide el recálculo de las horas de una orden, que es lo que hay en E2-H1: el total del encargo y el PDF aún no existen | Sí, el recálculo |
+
 ## RNF-6 — Capacidad de la lista
 
 - **Métrica:** tiempo hasta ver la lista de encargos completa.

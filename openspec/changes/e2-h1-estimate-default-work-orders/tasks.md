@@ -275,7 +275,7 @@ commit salvo que cambien ficheros.
 - [x] 4.5 Añadir a `tests/browser` un campo de horas con su error a 1366 × 768, sin
   desplazamiento horizontal (RNF-9, C-UI-3). Se verifica con `./tests-browser.sh` en
   verde.
-- [ ] 4.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale
+- [x] 4.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale
   del campo de horas hasta que se ve el importe del entregable, en Chrome, y anotarlo en
   `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 1 segundo o menos; si no
   cumple, se para.
