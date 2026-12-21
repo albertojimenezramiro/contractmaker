@@ -266,7 +266,7 @@ commit salvo que cambien ficheros.
   catálogo propio; CA-8, con las cuatro entradas, y que unas horas válidas quitan el error;
   CA-9, vaciando y con 0; salir sin cambiar no guarda; escribir en dos órdenes seguidas
   conserva las dos. Se verifica con `./tests.sh` en verde.
-- [ ] 4.4 Avisar si no se pueden guardar las horas y guardar lo pendiente al salir de
+- [x] 4.4 Avisar si no se pueden guardar las horas y guardar lo pendiente al salir de
   cualquier campo de horas. Tests en `tests/ui/test_job_page.py` (RNF-7, RNF-10): CA-13,
   con la orden que sigue mostrando sus horas; «Unas horas guardan lo pendiente». Con dos
   pestañas: horas en órdenes distintas; en la misma, vale la última; salir sin cambiar unas

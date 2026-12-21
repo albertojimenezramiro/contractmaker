@@ -1592,3 +1592,123 @@ async def test_changing_the_hours_saves_the_job_once(
     _leave_hours(user, 0, "140-110")
 
     assert len(saves) == 1
+
+
+def _job_with_deliverables(count: int) -> Job:
+    """The job 20260031 with that many interior perspectives of the example catalog, without hours."""
+    job = Job(ContractNumber(2026, 31))
+    for _ in range(count):
+        job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    return job
+
+
+async def test_the_designer_is_told_when_the_hours_are_not_saved_and_they_stay_on_screen(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7, RNF-10: CA-13, the notice says so in Spanish and the work order keeps showing its hours, its amount and the
+    amount of the deliverable, which are not on disk."""
+    _store(data_dir, _job_with_deliverables(1))
+    _refuse_to_save(monkeypatch)
+    await user.open("/encargo/20260031")
+    await user.should_not_see(CHANGE_NOT_SAVED)
+
+    _write_hours(user, 0, "140-110", "8")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _row(user, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
+    assert _total(user, 0) == "56,00 €"
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(0)
+
+
+async def test_leaving_the_hours_of_any_work_order_saves_what_was_pending(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7: hours that could not be saved are saved on leaving the field of another work order without changing it;
+    the notice goes, and on opening the job again they are there."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write_hours(user, 0, "140-110", "8")
+    await user.should_see(CHANGE_NOT_SAVED)
+
+    _leave_hours(user, 0, "140-102")
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+    await user.open("/encargo/20260031")
+    assert _row(user, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
+
+
+async def test_hours_that_are_not_valid_do_not_try_to_save_what_was_pending(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7: an error in the field is not a save: the notice of a change that could not be saved stays."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write_hours(user, 0, "140-110", "8")
+
+    _write_hours(user, 0, "140-102", "abc")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(0)
+
+
+async def test_hours_written_in_two_tabs_in_different_work_orders_are_both_kept(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: each tab writes the hours of another work order, and the job keeps both."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+
+    _write_hours(user, 0, "140-110", "8")
+    _write_hours(other, 0, "140-100", "7")
+
+    stored = dict(_stored_lines(data_dir)[0])
+    assert (stored["140-100"], stored["140-110"]) == (Decimal(7), Decimal(8))
+
+
+async def test_in_the_same_work_order_the_last_hours_written_are_the_ones_kept(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: two tabs write the hours of the same work order, and the last one wins."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+
+    _write_hours(user, 0, "140-110", "8")
+    _write_hours(other, 0, "140-110", "7")
+
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(7)
+    assert _row(other, 0, "140-110")[2:] == ["7", "7,00 €/h", "49,00 €"]
+
+
+async def test_leaving_old_hours_without_changing_them_does_not_bring_them_back(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the second tab still shows the work order without hours; leaving its field untouched does
+    not undo the 8 hours written in the first."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 0, "140-110", "8")
+
+    _leave_hours(other, 0, "140-110")
+
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+
+
+async def test_writing_hours_in_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-11, RF-14, RNF-7, ADR-0016: the second tab writes hours in a deliverable the first has removed: its block goes,
+    and the other deliverable and the job stay as they are."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove(user, 0)
+
+    _write_hours(other, 0, "140-110", "8")
+
+    assert len(_shown_estimates(other)) == 1
+    assert _row(other, 0, "140-110")[2:] == ["", "7,00 €/h", "0,00 €"]
+    assert [dict(lines)["140-110"] for lines in _stored_lines(data_dir)] == [Decimal(0)]
