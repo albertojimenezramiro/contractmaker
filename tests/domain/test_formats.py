@@ -81,3 +81,20 @@ def test_an_amount_that_is_not_rounded_to_the_cent_is_rejected(value: str) -> No
     """RNF-10, ADR-0012: writing an amount never rounds it, so more than two decimals is an error."""
     with pytest.raises(ValueError, match="cent"):
         format_amount(Decimal(value))
+
+
+@pytest.mark.parametrize("value", ["-0", "-0.00"])
+def test_a_negative_zero_is_written_as_zero(value: str) -> None:
+    """RNF-10: an amount of -0, which a calculation can leave behind, is written "0,00 €", never "-0,00 €"."""
+    assert format_amount(Decimal(value)) == "0,00 €"
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["Infinity", "-Infinity", "NaN", "sNaN", "1E+30"],
+    ids=["infinite", "negative infinite", "not a number", "signalling not a number", "too big to round"],
+)
+def test_an_amount_that_is_not_a_finite_number_to_the_cent_is_a_value_error(value: str) -> None:
+    """RNF-10, ADR-0012: any amount that cannot be written fails with the same ValueError, not with InvalidOperation."""
+    with pytest.raises(ValueError, match="cent"):
+        format_amount(Decimal(value))

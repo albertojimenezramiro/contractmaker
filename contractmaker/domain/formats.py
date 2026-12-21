@@ -2,7 +2,7 @@
 
 import re
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from contractmaker.domain.calculation import round_to_cent
 
@@ -41,11 +41,20 @@ def format_date(value: date) -> str:
 
 
 def format_amount(value: Decimal) -> str:
-    """The amount as "1.234,56 €".
+    """The amount as "1.234,56 €", and a negative zero as "0,00 €".
 
-    It does not round (ADR-0012): an amount with a fraction of a cent is an error, not something to hide.
+    It does not round (ADR-0012): an amount that is not finite, is too big to round or has a fraction of a cent is a
+    ValueError, not something to hide.
     """
-    if value != round_to_cent(value):
+    try:
+        rounded = round_to_cent(value)
+    except InvalidOperation:
+        raise ValueError(f"the amount {value} is not a finite number that can be rounded to the cent") from None
+    # NaN is not equal to itself, so it is rejected here too.
+    if value != rounded:
         raise ValueError(f"the amount {value} is not rounded to the cent")
+    if not value:
+        # -0 compares equal to 0 but would be written with its sign.
+        value = Decimal(0)
     # Not the locale module: it depends on the system where the application runs.
     return f"{value:,.2f}".translate(_SPANISH_SEPARATORS) + " €"

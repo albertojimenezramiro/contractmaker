@@ -9,7 +9,7 @@ commit salvo que cambien ficheros.
 
 ## 1. E2-H1.T1 · Las órdenes de un entregable y sus importes
 
-- [ ] 1.1 Hacer que `format_amount` escriba el -0 como «0,00 €» y dé `ValueError` con un
+- [x] 1.1 Hacer que `format_amount` escriba el -0 como «0,00 €» y dé `ValueError` con un
   importe infinito, que no es un número o que no cabe al redondear (design, decisión 5).
   Tests en `tests/domain/test_formats.py` (RNF-10, ADR-0012): los dos scenarios nuevos de
   `calculations` y que los tres anteriores siguen igual. Se verifica con `./tests.sh` en
