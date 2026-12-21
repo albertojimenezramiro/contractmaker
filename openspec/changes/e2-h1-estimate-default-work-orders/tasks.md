@@ -165,10 +165,37 @@ commit salvo que cambien ficheros.
   como las mediciones anteriores, y añadir la fila a RNF-6 en `docs/prd/mediciones-rnf.md`.
   Se verifica con un resultado de 2 segundos o menos; si no cumple, se para y se aplica lo
   que dice ADR-0016.
-- [ ] 2.8 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1,
+- [x] 2.8 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1,
   C-DAT-2 y la condición propia del ticket (la decisión de las claves foráneas y las notas
   de E1-H4 quitadas del README de E2). A mano, con `./start.sh`, abrir una copia de un
   directorio de datos en la versión 4 y comprobar la copia previa y los encargos.
+  - Comprobado el 21/12/2026, con 638 tests en `./tests.sh` y todos los commits con el ámbito
+    `E2-H1.T2`:
+    - A mano: un directorio de datos escrito con el código de `main` (versión 4: dos encargos,
+      uno con un entregable con nota y un documento), copiado y abierto con `./start.sh` y Chrome
+      a 1366 × 768. Queda `contractmaker-v4-<fecha>.sqlite3` junto a la base de datos, que pasa a
+      la versión 5; la lista y las páginas de los dos encargos muestran sus datos, el entregable con
+      su nota y el documento; `job_work_orders` y `estimate_lines` están vacías y
+      `PRAGMA foreign_key_check` no da nada.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-21-adversarial-review-E2-H1.T2.md`. Sus dos hallazgos (AR-1, un Major, y
+      AR-2, un Minor) están corregidos con la aprobación del usuario.
+    - P-4: cada tarea tiene su commit; el ADR-0022 (2.1) se hizo antes de implementar la
+      historia, con el ámbito `E2-H1.T2`.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: `job_work_orders`, `estimate_lines` y `position` ya están en el glosario.
+    - C-DAT-1: la migración 5 es nueva, sin editar ninguna anterior, y su test migra desde la
+      versión 4 y comprueba la copia previa. C-DAT-2: los tests de órdenes y horas del repositorio
+      pasan con la memoria y con SQLite; lo que solo es de SQLite (claves foráneas, texto guardado,
+      fallos a mitad) lo es por su naturaleza.
+    - Condición propia: ADR-0022 aceptado y enlazado desde `docs/architecture/decisions.md`, y las
+      dos notas «Pendiente de E1-H4» quitadas del README de E2.
+    - RNF-6: 1,1 s con 500 encargos de 10 entregables con 12 órdenes (umbral, 2 s); el total sigue
+      en 0,00 € hasta E2-H3, que repite la medición.
+    - N-FUN-1: los scenarios de `job-storage` de T2 tienen su test; los de dos pestañas son de T4.
+      N-FUN-2: al terminar la historia.
+    - P-1: la integración continua tras el push.
 
 ## 3. E2-H1.T3 · Ver las órdenes de cada entregable
 
