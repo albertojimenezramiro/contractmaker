@@ -1038,7 +1038,10 @@ del presupuesto que no son entregables (PA-6).
   herramienta; las otras 3 se preparan solo con la herramienta. Si no se consiguen
   peticiones de otras personas, las que falten las escribe el diseñador a partir de los
   contratos del registro que no tienen ejemplo completo (no del 20230023 ni del
-  20240024), como las habría hecho aquel cliente.
+  20240024), como las habría hecho aquel cliente. Cada medición apunta quién escribió la
+  petición. Si el umbral objetivo solo se alcanza con las peticiones del diseñador, porque
+  la media de las escritas por otras personas no lo alcanza, M-1 se trata como si cayera
+  entre los umbrales.
 - **Ventana temporal:** desde que el MVP esté terminado hasta abril de 2027, con al
   menos 2 semanas entre una oferta y la siguiente, y al menos una oferta tras un mes sin
   usar la herramienta `[SUPUESTO]`. «Sin usar la herramienta» es sin preparar ofertas

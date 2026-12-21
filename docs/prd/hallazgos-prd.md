@@ -1264,7 +1264,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   mismo dato, vale el último confirmado. Coincide con la guía de interfaz; RF-4, el
   glosario y las métricas no cambian.
 
-### H-64 — El plan B de M-1 rompe su condición de que nada esté decidido de antemano
+### H-64 — El plan B de M-1 rompe su condición de que nada esté decidido de antemano [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: media. El plan B se decidió en H-29; lo nuevo es
   que no se registra ni se limita su efecto.
@@ -1279,3 +1279,8 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** apuntar en cada medición quién escribió la petición y no dar M-1 por
   cumplida si el umbral solo se alcanza gracias a las peticiones del diseñador, o limitar
   el plan B a una sola oferta.
+- **Decisión (21/12/2026):** las 4 peticiones ya están escritas por otra persona, así que
+  hoy el plan B no se usa. Para el caso de que haya que sustituir alguna, M-1 dice que
+  cada medición apunta quién escribió la petición y que, si el umbral objetivo solo se
+  alcanza con las peticiones del diseñador, M-1 se trata como si cayera entre los
+  umbrales. `mediciones-metricas.md` ya apunta el autor y no cambia.
