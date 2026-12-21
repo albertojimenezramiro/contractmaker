@@ -15,8 +15,8 @@ from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import EmptyState, Notice
-from contractmaker.ui.deliverable_list import DeliverableList
+from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
+from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.estimate import HOURS_TOO_BIG, NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
@@ -1774,3 +1774,108 @@ async def test_hours_that_are_taken_take_away_an_error_that_is_still_in_the_fiel
 
     assert not field.props["error"]
     assert _row(user, 0, "140-110")[4] == "49,00 €"
+
+
+REMOVAL_ASKED = REMOVAL_QUESTION.format(name=INTERIOR)
+
+
+def _answer(user: User, button: str) -> None:
+    """Press "Cancelar" or "Quitar" in the confirmation dialog, not the "Quitar" of a row."""
+    [dialog] = user.find(ConfirmDialog).elements
+    [pressed] = [each for each in dialog._dialog.descendants() if isinstance(each, ui.button) and each.text == button]
+    UserInteraction(user, {pressed}, None).click()
+
+
+def _job_with_hours_in_the_first_of_two() -> Job:
+    """The job 20260031 with two interior perspectives, 8 hours in the 140-110 of the first and none in the second."""
+    job = _deliverable_with_hours({"140-110": "8"})
+    job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    return job
+
+
+async def test_removing_a_deliverable_with_hours_asks_first_and_cancelling_keeps_it_with_its_hours(
+    user: User, data_dir: Path
+) -> None:
+    """RF-11, RNF-7: CA-14, the question names the deliverable; "Cancelar" leaves it with its 8 hours, also saved and
+    when the job is opened again."""
+    _store(data_dir, _deliverable_with_hours({"140-110": "8"}))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 0)
+    await user.should_see(REMOVAL_ASKED)
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+
+    _answer(user, "Cancelar")
+
+    await user.should_not_see(REMOVAL_ASKED)
+    assert _row(user, 0, "140-110")[2] == "8"
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+    await user.open("/encargo/20260031")
+    assert _row(user, 0, "140-110")[2] == "8"
+
+
+async def test_removing_a_deliverable_with_hours_and_confirming_removes_it(user: User, data_dir: Path) -> None:
+    """RF-11, RNF-7: CA-14, "Quitar" in the dialog removes it, also saved and when the job is opened again."""
+    _store(data_dir, _deliverable_with_hours({"140-110": "8"}))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 0)
+    await user.should_see(REMOVAL_ASKED)
+    _answer(user, "Quitar")
+
+    await user.should_see(NO_DELIVERABLES)
+    await user.should_not_see(REMOVAL_ASKED)
+    assert _stored_deliverables(data_dir) == []
+    await user.open("/encargo/20260031")
+    await user.should_see(NO_DELIVERABLES)
+
+
+async def test_closing_the_confirmation_without_answering_keeps_the_deliverable(user: User, data_dir: Path) -> None:
+    """RF-11: Escape or a click outside the dialog is not confirming."""
+    _store(data_dir, _deliverable_with_hours({"140-110": "8"}))
+    await user.open("/encargo/20260031")
+    _remove(user, 0)
+    await user.should_see(REMOVAL_ASKED)
+
+    [dialog] = user.find(ConfirmDialog).elements
+    # What Escape does in the browser; the test has no one to press it.
+    dialog._dialog.close()
+
+    await user.should_not_see(REMOVAL_ASKED)
+    assert _row(user, 0, "140-110")[2] == "8"
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+
+
+async def test_removing_a_deliverable_without_hours_does_not_ask(user: User, data_dir: Path) -> None:
+    """RF-11: CA-14, with its default work orders and no hours it goes at once, also saved, and nothing is asked."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _remove(user, 0)
+
+    await user.should_not_see(kind=ConfirmDialog)
+    await user.should_see(NO_DELIVERABLES)
+    assert _stored_deliverables(data_dir) == []
+
+
+async def test_a_deliverable_with_hours_removed_in_another_tab_while_asking_does_not_remove_another(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-11, RNF-7, ADR-0016: this tab asks, the other removes the same deliverable, and confirming here neither fails
+    nor removes the second, of the same type."""
+    _store(data_dir, _job_with_hours_in_the_first_of_two())
+    other = await _open_twice(user, create_user)
+    _remove(user, 0)
+    await user.should_see(REMOVAL_ASKED)
+    _remove(other, 0)
+    await other.should_see(REMOVAL_ASKED)
+    _answer(other, "Quitar")
+    await other.should_not_see(REMOVAL_ASKED)
+    assert len(_stored_lines(data_dir)) == 1
+
+    _answer(user, "Quitar")
+
+    await user.should_not_see(REMOVAL_ASKED)
+    assert len(_shown_estimates(user)) == 1
+    [stored] = _stored_lines(data_dir)
+    assert not any(hours for _, hours in stored)

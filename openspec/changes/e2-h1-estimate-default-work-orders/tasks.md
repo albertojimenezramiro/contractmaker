@@ -342,7 +342,7 @@ commit salvo que cambien ficheros.
   confirma al pulsar el botón de la acción y que no al pulsar «Cancelar» o al cerrarlo.
   Añadirla a la guía de interfaz (§4), con la aprobación del usuario. Se verifica con
   `./tests.sh` en verde.
-- [ ] 5.2 Pedir confirmación al quitar un entregable con horas en `DeliverableList`
+- [x] 5.2 Pedir confirmación al quitar un entregable con horas en `DeliverableList`
   (decisión 9). Tests en `tests/ui/test_job_page.py`, leyendo la base de datos (RF-11,
   RNF-7): CA-14 con sus tres scenarios (cancelar, confirmar y sin horas, sin diálogo);
   con dos pestañas, si la otra quita el entregable mientras el diálogo está abierto, al

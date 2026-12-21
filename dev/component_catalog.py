@@ -27,7 +27,7 @@ from contractmaker.ui.base import (
     PageHeader,
     StatusBadge,
 )
-from contractmaker.ui.deliverable_list import DeliverableList
+from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
@@ -66,7 +66,6 @@ def _sample_jobs() -> list[Job]:
     ]
 
 
-REMOVAL_QUESTION = "¿Quitar «Perspectiva peatonal interior» y sus horas? Se pierde su estimación."
 # 150 characters, the longest project the list is expected to show whole (CA-8 of E1-H2).
 LONG_PROJECT_NAME = (
     "Rehabilitación integral de una vivienda unifamiliar entre medianeras con ampliación del ático, "
@@ -177,7 +176,7 @@ def _hours_field(text: str = "", error: str | None = None) -> None:
 
 def _confirm_dialog() -> None:
     # Nobody answers it: the state is the dialog open, waiting.
-    background_tasks.create(ConfirmDialog(REMOVAL_QUESTION, "Quitar").ask())
+    background_tasks.create(ConfirmDialog(REMOVAL_QUESTION.format(name=INTERIOR.short_name), "Quitar").ask())
 
 
 class _RefusingRepository(InMemoryJobRepository):

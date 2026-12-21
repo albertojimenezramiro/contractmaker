@@ -1,16 +1,18 @@
 """The deliverables of a job."""
 
+from collections.abc import Coroutine
 from contextlib import suppress
 
 from nicegui import ui
 
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, UnknownDeliverableError
-from contractmaker.ui.base import EmptyState
+from contractmaker.ui.base import ConfirmDialog, EmptyState
 from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.job_saver import JobSaver, saved_field
 
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
+REMOVAL_QUESTION = "¿Quitar «{name}» y sus horas? Se pierde su estimación."
 # When a row goes, the one below moves under the pointer: the second click of a double click would remove it too. The
 # browser counts the clicks in "detail", which is 0 with the keyboard.
 _NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
@@ -18,7 +20,7 @@ _NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 
 class DeliverableList(ui.column):
     """The deliverables of a job, in the order in which they were added, or that it has none (RF-9). Each has its note,
-    saved on leaving its field (RF-10), the button that removes it (RF-11) and, below, its work orders with their
+    saved on leaving its field (RF-10), the button that removes it (RF-11, which asks first if it has hours) and, below, its work orders with their
     amounts (RF-21).
 
     A row already drawn is never drawn again: those of the deliverables that are gone are deleted and the new ones are
@@ -46,6 +48,22 @@ class DeliverableList(ui.column):
         self._job.add_deliverable(deliverable_type)
         self._update_rows()
         self._saver.save()
+
+    def _ask_to_remove(self, deliverable: Deliverable) -> Coroutine[None, None, None] | None:
+        """What the button does. One without hours goes at once: the removal is not left for later. One with hours asks
+        first, and NiceGUI runs what this returns while the dialog waits for its answer."""
+        if not deliverable.has_hours:
+            self._remove(deliverable)
+            return None
+        return self._remove_if_confirmed(deliverable)
+
+    async def _remove_if_confirmed(self, deliverable: Deliverable) -> None:
+        # The dialog is not in the row: if another tab removes the deliverable, the row goes, and the answer is still
+        # taken. Then, if it is already removed, _remove does not remove another one.
+        with self:
+            dialog = ConfirmDialog(REMOVAL_QUESTION.format(name=deliverable.short_name), "Quitar")
+        if await dialog.ask():
+            self._remove(deliverable)
 
     def _remove(self, deliverable: Deliverable) -> None:
         """Remove that deliverable from the job and save it. If it cannot be saved, it is not shown all the same."""
@@ -92,7 +110,7 @@ class DeliverableList(ui.column):
                     # The browser does not let more be written or pasted.
                 ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
                 ui.button("Quitar").props("flat").on(
-                    "click", lambda: self._remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
+                    "click", lambda: self._ask_to_remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
                 )
             self._estimate_of[deliverable] = DeliverableEstimate(
                 self._job, deliverable, self._saver, on_removed=self._update_rows
