@@ -13,11 +13,6 @@ tests de `tests/browser` ni necesitar Playwright en su imagen (ADR-0021).
 - **WHEN** se ejecuta `tests-browser.sh`
 - **THEN** termina con código 0
 
-#### Scenario: Fallo de un test de navegador
-- **GIVEN** un test de navegador que falla
-- **WHEN** se ejecuta `tests-browser.sh`
-- **THEN** termina con un código distinto de 0
-
 #### Scenario: tests.sh no ejecuta la capa de navegador
 - **GIVEN** tests en `tests/browser` y una imagen de test sin Playwright
 - **WHEN** se ejecuta `tests.sh`
@@ -28,31 +23,27 @@ Cada test de `tests/browser` SHALL arrancar la aplicación real en su propio pro
 puerto libre y con un directorio de datos temporal, y abrir un navegador con una ventana de
 1366 × 768 y el idioma que el test pida. Los datos de un test MUST NOT verse en otro.
 
-#### Scenario: Datos aislados
-- **GIVEN** un test de navegador que ha creado un encargo
-- **WHEN** se ejecuta el test siguiente
-- **THEN** la lista de encargos de este está vacía
-
 #### Scenario: Ventana e idioma del navegador
 - **WHEN** un test pide el idioma `en-US`
 - **THEN** el navegador informa `en-US` como idioma y su ventana mide 1366 × 768
 
 ### Requirement: Un error de la consola del navegador hace fallar el test
-Un test de navegador MUST fallar si la consola del navegador registra un error mientras
-se ejecuta, aunque todas sus comprobaciones pasen.
+Un test de navegador MUST fallar, o terminar con error al cerrarse, si la consola del
+navegador registra un error mientras se ejecuta, aunque todas sus comprobaciones pasen.
+La comprobación está en el cierre del test, no en su cuerpo.
 
 #### Scenario: Error de consola
 - **GIVEN** una página que registra un error en la consola
 - **WHEN** un test de navegador la visita
-- **THEN** el test falla y dice qué error registró
+- **THEN** el test falla o termina con error al cerrarse, y dice qué error registró
 
 ## MODIFIED Requirements
 
 ### Requirement: La imagen de producción no lleva herramientas de desarrollo
 La imagen de producción MUST NOT incluir pytest, pytest-asyncio, pytest-cov ni Ruff, ni
 Playwright ni su navegador, ni los tests, ni el catálogo de estados. `tests.sh` SHALL
-comprobar que el catálogo de estados y Playwright no están en la imagen de producción
-(ADR-0017, ADR-0021).
+comprobar que el catálogo de estados, el paquete de Playwright y el directorio de su
+navegador no están en la imagen de producción (ADR-0017, ADR-0021).
 
 #### Scenario: Imagen de producción
 - **WHEN** se inspeccionan los paquetes instalados en la imagen de producción
@@ -66,6 +57,11 @@ comprobar que el catálogo de estados y Playwright no están en la imagen de pro
 #### Scenario: Playwright no está en la imagen de producción
 - **GIVEN** la imagen de producción recién construida
 - **WHEN** `tests.sh` busca en ella el paquete de Playwright
+- **THEN** no lo encuentra; si lo encontrara, `tests.sh` terminaría con un código distinto de 0 y lo diría
+
+#### Scenario: El navegador de Playwright no está en la imagen de producción
+- **GIVEN** la imagen de producción recién construida
+- **WHEN** `tests.sh` busca en ella el directorio del navegador de Playwright
 - **THEN** no lo encuentra; si lo encontrara, `tests.sh` terminaría con un código distinto de 0 y lo diría
 
 ### Requirement: Integración continua en cada cambio

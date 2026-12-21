@@ -42,6 +42,20 @@ código en inglés, con tipos y con Ruff.
 - [x] 1.8 Documentar cómo se ejecutan estos tests en la §1.4 del `README.md` (requisito y
   comando) y en «Comandos» de `CLAUDE.md` (C-ENT-3). Se verifica con: el comando
   documentado, ejecutado tal cual desde un clon limpio de la rama, hace lo que dice.
+- [ ] 1.14 Añadir a `tests/browser` el test de la fixture de la consola: con `pytester`
+  (`runpytest_subprocess`) ejecuta un test mínimo que escribe `console.error('boom')` en una
+  página y comprueba que termina con un error al cerrarse y que la salida lleva `boom`
+  (ADR-0021, D6). Se verifica con: `./tests-browser.sh` pasa con 5 tests; sin el
+  `assert errors == []` de la fixture, el test nuevo falla (se deshace sin commit).
+- [ ] 1.15 Hacer que `tests.sh` compruebe también que la imagen de producción no tiene
+  `/ms-playwright`, con el patrón `test ! -e` de ADR-0017 y fallando también si el comando no
+  pudo ejecutarse (D3). Se verifica con: `./tests.sh` pasa y muestra el mensaje del paso
+  nuevo; con `RUN mkdir /ms-playwright` añadido a la etapa `base` a modo de prueba,
+  `./tests.sh` termina con un código distinto de 0 y lo dice (se deshace sin commit).
+- [ ] 1.16 Reflejar en el ticket I1-T1 el test nuevo (5 tests en vez de 4) y la comprobación
+  de `/ms-playwright`, y anotar que los mutantes, el tiempo y la definición de terminado de
+  las tareas 1.9, 1.11 y 1.12 se hicieron antes de ellos. Se verifica con: el ticket habla
+  de 5 tests y cita ambas comprobaciones.
 - [x] 1.9 Comprobar con mutantes que los tests fallan por el motivo que dicen, sin dejar
   commit: quitar el filtro del segundo clic de «Quitar» (falla el del doble clic); una
   etiqueta ancha en la página del encargo (falla el del desplazamiento); intercambiar día y

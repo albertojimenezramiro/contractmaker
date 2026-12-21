@@ -18,12 +18,13 @@ y el plazo de D-17 es antes de E2, donde aparecen los números con coma al escri
 - `tests-browser.sh`: construye esa etapa y ejecuta `tests/browser` dentro del contenedor.
 - `tests/browser`: las fixtures (la aplicación real en su propio proceso con datos
   temporales, y un Chromium de 1366 × 768 con el idioma a elegir, que hace fallar el test
-  si la consola registra un error) y los 4 tests de la prueba de concepto de la rama
-  `poc/e2e-playwright` (doble clic en «Quitar», desplazamiento horizontal, navegador en
-  inglés, teclado).
+  si la consola registra un error), un test que demuestra esa última fixture y los 4 tests
+  de la prueba de concepto de la rama `poc/e2e-playwright` (doble clic en «Quitar»,
+  desplazamiento horizontal, navegador en inglés, teclado).
 - `pyproject.toml`: `--ignore=tests/browser` en `addopts`, para que `./tests.sh` no ejecute
   la capa.
-- `tests.sh`: un paso más que comprueba que la imagen de producción no lleva Playwright.
+- `tests.sh`: un paso más que comprueba que la imagen de producción no lleva Playwright ni
+  su navegador.
 - `ci.yml`: un segundo trabajo, independiente del primero, que ejecuta `./tests-browser.sh`.
 - La §1.4 del `README.md` y «Comandos» de `CLAUDE.md` dicen cómo se ejecutan estos tests.
 - No cambia nada de `contractmaker/` ni la imagen de producción, y `./tests.sh` conserva

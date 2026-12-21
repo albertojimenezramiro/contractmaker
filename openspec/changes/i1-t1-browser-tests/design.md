@@ -30,8 +30,9 @@ Dos hechos del repositorio condicionan el diseño:
 
 **Non-Goals:**
 
-- Ningún test de navegador más que los 4. Los de E2 en adelante los trae cada historia, con
-  el tope de ADR-0021.
+- Ningún test de navegador más que los 4 de la prueba de concepto y el que prueba la
+  fixture de la consola (D6). Los de E2 en adelante los trae cada historia, con el tope de
+  ADR-0021.
 - Tocar `contractmaker/`, `start.sh` o la imagen de producción.
 - Cachear las capas de la imagen entre ejecuciones de la integración continua: primero se
   mide cuánto tarda sin caché.
@@ -94,7 +95,7 @@ claramente mejor, se queda la propia. Si lo fuera, sería cambiar una línea `FR
 Nivel: local. Es una etapa del `Dockerfile`, se deshace con un commit y solo la usan los
 tests de navegador. La dependencia externa ya la decidió ADR-0021.
 
-### D3. La imagen de producción se comprueba sin Playwright con la misma técnica que ADR-0017
+### D3. La imagen de producción se comprueba sin Playwright ni su navegador con la misma técnica que ADR-0017
 
 La etapa `browser` cuelga de `test`, no de `base`, y la de producción cuelga de `base`:
 estructuralmente, Playwright no llega a producción. Aun así, `tests.sh` añade un paso tras
@@ -102,6 +103,10 @@ el del catálogo de estados que ejecuta
 `docker run --rm --entrypoint python contractmaker -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('playwright') is not None)"`
 y falla si Playwright está o si el comando no se pudo ejecutar, como el paso de ADR-0017:
 una comprobación que pasa por no haber podido correr no sirve.
+
+Otro paso con el patrón `test ! -e` de ADR-0017 comprueba que `/ms-playwright`, el
+directorio de los navegadores, no está: un `playwright install` en `base` añadiría más de
+1 GB sin que el paquete de Python hiciera falta para notarse.
 
 Alternativa descartada: no comprobarlo porque la estructura del `Dockerfile` ya lo
 garantiza. Quien añada un `pip install` a `base` por error lo rompería sin que nada avise,
@@ -129,6 +134,22 @@ tipos en todas las funciones, Ruff).
 scenario «Falla solo la capa de navegador». Sin caché de capas en la primera versión: la
 construcción desde cero en el equipo tardó 2 min 20 s, lejos de los 10 minutos de
 ADR-0011. Si la medición en GitHub Actions se acerca, se añade la caché después.
+
+### D6. La fixture de la consola se prueba con un pytest en un subproceso
+
+Que un error de consola haga fallar el test depende de un `assert` en el cierre de la
+fixture `new_page`, que ningún otro test protege: quitarlo deja los 4 tests en verde. Un
+test de `tests/browser` usa `pytester` (`runpytest_subprocess`, porque el Playwright
+síncrono no admite otro dentro de su proceso) para ejecutar un test mínimo que escribe
+`console.error('boom')` en una página, y comprueba que acaba con un error al cerrarse y que
+la salida lleva `boom`. El error sale como `ERROR` del cierre y no como `FAILED`, y la spec
+lo dice así.
+
+Los otros dos scenarios que se plantearon, el aislamiento de los datos y el código de
+salida distinto de 0, no tienen test: el primero es el alcance de `tmp_path` de pytest y el
+segundo es el código de salida de pytest, no código nuestro.
+
+Nivel: local. Es un test de la capa, sin consecuencias para otras historias.
 
 ## Risks / Trade-offs
 
