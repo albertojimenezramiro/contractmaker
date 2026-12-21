@@ -252,7 +252,7 @@ Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/dom
 ```
 
 Construye una imagen con Playwright y su Chromium (más de 1 GB; la primera vez tarda unos
-dos minutos y medio) y pasa dentro de ella los tests de `tests/browser`: los que solo un
+tres minutos) y pasa dentro de ella los tests de `tests/browser`: los que solo un
 navegador real puede comprobar, como el doble clic, la ventana de 1366 × 768 o el navegador
 en inglés (ADR-0021). `./tests.sh` no los ejecuta. GitHub Actions ejecuta los dos scripts
 en cada push y cada pull request, cada uno en su trabajo. Para pasar solo un test se añade
