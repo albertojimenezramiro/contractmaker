@@ -757,3 +757,21 @@ def test_a_work_order_the_new_deliverable_does_not_bring_keeps_its_place() -> No
         ("140-101", 1),
         ("140-102", 5),
     ]
+
+
+def test_a_deliverable_cannot_have_the_same_work_order_twice() -> None:
+    """RF-14: a work order cannot be twice in one deliverable, whatever its hours, or its amount would be counted twice."""
+    lines = [EstimateLine(RENDERING, Decimal("8")), EstimateLine(RENDERING, Decimal("8"))]
+
+    with pytest.raises(ValueError, match="140-110"):
+        Deliverable("Planta", "Planta a…", estimate_lines=lines)
+
+
+def test_the_same_work_order_can_be_in_two_deliverables_of_the_job() -> None:
+    """RF-14, CA-11: each deliverable has its own hours for the same work order."""
+    first = Deliverable("A", "A a…", estimate_lines=[EstimateLine(RENDERING, Decimal("8"))])
+    second = Deliverable("B", "B a…", estimate_lines=[EstimateLine(RENDERING, Decimal("1"))])
+
+    job = Job(ContractNumber(2026, 31), deliverables=[first, second])
+
+    assert [str(each.amount()) for each in job.deliverables] == ["56.00", "7.00"]

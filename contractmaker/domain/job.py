@@ -96,11 +96,15 @@ class Deliverable:
         self, short_name: str, description: str, note: str = "", estimate_lines: Iterable[EstimateLine] = ()
     ) -> None:
         """`note` and `estimate_lines` are the ones it already had, if it is read from where it is kept. Raises
-        NoteTooLongError."""
+        NoteTooLongError, and ValueError if two lines have the same work order (RF-14)."""
         self._short_name = short_name
         self._description = description
         self._set_note(note)
         self._estimate_lines = sorted(estimate_lines, key=_catalog_order)
+        codes = [line.work_order.code for line in self._estimate_lines]
+        for code in codes:
+            if codes.count(code) > 1:
+                raise ValueError(f"the work order {code} is twice in the deliverable")
 
     @property
     def short_name(self) -> str:

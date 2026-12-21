@@ -87,7 +87,7 @@ commit salvo que cambien ficheros.
   reordena con sus horas intactas; la descripción y la tarifa fijadas no cambian; el
   límite conocido: una orden que el tipo nuevo no trae conserva su lugar. Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.11 Hacer que `Deliverable` rechace dos líneas con el mismo código, con `ValueError`
+- [x] 1.11 Hacer que `Deliverable` rechace dos líneas con el mismo código, con `ValueError`
   (hallazgo AR-4 de la segunda revisión; RF-14). Test en `tests/domain/test_job.py` (RF-14)
   con dos líneas de la 140-110 y con la misma orden en dos entregables, que sí vale. Se
   verifica con `./tests.sh` en verde.
