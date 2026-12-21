@@ -71,7 +71,7 @@ entregable del encargo la tiene ya, al volver a entrar SHALL tomar las del catá
 Al contrario que la descripción y la tarifa, el lugar de una orden en el catálogo no queda
 fijado: al entrar un entregable con una orden que el encargo ya tiene, SHALL ponerse al día
 su lugar en todos los entregables del encargo, sin tocar sus horas, para que sigan el orden
-del catálogo actual (RF-41).
+del catálogo actual (RF-39, RF-41).
 
 #### Scenario: Un cambio de lugar en el catálogo se aplica al añadir otro entregable
 - **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con 8 horas en la 140-110, y que después la 140-102 se ha puesto antes de la 140-101 en el fichero del catálogo y se ha reiniciado la herramienta

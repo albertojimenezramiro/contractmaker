@@ -251,13 +251,16 @@ subtotal antes de calcular el IVA.
 **Relacionado:** [Tarifa](#tarifa), [Presupuesto simplificado](#presupuesto-simplificado)
 
 ### Lugar en el catálogo
-**En código:** `position`
+**En código:** `position` (en `WorkOrder` y en la tabla `job_work_orders`), `catalog_position`
+(en `RequiredDocument` y en su columna)
 
 Sitio que ocupa una orden de trabajo, o un tipo de documentación requerida, entre todas las
 del catálogo: la primera es la 1, y se cuentan en el orden en que el diseñador las escribe
 en el fichero, categoría tras categoría. Es el que da el orden en que se ven las órdenes de
 un entregable y la documentación de un encargo. Ejemplo: en el catálogo de ejemplo, la
-140-100 ocupa el lugar 1 y la 140-111, el 12.
+140-100 ocupa el lugar 1 y la 140-111, el 12. El de la documentación queda fijado al
+añadirla al encargo; el de una orden de trabajo se pone al día con el del catálogo cuando
+entra un entregable con esa orden.
 
 **No confundir con:** [orden de trabajo](#orden-de-trabajo), que es la tarea que se cobra;
 el lugar solo dice dónde va en la lista. **No usar:** *orden* a secas, que se confunde con

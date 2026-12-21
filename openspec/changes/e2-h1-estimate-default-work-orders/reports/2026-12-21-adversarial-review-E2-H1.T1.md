@@ -168,3 +168,73 @@ Ninguno.
   `CLAUDE.md`.
 - La nota de E5 coincide con el texto aprobado y el título de E2-H2 CA-3 está actualizado.
 - Privacidad: ni emails, ni IBAN, ni firmas en el diff.
+
+---
+
+# Tercera revisión adversarial · E2-H1.T1
+
+**Fecha:** 21/12/2026
+**Veredicto del revisor:** PASS (una duda y un Minor, ningún Major).
+**Estado tras resolverlos:** AR-6 y AR-7 resueltos con documentación; cerrados.
+**Rango revisado:** `12a0058..6e69287`, con las correcciones de AR-3 a AR-5 y el glosario.
+
+## Evidencia ejecutada
+
+| Comando | Resultado |
+|---|---|
+| `./tests.sh` en `6e69287` | verde: 605 tests, cobertura del 100 %, Ruff limpio, prueba de humo bien |
+| 6 mutantes ejecutados en un worktree temporal (borrado) | los 6 muertos |
+| Búsqueda de `@`, IBAN y firmas en las líneas añadidas | ninguno |
+
+## Hallazgos
+
+### AR-6 · Poner al día el lugar contradice el texto de RF-39 y el motivo de RF-12 · Dudoso · Confirmado · Resuelto
+
+RF-39 decía que cambiar el catálogo no cambia lo ya añadido, y el motivo de RF-12 que se toma el
+orden al añadir para no alterar un encargo preparado. La decisión AR-3 hacía lo contrario con el
+lugar de las órdenes, sin que el PRD lo recogiera, y el diseño citaba RF-12 como precedente.
+Con un encargo reabierto tras el PDF (E5) y el catálogo reordenado, el desglose de los
+entregables que ya estaban saldría ordenado distinto; los importes no cambian.
+
+**Decisión del usuario:** mantener AR-3 y cambiar el PRD. **Corrección:** RF-39 recoge la
+excepción («El lugar de una orden en el catálogo es la excepción: se pone al día en el encargo
+al añadir un entregable con esa orden, sin tocar sus horas, y no cambia ningún importe»); el
+diseño ya no presenta RF-12 como precedente, sino como la diferencia; el requirement de
+`estimates` cita RF-39.
+
+### AR-7 · El glosario daba `position` como único nombre en código · Minor · Confirmado · Resuelto
+
+`RequiredDocument.catalog_position` y su columna `required_documents.catalog_position` ya
+existían con el mismo significado. **Corrección:** «Lugar en el catálogo» recoge los dos
+nombres y dice que el de la documentación queda fijado al añadirla y el de una orden se pone al
+día.
+
+## Mutantes
+
+| Mutante | Dónde | Ejecutado | Estado |
+|---|---|---|---|
+| `_replace_work_order` no reordena | `job.py` | sí | Muerto |
+| Quitar el bucle que pone al día el lugar en los entregables existentes | `job.py` `add_deliverable` | sí | Muerto |
+| `codes.count(code) > 1` por `> 2` | `job.py` `Deliverable.__init__` | sí | Muerto |
+| `traps[Inexact] = False` en la suma | `calculation.py` `sum_amounts` | sí | Muerto |
+| Poner las horas a 0 al cambiar el lugar | `job.py` `_replace_work_order` | sí | Muerto |
+| No poner el lugar del catálogo actual en el entregable nuevo | `job.py` `add_deliverable` | sí | Muerto |
+| Calcular los importes dentro del contexto con `Inexact` | `calculation.py` `sum_amounts` | razonado | Muerto |
+| `has_hours` mirando solo la primera línea | `job.py` | razonado | Muerto |
+| Comprobar el duplicado antes o después de ordenar | `job.py` | razonado | Equivalente |
+
+## Descartados
+
+Ninguno.
+
+## Lo que resistió
+
+- Los scenarios de `calculations` y los de dominio de `estimates`, con su `THEN` comprobado.
+- Dinero (RNF-3, ADR-0012): sin `float`; solo `calculation.py` cuantiza; `work_order_amount` y
+  `sum_amounts` atrapan `Inexact`; los casos frontera a mano.
+- Atomicidad del agregado: `set_hours` valida antes de cambiar nada y `add_deliverable`
+  construye el entregable antes de tocar los demás.
+- Bloqueo (RF-40), configuración (ADR-0009), formatos de horas (RNF-10), capas (ADR-0003) y
+  reglas de `CLAUDE.md`.
+- La nota de E5, las notas de E1-H2 quitadas y E2-H2 CA-3.
+- Privacidad: ni emails, ni IBAN, ni firmas en el diff.

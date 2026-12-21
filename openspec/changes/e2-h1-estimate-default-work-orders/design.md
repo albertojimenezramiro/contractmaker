@@ -88,8 +88,8 @@ entregable.
 
 Las órdenes van en el orden del catálogo, el de las órdenes en el fichero, y no en el de la
 lista `ordenes_habituales` del tipo, porque E2-H2 añade órdenes de otras categorías que no
-están en esa lista (CA-3, CA-8). Es el criterio de la documentación (RF-12): cada orden
-guarda su `position`. Lo decidió el usuario el 21/12/2026, al revisar E2-H1.T1 (hallazgo
+están en esa lista (CA-3, CA-8). Como la documentación (RF-12), cada orden guarda su
+`position`. Lo decidió el usuario el 21/12/2026, al revisar E2-H1.T1 (hallazgo
 R-2), para que el ticket, las specs y el diseño digan lo mismo; en el catálogo de ejemplo
 coincide con el orden por código.
 
@@ -97,7 +97,9 @@ Al contrario que la descripción y la tarifa, el lugar no se queda fijado: si el
 tiene una orden con otro lugar, `add_deliverable` pone el del catálogo actual en esa orden en
 todos los entregables que la tienen, sin tocar sus horas (hallazgo AR-3 de la segunda
 revisión de E2-H1.T1). Si no, el entregable nuevo saldría ordenado con lugares de dos
-versiones del fichero, que no son el orden de ninguno. Lo decidió el usuario el 21/12/2026.
+versiones del fichero, que no son el orden de ninguno. Lo decidió el usuario el 21/12/2026,
+y el PRD recoge la excepción en RF-39: a diferencia de la documentación, cuyo lugar queda
+fijado al añadirla (RF-12), el de una orden se pone al día. No cambia ningún importe.
 Un empate solo puede salir si el catálogo ha cambiado y la orden aún no ha vuelto a entrar,
 y lo deshace el código.
 

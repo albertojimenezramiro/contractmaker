@@ -826,7 +826,9 @@ encargo, entra con la descripción y la tarifa fijadas, o con la negociada si se
 (RF-16). Si se quita esa orden de todos los entregables del encargo, lo fijado se
 olvida, también la tarifa negociada, y si vuelve a entrar toma otra vez los valores del
 catálogo. Cambiar o borrar
-después algo del catálogo no cambia lo que ya se había añadido. Los datos del diseñador
+después algo del catálogo no cambia lo que ya se había añadido. El lugar de una orden en
+el catálogo es la excepción: se pone al día en el encargo al añadir un entregable con esa
+orden, sin tocar sus horas, y no cambia ningún importe. Los datos del diseñador
 no se conservan: se toman siempre del fichero actual (RF-33).
 
 - **Aceptación:** un encargo tiene la orden 140-100 a 22 €/h. Se cambia su tarifa a 25

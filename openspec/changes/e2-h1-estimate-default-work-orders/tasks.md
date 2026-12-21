@@ -102,10 +102,11 @@ commit salvo que cambien ficheros.
     `E2-H1.T1`:
     - P-2: `tests/domain/test_test_citations.py` pasa; todos los tests nuevos citan su RF,
       RNF o ADR.
-    - P-3: dos revisiones adversarias, con veredictos PASS WITH GAPS y PASS; informe en
-      `reports/2026-12-21-adversarial-review-E2-H1.T1.md`. Los cinco hallazgos (AR-1 a AR-5,
-      un Major y cuatro Minor o dudas) están corregidos o decididos por el usuario. Las
-      correcciones de la segunda (tareas 1.10 a 1.12) no han pasado por una tercera.
+    - P-3: tres revisiones adversariales, con veredictos PASS WITH GAPS, PASS y PASS; informe
+      en `reports/2026-12-21-adversarial-review-E2-H1.T1.md`. Los siete hallazgos (AR-1 a
+      AR-7, un Major y seis Minor o dudas) están corregidos o decididos por el usuario. Los
+      de la tercera (AR-6 y AR-7) se resolvieron con documentación: RF-39 del PRD, el diseño
+      y el glosario.
     - P-4: cada tarea tiene su commit; las cuatro tareas añadidas (1.8 a 1.12) van antes de
       esta.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
