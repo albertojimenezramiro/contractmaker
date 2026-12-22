@@ -142,7 +142,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   el precio incluye lo confirmado en otra pestaña», los dos últimos con dos pestañas. Se
   verifica con esos tests en verde; si alguno falla porque quitar una orden no pasa por
   `JobSaver.save()`, se para: es un cambio en E2-H2.
-- [ ] 3.4 Test en `tests/ui` con el scenario «El precio se actualiza en 1 segundo o menos en
+- [x] 3.4 Test en `tests/ui` con el scenario «El precio se actualiza en 1 segundo o menos en
   un encargo grande» (`estimates`): con 10 entregables de 12 órdenes con horas, cambiar las
   horas de una orden pone al día el precio. El tiempo se mide a mano en la tarea 3.6. Se
   verifica con ese test en verde.

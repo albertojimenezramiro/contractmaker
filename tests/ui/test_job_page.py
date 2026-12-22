@@ -2606,3 +2606,19 @@ async def test_leaving_a_field_unchanged_shows_the_amounts_with_what_another_tab
 
     assert _total(other, 1) == "110,60 €"
     assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_the_amounts_of_a_large_job_are_brought_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-5: CA-9 of E2-H3, with 10 deliverables of 12 work orders with 1,50 hours each. The time is measured
+    by hand (docs/prd/mediciones-rnf.md)."""
+    job = _job_with_deliverables(10)
+    for deliverable in job.deliverables:
+        for line in deliverable.estimate_lines:
+            job.set_hours(deliverable, line.work_order.code, Decimal("1.5"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert _amounts(user)[2] == "4.120,05 €"
+
+    _write_hours(user, 9, "140-100", "2,5")
+
+    assert _amounts(user) == ["3.427,00 €", "719,67 €", "4.146,67 €", "2.073,34 €", "2.073,33 €"]
