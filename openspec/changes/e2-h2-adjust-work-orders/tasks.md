@@ -111,6 +111,34 @@ que cambien ficheros.
   `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6, y con el teclado solo, elegir y añadir
   una orden; con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`,
   `DeliverableList` y `JobPage`.
+  - Comprobado el 22/12/2026, con 753 tests en `./tests.sh`, 12 en `./tests-browser.sh` y todos los commits con
+    el ámbito `E2-H2.T3`:
+    - A mano (guiado con un script de un solo uso), con `./start.sh` y Google Chrome 156 sin interfaz a
+      1366 × 768: CA-1, la 130-100, la 130-102 y la 150-102 dan 2,20, 4,40 y 15,40 € y el entregable pasa de
+      137,40 a 159,40 €, que se conserva al recargar; CA-2, la 150-102 entra sin horas, a 22,00 €/h y 0,00 €;
+      CA-3, la 130-102 queda primera y la 150-102 última; CA-4, 29 órdenes bajo sus 7 categorías; CA-5, la
+      categoría 140 no se puede elegir; CA-6, la 140-110 no se puede elegir en el entregable que la tiene y sí se
+      añade al que no. Solo con el teclado se abre el desplegable, las flechas saltan las categorías, Enter
+      elige, Tab llega a «Añadir orden» y Enter añade. Sin errores en la consola.
+    - Con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`, `DeliverableList` y
+      `JobPage`, sin desplazamiento horizontal.
+    - P-1: en verde en local; la integración continua, tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
+    - P-3: PENDIENTE de la revisión adversarial.
+    - P-4: 3.1 a 3.4 tienen su commit; los de las notas y el informe, el suyo.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: no hay términos nuevos; «orden de trabajo» y «categoría» son los del glosario.
+    - N-FUN-1: los scenarios de `estimates` de CA-1 a CA-6 y «Dos pestañas añaden la misma orden»
+      (`job-storage`) tienen su test. N-FUN-2: CA-1 a CA-6, a mano arriba.
+    - Pendiente de decisión: el scenario «Un cambio de lugar en el catálogo se aplica al añadir esa orden a otro
+      entregable» (`estimates`, sin criterio propio, de T1) no se cumple con un catálogo reordenado de verdad. Con
+      la categoría 150 antes de la 140, la 150-102 toma la posición 13 y queda entre la 140-102 y la 140-103,
+      porque las 140 conservan las suyas. Su test de dominio pasa porque le da la posición 0.
+    - C-UI-1: textos en castellano, tarifas como «22,00 €/h». C-UI-2: `tests/ui/test_estimate.py` y
+      `test_job_page.py`. C-UI-3: el test de `tests/browser` con el desplegable abierto. C-UI-4: ningún color
+      literal. C-UI-5: los estados están en el catálogo; la guía de interfaz, pendiente de la aprobación del
+      usuario (tarea 3.1). C-UI-6: lista de revisión manual pasada sobre esos estados. Al añadir con el teclado,
+      el foco se pierde, porque el botón se deshabilita al vaciarse la elección.
 
 ## 4. E2-H2.T4 · Quitar una orden en la página
 
