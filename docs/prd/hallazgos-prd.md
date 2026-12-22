@@ -1358,3 +1358,14 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Decisión (22/12/2026):** se recoge en la métrica de RNF-4, que dice qué partes forman
   el apartado. El umbral, la condición y la forma de medirlo no cambian, y RNF-4 ya se
   aplica a RF-30.
+
+### H-70 — El contrato lleva el logotipo de 3DMagister [RESUELTO]
+
+- **Clasificación:** regla nueva. Surge al dividir E3-H1 en tickets.
+- **Qué regla:** la plantilla actual del contrato lleva en la cabecera el logotipo de
+  3DMagister, pero el PRD solo habla de su texto. Sin esta regla, el contrato podría salir
+  sin él y cumplir todos los requisitos.
+- **Dónde:** E3-H1, CA-19.
+- **Propuesta:** añadir a RF-24 que el contrato lleva el logotipo de la plantilla.
+- **Decisión (22/12/2026):** se recoge en RF-24. El logotipo es fijo, como el texto de la
+  plantilla.
