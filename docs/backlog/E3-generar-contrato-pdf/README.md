@@ -13,7 +13,7 @@ qué falta. (recorrido: genero el contrato en PDF, firmado y listo para enviar)
 | Origen | Elementos |
 |---|---|
 | Alcance | Generar el contrato en PDF (Must); Firma en el PDF (Must) |
-| RF | RF-22, RF-23, RF-24, RF-25, RF-26, RF-28, RF-29, RF-30, RF-33, RF-34, RF-36 |
+| RF | RF-22, RF-23, RF-24, RF-25, RF-26, RF-28, RF-29, RF-30, RF-33, RF-34, RF-36, RF-40 (bloqueo al generar) |
 | RNF | RNF-4; RNF-5 (generar) |
 
 **Comprobación técnica que viene de I0:** un PDF generado de madrugada (entre las 00:00 y
@@ -71,3 +71,13 @@ las 02:00, hora de España) lleva la fecha de España y queda del usuario del eq
   pasar, porque ningún encargo llega a ese estado. Desde que se genere el primer PDF, los
   campos de horas de todos los entregables van en solo lectura (guía de interfaz, §5;
   RF-40). Viene de la revisión adversarial de E2-H1.T4.
+
+## Historias
+
+En orden de entrega. El id no indica el orden.
+
+| Orden | Historia | Depende de |
+|---|---|---|
+| 1 | [E3-H1 · Generar el contrato de un encargo](E3-H1-generar-el-contrato-de-un-encargo.md) | E2-H4 |
+| 2 | [E3-H2 · Detallar el precio en el contrato](E3-H2-detallar-el-precio-en-el-contrato.md) | E3-H1 |
+| 3 | [E3-H3 · Tener el contrato ya firmado](E3-H3-tener-el-contrato-ya-firmado.md) | E3-H1 |

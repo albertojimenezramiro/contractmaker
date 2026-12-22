@@ -12,5 +12,13 @@ hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de
 | Origen | Elementos |
 |---|---|
 | Alcance | Editar un encargo y volver a generar el PDF (Must); Bloquear el encargo al generar el PDF y volver a ponerlo en preparación (Must); Conservar en cada encargo los valores del catálogo (Must) |
-| RF | RF-7, RF-31, RF-39, RF-40 |
+| RF | RF-7, RF-23 (sustituir el PDF anterior), RF-31, RF-39, RF-40 |
 | RNF | — |
+
+## Pendiente de las historias de E3
+
+- E3-H1 bloquea el encargo al generar el PDF y deja su página en solo lectura. E5 añade
+  la vuelta a «en preparación» (RF-40).
+- E3-H1 guarda el nombre del fichero generado (ADR-0023), pero no puede probar que se
+  vuelve a generar. Los criterios de E5 tienen que comprobar que el PDF nuevo sustituye
+  al anterior y que, si cambió el cliente, el antiguo se borra (RF-23).
