@@ -19,7 +19,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   de `calculations` «IVA del contrato 20240024», «IVA con el medio céntimo», «IVA del
   contrato 20230023», y el anticipo de «Pagos del contrato 20240024» y «Un total con
   céntimo impar». Se verifica con esos tests en verde.
-- [ ] 1.2 Añadir en `tests/` la función de ayuda que monta los encargos de los contratos
+- [x] 1.2 Añadir en `tests/` la función de ayuda que monta los encargos de los contratos
   20240024 y 20230023 con todas sus horas, copiadas de
   `docs/flujo actual/ejemplos/presupuestos/` (design, decisión 4), con un test que comprueba
   el importe de cada entregable (159,40 €, 117,60 €, 93,40 €, 373,50 € y 82,20 €). Se
