@@ -143,6 +143,7 @@ con su texto.
 | `WorkOrderPicker` | `ui/estimate.py` | sin elegir, orden elegida |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
+| `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 
 ### Botones
 

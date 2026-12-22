@@ -83,7 +83,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   IVA y el anticipo se redondean con el medio céntimo hacia arriba» y «Un encargo sin horas
   tiene todos los importes a cero», con los encargos de la tarea 1.2. Se verifica con esos
   tests en verde.
-- [ ] 2.2 Poner `JobAmounts` en `JobPage`, detrás de la documentación requerida (design,
+- [x] 2.2 Poner `JobAmounts` en `JobPage`, detrás de la documentación requerida (design,
   decisión 2), y añadir `JobAmounts` a la tabla de componentes del dominio de
   `docs/interfaz.md`, con la aprobación del usuario (C-UI-5). Tests en `tests/ui` con el
   scenario «Los importes del encargo solo se leen» (`estimates`): en el bloque no hay ningún
