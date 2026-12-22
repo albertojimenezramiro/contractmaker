@@ -2,8 +2,7 @@
 
 **Épica**: E3 - Generar el contrato en PDF firmado \
 **Job**: JTBD-1, JTBD-2 \
-**RF**: RF-28, RF-33 \
-**Pendiente de incorporar al PRD**: H-68
+**RF**: RF-28, RF-33
 
 ## Historia
 

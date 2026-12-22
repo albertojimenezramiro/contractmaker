@@ -1331,7 +1331,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   la única variación del texto de la plantilla, y no la elige el diseñador, así que RF-34
   no cambia.
 
-### H-68 — Cabeceras, títulos y separación de la nota en el presupuesto del contrato
+### H-68 — Cabeceras, títulos y separación de la nota en el presupuesto del contrato [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H2.
 - **Qué regla:** la tabla del presupuesto lleva las cabeceras «Concepto» e «Importe», y
@@ -1342,6 +1342,9 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   «Recargo por urgencia (50 %)».
 - **Propuesta:** añadir a RF-28 esas cabeceras, esos títulos y esa separación, junto a los
   títulos que ya fija.
+- **Decisión (22/12/2026):** se recoge en RF-28, junto a los títulos que ya fijaba, con un
+  ejemplo de la separación en su aceptación. El título del recargo y el glosario no
+  cambian.
 
 ### H-69 — El apartado «Conformidad» no se parte entre dos páginas
 

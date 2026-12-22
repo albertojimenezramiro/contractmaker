@@ -746,14 +746,18 @@ párrafo del plazo de cambios. Si no lo es, no debe incluir la cláusula de urge
 El contrato debe incluir un presupuesto con una línea por entregable, el subtotal, el
 recargo por urgencia si el encargo es urgente, el IVA, el total, el anticipo, el último
 pago, el plazo de realización y, si el encargo no es urgente, el plazo de cambios. Cada
-línea muestra el nombre corto del tipo de entregable seguido de su nota, y el importe
-sin IVA. Las filas de pagos y plazos se titulan «Anticipo», «Último pago», «Plazo de
-realización» y «Plazo de cambios». No debe mostrar códigos ni órdenes de trabajo, horas
-ni tarifas. La línea del recargo se titula «Recargo por urgencia (50 %)».
+línea muestra el nombre corto del tipo de entregable seguido de su nota, separados por un
+punto, y el importe sin IVA. Las líneas van bajo las cabeceras «Concepto» e «Importe», y
+los importes que siguen se titulan «Subtotal», «IVA (21 %)» y «Total». Las filas de
+pagos y plazos se titulan «Anticipo», «Último pago», «Plazo de realización» y «Plazo de
+cambios». No debe mostrar códigos ni órdenes de trabajo, horas ni tarifas. La línea del
+recargo se titula «Recargo por urgencia (50 %)».
 
 - **Aceptación:** con 3 entregables, el presupuesto tiene 3 líneas, la suma de sus
-  importes es el subtotal y no aparece ningún código de orden de trabajo. Las filas de
-  pagos y plazos llevan esos cuatro títulos. En un encargo urgente, el presupuesto no
+  importes es el subtotal y no aparece ningún código de orden de trabajo. Un entregable
+  «Perspectiva peatonal interior» con la nota «Vista de zona de baño» aparece como
+  «Perspectiva peatonal interior. Vista de zona de baño». Las cabeceras, los importes y las
+  filas de pagos y plazos llevan esos títulos. En un encargo urgente, el presupuesto no
   muestra la línea del plazo de cambios y muestra la del recargo; en uno no urgente, no
   muestra la del recargo.
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
