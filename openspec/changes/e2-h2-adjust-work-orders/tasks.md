@@ -90,7 +90,7 @@ que cambien ficheros.
   el desplegable en un ticket aparte (nota de riesgo). Añadir el componente a la guía de
   interfaz (§4) y el desplegable agrupado al patrón «Añadir desde el catálogo» (§5), con la
   aprobación del usuario. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 3.2 Hacer que `DeliverableEstimate.refresh()` quite, añada y mueva filas sin repintar
+- [x] 3.2 Hacer que `DeliverableEstimate.refresh()` quite, añada y mueva filas sin repintar
   las que siguen (decisión 4). Tests en `tests/ui/test_estimate.py` y
   `tests/ui/test_job_page.py` (RF-41, RNF-7, ADR-0016): con el catálogo reordenado, añadir
   otro entregable mueve las filas del primero sin cambiarlas, y lo escrito en un campo sin

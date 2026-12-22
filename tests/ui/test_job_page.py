@@ -1373,6 +1373,24 @@ async def test_the_deliverable_that_was_already_there_follows_the_new_place_of_t
     assert _shown_estimates(user) == [first, second]
 
 
+async def test_adding_a_deliverable_moves_the_rows_of_the_others_keeping_what_is_being_written(
+    swapped_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-41, RNF-7, ADR-0016: the rows of the deliverable that was there move to the place of the catalog of now, and
+    what was written in one of them, without leaving its field, is still there."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-101"]
+    field.value = "3"
+
+    _add(user, INTERIOR)
+
+    first, _ = _shown_estimates(user)
+    assert _codes(first)[:4] == ["140-100", "140-102", "140-101", "140-103"]
+    assert _hours_fields(user, 0)["140-101"] is field
+    assert field.value == "3"
+
+
 def _total(user: User, deliverable: int) -> str:
     """The amount of the deliverable in that position, counting from 0, as it is shown."""
     [shown] = user.find(DeliverableList).elements

@@ -4,6 +4,7 @@ ADR-0017)."""
 import json
 import re
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -44,6 +45,11 @@ def _interior() -> DeliverableType:
         for each in load_configuration(None, SAMPLE_DIR).catalog.deliverable_types
         if each.short_name == "Perspectiva peatonal interior"
     )
+
+
+def _work_order(code: str) -> WorkOrder:
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    return next(order for category in categories for order in category.work_orders if order.code == code)
 
 
 def _job(hours: dict[str, str]) -> Job:
@@ -280,3 +286,75 @@ async def test_a_chosen_work_order_that_is_taken_meanwhile_is_left_unchosen(user
 
     assert _select(picker).value is None
     assert not _button(picker).enabled
+
+
+def _row_elements(estimate: DeliverableEstimate) -> dict[str, EstimateLineRow]:
+    """The rows by their code, in the order in which they are drawn."""
+    return {_texts(row)[0]: row for row in estimate.default_slot.children if isinstance(row, EstimateLineRow)}
+
+
+async def test_refreshing_after_adding_and_removing_work_orders_keeps_the_other_rows(user: User) -> None:
+    """RF-41, RF-14, RNF-7: the row of the added work order goes to its place and that of the removed one goes away;
+    the others are the same elements, with what is being written in their fields."""
+    job = _job({})
+    estimate = await _open(user, job)
+    deliverable = job.deliverables[0]
+    before = _row_elements(estimate)
+    [field] = [each for each in before["140-110"].descendants() if isinstance(each, HoursField)]
+    field.text = "3"
+
+    job.add_work_order(deliverable, _work_order("130-102"))
+    job.remove_work_order(deliverable, "140-101")
+    estimate.refresh()
+
+    after = _row_elements(estimate)
+    assert list(after) == ["130-102", "140-100", *(f"140-{number}" for number in range(102, 112))]
+    assert all(after[code] is row for code, row in before.items() if code != "140-101")
+    assert before["140-101"].is_deleted
+    assert field.text == "3"
+    assert _texts(estimate)[:5] == HEADER
+
+
+async def test_the_amount_of_the_deliverable_follows_the_work_orders_of_the_job(user: User) -> None:
+    """RF-21, RF-42: with the 140-110 removed, refreshing shows the amount without its 56,00 €."""
+    job = _job(BATHROOM_4K)
+    estimate = await _open(user, job)
+
+    job.remove_work_order(job.deliverables[0], "140-110")
+    estimate.refresh()
+
+    assert _texts(estimate)[-1] == "61,60 €"
+
+
+async def test_a_work_order_with_another_description_or_rate_is_drawn_again(user: User) -> None:
+    """RF-39, RF-21: removed and added again from another catalog, the row shows the new description and rate."""
+    job = _job({})
+    estimate = await _open(user, job)
+    deliverable = job.deliverables[0]
+
+    job.remove_work_order(deliverable, "140-110")
+    job.add_work_order(deliverable, replace(_work_order("140-110"), description="Otra", rate=Decimal("9.00")))
+    estimate.refresh()
+
+    rows = {row[0]: row for row in _rows(estimate)}
+    assert rows["140-110"] == ["140-110", "Otra", "", "9,00 €/h", "0,00 €"]
+
+
+async def test_the_header_and_the_empty_state_follow_the_work_orders(user: User) -> None:
+    """RF-42, RNF-10: without work orders there is no header and it says so; adding one brings the header back."""
+    job = _job({})
+    estimate = await _open(user, job)
+    deliverable = job.deliverables[0]
+    for line in deliverable.estimate_lines:
+        job.remove_work_order(deliverable, line.work_order.code)
+
+    estimate.refresh()
+
+    await user.should_see(NO_WORK_ORDERS)
+    await user.should_not_see("Descripción")
+
+    job.add_work_order(deliverable, _work_order("130-102"))
+    estimate.refresh()
+
+    await user.should_see("Descripción")
+    await user.should_not_see(NO_WORK_ORDERS)

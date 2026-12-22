@@ -42,6 +42,7 @@ class EstimateLineRow(ui.element):
         self, line: EstimateLine, saver: JobSaver, change_hours: Callable[[Decimal], EstimateLine | None]
     ) -> None:
         super().__init__()
+        self._work_order = line.work_order
         self._saver = saver
         self._change_hours = change_hours
         self.classes(_ROW_IN_THE_GRID)
@@ -56,6 +57,12 @@ class EstimateLineRow(ui.element):
             self._hours.text = self._known
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
+
+    def shows(self, work_order: WorkOrder) -> bool:
+        """Whether the row shows the description and the rate of that work order. Its place in the catalog does not
+        show in the row."""
+        drawn = (self._work_order.description, self._work_order.rate)
+        return drawn == (work_order.description, work_order.rate)
 
     @property
     def has_written_hours(self) -> bool:
@@ -167,9 +174,9 @@ class DeliverableEstimate(ui.element):
     amount of the deliverable at the end. The hours are written in their fields; the amounts and the rates are only
     read (RF-35).
 
-    When some hours change, only the amount of their work order and that of the deliverable are shown again. The rest is
-    drawn again only when the work orders are not the ones drawn, or not in the same order, which happens when the job
-    puts them in the place the catalog has now (RF-41): see refresh().
+    When some hours change, only the amount of their work order and that of the deliverable are shown again. When the
+    work orders change, see refresh(), the rows that stay are not drawn again, so that what is being written in them is
+    not lost.
 
     `on_removed` is called when the job has no longer the deliverable, because another tab has removed it.
 
@@ -183,37 +190,43 @@ class DeliverableEstimate(ui.element):
         self._deliverable = deliverable
         self._saver = saver
         self._on_removed = on_removed
-        self._drawn: tuple[WorkOrder, ...] | None = None
-        self._rows: list[EstimateLineRow] = []
+        # By the code of their work order.
+        self._rows: dict[str, EstimateLineRow] = {}
+        with self:
+            # Over their values: the numbers go to the right (docs/interfaz.md, §5).
+            self._header = [
+                ui.label(column).classes("text-muted text-right" if column in NUMERIC_COLUMNS else "text-muted")
+                for column in COLUMNS
+            ]
+            self._empty = EmptyState(NO_WORK_ORDERS).classes("col-span-5")
+            ui.label("Importe del entregable").classes("col-span-4 text-right")
+            self._amount = Amount(deliverable.amount(), bold=True)
         self.refresh()
 
     @property
     def has_written_hours(self) -> bool:
         """Whether any of its fields has hours other than zero written, taken by the job or not yet."""
-        return any(row.has_written_hours for row in self._rows)
+        return any(row.has_written_hours for row in self._rows.values())
 
     def refresh(self) -> None:
-        """Draw the grid again if the work orders of the deliverable, or their order, are not those drawn."""
-        lines = self._deliverable.estimate_lines
-        work_orders = tuple(line.work_order for line in lines)
-        if work_orders == self._drawn:
-            return
-        self._drawn = work_orders
-        self._rows = []
-        self.clear()
-        with self:
-            if lines:
-                for column in COLUMNS:
-                    # Over their values: the numbers go to the right (docs/interfaz.md, §5).
-                    ui.label(column).classes("text-muted text-right" if column in NUMERIC_COLUMNS else "text-muted")
-                for line in lines:
-                    self._rows.append(
-                        EstimateLineRow(line, self._saver, partial(self._change_hours, line.work_order.code))
-                    )
-            else:
-                EmptyState(NO_WORK_ORDERS).classes("col-span-5")
-            ui.label("Importe del entregable").classes("col-span-4 text-right")
-            self._amount = Amount(self._deliverable.amount(), bold=True)
+        """Make the rows those of the work orders of the deliverable, in their order, which changes when the job puts
+        them in the place the catalog has now (RF-41). A row is deleted if its work order is gone, or has another
+        description or rate; the rest are only moved."""
+        lines = {line.work_order.code: line for line in self._deliverable.estimate_lines}
+        for code, row in list(self._rows.items()):
+            line = lines.get(code)
+            if line is None or not row.shows(line.work_order):
+                self._rows.pop(code).delete()
+        for place, (code, line) in enumerate(lines.items(), start=len(self._header)):
+            if code not in self._rows:
+                with self:
+                    self._rows[code] = EstimateLineRow(line, self._saver, partial(self._change_hours, code))
+            if self.default_slot.children[place] is not self._rows[code]:
+                self._rows[code].move(target_index=place)
+        for label in self._header:
+            label.set_visibility(bool(lines))
+        self._empty.set_visibility(not lines)
+        self._amount.set_value(self._deliverable.amount())
 
     def _change_hours(self, code: str, hours: Decimal) -> EstimateLine | None:
         try:
