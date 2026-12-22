@@ -57,6 +57,22 @@ que cambien ficheros.
   los tests que comprueban las posiciones con el catálogo de ejemplo (la 140-100 pasa de la
   1 a la 11) y los que cuentan sus órdenes. Se verifica con `./tests.sh` en verde.
 - [ ] 2.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CFG-1, C-CFG-2.
+    - P-1: `./tests.sh` en verde en local (734 tests, lint, formato y prueba de humo) y `./tests-browser.sh` en
+      verde (10 tests), porque los tests con navegador también cargan el catálogo de ejemplo; la integración
+      continua, tras el push del ticket.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan ADR-0009, RF-32, RF-33 y RF-41.
+    - P-3: PENDIENTE de la revisión adversarial.
+    - P-4: 2.1 tiene su commit, `feat(E2-H2.T2)`; este, el de las notas, y el del informe, el suyo.
+    - P-5: ni emails, ni IBAN ni firmas en el diff; son órdenes de trabajo y sus tarifas.
+    - P-6: no hay términos nuevos; las categorías y las órdenes son `Category` y `WorkOrder` del glosario.
+    - N-FUN-1: T2 no cierra ningún criterio entero; contribuye a CA-1, CA-2 y CA-4. Los scenarios «Catálogo de
+      ejemplo» y «Los 8 tipos de entregable de la plantilla» (`configuration`) tienen su test en
+      `tests/integration/test_configuration.py`: las 7 categorías en orden, las 29 órdenes una por una con su
+      código, descripción y tarifa, sin códigos repetidos, y los 8 tipos con la 140-100 a la 140-111. N-FUN-2: no
+      tiene capa de interfaz, así que se recorre al terminar la historia, con T3.
+    - C-CFG-1: no hay claves ni valores nuevos, solo más entradas en el fichero, y las validaciones de siempre
+      las cubren (código repetido, código de otra categoría, tarifa no válida); sus tests siguen en verde.
+      C-CFG-2: `config-sample/catalogos.toml` trae las 29 órdenes, solo con datos de ejemplo.
 
 ## 3. E2-H2.T3 · Añadir una orden en la página
 
