@@ -52,8 +52,9 @@ def test_sample_catalog_has_the_7_categories_of_the_template_in_order() -> None:
 
 
 def test_sample_catalog_has_the_29_work_orders_of_the_template_with_their_exact_rates() -> None:
-    """ADR-0009, RF-32, RF-33: one by one, the code, the description and the rate of the template; the 110-101 is the
-    "Presupuestos – presupuesto para futuro cliente" that the template gives the 110-100 too (H-57)."""
+    """ADR-0009, RF-32, RF-33: one by one, the code, the description and the rate of the template. The template gives
+    the 110-101 to "Presupuestos – presupuesto para futuro cliente"; only the copy of the sheet of the example 20240024
+    repeats the 110-100 (H-57)."""
     categories = load_configuration(None, SAMPLE_DIR).catalog.categories
 
     assert [
