@@ -216,7 +216,8 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
     # and would lose the focus and the text when the answer arrives.
     page.keyboard.type("2")
 
-    expect(page.get_by_text("56,00 €")).to_have_count(2)
+    # The amount of the work order, that of the deliverable and the subtotal of the job.
+    expect(page.get_by_text("56,00 €")).to_have_count(3)
     expect(fields.nth(11)).to_be_focused()
     expect(fields.nth(11)).to_have_value("2")
     page.keyboard.press("Tab")
