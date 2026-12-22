@@ -935,8 +935,9 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 
 - **Atributo:** calidad de presentación.
 - **Métrica:** número de defectos de maquetación: el presupuesto partido entre dos
-  páginas, texto fuera de los márgenes, o un título de cláusula solo al final de una
-  página.
+  páginas, el apartado «Conformidad» (su título, su texto, la firma y los nombres del
+  cliente y del diseñador) partido entre dos páginas, texto fuera de los márgenes, o un
+  título de cláusula solo al final de una página.
 - **Umbral:** 0.
 - **Condición:** encargos de 1 a 10 entregables, con notas de hasta 140 caracteres.
 - **Cómo se mide:** revisión visual de PDF generados con esas combinaciones.

@@ -1346,7 +1346,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   ejemplo de la separación en su aceptación. El título del recargo y el glosario no
   cambian.
 
-### H-69 — El apartado «Conformidad» no se parte entre dos páginas
+### H-69 — El apartado «Conformidad» no se parte entre dos páginas [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H3.
 - **Qué regla:** el título «Conformidad», su texto, la firma del diseñador y los nombres del
@@ -1355,3 +1355,6 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Dónde:** E3-H3, CA-7. Se nota también en los contratos de E4, E5 y E6.
 - **Propuesta:** añadir a la métrica de RNF-4 el apartado «Conformidad» partido entre dos
   páginas.
+- **Decisión (22/12/2026):** se recoge en la métrica de RNF-4, que dice qué partes forman
+  el apartado. El umbral, la condición y la forma de medirlo no cambian, y RNF-4 ya se
+  aplica a RF-30.
