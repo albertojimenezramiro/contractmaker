@@ -27,7 +27,21 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   referencia, que se añade a `tests/reference_jobs.py`; los entregables en su orden con su nota; la
   documentación en el orden del catálogo; CA-6, con la fecha que da `contract_date` a las 00:30 de
   España; un encargo incompleto o bloqueado da su error. Se verifica con `./tests.sh` en verde.
-- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3.
+- [x] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3.
+  - Comprobado el 22/12/2026, con 919 tests en `./tests.sh` y todos los commits con el ámbito
+    `E3-H1.T1`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-22-adversarial-review-E3-H1.T1.md`. Los dos Major y el Minor están
+      corregidos (`ee332d3`, `0c8022f`).
+    - P-4: cada tarea con commit tiene el suyo (1.1 `1677395`, 1.2 `a9f82eb`, 1.3 `e9f8261` y 1.4
+      `6a31af1`).
+    - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: los identificadores nuevos están en el
+      glosario.
+    - N-FUN-1: el ticket no cierra ningún criterio. N-FUN-2: se recorre al terminar la historia.
+    - C-DOM-1: `tests/domain/test_layers.py` pasa. C-DOM-2: sin `float` ni redondeos nuevos. C-DOM-3:
+      la fecha del contrato entra como parámetro.
 
 ## 2. E3-H1.T2 · El contrato en PDF con el texto de la plantilla
 
