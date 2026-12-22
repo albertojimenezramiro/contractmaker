@@ -103,7 +103,7 @@ que cambien ficheros.
   el catálogo de ejemplo, CA-5 y CA-6; la orden añadida se guarda; añadir una orden no
   pierde lo escrito en otra fila sin salir del campo; dos pestañas añaden la misma orden y
   queda una sola vez. Se verifica con `./tests.sh` en verde.
-- [ ] 3.4 Añadir al test de `tests/browser` sin desplazamiento horizontal el desplegable de
+- [x] 3.4 Añadir al test de `tests/browser` sin desplazamiento horizontal el desplegable de
   órdenes abierto (RNF-9, C-UI-3), y medir RNF-5 al añadir una orden en un encargo de 10
   entregables con 12 órdenes, anotándolo en `docs/prd/mediciones-rnf.md`. Se verifica con
   `./tests-browser.sh` en verde y la medición anotada.

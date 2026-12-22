@@ -283,3 +283,25 @@ def test_a_category_and_a_work_order_already_there_cannot_be_chosen(
 
     page.get_by_role("option", name="140-110 · Render – Renderizado · 7,00 €/h").click()
     expect(button).to_be_enabled()
+
+
+def test_the_open_list_of_work_orders_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-14, RNF-9, C-UI-3: with the 29 work orders and their 7 categories open over the last picker of the longest
+    page, there is no horizontal scroll at 1366 x 768 and the list is inside the window."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    page.get_by_role("combobox", name="Orden de trabajo").last.click()
+
+    menu = page.locator(".q-menu")
+    expect(menu).to_be_visible()
+    expect(page.get_by_role("option", name="100 · Misc", exact=True)).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+    box = menu.bounding_box()
+    assert box is not None
+    assert box["x"] >= 0, f"the list goes out of the window: {box}"
+    assert box["x"] + box["width"] <= widths[1], f"the list goes out of the window: {box}"
