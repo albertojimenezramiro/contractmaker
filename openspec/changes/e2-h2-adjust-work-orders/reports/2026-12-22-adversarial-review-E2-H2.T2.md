@@ -2,9 +2,9 @@
 
 **Fecha:** 22/12/2026
 **Veredicto del revisor:** PASS (dos hallazgos Minor, sin Major ni Blocker).
-**Estado tras resolverlos:** AR-1 está corregido en el test y pendiente, en el ticket del backlog, de la
-aprobación del usuario; AR-2 se deja para E2-H2.T3, que ya toca el fichero. El arreglo del test no pasó por otra
-revisión: solo cambia un docstring.
+**Estado tras resolverlos:** AR-1 está corregido, en el test y en el ticket del backlog, con la aprobación del
+usuario; AR-2 se deja para E2-H2.T3, que ya toca el fichero. Los arreglos no pasaron por otra revisión: cambian un
+docstring y tres frases del backlog.
 **Rango revisado:** `d97449b..50bc23e`, los dos commits del ticket con el ámbito `E2-H2.T2`. No tocan código de
 producción: solo `config-sample/catalogos.toml`, `tests/integration/test_configuration.py` y `tasks.md`.
 
@@ -22,7 +22,7 @@ producción: solo `config-sample/catalogos.toml`, `tests/integration/test_config
 
 ## Hallazgos
 
-### AR-1 · Dos textos repiten la errata de H-57, que se resolvió como «no procede» · Minor · Confirmado · Corregido en el test
+### AR-1 · Dos textos repiten la errata de H-57, que se resolvió como «no procede» · Minor · Confirmado · Corregido
 
 El docstring de `test_sample_catalog_has_the_29_work_orders_of_the_template_with_their_exact_rates` decía que la
 plantilla da el 110-100 también a «Presupuestos – presupuesto para futuro cliente». H-57 se resolvió el 21/12/2026
@@ -32,9 +32,10 @@ como «no procede»: la plantilla ya da el 110-101, y la repetición solo está 
 la plantilla. Los datos del catálogo son correctos; lo que engaña es la redacción: quien la lea podría añadir una
 excepción a RF-32, que solo admite dos, o dejar de comprobar ese código contra la plantilla.
 
-**Decisión del usuario:** corregir el docstring, y proponer la redacción nueva del ticket.
+**Decisión del usuario:** corregir el docstring, y proponer la redacción nueva del ticket, que el usuario aprobó.
 **Corrección:** el docstring dice ahora que la plantilla da el 110-101 y que solo la copia de la hoja del ejemplo
-20240024 repite el 110-100 (`b5ad60e`). La redacción del ticket está propuesta al usuario y no se ha cambiado.
+20240024 repite el 110-100 (`b5ad60e`). En el ticket, la entrega ya no cita la 110-101, la talla ya no habla de
+«la corrección de H-57» y la nota de riesgo compara las 29 órdenes con la plantilla sin excepción.
 
 ### AR-2 · `dev/component_catalog.py` sigue diciendo que las posiciones son las del catálogo de ejemplo · Minor · Confirmado · Aplazado a E2-H2.T3
 

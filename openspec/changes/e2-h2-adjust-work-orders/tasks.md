@@ -62,8 +62,8 @@ que cambien ficheros.
       continua, tras el push del ticket.
     - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan ADR-0009, RF-32, RF-33 y RF-41.
     - P-3: una revisión adversarial, PASS; informe en `reports/2026-12-22-adversarial-review-E2-H2.T2.md`.
-      Sus dos hallazgos Minor: AR-1 (docstring que repetía la errata de H-57) corregido en el test (`b5ad60e`), con
-      la redacción del ticket pendiente de la aprobación del usuario; AR-2 (posiciones de `dev/component_catalog.py`)
+      Sus dos hallazgos Minor: AR-1 (docstring y ticket que repetían la errata de H-57) corregido en el test (`b5ad60e`)
+      y en el ticket, con la aprobación del usuario; AR-2 (posiciones de `dev/component_catalog.py`)
       se deja para T3, que ya toca ese fichero.
     - P-4: 2.1 tiene su commit, `feat(E2-H2.T2)`; este, el de las notas, la corrección de AR-1 y el informe, los suyos.
     - P-5: ni emails, ni IBAN ni firmas en el diff; son órdenes de trabajo y sus tarifas.
