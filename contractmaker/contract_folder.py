@@ -1,11 +1,15 @@
 """The output directory, where the PDF of each contract is left (ADR-0023)."""
 
 import contextlib
+import errno
 import os
 from pathlib import Path
 
 from contractmaker.domain.contract import ContractNotSavedError
 from contractmaker.domain.contract_number import ContractNumber
+
+# What a file system that cannot sync a directory answers, as some network folders do.
+_SYNC_NOT_SUPPORTED = frozenset({errno.EINVAL, errno.ENOTSUP})
 
 
 class ContractFolder:
@@ -21,6 +25,8 @@ class ContractFolder:
             self._replace(number, file_name, pdf)
             if previous_file_name is not None:
                 self._remove_previous(previous_file_name, file_name)
+            # Last, so that the renaming and the removal are on disk before the job is saved as generated.
+            self._sync_directory()
         except OSError as error:
             raise ContractNotSavedError from error
 
@@ -46,3 +52,13 @@ class ContractFolder:
             with contextlib.suppress(OSError):
                 temporary.unlink(missing_ok=True)
             raise
+
+    def _sync_directory(self) -> None:
+        descriptor = os.open(self._directory, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        except OSError as error:
+            if error.errno not in _SYNC_NOT_SUPPORTED:
+                raise
+        finally:
+            os.close(descriptor)

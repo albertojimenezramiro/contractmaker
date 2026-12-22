@@ -1,6 +1,8 @@
 """The output directory: how the PDF of a contract is written there (ADR-0023)."""
 
+import errno
 import os
+import stat
 from collections.abc import Callable
 from pathlib import Path
 
@@ -71,6 +73,69 @@ def test_a_temporary_left_by_a_forced_stop_is_overwritten(tmp_path: Path) -> Non
     (tmp_path / ".contrato-20260031.tmp").write_bytes(b"%PDF-half, and longer than the new one")
     ContractFolder(tmp_path).save(NUMBER, NAME, b"%PDF-new", None)
     assert _files(tmp_path) == {NAME: b"%PDF-new"}
+
+
+def test_the_whole_pdf_is_written_when_it_is_taken_to_disk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """RNF-7, ADR-0023: no byte is left in the buffer of the program when the file is synced."""
+    sizes = []
+    real_fsync = os.fsync
+
+    def record(descriptor: int) -> None:
+        status = os.fstat(descriptor)
+        if stat.S_ISREG(status.st_mode):
+            sizes.append(status.st_size)
+        real_fsync(descriptor)
+
+    monkeypatch.setattr(os, "fsync", record)
+    ContractFolder(tmp_path).save(NUMBER, NAME, b"%PDF-new", None)
+    assert sizes == [len(b"%PDF-new")]
+
+
+def test_the_directory_is_taken_to_disk_with_its_final_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """RNF-7, ADR-0016, ADR-0023: the job is saved after this, so a power cut cannot leave it locked without its PDF.
+    A power cut cannot be tested: what is checked is that the directory is synced once renaming and removing are done."""
+    (tmp_path / NAME).write_bytes(b"%PDF-old")
+    listings = []
+    real_fsync = os.fsync
+
+    def record(descriptor: int) -> None:
+        status = os.fstat(descriptor)
+        if stat.S_ISDIR(status.st_mode):
+            assert os.path.samestat(status, tmp_path.stat())
+            listings.append(sorted(os.listdir(tmp_path)))
+        real_fsync(descriptor)
+
+    monkeypatch.setattr(os, "fsync", record)
+    ContractFolder(tmp_path).save(NUMBER, OTHER_NAME, b"%PDF-new", NAME)
+    assert listings == [[OTHER_NAME]]
+
+
+def _fail_on_directories(monkeypatch: pytest.MonkeyPatch, error_number: int) -> None:
+    real_fsync = os.fsync
+
+    def fsync(descriptor: int) -> None:
+        if stat.S_ISDIR(os.fstat(descriptor).st_mode):
+            raise OSError(error_number, os.strerror(error_number))
+        real_fsync(descriptor)
+
+    monkeypatch.setattr(os, "fsync", fsync)
+
+
+@pytest.mark.parametrize("error_number", [errno.EINVAL, errno.ENOTSUP])
+def test_a_directory_that_cannot_be_synced_still_takes_the_contract(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error_number: int
+) -> None:
+    """RF-23, ADR-0015: some network folders do not sync directories, and the contract is generated there anyway."""
+    _fail_on_directories(monkeypatch, error_number)
+    ContractFolder(tmp_path).save(NUMBER, NAME, b"%PDF-new", None)
+    assert _files(tmp_path) == {NAME: b"%PDF-new"}
+
+
+def test_a_disk_failure_syncing_the_directory_is_an_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """RF-23, RNF-7: any other error means the PDF may not be on disk, so the job must not be locked."""
+    _fail_on_directories(monkeypatch, errno.EIO)
+    with pytest.raises(ContractNotSavedError):
+        ContractFolder(tmp_path).save(NUMBER, NAME, b"%PDF-new", None)
 
 
 def _fail(*_: object, **__: object) -> None:
