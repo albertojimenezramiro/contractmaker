@@ -35,7 +35,8 @@ class EstimateLineRow(ui.element):
     DeliverableEstimate. Its hours are written in a field and saved on leaving it, like the note of a deliverable.
 
     `change_hours` takes the hours to the job and gives back the line with them, or None if the deliverable is no longer
-    in the job. It raises InvalidQuantityError if the amount cannot be calculated.
+    in the job. It raises InvalidQuantityError if the amount cannot be calculated. `on_left_unchanged` is called when the
+    field is left with the hours it had, to show those the job has now.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows old hours never undoes a change made in another one (ADR-0016). Leaving it tries again a save
@@ -45,12 +46,17 @@ class EstimateLineRow(ui.element):
     """
 
     def __init__(
-        self, line: EstimateLine, saver: JobSaver, change_hours: Callable[[Decimal], EstimateLine | None]
+        self,
+        line: EstimateLine,
+        saver: JobSaver,
+        change_hours: Callable[[Decimal], EstimateLine | None],
+        on_left_unchanged: Callable[[], None],
     ) -> None:
         super().__init__()
         self._work_order = line.work_order
         self._saver = saver
         self._change_hours = change_hours
+        self._on_left_unchanged = on_left_unchanged
         self.classes(_ROW_IN_THE_GRID)
         # The last text the field took from the job or gave to it, which tells whether it has been changed here. The
         # hours of the job would not tell: another page may have changed them since.
@@ -109,6 +115,8 @@ class EstimateLineRow(ui.element):
             self._hours.text = self._known
             self._hours.hide_error()
             self._saver.retry()
+            # Another tab may have written its hours while something else was written here.
+            self._on_left_unchanged()
             return
         line = self._change_hours(hours)
         if line is None:
@@ -246,7 +254,9 @@ class DeliverableEstimate(ui.element):
         for place, (code, line) in enumerate(lines.items(), start=len(self._header)):
             if code not in self._rows:
                 with self:
-                    self._rows[code] = EstimateLineRow(line, self._saver, partial(self._change_hours, code))
+                    self._rows[code] = EstimateLineRow(
+                        line, self._saver, partial(self._change_hours, code), self.refresh
+                    )
             else:
                 self._rows[code].bring_up_to_date(line)
             if self.default_slot.children[place] is not self._rows[code]:

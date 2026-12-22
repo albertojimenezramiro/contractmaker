@@ -2161,6 +2161,25 @@ async def test_a_row_brought_up_to_date_does_not_bring_back_its_hours_later(
     assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(7)
 
 
+async def test_a_field_left_as_it_was_shows_the_hours_written_in_another_tab(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RF-21, RNF-7, ADR-0016: the second tab writes 3 without leaving the field, so the 8 of the first are not
+    shown when it adds a work order; once it empties the field and leaves it, the row shows them, as the amount of the
+    deliverable counts them, and nothing is saved over them."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _hours_fields(other, 0)["140-110"].value = "3"
+    _write_hours(user, 0, "140-110", "8")
+    _add_work_order(other, 0, "150-102")
+
+    _write_hours(other, 0, "140-110", "")
+
+    assert _row(other, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
+    assert _total(other, 0) == "56,00 €"
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+
+
 async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:
