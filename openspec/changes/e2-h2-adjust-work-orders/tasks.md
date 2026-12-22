@@ -172,9 +172,35 @@ que cambien ficheros.
 - [x] 4.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la columna de
   «Quitar», y un test con doble clic en «Quitar» que solo quita una orden (RNF-9, C-UI-3,
   ADR-0021). Se verifica con `./tests-browser.sh` en verde.
-- [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-7 a CA-11, con el teclado solo y con dos pestañas;
   con `./components.sh`, los estados de `DeliverableEstimate`.
+  - Comprobado el 22/12/2026, con 776 tests en `./tests.sh`, 15 en `./tests-browser.sh` y todos los commits con
+    el ámbito `E2-H2.T4`:
+    - A mano (guiado con un script de un solo uso), con `./start.sh` y Google Chrome 156 sin interfaz a
+      1366 × 768: CA-7, al quitar la 140-109 con 0,2 h no se pide confirmación y el entregable pasa de 60,40 a
+      56,00 €; CA-8, vuelve a su sitio, sin horas y a 0,00 €; CA-9, sin órdenes lo dice, importa 0,00 € y admite la
+      140-110, también tras recargar; CA-10, con el contenedor matado con `SIGKILL`, al arrancar están la 130-102
+      con 0,2 h y no la 140-109; CA-11, con la 140-109 a 25,00 €/h y reiniciando, vuelve a 22,00 €/h si otro
+      entregable la conserva y a 25,00 €/h si ninguno. Con el teclado solo, Tab llega a «Quitar» y Enter o Espacio
+      quitan. Con dos pestañas, quitar la misma orden y escribir horas en una quitada no dan error. Sin errores en
+      la consola.
+    - Con `./components.sh`, los estados de `DeliverableEstimate`, sin desplazamiento horizontal.
+    - P-1: en verde en local; la integración continua, tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
+    - P-3: una revisión adversarial, PASS; informe en `reports/2026-12-22-adversarial-review-E2-H2.T4.md`. Sus tres
+      hallazgos están cerrados.
+    - P-4: 4.1 a 4.4 tienen su commit; los arreglos, las notas y el informe, los suyos.
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: no hay términos nuevos.
+    - N-FUN-1: los scenarios de CA-7 a CA-11 y de dos pestañas del ticket tienen su test. N-FUN-2: CA-7 a CA-11, a
+      mano arriba.
+    - El «Quitar» de cada fila hace que de unas horas a las de la orden siguiente haya dos Tab. El usuario decidió
+      dejarlo así y se ajustó el test de E2-H1 (decisión 5 del diseño).
+    - C-UI-1: textos en castellano. C-UI-2: `tests/ui/test_estimate.py` y `test_job_page.py`. C-UI-3: el test de
+      `tests/browser` con la columna de «Quitar». C-UI-4: ningún color literal. C-UI-5: los estados no cambian y
+      siguen en el catálogo; «Quitar» está en la guía de interfaz, con la aprobación del usuario. C-UI-6: lista de
+      revisión manual pasada sobre esos estados.
 
 ## Workflow follow-up
 
