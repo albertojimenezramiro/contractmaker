@@ -59,4 +59,4 @@ class JobPage(ui.column):
                     DeliverablePicker(catalog.deliverable_types, on_add=deliverables.add)
                 RequiredDocumentList(job, catalog.required_document_types, saver)
                 saver.on_save(JobAmounts(job).refresh)
-                JobDeadlines(job)
+                saver.on_save(JobDeadlines(job).refresh)

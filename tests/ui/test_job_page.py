@@ -27,6 +27,7 @@ from contractmaker.ui.estimate import (
     WorkOrderPicker,
 )
 from contractmaker.ui.job_amounts import JobAmounts
+from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
@@ -2516,6 +2517,16 @@ AMOUNTS_20240024 = ["370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,
 AMOUNTS_WITH_AN_HOUR_LESS = ["363,40 €", "76,31 €", "439,71 €", "219,86 €", "219,85 €"]
 
 
+def _deadlines(user: User) -> list[str]:
+    """Total of hours, turnaround and time for revisions of the job, as the page shows them."""
+    [block] = user.find(JobDeadlines).elements
+    # The title, and then each label with its value.
+    return _texts(block)[2::2]
+
+
+DEADLINES_20240024 = ["33,2 horas", "5 días laborables", "10 días laborables"]
+
+
 async def test_changing_some_hours_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
     """RF-17, RNF-5, RNF-7: CA-5 of E2-H3, without loading the page again."""
     _store(data_dir, job_20240024())
@@ -2569,6 +2580,7 @@ async def test_bringing_the_amounts_up_to_date_keeps_what_is_being_written(user:
     assert _hours_fields(user, 0)["140-100"] is field
     assert field.value == "3"
     assert _amounts(user) == AMOUNTS_20240024
+    assert _deadlines(user) == DEADLINES_20240024
 
 
 async def test_removing_a_work_order_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
@@ -2639,3 +2651,63 @@ async def test_the_amounts_of_a_large_job_are_brought_up_to_date(user: User, dat
     _write_hours(user, 9, "140-100", "2,5")
 
     assert _amounts(user) == ["3.427,00 €", "719,67 €", "4.146,67 €", "2.073,34 €", "2.073,33 €"]
+
+
+async def test_the_turnaround_is_rounded_up_and_the_time_for_revisions_is_twice_it(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RF-21, RNF-3: CA-3 of E2-H4, 8, 8,01 and 32 hours, without loading the page again."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 0, "140-110", "8")
+    assert _deadlines(user) == ["8 horas", "1 día laborable", "2 días laborables"]
+
+    _write_hours(user, 0, "140-110", "8,01")
+    assert _deadlines(user) == ["8,01 horas", "2 días laborables", "4 días laborables"]
+
+    _write_hours(user, 0, "140-110", "32")
+    assert _deadlines(user) == ["32 horas", "4 días laborables", "8 días laborables"]
+
+
+async def test_the_hours_of_a_work_order_at_no_charge_count_for_the_turnaround(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19: CA-5 of E2-H4, one hour in the 140-107, at 0,00 €/h."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 0, "140-107", "1")
+
+    assert _amounts(user)[2] == "0,00 €"
+    assert _deadlines(user) == ["1 hora", "1 día laborable", "2 días laborables"]
+
+
+async def test_changing_some_hours_brings_the_deadlines_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RNF-5, RNF-7: CA-7 of E2-H4, from 8 to 6,8 hours, without loading the page again."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    assert _deadlines(user) == DEADLINES_20240024
+
+    _write_hours(user, 1, "140-110", "6,8")
+
+    assert _deadlines(user) == ["32 horas", "4 días laborables", "8 días laborables"]
+
+
+async def test_removing_a_deliverable_brings_the_deadlines_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RF-11: E2-H4, the third deliverable has 9,7 hours, once the removal is confirmed."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove(user, 2)
+    await user.should_see(kind=ConfirmDialog)
+    _answer(user, "Quitar")
+
+    await user.should_see("23,5 horas")
+    assert _deadlines(user) == ["23,5 horas", "3 días laborables", "6 días laborables"]
+
+
+async def test_removing_a_work_order_brings_the_deadlines_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RF-42: CA-6 of E2-H4, the 140-109 with 0,2 hours of the second deliverable."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove_work_order(user, 1, "140-109")
+
+    assert _deadlines(user) == ["33 horas", "5 días laborables", "10 días laborables"]

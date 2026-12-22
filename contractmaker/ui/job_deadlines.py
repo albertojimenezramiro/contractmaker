@@ -1,5 +1,7 @@
 """The deadlines of a job, in its page (RF-18, RF-19, RF-21, RF-35)."""
 
+from collections.abc import Callable
+
 from nicegui import ui
 
 from contractmaker.domain.formats import format_total_hours, format_working_days
@@ -11,7 +13,7 @@ TITLE = "Plazos del encargo"
 
 class JobDeadlines(ui.column):
     """The total of hours, turnaround and time for revisions of a job. They are only read: there is no field to write
-    them in (RF-35).
+    them in (RF-35). refresh() shows those the job has now.
 
     States (in the state catalog): "sin horas", "con horas".
     """
@@ -19,13 +21,20 @@ class JobDeadlines(ui.column):
     def __init__(self, job: Job) -> None:
         super().__init__()
         self.classes("gap-2")
+        # Each value with what writes the one the job has now.
+        self._values: list[tuple[ui.label, Callable[[], str]]] = []
         with self:
             ui.label(TITLE).classes("text-h6")
             with ui.element().classes("grid grid-cols-[max-content_max-content] gap-x-8 gap-y-1"):
-                for label, value in (
-                    ("Total de horas", format_total_hours(job.total_hours())),
-                    ("Plazo de realización", format_working_days(job.turnaround_days())),
-                    ("Plazo de cambios", format_working_days(job.revision_days())),
+                for label, current in (
+                    ("Total de horas", lambda: format_total_hours(job.total_hours())),
+                    ("Plazo de realización", lambda: format_working_days(job.turnaround_days())),
+                    ("Plazo de cambios", lambda: format_working_days(job.revision_days())),
                 ):
                     ui.label(label)
-                    ui.label(value).classes(AMOUNT_CLASSES)
+                    self._values.append((ui.label(current()).classes(AMOUNT_CLASSES), current))
+
+    def refresh(self) -> None:
+        """Show the deadlines the job has now, without drawing the block again."""
+        for value, current in self._values:
+            value.text = current()

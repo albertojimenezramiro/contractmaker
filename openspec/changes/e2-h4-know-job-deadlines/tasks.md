@@ -104,7 +104,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
 
 ## 3. E2-H4.T3 · Recalcular los plazos con cada cambio
 
-- [ ] 3.1 Añadir `JobDeadlines.refresh()`, que cambia el texto de sus tres valores sin
+- [x] 3.1 Añadir `JobDeadlines.refresh()`, que cambia el texto de sus tres valores sin
   volver a pintar el bloque, y apuntarlo en `JobPage` con `JobSaver.on_save` (design,
   decisión 3). Tests en `tests/ui` con los scenarios de `estimates` «El plazo de realización
   redondea hacia arriba, y el de cambios es el doble», «Las horas de una orden a 0 €/h
