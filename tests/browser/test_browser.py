@@ -394,3 +394,24 @@ def test_work_orders_are_added_with_the_keyboard_one_after_another(
         expect(button).to_be_disabled()
         page.wait_for_timeout(500)
         assert len(_stored(data_dir).deliverables[0].estimate_lines) == added
+
+
+def test_the_amounts_of_the_job_are_beside_their_labels_and_below_the_documentation(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-17, RF-21, E2-H3.T2 AR-2: each amount is on the line of its label and to its right, and the block comes after
+    the required documentation, which a test with the User fixture cannot see."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    title = page.get_by_text("Importes del encargo")
+    label = page.get_by_text("Total", exact=True)
+    # The only bold amount of the block is the total.
+    amount = title.locator("xpath=..").locator(".font-bold")
+    expect(amount).to_be_visible()
+
+    boxes = [each.bounding_box() for each in (label, amount, title, page.get_by_role("checkbox").last)]
+    label_box, amount_box, title_box, last_document = [box for box in boxes if box is not None]
+
+    assert abs(label_box["y"] - amount_box["y"]) < 4, "the total is not on the line of its label"
+    assert amount_box["x"] > label_box["x"] + label_box["width"], "the total is not to the right of its label"
+    assert title_box["y"] > last_document["y"] + last_document["height"], "the amounts are not below the documentation"
