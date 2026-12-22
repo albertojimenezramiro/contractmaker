@@ -1661,6 +1661,24 @@ async def test_the_designer_is_told_when_the_hours_are_not_saved_and_they_stay_o
     assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(0)
 
 
+@pytest.mark.parametrize("text", ["abc", "1" + "0" * 25], ids=["not hours", "too many hours"])
+async def test_a_change_not_saved_is_tried_again_on_leaving_hours_that_are_not_valid(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """RNF-7: leaving any field tries again, also a field of hours that shows an error."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write_hours(user, 0, "140-110", "8")
+
+    _write_hours(user, 0, "140-100", text)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+    assert _hours_fields(user, 0)["140-100"].props["error"] is True
+
+
 async def test_leaving_the_hours_of_any_work_order_saves_what_was_pending(
     user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1679,22 +1697,6 @@ async def test_leaving_the_hours_of_any_work_order_saves_what_was_pending(
     assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
     await user.open("/encargo/20260031")
     assert _row(user, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
-
-
-async def test_hours_that_are_not_valid_do_not_try_to_save_what_was_pending(
-    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """RNF-7: an error in the field is not a save: the notice of a change that could not be saved stays."""
-    _store(data_dir, _job_with_deliverables(1))
-    await user.open("/encargo/20260031")
-    with monkeypatch.context() as failing:
-        _refuse_to_save(failing)
-        _write_hours(user, 0, "140-110", "8")
-
-    _write_hours(user, 0, "140-102", "abc")
-
-    await user.should_see(CHANGE_NOT_SAVED)
-    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(0)
 
 
 async def test_hours_written_in_two_tabs_in_different_work_orders_are_both_kept(
