@@ -56,3 +56,44 @@
 **DADO** encargos de 1 a 10 entregables, todos con notas de 140 caracteres \
 **CUANDO** el diseñador genera sus contratos \
 **ENTONCES** en cada uno, el título «Presupuesto», la frase de su validez y la tabla entera, hasta los plazos, están en la misma página y dentro de los márgenes
+
+## Tickets
+
+### E3-H2.T1 - El presupuesto en el contrato
+
+**Naturaleza:** Funcionalidad · **Capas:** Dominio, Contrato \
+**Entrega:** el contrato incluye el presupuesto, con una línea por entregable, los importes hasta el total, los pagos y los plazos, sin nada de la estimación y siempre en una sola página. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-6, CA-7. \
+**Depende de:** E3-H1.T2; E3-H1.T5 (solo impide cerrar: los criterios se comprueban generando el contrato desde la página) \
+**Talla:** M. Siete criterios y dos capas, pero el dominio ya calcula todos los valores y E3-H1.T2 deja hechos la plantilla, el CSS y las pruebas de maquetación; lo nuevo son las líneas, la tabla y que quepa en una página con 1 a 10 entregables. Como E2-H3.T2 (M). Si la plantilla de E3-H1.T2 deja poco alto útil y hay que rehacer estilos comunes, pasa a L y el riesgo, a alto. \
+**Riesgo:** medio \
+**Nota de riesgo:** si la tabla es más alta que la página, ninguna regla de salto evita que se parta, y en la prueba de concepto, con 10 entregables y notas de 200 caracteres, hubo que bajar la letra a 9 pt: probar de 1 a 10 entregables con notas de 140 caracteres y el nombre corto más largo del catálogo, y revisar los PDF a la vista. En el catálogo de ejemplo, el nombre corto es el principio de la descripción completa: un test que solo busque si el texto aparece pasaría también con la descripción, así que hay que comparar la línea entera (CA-1, CA-5). Si se ve algo de la estimación, no hay ningún error y lo ve el cliente; las cifras de horas sueltas coinciden con plazos o fechas, así que CA-4 se prueba con horas y tarifas que no aparezcan en ningún otro dato del contrato. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DOM-1, C-DOM-2, C-DOM-3 + C-CON-1, C-CON-2, C-CON-3
+
+### Cobertura
+
+| Criterio | Lo cierra | Contribuyen |
+|---|---|---|
+| CA-1 | E3-H2.T1 | — |
+| CA-2 | E3-H2.T1 | — |
+| CA-3 | E3-H2.T1 | — |
+| CA-4 | E3-H2.T1 | — |
+| CA-5 | E3-H2.T1 | — |
+| CA-6 | E3-H2.T1 | — |
+| CA-7 | E3-H2.T1 | — |
+
+### Dependencias
+
+```mermaid
+flowchart LR
+  H1T2(["E3-H1.T2 - El contrato en PDF con el texto de la plantilla"]) --> T1
+  H1T5(["E3-H1.T5 - Generar el contrato desde la página"]) -.-> T1
+  T1["E3-H2.T1 - El presupuesto en el contrato"]
+```
+
+Línea continua: impide empezar. Discontinua: solo impide cerrar.
+
+### Orden de implementación
+
+| Orden | Ticket | Motivo | En paralelo con |
+|---|---|---|---|
+| 1 | E3-H2.T1 | Es el único; puede empezar con E3-H1.T2 hecho y se cierra con E3-H1.T5 | — |
