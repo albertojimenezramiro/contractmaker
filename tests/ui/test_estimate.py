@@ -1,20 +1,25 @@
-"""The work orders of a deliverable, as a grid: DeliverableEstimate and EstimateLineRow (docs/interfaz.md, ADR-0017)."""
+"""The work orders of a deliverable: DeliverableEstimate, EstimateLineRow and WorkOrderPicker (docs/interfaz.md,
+ADR-0017)."""
 
+import json
+import re
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 from nicegui import ui
 from nicegui.testing import User
+from nicegui.testing.user_interaction import UserInteraction
 
 from contractmaker.configuration.loader import load_configuration
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Deliverable, Job
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
-from contractmaker.ui.estimate import NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow
+from contractmaker.ui.estimate import NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow, WorkOrderPicker
 from contractmaker.ui.job_saver import JobSaver
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
@@ -171,3 +176,107 @@ async def test_the_headers_of_the_numbers_are_aligned_to_the_right_like_their_va
         "Tarifa",
         "Importe",
     ]
+
+
+async def _open_picker(user: User, taken: Iterable[str] = ()) -> tuple[WorkOrderPicker, list[WorkOrder]]:
+    """A picker of the sample catalog, with those work orders already taken, and the list of what it adds."""
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    pickers: list[WorkOrderPicker] = []
+    added: list[WorkOrder] = []
+
+    @ui.page("/picker-check")
+    def page() -> None:
+        pickers.append(WorkOrderPicker(categories, on_add=added.append, taken=taken))
+
+    await user.open("/picker-check")
+    [picker] = pickers
+    return picker, added
+
+
+def _select(picker: WorkOrderPicker) -> ui.select:
+    [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
+    return select
+
+
+def _button(picker: WorkOrderPicker) -> ui.button:
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    return button
+
+
+def _disabled(picker: WorkOrderPicker) -> list[str]:
+    """The labels of the options that Quasar does not let choose: the positions written in the "option-disable" prop."""
+    select = _select(picker)
+    match = re.search(r"\[[^\]]*\]", select.props[":option-disable"])
+    assert match
+    labels = list(select.options.values())
+    return [labels[position] for position in json.loads(match.group())]
+
+
+async def test_the_picker_offers_the_29_work_orders_under_their_7_categories(user: User) -> None:
+    """RF-14, RF-32: CA-4, a header for each category followed by its work orders, each with code, description and rate,
+    in the order of the catalog."""
+    picker, _ = await _open_picker(user)
+
+    labels = list(_select(picker).options.values())
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    assert len(labels) == 36
+    assert [label for label in labels if re.match(r"\d{3} · ", label)] == [
+        f"{category.code} · {category.name}" for category in categories
+    ]
+    assert labels[0] == "100 · Misc"
+    assert labels[1] == "100-100 · Misc – Costes fijos de negocio · 0,00 €/h"
+    assert labels[labels.index("140 · Imagen estática, render") + 11] == "140-110 · Render – Renderizado · 7,00 €/h"
+    assert labels[-1].startswith("160-101 · ")
+
+
+async def test_the_headers_and_the_work_orders_already_there_cannot_be_chosen(user: User) -> None:
+    """RF-14: CA-5 and CA-6, the 7 categories and the work orders of the deliverable are the disabled options."""
+    picker, _ = await _open_picker(user, taken=["140-110"])
+
+    disabled = _disabled(picker)
+    assert len(disabled) == 8
+    assert "140 · Imagen estática, render" in disabled
+    assert "140-110 · Render – Renderizado · 7,00 €/h" in disabled
+
+    picker.set_taken([])
+
+    assert len(_disabled(picker)) == 7
+
+
+async def test_the_button_needs_a_work_order_chosen_and_choosing_adds_nothing(user: User) -> None:
+    """RF-14, ADR-0017: the button is disabled with nothing chosen or a header, and choosing does not add."""
+    picker, added = await _open_picker(user, taken=["140-110"])
+    assert not _button(picker).enabled
+
+    picker.choose("140")
+    assert not _button(picker).enabled
+
+    picker.choose("140-110")
+    assert not _button(picker).enabled
+
+    picker.choose("150-102")
+    assert _button(picker).enabled
+    assert not added
+
+
+async def test_adding_gives_the_chosen_work_order_and_empties_the_choice(user: User) -> None:
+    """RF-14: the button calls with the WorkOrder of the catalog, and nothing stays chosen."""
+    picker, added = await _open_picker(user)
+    picker.choose("150-102")
+
+    UserInteraction(user, {_button(picker)}, None).click()
+
+    assert [(order.code, order.rate) for order in added] == [("150-102", Decimal("22.00"))]
+    assert _select(picker).value is None
+    assert not _button(picker).enabled
+
+
+async def test_a_chosen_work_order_that_is_taken_meanwhile_is_left_unchosen(user: User) -> None:
+    """RF-14: what was chosen is added from elsewhere, so it can no longer be chosen nor added."""
+    picker, _ = await _open_picker(user)
+    picker.choose("150-102")
+
+    picker.set_taken(["150-102"])
+
+    assert _select(picker).value is None
+    assert not _button(picker).enabled

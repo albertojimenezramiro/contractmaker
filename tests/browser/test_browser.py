@@ -258,3 +258,27 @@ def test_removing_a_deliverable_just_after_writing_its_hours_asks_first(
     stored = _stored(data_dir)
     assert len(stored.deliverables) == 1
     assert {line.work_order.code: line.hours for line in stored.deliverables[0].estimate_lines}["140-110"] == Decimal(8)
+
+
+def test_a_category_and_a_work_order_already_there_cannot_be_chosen(
+    start_server: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-14, ADR-0021: CA-5 and CA-6 of E2-H2, in the state "sin elegir" of WorkOrderPicker, which has the 140-100 and
+    the 140-103 already: pressing a category or one of those chooses nothing, and pressing another work order does."""
+    page = new_page()
+    page.goto(start_server("dev.component_catalog") + "/workorderpicker/sin-elegir")
+    field = page.get_by_role("combobox", name="Orden de trabajo")
+    button = page.get_by_role("button", name="Añadir orden")
+    field.click()
+
+    for name in ("140 · Imagen estática, render", "140-100 · Render - Dirección creativa · 22,00 €/h"):
+        option = page.get_by_role("option", name=name)
+        expect(option).to_have_attribute("aria-disabled", "true")
+        # Forced: Playwright would wait for the option to be enabled, and what is tried is pressing it.
+        option.click(force=True)
+        page.wait_for_timeout(300)
+        expect(option).to_be_visible()
+        expect(button).to_be_disabled()
+
+    page.get_by_role("option", name="140-110 · Render – Renderizado · 7,00 €/h").click()
+    expect(button).to_be_enabled()

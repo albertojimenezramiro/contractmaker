@@ -1,13 +1,14 @@
 """The work orders of a deliverable and their amounts, in the page of a job (RF-21, RF-35)."""
 
-from collections.abc import Callable
+import json
+from collections.abc import Callable, Iterable
 from decimal import Decimal
 from functools import partial
 
 from nicegui import ui
 
 from contractmaker.domain.calculation import InvalidQuantityError
-from contractmaker.domain.catalog import WorkOrder
+from contractmaker.domain.catalog import Category, WorkOrder
 from contractmaker.domain.formats import InvalidHoursError, format_hours, format_rate, parse_hours
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, UnknownDeliverableError
 from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
@@ -97,6 +98,68 @@ class EstimateLineRow(ui.element):
         self._hours.text = self._known = format_hours(line.hours)
         self._amount.set_value(line.amount())
         self._saver.save()
+
+
+class WorkOrderPicker(ui.element):
+    """The work orders of the catalog grouped in their categories, and the button that adds the chosen one (RF-14).
+
+    Choosing adds nothing: `on_add` gets the chosen work order when the button is pressed, and then nothing stays
+    chosen. The headers of the categories and the work orders in `taken`, those the deliverable has, cannot be chosen:
+    see set_taken().
+
+    States (in the state catalog): "sin elegir", "orden elegida".
+    """
+
+    def __init__(
+        self, categories: tuple[Category, ...], on_add: Callable[[WorkOrder], None], taken: Iterable[str] = ()
+    ) -> None:
+        super().__init__()
+        self._on_add = on_add
+        self._work_orders = {order.code: order for category in categories for order in category.work_orders}
+        # The headers are options too, keyed by the code of their category, which is not that of any work order.
+        options: dict[str, str] = {}
+        self._headers: list[str] = []
+        for category in categories:
+            options[category.code] = f"{category.code} · {category.name}"
+            self._headers.append(category.code)
+            for order in category.work_orders:
+                options[order.code] = f"{order.code} · {order.description} · {format_rate(order.rate)}"
+        self._codes = list(options)
+        with self, ui.row().classes("items-center gap-2"):
+            self._select = ui.select(options, label="Orden de trabajo", on_change=self._update_button).classes("w-128")
+            self._button = ui.button("Añadir orden", on_click=self._add).props("flat")
+        self.set_taken(taken)
+
+    def choose(self, code: str) -> None:
+        """Choose the work order with that code, as the designer does in the list."""
+        self._select.value = code
+
+    def set_taken(self, codes: Iterable[str]) -> None:
+        """Let the work orders with those codes not be chosen, and the rest of them be. If the chosen one is among them,
+        nothing stays chosen."""
+        self._taken = set(codes)
+        # NiceGUI sends each option as its place and its label, without more: Quasar is told the places.
+        disabled = [place for place, code in enumerate(self._codes) if code in self._taken or code in self._headers]
+        self._select.props[":option-disable"] = f"(opt) => opt !== null && {json.dumps(disabled)}.includes(opt.value)"
+        if self._select.value in self._taken:
+            self._select.value = None
+        self._update_button()
+
+    @property
+    def _chosen(self) -> WorkOrder | None:
+        """The chosen work order, or None if nothing is chosen or what is chosen cannot be added."""
+        code = self._select.value
+        return None if code in self._taken else self._work_orders.get(code)
+
+    def _update_button(self) -> None:
+        self._button.set_enabled(self._chosen is not None)
+
+    def _add(self) -> None:
+        work_order = self._chosen
+        if work_order is None:
+            return
+        self._on_add(work_order)
+        self._select.value = None
 
 
 class DeliverableEstimate(ui.element):
