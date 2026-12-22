@@ -433,6 +433,16 @@ encargo hecho a partir de un tipo. **No usar:** *producto*.
 [Presupuesto simplificado](#presupuesto-simplificado),
 [Órdenes habituales](#órdenes-habituales)
 
+### Total de horas
+**En código:** `total_hours`
+
+Suma de las horas de todas las órdenes de trabajo de todos los entregables de un encargo,
+también las de tarifa 0 €/h. De él sale el plazo de realización. Ejemplo: 33,2 horas en el
+encargo 20240024.
+
+**Relacionado:** [Estimación](#estimación), [Orden de trabajo](#orden-de-trabajo),
+[Plazo de realización](#plazo-de-realización)
+
 ### Último pago
 **En código:** `final_payment`
 

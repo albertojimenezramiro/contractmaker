@@ -1149,3 +1149,42 @@ def test_removing_a_work_order_of_a_deliverable_that_is_not_in_the_job_is_an_err
 
     with pytest.raises(UnknownDeliverableError):
         job.remove_work_order(removed, "140-110")
+
+
+@pytest.mark.parametrize(("job", "expected"), [(job_20240024(), "33.2"), (job_20230023(), "26.85")])
+def test_the_total_hours_of_a_reference_contract(job: Job, expected: str) -> None:
+    """RF-18, RNF-3, CA-1, CA-2: the hours of all the work orders of all the deliverables."""
+    assert job.total_hours() == Decimal(expected)
+
+
+def test_the_hours_of_a_work_order_at_zero_rate_count() -> None:
+    """RF-18, RF-21, CA-5: 1 hour at 0,00 €/h adds to the total of hours and nothing to the price."""
+    textures = WorkOrder("140-107", "Render - Adquisición de mapas o texturas", Decimal("0.00"), 1)
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(DeliverableType("Vista", "Vista", (textures,)))
+    job.set_hours(deliverable, textures.code, Decimal(1))
+    assert job.total_hours() == Decimal(1)
+    assert job.total() == Decimal("0.00")
+
+
+def test_the_total_hours_of_a_job_without_hours_is_an_exact_zero() -> None:
+    """RF-18, RNF-3, CA-4: a Decimal, and not an int or a float."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(INTERIOR)
+    total = job.total_hours()
+    assert isinstance(total, Decimal)
+    assert total == 0
+
+
+def test_removing_a_work_order_takes_its_hours_off_the_total() -> None:
+    """RF-18, CA-6: without the 140-109 of the "Perspectiva baño 4K", 0,2 hours, 33 are left."""
+    job = job_20240024()
+    job.remove_work_order(job.deliverables[1], "140-109")
+    assert job.total_hours() == Decimal(33)
+
+
+def test_the_total_hours_follow_a_change_of_hours() -> None:
+    """RF-18, CA-7: the 140-110 of the "Perspectiva baño 4K" from 8 to 6,8 hours leaves 32."""
+    job = job_20240024()
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+    assert job.total_hours() == Decimal(32)

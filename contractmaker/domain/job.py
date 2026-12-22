@@ -258,6 +258,12 @@ class Job:
         first goes first (RF-12)."""
         return tuple(sorted(self._required_documents, key=lambda document: document.catalog_position))
 
+    def total_hours(self) -> Decimal:
+        """The hours of all the work orders of all its deliverables, also of those at 0,00 €/h. Exact, without rounding
+        (RF-18, RF-21)."""
+        lines = (line for deliverable in self._deliverables for line in deliverable.estimate_lines)
+        return sum((line.hours for line in lines), Decimal(0))
+
     def subtotal(self) -> Decimal:
         """The sum of the amounts of its deliverables, each one already rounded to the cent: the sum is not rounded
         again. It is 0,00 € while it has no deliverables or they have no hours (RF-17)."""

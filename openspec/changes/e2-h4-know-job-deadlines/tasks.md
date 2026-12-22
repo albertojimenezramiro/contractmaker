@@ -15,7 +15,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
 
 ## 1. E2-H4.T1 · El total de horas y los plazos del encargo
 
-- [ ] 1.1 Añadir al glosario el término «Total de horas» (`total_hours`), con la aprobación
+- [x] 1.1 Añadir al glosario el término «Total de horas» (`total_hours`), con la aprobación
   del usuario, y a `Job` el método `total_hours()`, que suma las horas de todas las órdenes
   de todos sus entregables (design, decisión 1). Tests en `tests/domain/test_job.py` con los
   scenarios de `calculations` «Total de horas del contrato 20240024», «Total de horas del
