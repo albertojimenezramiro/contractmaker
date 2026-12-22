@@ -26,13 +26,6 @@ hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de
   vuelve a ponerlo en preparación.» y el botón «Poner en preparación» (guía de interfaz,
   §5).
 
-## Pendiente para los criterios
-
-- Mientras se corrige el encargo, el PDF anterior sigue en el directorio de salida, pero
-  alguien puede haberlo movido, renombrado o borrado. Generar de nuevo no debe fallar por
-  eso, ni cuando el nombre es el mismo ni cuando cambió el cliente y toca borrar el
-  antiguo (RF-23). Los criterios tienen que cubrirlo.
-
 ## Historias
 
 En orden de entrega. El id no indica el orden.
