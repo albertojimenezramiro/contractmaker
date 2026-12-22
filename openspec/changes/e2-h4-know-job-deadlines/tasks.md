@@ -115,7 +115,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   Se verifica con esos tests en verde.
 - [x] 3.2 Test en `tests/ui` con el scenario «Los plazos recalculados incluyen lo confirmado
   en otra pestaña» (`estimates`), con dos pestañas. Se verifica con ese test en verde.
-- [ ] 3.3 Test en `tests/ui` con el scenario «Los plazos se actualizan en 1 segundo o menos
+- [x] 3.3 Test en `tests/ui` con el scenario «Los plazos se actualizan en 1 segundo o menos
   en un encargo grande» (`estimates`): con 10 entregables de 12 órdenes con horas, cambiar
   las horas de una orden pone al día los plazos. El tiempo se mide a mano en la tarea 3.4.
   Se verifica con ese test en verde.

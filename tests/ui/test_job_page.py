@@ -2725,3 +2725,19 @@ async def test_the_deadlines_brought_up_to_date_count_what_another_tab_confirmed
     _remove_work_order(other, 1, "140-109")
 
     assert _deadlines(other) == ["31,8 horas", "4 días laborables", "8 días laborables"]
+
+
+async def test_the_deadlines_of_a_large_job_are_brought_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RNF-5: CA-9 of E2-H4, with 10 deliverables of 12 work orders with 1,50 hours each. The time is
+    measured by hand (docs/prd/mediciones-rnf.md)."""
+    job = _job_with_deliverables(10)
+    for deliverable in job.deliverables:
+        for line in deliverable.estimate_lines:
+            job.set_hours(deliverable, line.work_order.code, Decimal("1.5"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert _deadlines(user) == ["180 horas", "23 días laborables", "46 días laborables"]
+
+    _write_hours(user, 9, "140-100", "10")
+
+    assert _deadlines(user) == ["188,5 horas", "24 días laborables", "48 días laborables"]
