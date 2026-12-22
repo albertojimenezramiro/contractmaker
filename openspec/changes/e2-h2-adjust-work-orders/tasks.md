@@ -161,7 +161,7 @@ que cambien ficheros.
   campo; dos pestañas quitan la misma orden, sin error. Poner al día la guía de interfaz (§4
   y §5) con «Quitar» en cada orden, con la aprobación del usuario. Se verifica con
   `./tests.sh` en verde.
-- [ ] 4.2 Hacer que unas horas escritas en una orden que se ha quitado en otra pestaña
+- [x] 4.2 Hacer que unas horas escritas en una orden que se ha quitado en otra pestaña
   quiten su fila (decisión 6). Test en `tests/ui/test_job_page.py` (RNF-7, ADR-0016): la fila
   se va sin error y las demás órdenes conservan sus horas, también en la base de datos. Se
   verifica con `./tests.sh` en verde.

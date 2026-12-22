@@ -2379,6 +2379,43 @@ async def test_a_work_order_removal_not_saved_in_another_tab_is_saved_or_told_he
     assert "140-109" not in dict(_stored_lines(data_dir)[0])
 
 
+async def test_writing_hours_in_a_work_order_removed_in_another_tab_takes_its_row_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RF-42, RF-14, RNF-7, ADR-0016: the second tab writes hours in the 140-109, which the first has removed: its row
+    goes with no error, and the other work orders keep their hours, also on disk."""
+    _store(data_dir, _deliverable_with_hours({"140-111": "0.5"}))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+
+    _write_hours(other, 0, "140-109", "0,2")
+
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+    assert _row(other, 0, "140-111")[2] == "0,5"
+    stored = dict(_stored_lines(data_dir)[0])
+    assert "140-109" not in stored
+    assert stored["140-111"] == Decimal("0.5")
+    assert "Traceback" not in caplog.text
+    assert "has been deleted" not in caplog.text
+
+
+async def test_a_removal_not_saved_in_another_tab_is_told_when_its_hours_are_written_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 and it cannot be saved. The second writes hours in it:
+    its row goes there too, so it has to be told as well."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove_work_order(user, 0, "140-109")
+
+        _write_hours(other, 0, "140-109", "0,2")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+
+
 @pytest.fixture
 def furniture_first_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The catalog of the designer, where the category 150 is before the 140."""

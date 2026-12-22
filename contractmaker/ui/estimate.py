@@ -36,8 +36,8 @@ class EstimateLineRow(ui.element):
     the grid of its DeliverableEstimate. Its hours are written in a field and saved on leaving it, like the note of a
     deliverable.
 
-    `change_hours` takes the hours to the job and gives back the line with them, or None if the deliverable is no longer
-    in the job. It raises InvalidQuantityError if the amount cannot be calculated. `on_left_unchanged` is called when the
+    `change_hours` takes the hours to the job and gives back the line with them, or None if the work order, or its
+    deliverable, is no longer in the job. It raises InvalidQuantityError if the amount cannot be calculated. `on_left_unchanged` is called when the
     field is left with the hours it had, to show those the job has now. `on_remove` is what "Quitar" does: at once,
     without asking (RF-42).
 
@@ -318,6 +318,11 @@ class DeliverableEstimate(ui.element):
         except UnknownDeliverableError:
             # Removed in another tab: saved all the same, in case that tab could not.
             self._on_job_changed()
+            self._saver.save()
+            return None
+        except UnknownWorkOrderError:
+            # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
+            self.refresh()
             self._saver.save()
             return None
         # Other rows too: another tab may have written their hours, which the amount of the deliverable counts.
