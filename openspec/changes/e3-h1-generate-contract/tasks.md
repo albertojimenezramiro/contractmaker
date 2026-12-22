@@ -45,7 +45,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 2. E3-H1.T2 · El contrato en PDF con el texto de la plantilla
 
-- [ ] 2.1 Añadir WeasyPrint 70.0 y Jinja2 3.1.6 a `requirements.txt`, y Pango, HarfBuzz y las fuentes
+- [x] 2.1 Añadir WeasyPrint 70.0 y Jinja2 3.1.6 a `requirements.txt`, y Pango, HarfBuzz y las fuentes
   Liberation a la etapa `base` del `Dockerfile`. Test en `tests/integration` (ADR-0023): con un
   usuario arbitrario se compone un PDF mínimo y la fuente que se usa es Liberation. Test en
   `tests/domain/test_layers.py`: solo `contract_pdf` importa Jinja2 y WeasyPrint (C-CON-1). Se
