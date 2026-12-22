@@ -56,6 +56,15 @@ página y en 1 segundo o menos con 10 entregables de 12 órdenes (RF-17, RNF-5, 
 - **WHEN** el diseñador cambia en la primera la 140-110 de la «Perspectiva baño 4K» de 8 a 7 horas y, después, quita en la segunda la 140-109 de la «Perspectiva baño 4K»
 - **THEN** la segunda pestaña muestra un subtotal de 359,00 €, IVA 75,39 €, total 434,39 €, anticipo 217,20 € y último pago 217,19 €
 
+### Requirement: El precio al salir de un campo sin cambiarlo
+Al salir de un campo sin haberlo cambiado, los cinco importes SHALL mostrar lo que el encargo
+tiene en ese momento, incluido lo confirmado en otra pestaña (RNF-7).
+
+#### Scenario: Al salir de un campo sin tocarlo, el precio incluye lo confirmado en otra pestaña
+- **GIVEN** que el encargo 20260031, con las horas del contrato 20240024, está abierto en dos pestañas
+- **WHEN** el diseñador cambia en la primera la 140-110 de la «Perspectiva baño 4K» de 8 a 7 horas y, después, en la segunda sale del campo de la 140-100 de ese entregable sin tocarlo
+- **THEN** la segunda pestaña muestra 110,60 € en el entregable, un subtotal de 363,40 €, IVA 76,31 €, total 439,71 €, anticipo 219,86 € y último pago 219,85 €
+
 ## MODIFIED Requirements
 
 ### Requirement: Los importes no se escriben a mano

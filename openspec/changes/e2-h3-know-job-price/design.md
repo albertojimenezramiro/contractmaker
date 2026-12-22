@@ -40,7 +40,7 @@ El motivo está en `proposal.md`. Lo que dejaron E2-H1 y E2-H2 y condiciona el e
 - El recargo por urgencia (RF-37): llega con E4. Las reglas quedan de forma que el recargo
   se sume al subtotal antes del IVA sin cambiar las de esta historia.
 - Que una pestaña muestre al momento lo que se cambia en otra: cada pestaña pone al día su
-  precio con sus propios cambios, como el resto de la página (RNF-7 y ADR-0016 no lo
+  precio con sus propios cambios y al salir de un campo, como el resto de la página (RNF-7 y ADR-0016 no lo
   piden).
 - Un precio distinto con «PDF generado»: la página en solo lectura llega con E3 y E5.
 
@@ -111,7 +111,9 @@ Estados en el catálogo: «sin horas» (todo a 0,00 €) y «con importes» (los
 `JobSaver` gana `on_save(callback)`, que apunta una función a la que llama después de
 cada `save()`, vaya bien o mal el guardado: el cambio ya está en el encargo aunque no se
 haya podido escribir en disco, y el precio tiene que mostrarlo, como lo muestra el importe
-de la orden. `retry()` solo llama si guarda. `JobPage` apunta `JobAmounts.refresh`.
+de la orden. `retry()` llama siempre, guarde o no: al salir de un campo sin cambios, la
+página puede repintar lo confirmado en otra pestaña, y el precio tiene que cuadrar con
+ello. `JobPage` apunta `JobAmounts.refresh`.
 
 Así, cualquier cambio confirmado pone al día el precio, venga de donde venga, incluidos
 los de E2-H2 y los que lleguen después, sin que cada componente tenga que acordarse. Un
@@ -169,6 +171,10 @@ sale en todos a la vez y no deja pasar un test por el dato (nota de riesgo de E2
 
 Sin criterio propio, de la nota de riesgo de E2-H3.T3: «El precio recalculado incluye lo
 confirmado en otra pestaña» (`estimates`, interfaz con dos pestañas).
+
+Sin criterio propio, de lo que trajo E2-H2 (una pestaña repinta sus órdenes al salir de un
+campo sin tocarlo): «Al salir de un campo sin tocarlo, el precio incluye lo confirmado en
+otra pestaña» (`estimates`, interfaz con dos pestañas, E2-H3.T3).
 
 Sin criterio propio, del hallazgo AR-1 de E2-H3.T1: «Unas horas cuyo total del encargo no se
 puede calcular no cambian la orden» y «Unas horas con las que dos entregables no caben

@@ -125,8 +125,8 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 ## 3. E2-H3.T3 · Recalcular el precio con cada cambio
 
 - [ ] 3.1 Añadir a `JobSaver` `on_save(callback)`, que llama a las funciones apuntadas
-  después de cada `save()`, vaya bien o mal el guardado, y no en un `retry()` que no guarda
-  (design, decisión 3). Tests en `tests/ui` de los tres casos. Se verifica con esos tests
+  después de cada `save()`, vaya bien o mal el guardado, y también en un `retry()` que no
+  guarda (design, decisión 3). Tests en `tests/ui` de los tres casos. Se verifica con esos tests
   en verde.
 - [ ] 3.2 Añadir `JobAmounts.refresh()`, que pone los cinco importes con
   `Amount.set_value()` sin volver a pintar el bloque, y apuntarlo en `JobPage` con
@@ -137,16 +137,17 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   orden y, sin salir del campo, quita un entregable, y comprueba que lo escrito sigue. Se
   verifica con esos tests en verde.
 - [ ] 3.3 Con el código de E2-H2.T4 ya traído, tests en `tests/ui` con los scenarios de
-  `estimates` «Al quitar una orden con horas, el precio se recalcula solo» y «El precio
-  recalculado incluye lo confirmado en otra pestaña», con dos pestañas. Se verifica con
-  esos tests en verde; si alguno falla porque quitar una orden no pasa por
+  `estimates` «Al quitar una orden con horas, el precio se recalcula solo», «El precio
+  recalculado incluye lo confirmado en otra pestaña» y «Al salir de un campo sin tocarlo,
+  el precio incluye lo confirmado en otra pestaña», los dos últimos con dos pestañas. Se
+  verifica con esos tests en verde; si alguno falla porque quitar una orden no pasa por
   `JobSaver.save()`, se para: es un cambio en E2-H2.
 - [ ] 3.4 Test en `tests/ui` con el scenario «El precio se actualiza en 1 segundo o menos en
   un encargo grande» (`estimates`): con 10 entregables de 12 órdenes con horas, cambiar las
   horas de una orden pone al día el precio. El tiempo se mide a mano en la tarea 3.6. Se
   verifica con ese test en verde.
 - [ ] 3.5 Añadir a `docs/interfaz.md` (§5, «Editar») el patrón «lo que la página calcula se
-  pone al día cuando la página guarda», con la aprobación del usuario (design, decisión 3;
+  pone al día cuando la página guarda y al salir de un campo», con la aprobación del usuario (design, decisión 3;
   C-UI-5). Se verifica con el texto aprobado en la guía.
 - [ ] 3.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale del
   campo de horas hasta que se ve el total nuevo del encargo, en Chrome, y anotarlo en
