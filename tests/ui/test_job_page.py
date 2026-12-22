@@ -13,6 +13,7 @@ from nicegui.testing.user_interaction import UserInteraction
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.formats import format_rate
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
@@ -1235,6 +1236,14 @@ def _stored_lines(data_dir: Path) -> list[list[tuple[str, Decimal]]]:
     return [[(line.work_order.code, line.hours) for line in each.estimate_lines] for each in job.deliverables]
 
 
+def _stored_rate(data_dir: Path, code: str) -> Decimal:
+    """The rate on disk of the work order with that code in the first deliverable of the job 20260031."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return next(line.work_order.rate for line in job.deliverables[0].estimate_lines if line.work_order.code == code)
+
+
 def _deliverable_with_hours(hours: dict[str, str]) -> Job:
     """The job 20260031 with an interior perspective of the example catalog, with those hours."""
     job = Job(ContractNumber(2026, 31))
@@ -2323,8 +2332,8 @@ async def test_a_work_order_added_again_takes_the_rate_another_deliverable_keeps
     _add_work_order(user, 0, "140-109")
 
     assert _row(user, 0, "140-109")[3] == rate
-    await user.open("/encargo/20260031")
-    assert _row(user, 0, "140-109")[3] == rate
+    # From disk: opening the page again would show the job that is already in memory.
+    assert format_rate(_stored_rate(data_dir, "140-109")) == rate
 
 
 async def test_removing_a_work_order_keeps_what_is_being_written_in_another_row(user: User, data_dir: Path) -> None:
