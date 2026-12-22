@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 21/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 22/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -655,22 +655,28 @@ urgente se usa el calculado, y al volver a marcarlo vuelve el valor manual.
 El sistema debe generar el PDF solo si el encargo tiene nombre del cliente, nombre del
 proyecto, fecha de comienzo, al menos un entregable, al menos un tipo de documentación y
 más de 0 horas en cada entregable, y si la fecha de comienzo no es anterior a la fecha
-del contrato, que es la del día de la generación (RF-29). Si no se cumple algo, debe
+del contrato, que es la del día de la generación (RF-29). Tampoco debe generarlo mientras
+en la página del encargo haya un dato no válido sin corregir. Si no se cumple algo, debe
 indicar qué falla.
 
 - **Aceptación:** si a un encargo solo le falta la documentación, no se genera el PDF y
   el aviso dice exactamente que falta la documentación. Si la fecha de comienzo es
   anterior al día de hoy, no se genera el PDF y el aviso dice que la fecha de comienzo
-  es anterior a la fecha del contrato. Si es el mismo día, se genera.
+  es anterior a la fecha del contrato. Si es el mismo día, se genera. Si en un encargo
+  completo se escribe «31/02/2027» en la fecha de comienzo, no se genera el PDF y el aviso
+  dice que hay que corregir esa fecha.
 - **Traza:** Sirve a: JTBD-2.
+- **Motivo:** un dato no válido no se guarda, así que el contrato saldría con el valor
+  anterior y no con lo que el diseñador ve en pantalla.
 
 ### RF-23 — Generar el contrato en PDF
 
 El sistema debe permitir generar el contrato del encargo como un fichero PDF, que queda
 guardado automáticamente en el directorio de salida del equipo del diseñador con el
 nombre «<número> - <cliente>.pdf». Los caracteres del nombre del cliente que no valen en
-un nombre de fichero se sustituyen por «-». Si ya existe un PDF con ese nombre, se
-sobrescribe. Si el PDF anterior del encargo tenía otro nombre, porque cambió el
+un nombre de fichero, que son `/ \ : * ? " < > |`, se sustituyen por «-». Si el nombre es
+demasiado largo para un fichero, se recorta el cliente. Si ya existe un PDF con ese
+nombre, se sobrescribe. Si el PDF anterior del encargo tenía otro nombre, porque cambió el
 cliente, se borra, para que en el directorio de salida quede solo el último PDF de cada
 encargo. Después, el diseñador puede copiarlo donde quiera, fuera de la herramienta.
 
@@ -679,8 +685,13 @@ encargo. Después, el diseñador puede copiarlo donde quiera, fuera de la herram
   García.pdf», accesible fuera de la herramienta. Si se genera otra vez, ese mismo
   fichero se sustituye por el nuevo. Si se cambia el cliente a «García Interiorismo» y
   se genera otra vez, queda solo «20260025 - García Interiorismo.pdf». Con el cliente
-  «Pérez/Hijos», el fichero se llama «20260025 - Pérez-Hijos.pdf».
+  «Pérez/Hijos», el fichero se llama «20260025 - Pérez-Hijos.pdf», y con «Estudio:
+  Norte?», «20260025 - Estudio- Norte-.pdf». Con un cliente de 300 letras, el nombre del
+  fichero empieza por «20260025 - », sigue con el principio del cliente y acaba en «.pdf».
+  En los tres casos, el contrato muestra el cliente tal como se escribió.
 - **Traza:** Sirve a: JTBD-1.
+- **Motivo:** el PDF se envía a clientes que pueden usar Windows, donde hay más caracteres
+  no válidos que en Linux.
 
 ### RF-24 — Datos del encargo y del diseñador en el contrato
 
@@ -694,8 +705,12 @@ la plantilla con estos datos del encargo y del diseñador:
 - validez del presupuesto;
 - nombre, email e IBAN del diseñador.
 
+El texto fijo que acompaña a cada plazo debe concordar con su número de días.
+
 - **Aceptación:** en un PDF generado no queda ningún dato sin sustituir, y cada uno
-  coincide con el del encargo o con el del diseñador.
+  coincide con el del encargo o con el del diseñador. Con un plazo de realización de un
+  día, el contrato dice «1 día laborable, que empezará a contar»; con uno de 5, «5 días
+  laborables, que empezarán a contar».
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
 
 ### RF-25 — Entregables en el contrato
@@ -731,14 +746,18 @@ párrafo del plazo de cambios. Si no lo es, no debe incluir la cláusula de urge
 El contrato debe incluir un presupuesto con una línea por entregable, el subtotal, el
 recargo por urgencia si el encargo es urgente, el IVA, el total, el anticipo, el último
 pago, el plazo de realización y, si el encargo no es urgente, el plazo de cambios. Cada
-línea muestra el nombre corto del tipo de entregable seguido de su nota, y el importe
-sin IVA. Las filas de pagos y plazos se titulan «Anticipo», «Último pago», «Plazo de
-realización» y «Plazo de cambios». No debe mostrar códigos ni órdenes de trabajo, horas
-ni tarifas. La línea del recargo se titula «Recargo por urgencia (50 %)».
+línea muestra el nombre corto del tipo de entregable seguido de su nota, separados por un
+punto, y el importe sin IVA. Las líneas van bajo las cabeceras «Concepto» e «Importe», y
+los importes que siguen se titulan «Subtotal», «IVA (21 %)» y «Total». Las filas de
+pagos y plazos se titulan «Anticipo», «Último pago», «Plazo de realización» y «Plazo de
+cambios». No debe mostrar códigos ni órdenes de trabajo, horas ni tarifas. La línea del
+recargo se titula «Recargo por urgencia (50 %)».
 
 - **Aceptación:** con 3 entregables, el presupuesto tiene 3 líneas, la suma de sus
-  importes es el subtotal y no aparece ningún código de orden de trabajo. Las filas de
-  pagos y plazos llevan esos cuatro títulos. En un encargo urgente, el presupuesto no
+  importes es el subtotal y no aparece ningún código de orden de trabajo. Un entregable
+  «Perspectiva peatonal interior» con la nota «Vista de zona de baño» aparece como
+  «Perspectiva peatonal interior. Vista de zona de baño». Las cabeceras, los importes y las
+  filas de pagos y plazos llevan esos títulos. En un encargo urgente, el presupuesto no
   muestra la línea del plazo de cambios y muestra la del recargo; en uno no urgente, no
   muestra la del recargo.
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
@@ -916,8 +935,9 @@ El sistema no debe enviar correos ni generar enlaces para compartir la oferta.
 
 - **Atributo:** calidad de presentación.
 - **Métrica:** número de defectos de maquetación: el presupuesto partido entre dos
-  páginas, texto fuera de los márgenes, o un título de cláusula solo al final de una
-  página.
+  páginas, el apartado «Conformidad» (su título, su texto, la firma y los nombres del
+  cliente y del diseñador) partido entre dos páginas, texto fuera de los márgenes, o un
+  título de cláusula solo al final de una página.
 - **Umbral:** 0.
 - **Condición:** encargos de 1 a 10 entregables, con notas de hasta 140 caracteres.
 - **Cómo se mide:** revisión visual de PDF generados con esas combinaciones.
