@@ -71,7 +71,9 @@ async def _open(user: User, job: Job) -> DeliverableEstimate:
     @ui.page("/estimate-check")
     def page() -> None:
         saver = JobSaver(saver_jobs, job)
-        estimates.append(DeliverableEstimate(job, job.deliverables[0], saver, on_removed=lambda: None))
+        categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+        estimate = DeliverableEstimate(job, job.deliverables[0], saver, categories, on_job_changed=lambda: None)
+        estimates.append(estimate)
 
     await user.open("/estimate-check")
     [estimate] = estimates

@@ -96,7 +96,7 @@ que cambien ficheros.
   otro entregable mueve las filas del primero sin cambiarlas, y lo escrito en un campo sin
   salir de él sigue ahí; una orden con otra descripción o tarifa se vuelve a dibujar. Se
   verifica con `./tests.sh` en verde.
-- [ ] 3.3 Poner el `WorkOrderPicker` en cada `DeliverableEstimate`, con las categorías que
+- [x] 3.3 Poner el `WorkOrderPicker` en cada `DeliverableEstimate`, con las categorías que
   le pasan `JobPage` y `DeliverableList` (decisiones 3, 6 y 7), y poner al día los estados
   «con entregables» y «con datos» del catálogo. Tests en `tests/ui/test_job_page.py`,
   leyendo la base de datos (RF-14, RF-15, RF-17, RF-39, RNF-7): CA-1, CA-2, CA-3, CA-4 con

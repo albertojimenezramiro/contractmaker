@@ -17,7 +17,14 @@ from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSa
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
-from contractmaker.ui.estimate import HOURS_TOO_BIG, NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow
+from contractmaker.ui.deliverable_picker import DeliverablePicker
+from contractmaker.ui.estimate import (
+    HOURS_TOO_BIG,
+    NO_WORK_ORDERS,
+    DeliverableEstimate,
+    EstimateLineRow,
+    WorkOrderPicker,
+)
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
@@ -112,7 +119,8 @@ def _change_first(user: User, action: str) -> None:
 
 
 def _choose(user: User, short_name: str) -> None:
-    [select] = user.find(ui.select).elements
+    [picker] = user.find(DeliverablePicker).elements
+    [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
     select.value = short_name
 
 
@@ -1943,3 +1951,162 @@ async def test_a_deliverable_with_hours_removed_in_another_tab_while_asking_does
     assert len(_shown_estimates(user)) == 1
     [stored] = _stored_lines(data_dir)
     assert not any(hours for _, hours in stored)
+
+
+def _work_order_pickers(user: User) -> list[WorkOrderPicker]:
+    """The picker of each deliverable, from top to bottom."""
+    [shown] = user.find(DeliverableList).elements
+    return [each for each in shown.descendants() if isinstance(each, WorkOrderPicker)]
+
+
+def _add_work_order(user: User, deliverable: int, code: str) -> None:
+    """Choose the work order in the picker of the deliverable in that position, counting from 0, and press its button."""
+    picker = _work_order_pickers(user)[deliverable]
+    picker.choose(code)
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    UserInteraction(user, {button}, None).click()
+
+
+def _can_add(user: User, deliverable: int, code: str) -> bool:
+    """Whether choosing that work order in the deliverable in that position lets it be added."""
+    picker = _work_order_pickers(user)[deliverable]
+    picker.choose(code)
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    return button.enabled
+
+
+# The hours of the deliverable of CA-1 of E2-H2, which amounts to 137,40 €.
+INTERIOR_137 = {
+    "140-100": "1",
+    "140-102": "0.3",
+    "140-103": "0.3",
+    "140-104": "0.2",
+    "140-105": "0.5",
+    "140-108": "0.7",
+    "140-109": "0.2",
+    "140-110": "8",
+    "140-111": "0.5",
+}
+
+
+async def test_work_orders_of_other_categories_are_added_to_a_deliverable(user: User, data_dir: Path) -> None:
+    """RF-14, RF-21, RNF-7: CA-1 of E2-H2, the 130-100, the 130-102 and the 150-102 with their hours give 2,20, 4,40 and
+    15,40 €, and the deliverable goes from 137,40 to 159,40 €, also on disk."""
+    _store(data_dir, _deliverable_with_hours(INTERIOR_137))
+    await user.open("/encargo/20260031")
+    assert _total(user, 0) == "137,40 €"
+
+    for code, hours in (("130-100", "0,1"), ("130-102", "0,2"), ("150-102", "0,7")):
+        _add_work_order(user, 0, code)
+        _write_hours(user, 0, code, hours)
+
+    assert [_row(user, 0, code)[4] for code in ("130-100", "130-102", "150-102")] == ["2,20 €", "4,40 €", "15,40 €"]
+    assert _total(user, 0) == "159,40 €"
+    stored = dict(_stored_lines(data_dir)[0])
+    assert (stored["130-100"], stored["130-102"], stored["150-102"]) == (Decimal("0.1"), Decimal("0.2"), Decimal("0.7"))
+
+
+async def test_an_added_work_order_comes_without_hours_with_the_description_and_rate_of_the_catalog(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-39, RNF-7: CA-2 of E2-H2, the 150-102 is shown and saved."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _add_work_order(user, 0, "150-102")
+
+    assert _row(user, 0, "150-102")[1:] == ["Modelado mobiliario – Modelado ortogonal", "", "22,00 €/h", "0,00 €"]
+    assert ("150-102", Decimal(0)) in _stored_lines(data_dir)[0]
+    await user.open("/encargo/20260031")
+    assert "150-102" in _codes(_shown_estimates(user)[0])
+
+
+async def test_the_added_work_orders_are_shown_in_the_order_of_the_catalog(user: User, data_dir: Path) -> None:
+    """RF-14, RF-41: CA-3 of E2-H2, the 130-102 comes first and the 150-102 last, though it was added before."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _add_work_order(user, 0, "150-102")
+    _add_work_order(user, 0, "130-102")
+
+    codes = [f"140-{number}" for number in range(100, 112)]
+    assert _codes(_shown_estimates(user)[0]) == ["130-102", *codes, "150-102"]
+    assert [code for code, _ in _stored_lines(data_dir)[0]] == ["130-102", *codes, "150-102"]
+
+
+async def test_the_work_orders_of_the_sample_catalog_can_be_chosen_in_every_deliverable(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-32: CA-4 of E2-H2, with nothing configured, each deliverable offers the 29 work orders under the 7
+    categories."""
+    _store(data_dir, _job_with_deliverables(2))
+
+    await user.open("/encargo/20260031")
+
+    for picker in _work_order_pickers(user):
+        [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
+        assert len(select.options) == 29 + 7
+
+
+async def test_a_category_cannot_be_added(user: User, data_dir: Path) -> None:
+    """RF-14: CA-5 of E2-H2, choosing the 140 "Imagen estática, render" leaves the button disabled."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+
+    assert not _can_add(user, 0, "140")
+
+
+async def test_a_work_order_is_only_once_in_a_deliverable_but_may_be_in_another(user: User, data_dir: Path) -> None:
+    """RF-14, RNF-7: CA-6 of E2-H2, the first has the 140-110 and cannot take it again; the second, without it, can."""
+    job = _job_with_deliverables(2)
+    job.remove_work_order(job.deliverables[1], "140-110")
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+
+    assert not _can_add(user, 0, "140-110")
+    _add_work_order(user, 1, "140-110")
+
+    assert [code for code, _ in _stored_lines(data_dir)[1]].count("140-110") == 1
+    assert not _can_add(user, 1, "140-110")
+
+
+async def test_adding_a_work_order_keeps_what_is_being_written_in_another_row(user: User, data_dir: Path) -> None:
+    """RF-14, RNF-7: the hours written and not taken yet are still in their field after adding a work order above it."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-110"]
+    field.value = "8"
+
+    _add_work_order(user, 0, "130-102")
+
+    assert _hours_fields(user, 0)["140-110"] is field
+    assert field.value == "8"
+
+
+async def test_two_tabs_adding_the_same_work_order_leave_it_once(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the second tab, which does not show the 150-102 yet, adds it: it is shown once, with no
+    error, and saved once."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _add_work_order(user, 0, "150-102")
+
+    _add_work_order(other, 0, "150-102")
+
+    assert _codes(_shown_estimates(other)[0]).count("150-102") == 1
+    assert [code for code, _ in _stored_lines(data_dir)[0]].count("150-102") == 1
+
+
+async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-11, RF-14, RNF-7, ADR-0016: its block goes, and the other deliverable stays without the work order."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove(user, 0)
+
+    _add_work_order(other, 0, "150-102")
+
+    assert len(_shown_estimates(other)) == 1
+    assert "150-102" not in [code for code, _ in _stored_lines(data_dir)[0]]

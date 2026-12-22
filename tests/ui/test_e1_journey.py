@@ -10,6 +10,7 @@ from nicegui.testing.user_interaction import UserInteraction
 from contractmaker.domain.job import JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.deliverable_list import DeliverableList
+from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.required_document_list import RequiredDocumentList
 
@@ -25,7 +26,9 @@ def _rows(user: User) -> list[tuple[int, str, str]]:
 
 def _add(user: User, short_name: str, note: str) -> None:
     """Choose the type, press "Añadir entregable" and write the note of the deliverable that is last in the list."""
-    [select] = user.find(ui.select).elements
+    # Each deliverable has its own select of work orders: this is the one of the types.
+    [picker] = user.find(DeliverablePicker).elements
+    [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
     select.value = short_name
     user.find(kind=ui.button, content="Añadir entregable").click()
     [shown] = user.find(DeliverableList).elements

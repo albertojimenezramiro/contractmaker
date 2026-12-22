@@ -103,7 +103,8 @@ def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_w
             const right = (element) => Math.round(element.getBoundingClientRect().right);
             return {
                 amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.lastElementChild)),
-                total: right(grid.lastElementChild),
+                // The amount of the deliverable is before the picker of work orders, which is last.
+                total: right(grid.lastElementChild.previousElementSibling),
             };
         }"""
     )

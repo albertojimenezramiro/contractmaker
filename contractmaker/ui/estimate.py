@@ -10,7 +10,13 @@ from nicegui import ui
 from contractmaker.domain.calculation import InvalidQuantityError
 from contractmaker.domain.catalog import Category, WorkOrder
 from contractmaker.domain.formats import InvalidHoursError, format_hours, format_rate, parse_hours
-from contractmaker.domain.job import Deliverable, EstimateLine, Job, UnknownDeliverableError
+from contractmaker.domain.job import (
+    Deliverable,
+    DuplicateWorkOrderError,
+    EstimateLine,
+    Job,
+    UnknownDeliverableError,
+)
 from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
 from contractmaker.ui.job_saver import JobSaver
 
@@ -170,26 +176,34 @@ class WorkOrderPicker(ui.element):
 
 
 class DeliverableEstimate(ui.element):
-    """The work orders of a deliverable in a grid of five columns, with their hours, rates and amounts, and the
-    amount of the deliverable at the end. The hours are written in their fields; the amounts and the rates are only
-    read (RF-35).
+    """The work orders of a deliverable in a grid of five columns, with their hours, rates and amounts, the amount of
+    the deliverable and, at the end, the picker that adds another work order of the catalog. The hours are written in
+    their fields; the amounts and the rates are only read (RF-35).
 
     When some hours change, only the amount of their work order and that of the deliverable are shown again. When the
     work orders change, see refresh(), the rows that stay are not drawn again, so that what is being written in them is
     not lost.
 
-    `on_removed` is called when the job has no longer the deliverable, because another tab has removed it.
+    `on_job_changed` is called when other deliverables may have to be shown again: when a work order is added, which
+    may move it in all of them (RF-41), and when another tab has removed this one.
 
     States (in the state catalog): "con horas", "sin horas", "sin órdenes".
     """
 
-    def __init__(self, job: Job, deliverable: Deliverable, saver: JobSaver, on_removed: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        job: Job,
+        deliverable: Deliverable,
+        saver: JobSaver,
+        categories: tuple[Category, ...],
+        on_job_changed: Callable[[], None],
+    ) -> None:
         super().__init__()
         self.classes(_GRID)
         self._job = job
         self._deliverable = deliverable
         self._saver = saver
-        self._on_removed = on_removed
+        self._on_job_changed = on_job_changed
         # By the code of their work order.
         self._rows: dict[str, EstimateLineRow] = {}
         with self:
@@ -201,6 +215,8 @@ class DeliverableEstimate(ui.element):
             self._empty = EmptyState(NO_WORK_ORDERS).classes("col-span-5")
             ui.label("Importe del entregable").classes("col-span-4 text-right")
             self._amount = Amount(deliverable.amount(), bold=True)
+            self._picker = WorkOrderPicker(categories, on_add=self._add_work_order)
+            self._picker.classes("col-span-5")
         self.refresh()
 
     @property
@@ -227,12 +243,27 @@ class DeliverableEstimate(ui.element):
             label.set_visibility(bool(lines))
         self._empty.set_visibility(not lines)
         self._amount.set_value(self._deliverable.amount())
+        self._picker.set_taken(lines)
+
+    def _add_work_order(self, work_order: WorkOrder) -> None:
+        """Add that work order to the deliverable and save it. If it cannot be saved, it is shown all the same."""
+        try:
+            self._job.add_work_order(self._deliverable, work_order)
+        except UnknownDeliverableError:
+            self._on_job_changed()
+            return
+        except DuplicateWorkOrderError:
+            # Added in another tab: the page is brought up to date, and saved all the same, in case that tab could not.
+            pass
+        # It refreshes this grid and those of the other deliverables, where the work order may have moved.
+        self._on_job_changed()
+        self._saver.save()
 
     def _change_hours(self, code: str, hours: Decimal) -> EstimateLine | None:
         try:
             self._job.set_hours(self._deliverable, code, hours)
         except UnknownDeliverableError:
-            self._on_removed()
+            self._on_job_changed()
             return None
         self._amount.set_value(self._deliverable.amount())
         return next(line for line in self._deliverable.estimate_lines if line.work_order.code == code)

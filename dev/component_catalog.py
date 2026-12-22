@@ -149,7 +149,9 @@ DOCUMENT_TYPES = (
 )
 # A document asked for when the catalog still had it.
 REMOVED_DOCUMENT = RequiredDocument("Fotografías del estado actual del espacio desde cada una de sus esquinas", 2)
-CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_document_types=DOCUMENT_TYPES)
+CATALOG_OF_TYPES = Catalog(
+    categories=CATEGORIES, deliverable_types=DELIVERABLE_TYPES, required_document_types=DOCUMENT_TYPES
+)
 
 
 def _job_with_data() -> Job:
@@ -203,7 +205,8 @@ class _RefusingRepository(InMemoryJobRepository):
 def _deliverable_estimate(deliverable: Deliverable) -> None:
     job = Job(ContractNumber(2026, 25), deliverables=[deliverable])
     # Nothing is removed from the catalog: a removed deliverable would have no one to take its row away.
-    DeliverableEstimate(job, deliverable, JobSaver(_open_jobs(job), job), on_removed=lambda: None)
+    saver = JobSaver(_open_jobs(job), job)
+    DeliverableEstimate(job, deliverable, saver, CATEGORIES, on_job_changed=lambda: None)
 
 
 def _deliverable_picker() -> DeliverablePicker:
@@ -211,7 +214,7 @@ def _deliverable_picker() -> DeliverablePicker:
 
 
 def _deliverable_list(job: Job) -> None:
-    DeliverableList(job, JobSaver(_open_jobs(job), job))
+    DeliverableList(job, JobSaver(_open_jobs(job), job), CATEGORIES)
 
 
 def _required_document_list(*documents: RequiredDocument) -> None:
