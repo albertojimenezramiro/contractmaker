@@ -5,7 +5,7 @@ against a float, an error.
 """
 
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import (
     ROUND_CEILING,
     ROUND_HALF_UP,
@@ -28,6 +28,7 @@ RUSH_SURCHARGE_RATE = Decimal("0.50")
 DEPOSIT_RATE = Decimal("0.50")
 CENT = Decimal("0.01")
 HOURS_PER_WORKING_DAY = Decimal(8)
+VALIDITY_DAYS = 30
 
 CONTRACT_TIME_ZONE = ZoneInfo("Europe/Madrid")
 
@@ -137,3 +138,8 @@ def contract_date(instant: datetime) -> date:
     if instant.utcoffset() is None:
         raise ValueError("the instant needs a time zone")
     return instant.astimezone(CONTRACT_TIME_ZONE).date()
+
+
+def valid_until(contract_date: date) -> date:
+    """Last day the quote of a contract of that date holds: VALIDITY_DAYS calendar days later (RF-29)."""
+    return contract_date + timedelta(days=VALIDITY_DAYS)

@@ -13,7 +13,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   decisión 1). Tests en `tests/domain/test_job.py` (RF-5, RF-40): al marcarlo queda bloqueado con la
   fecha y el nombre; no se puede marcar dos veces; deshacerlo devuelve «en preparación» y el último
   PDF que tenía, o ninguno; el mensaje no pide ponerlo en preparación. Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Añadir `valid_until` en `domain/calculation.py` y el nombre del fichero en
+- [x] 1.2 Añadir `valid_until` en `domain/calculation.py` y el nombre del fichero en
   `domain/contract.py`. Tests en `tests/domain` (RF-29, RF-23): 01/02/2027 da 03/03/2027 y
   02/02/2027, 04/03/2027; los nombres de CA-10 y CA-11, cada uno de los nueve caracteres, y 300
   letras con tilde que no pasan de 255 bytes ni parten un carácter. Se verifica con `./tests.sh` en

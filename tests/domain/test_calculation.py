@@ -18,6 +18,7 @@ from contractmaker.domain.calculation import (
     round_to_cent,
     sum_amounts,
     turnaround_days,
+    valid_until,
     validate_quantity,
     vat,
     work_order_amount,
@@ -305,3 +306,12 @@ def test_the_turnaround_is_the_hours_in_days_of_8_rounded_up(hours: str, expecte
 def test_the_time_for_revisions_is_twice_the_turnaround(turnaround: int, expected: int) -> None:
     """RF-19, CA-1, CA-4."""
     assert revision_days(turnaround) == expected
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [(date(2027, 2, 1), date(2027, 3, 3)), (date(2027, 2, 2), date(2027, 3, 4))],
+)
+def test_a_quote_is_valid_for_30_days(day: date, expected: date) -> None:
+    """RF-29: thirty calendar days from the date of the contract."""
+    assert valid_until(day) == expected
