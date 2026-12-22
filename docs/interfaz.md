@@ -140,6 +140,7 @@ con su texto.
 | `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables |
 | `DeliverableEstimate` | `ui/estimate.py` | con horas, sin horas, sin órdenes |
 | `EstimateLineRow` | `ui/estimate.py` | los de las filas de `DeliverableEstimate` |
+| `WorkOrderPicker` | `ui/estimate.py` | sin elegir, orden elegida |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
 
@@ -182,6 +183,11 @@ la interfaz lo llama.
   descripción completa del tipo elegido se ve debajo, antes de añadirlo. Elegir no añade
   nada: aquí guarda el botón, no la lista. Después de añadir, el tipo se queda elegido,
   para repetirlo con otra pulsación. Va debajo de la lista a la que añade.
+- Cuando el catálogo está agrupado en categorías, como las órdenes de trabajo, cada
+  categoría es una cabecera dentro del desplegable, seguida de sus elementos, cada uno con
+  su código, su descripción y su tarifa. Las cabeceras y lo que ya está puesto no se pueden
+  elegir. Como lo añadido no se puede repetir, después de añadir la elección se vacía y el
+  foco vuelve al desplegable.
 - **Elegir con casillas.** Para un conjunto corto del catálogo en el que cada elemento va
   una sola vez, como la documentación requerida: una casilla por elemento, en el orden del
   catálogo, con su texto entero como etiqueta. Marcar lo añade y desmarcar lo quita, y se
