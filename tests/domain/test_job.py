@@ -75,6 +75,12 @@ def test_a_new_job_has_no_date_of_a_last_pdf() -> None:
     assert Job(ContractNumber(2026, 25)).last_pdf_date is None
 
 
+def test_a_job_cannot_be_created_with_its_pdf_generated_and_no_pdf() -> None:
+    """RF-5, RF-40: "PDF generado" always goes with the PDF that locked the job."""
+    with pytest.raises(ValueError, match="without its PDF"):
+        Job(ContractNumber(2026, 25), status=JobStatus.PDF_GENERATED)
+
+
 def test_a_job_gives_the_date_of_its_last_pdf() -> None:
     """RF-5: the date of the last PDF is one of the data of a job in the list."""
     assert Job(ContractNumber(2026, 25), last_pdf=SOME_PDF).last_pdf_date == date(2027, 2, 1)
@@ -289,7 +295,7 @@ def test_a_job_is_created_with_the_deliverables_it_already_had() -> None:
     first = Deliverable("Perspectiva peatonal interior", "Interior.", "Vista de zona de baño")
     second = Deliverable("Perspectiva peatonal interior", "Interior.")
     handed = [first, second]
-    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, deliverables=handed)
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, last_pdf=SOME_PDF, deliverables=handed)
     handed.clear()
 
     assert job.deliverables == (first, second)
@@ -421,7 +427,7 @@ def test_a_job_is_created_with_the_documentation_it_already_had() -> None:
     elevation = RequiredDocument(ELEVATION.description, 1)
     plan = RequiredDocument(PLAN.description, 1)
     handed = [openings, elevation, plan]
-    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, required_documents=handed)
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, last_pdf=SOME_PDF, required_documents=handed)
     handed.clear()
 
     assert job.required_documents == (elevation, plan, openings)

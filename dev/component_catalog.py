@@ -12,6 +12,7 @@ from decimal import Decimal
 from nicegui import background_tasks, ui
 
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
@@ -63,7 +64,13 @@ def _fixed_clock() -> datetime:
 def _sample_jobs() -> list[Job]:
     return [
         Job(ContractNumber(2026, 25), "Interiorismos García", "Reforma para baño estrecho"),
-        Job(ContractNumber(2026, 26), "Óscar Armendía Pérez", "Vivienda unifamiliar", JobStatus.PDF_GENERATED),
+        Job(
+            ContractNumber(2026, 26),
+            "Óscar Armendía Pérez",
+            "Vivienda unifamiliar",
+            JobStatus.PDF_GENERATED,
+            last_pdf=GeneratedPdf(date(2026, 12, 10), "20260026 - Óscar Armendía Pérez.pdf"),
+        ),
         Job(ContractNumber(2026, 27)),
     ]
 

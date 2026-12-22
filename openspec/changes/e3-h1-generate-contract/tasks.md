@@ -85,7 +85,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 3. E3-H1.T3 · Guardar la fecha y el nombre del último PDF
 
-- [ ] 3.1 Añadir la migración 6 y guardar y leer `last_pdf` en los dos repositorios (decisión 5), y
+- [x] 3.1 Añadir la migración 6 y guardar y leer `last_pdf` en los dos repositorios (decisión 5), y
   hacer que el constructor de `Job` rechace «PDF generado» sin PDF (decisión 1), con su test en
   `tests/domain/test_job.py`. Tests en `tests/integration/test_migrations.py` y `test_job_repository.py` (RF-5, RNF-7, ADR-0019):
   desde la versión 5 se conservan los datos y queda la copia; la fecha y el nombre se recuperan al

@@ -11,6 +11,7 @@ import pytest
 
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     Deliverable,
@@ -151,11 +152,56 @@ def test_a_change_of_the_start_date_is_kept(repository: JobRepository) -> None:
     assert repository.get(ContractNumber(2026, 25)).start_date is None
 
 
-def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None:
-    """RF-5: no PDF is generated yet, so a job is read without the date of a last one, obtained or listed."""
-    repository.add(Job(ContractNumber(2026, 25), "Interiorismos García", last_pdf=SOME_PDF))
-    assert repository.get(ContractNumber(2026, 25)).last_pdf_date is None
-    assert [job.last_pdf_date for job in repository.list_jobs()] == [None]
+def _last_pdfs(repository: JobRepository) -> tuple[GeneratedPdf | None, GeneratedPdf | None]:
+    """The last PDF of 20260025, obtained and listed."""
+    [listed] = repository.list_jobs()
+    return repository.get(ContractNumber(2026, 25)).last_pdf, listed.last_pdf
+
+
+def test_the_last_pdf_is_kept_when_added(repository: JobRepository) -> None:
+    """RF-4, RF-5: a job added with a generated PDF has its date and file name when obtained and listed."""
+    job = Job(ContractNumber(2026, 25))
+    job.mark_pdf_generated(SOME_PDF)
+    repository.add(job)
+    assert _last_pdfs(repository) == (SOME_PDF, SOME_PDF)
+
+
+def test_the_last_pdf_is_kept_when_saved(repository: JobRepository) -> None:
+    """RF-5, RNF-7: saving stores the PDF with the status, also that of a job put back "en preparación"; undoing the
+    generation and saving leaves none."""
+    job = Job(ContractNumber(2026, 25))
+    repository.add(job)
+    assert _last_pdfs(repository) == (None, None)
+
+    job.mark_pdf_generated(SOME_PDF)
+    repository.save(job)
+    assert _last_pdfs(repository) == (SOME_PDF, SOME_PDF)
+
+    job.reopen()
+    repository.save(job)
+    assert _last_pdfs(repository) == (SOME_PDF, SOME_PDF)
+
+    job.undo_pdf_generated(None)
+    repository.save(job)
+    assert _last_pdfs(repository) == (None, None)
+
+
+def test_the_last_pdf_is_there_with_a_new_repository(tmp_path: Path) -> None:
+    """RF-4, RF-5, RNF-7, ADR-0019: another repository on the same database reads the PDF; the date is stored as ISO
+    text."""
+    first = SqliteJobRepository(tmp_path)
+    job = Job(ContractNumber(2026, 25))
+    first.add(job)
+    job.mark_pdf_generated(SOME_PDF)
+    first.save(job)
+    first.close()
+
+    second = SqliteJobRepository(tmp_path)
+    assert _last_pdfs(second) == (SOME_PDF, SOME_PDF)
+    second.close()
+    with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
+        rows = database.execute("SELECT last_pdf_date, last_pdf_file_name FROM jobs").fetchall()
+    assert rows == [("2027-02-01", "20260031 - Interiorismos García.pdf")]
 
 
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).

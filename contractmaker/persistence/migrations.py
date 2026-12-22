@@ -106,6 +106,13 @@ def _create_work_orders_and_estimate_lines(connection: sqlite3.Connection) -> No
     connection.execute("CREATE INDEX estimate_lines_work_order ON estimate_lines (contract_number, code)")
 
 
+def _add_last_pdf(connection: sqlite3.Connection) -> None:
+    """The day of the last PDF of a job, as ISO text (ADR-0019), and the name of its file; both NULL without a PDF, as
+    in every job before it."""
+    connection.execute("ALTER TABLE jobs ADD COLUMN last_pdf_date TEXT")
+    connection.execute("ALTER TABLE jobs ADD COLUMN last_pdf_file_name TEXT")
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
 MIGRATIONS: tuple[Migration, ...] = (
     _create_jobs,
@@ -113,6 +120,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _create_deliverables,
     _create_required_documents,
     _create_work_orders_and_estimate_lines,
+    _add_last_pdf,
 )
 
 

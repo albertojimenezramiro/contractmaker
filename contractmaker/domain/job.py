@@ -219,7 +219,10 @@ class Job:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
         the same position in the catalog. Raises DuplicateRequiredDocumentError, and ValueError if two of its deliverables
-        have the same work order with another description, rate or place in the catalog."""
+        have the same work order with another description, rate or place in the catalog, or if its status is "PDF
+        generado" and it has no last PDF."""
+        if status is JobStatus.PDF_GENERATED and last_pdf is None:
+            raise ValueError(f"the job {contract_number} has its PDF generated without its PDF")
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
@@ -260,7 +263,7 @@ class Job:
 
     @property
     def last_pdf(self) -> GeneratedPdf | None:
-        """The last PDF of the job, or None. The repositories do not keep it until PDFs exist."""
+        """The last PDF of the job, or None."""
         return self._last_pdf
 
     @property

@@ -8,6 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from contractmaker.domain.catalog import WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     Deliverable,
@@ -23,14 +24,17 @@ from contractmaker.persistence.transaction import transaction
 
 DATABASE_NAME = "contractmaker.sqlite3"
 
-_SELECT = "SELECT contract_number, client_name, project_name, status, start_date FROM jobs"
-_INSERT = "INSERT INTO jobs (contract_number, client_name, project_name, status, start_date) VALUES (?, ?, ?, ?, ?)"
+_COLUMNS = "contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name"
+_SELECT = f"SELECT {_COLUMNS} FROM jobs"
+_INSERT = f"INSERT INTO jobs ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)"
 _UPSERT = f"""{_INSERT}
     ON CONFLICT (contract_number) DO UPDATE SET
         client_name = excluded.client_name,
         project_name = excluded.project_name,
         status = excluded.status,
-        start_date = excluded.start_date
+        start_date = excluded.start_date,
+        last_pdf_date = excluded.last_pdf_date,
+        last_pdf_file_name = excluded.last_pdf_file_name
 """
 
 _SELECT_DELIVERABLES = "SELECT id, contract_number, short_name, description, note FROM deliverables"
@@ -61,10 +65,24 @@ _DELETE_DOCUMENTS = "DELETE FROM required_documents WHERE contract_number = ?"
 _INSERT_DOCUMENT = "INSERT INTO required_documents (contract_number, description, catalog_position) VALUES (?, ?, ?)"
 
 
-def _to_row(job: Job) -> tuple[int, str, str, str, str | None]:
-    # The start date as ISO text ("2027-02-05"): its alphabetical order is the chronological one.
+# A row of jobs, in the order of _COLUMNS.
+_JobRow = tuple[int, str, str, str, str | None, str | None, str | None]
+
+
+def _to_row(job: Job) -> _JobRow:
+    # The dates as ISO text ("2027-02-05"): its alphabetical order is the chronological one.
     start_date = None if job.start_date is None else job.start_date.isoformat()
-    return int(job.contract_number), job.client_name, job.project_name, job.status.value, start_date
+    pdf = job.last_pdf
+    last_pdf_date, last_pdf_file_name = (None, None) if pdf is None else (pdf.day.isoformat(), pdf.file_name)
+    return (
+        int(job.contract_number),
+        job.client_name,
+        job.project_name,
+        job.status.value,
+        start_date,
+        last_pdf_date,
+        last_pdf_file_name,
+    )
 
 
 def _unavailable(database_path: Path, error: sqlite3.Error | OSError) -> DatabaseUnavailableError:
@@ -108,17 +126,18 @@ def _group_lines(rows: Iterable[tuple[int, int, str, str, str, int, str]]) -> de
 
 
 def _to_job(
-    row: tuple[int, str, str, str, str | None],
+    row: _JobRow,
     deliverables: Iterable[Deliverable],
     required_documents: Iterable[RequiredDocument],
 ) -> Job:
-    contract_number, client_name, project_name, status, start_date = row
+    contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name = row
     return Job(
         ContractNumber.from_int(contract_number),
         client_name,
         project_name,
         JobStatus(status),
         None if start_date is None else date.fromisoformat(start_date),
+        None if last_pdf_date is None else GeneratedPdf(date.fromisoformat(last_pdf_date), last_pdf_file_name),
         deliverables=deliverables,
         required_documents=required_documents,
     )
