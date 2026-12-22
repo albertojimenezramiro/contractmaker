@@ -169,7 +169,7 @@ que cambien ficheros.
   130-102 con 0,2 h y quita la 140-109, confirma que se ha guardado y se mata con `SIGKILL`;
   al abrir de nuevo el directorio de datos, el entregable tiene la 130-102 con 0,2 h y no
   tiene la 140-109. Se verifica con `./tests.sh` en verde.
-- [ ] 4.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la columna de
+- [x] 4.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la columna de
   «Quitar», y un test con doble clic en «Quitar» que solo quita una orden (RNF-9, C-UI-3,
   ADR-0021). Se verifica con `./tests-browser.sh` en verde.
 - [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con

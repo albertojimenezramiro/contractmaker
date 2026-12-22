@@ -155,6 +155,14 @@ quita al momento, sin confirmación (guía de interfaz, «Confirmaciones»), y g
 abajo sube y el segundo clic la quitaría también: la expresión `_NOT_THE_SECOND_CLICK` pasa
 de `deliverable_list.py` a `ui/base.py`, que la comparten los dos.
 
+El botón queda en el orden del tabulador, después de las horas de su fila: de unas horas a
+las de la orden siguiente hacen falta dos Tab, y no uno como en E2-H1 (decidido el
+22/12/2026, al implementar E2-H2.T4).
+
+- **Alternativa:** sacarlo del orden del tabulador. Sin ratón no se podría quitar una orden.
+- **Alternativa:** que Tab salte de unas horas a las siguientes. Pide código propio en el
+  navegador y deja un orden de foco que no es el de la pantalla.
+
 ### 6. Dos pestañas
 
 Cada caso sigue la regla de los documentos y de los entregables: lo que la otra pestaña ya

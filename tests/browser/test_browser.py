@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.contract_number import ContractNumber
@@ -57,28 +57,50 @@ def test_a_double_click_on_remove_takes_away_only_one_deliverable(
     page.goto(start_app(_job_with_six_deliverables_and_all_the_documents()) + "/encargo/20260031")
     buttons = page.get_by_role("button", name="Quitar")
     expect(buttons).to_have_count(6)
-    box = buttons.nth(1).bounding_box()
-    assert box is not None
-    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-
-    # The two clicks of a double click, 120 ms apart, as a hand does: the second one has "detail" 2.
-    page.mouse.move(x, y)
-    page.mouse.down()
-    page.mouse.up()
-    page.wait_for_timeout(120)
-    page.mouse.down(click_count=2)
-    page.mouse.up(click_count=2)
+    _double_click(page, buttons.nth(1))
 
     page.wait_for_timeout(600)
     expect(buttons).to_have_count(5)
     assert len(_stored(data_dir).deliverables) == 5
 
 
+def _double_click(page: Page, button: Locator) -> None:
+    """The two clicks of a double click where the button is, 120 ms apart, as a hand does: the second one has "detail"
+    2, and reaches whatever is there by then."""
+    box = button.bounding_box()
+    assert box is not None
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.up()
+    page.wait_for_timeout(120)
+    page.mouse.down(click_count=2)
+    page.mouse.up(click_count=2)
+
+
+def test_a_double_click_on_remove_takes_away_only_one_work_order(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-42, RNF-7, ADR-0021: when the row of a work order goes, the one below comes under the cursor; the second click
+    must not remove it."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    buttons = page.locator(".grid > .contents button")
+    expect(buttons).to_have_count(12)
+    buttons.nth(1).scroll_into_view_if_needed()
+
+    _double_click(page, buttons.nth(1))
+
+    page.wait_for_timeout(600)
+    expect(buttons).to_have_count(11)
+    codes = [line.work_order.code for line in _stored(data_dir).deliverables[-1].estimate_lines]
+    assert codes == ["140-100", *(f"140-{number}" for number in range(102, 112))]
+
+
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
     """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions and a deliverable
-    with its 12 work orders."""
+    with its 12 work orders, each with its "Quitar" inside the window."""
     page = new_page()
     base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
@@ -86,6 +108,13 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         page.wait_for_load_state("networkidle")
         widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+    buttons = page.locator(".grid > .contents button")
+    expect(buttons).to_have_count(12)
+    for button in buttons.all():
+        box = button.bounding_box()
+        assert box is not None
+        assert box["x"] + box["width"] <= widths[1], f"a Quitar goes out of the window: {box}"
 
 
 def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_work_orders(
@@ -102,7 +131,7 @@ def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_w
             const grid = [...document.querySelectorAll(".grid")].at(-1);
             const right = (element) => Math.round(element.getBoundingClientRect().right);
             return {
-                amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.lastElementChild)),
+                amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.children[4])),
                 // The amount of the deliverable is before the picker of work orders, which is last.
                 total: right(grid.lastElementChild.previousElementSibling),
             };
@@ -135,9 +164,9 @@ def test_a_field_of_hours_with_its_error_does_not_make_the_page_scroll_sideways(
 def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_the_next_with_tab(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
-    """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them, shows the amounts and leaves
-    the focus in the field of the next work order, where what is written at once is kept: nothing is drawn again under
-    the keyboard."""
+    """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them and shows the amounts, and
+    a second Tab, after the "Quitar" of the row, leaves the focus in the field of the next work order, where what is
+    written at once is kept: nothing is drawn again under the keyboard."""
     job = Job(JOB_NUMBER)
     job.add_deliverable(
         next(
@@ -152,6 +181,7 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
 
     fields.nth(10).fill("8")
     fields.nth(10).press("Tab")
+    page.keyboard.press("Tab")
     # At once, without waiting for the server: if the amounts drew the rows again, this field would be drawn again
     # and would lose the focus and the text when the answer arrives.
     page.keyboard.type("2")
@@ -182,7 +212,7 @@ def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(
                 return box.top + box.height / 2;
             };
             return [...grid.querySelectorAll(":scope > .contents")].map((row) =>
-                Math.abs(middle(row.lastElementChild) - middle(row.firstElementChild)));
+                Math.abs(middle(row.children[4]) - middle(row.firstElementChild)));
         }"""
     )
 
