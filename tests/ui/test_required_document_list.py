@@ -1,11 +1,13 @@
 """Choosing the documentation of a job with a checkbox for each kind, with its whole description in sight."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 from nicegui import ui
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, RequiredDocument
@@ -44,7 +46,7 @@ async def _open_list(user: User, job: Job, types: tuple[RequiredDocumentType, ..
     """The list of the job on its own page. Returns where the job is saved."""
     repository = _CountingRepository()
     repository.add(job)
-    open_jobs = OpenJobs(repository, clock=lambda: datetime.now(UTC))
+    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")))
 
     @ui.page("/required-document-list-check")
     def page() -> None:

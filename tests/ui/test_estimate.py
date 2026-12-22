@@ -16,6 +16,7 @@ from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
 from contractmaker.configuration.loader import load_configuration
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Deliverable, Job
@@ -68,7 +69,9 @@ async def _open(user: User, job: Job) -> DeliverableEstimate:
     estimates: list[DeliverableEstimate] = []
     repository = InMemoryJobRepository()
     repository.add(job)
-    saver_jobs = OpenJobs(repository, clock=lambda: datetime(2026, 12, 21, tzinfo=UTC))
+    saver_jobs = OpenJobs(
+        repository, lambda: datetime(2026, 12, 21, tzinfo=UTC), lambda _: b"", ContractFolder(Path("unused"))
+    )
 
     @ui.page("/estimate-check")
     def page() -> None:

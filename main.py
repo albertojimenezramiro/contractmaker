@@ -11,6 +11,8 @@ from nicegui import app, ui
 
 from contractmaker.app import setup
 from contractmaker.configuration.loader import Configuration, ConfigurationError, load_configuration
+from contractmaker.contract_folder import ContractFolder
+from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.migrations import DatabaseUnavailableError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -46,7 +48,13 @@ def build() -> None:
     data_dir = os.environ.get("CONTRACTMAKER_DATA_DIR")
     repository = _open_repository(data_dir)
     app.on_shutdown(repository.close)
-    setup(configuration, OpenJobs(repository, clock=lambda: datetime.now(UTC)), demo_mode=not data_dir)
+    open_jobs = OpenJobs(
+        repository,
+        clock=lambda: datetime.now(UTC),
+        compose_pdf=ContractPdfRenderer(configuration.designer).render,
+        contract_store=ContractFolder(Path(tempfile.mkdtemp(prefix="contractmaker-output-"))),
+    )
+    setup(configuration, open_jobs, demo_mode=not data_dir)
 
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")

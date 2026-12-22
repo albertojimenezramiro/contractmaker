@@ -12,6 +12,7 @@ from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.reference_jobs import reference_job
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,11 +43,14 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+)
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_project_name("Reforma para baño estrecho")
 open_jobs.save(job)
@@ -61,12 +65,15 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+)
 job = open_jobs.get(ContractNumber(2026, 31))
 deliverable = job.add_deliverable(DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ()))
 open_jobs.save(job)
@@ -84,12 +91,15 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+)
 job = open_jobs.get(ContractNumber(2026, 31))
 job.add_required_document(RequiredDocumentType("Plano arquitectónico ortogonal de planta.", 1))
 open_jobs.save(job)
@@ -106,11 +116,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+)
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_hours(job.deliverables[0], "140-110", Decimal(8))
 open_jobs.save(job)
@@ -128,12 +141,15 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+)
 job = open_jobs.get(ContractNumber(2026, 31))
 deliverable = job.deliverables[0]
 job.add_work_order(deliverable, WorkOrder("130-102", "Modelado de la maqueta", Decimal("22.00"), 4))
@@ -147,22 +163,29 @@ time.sleep(60)
 """
 
 
-# Marks the PDF of the job 20260031, already stored, as generated. Only the storage: no PDF file is written.
+# Generates the contract of the job 20260031, already stored and complete, as the page of a job will: with OpenJobs, the
+# real composer and the output directory.
 GENERATING_CHILD = """
 import sys
 import time
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
-from contractmaker.domain.contract import GeneratedPdf
+from contractmaker.contract_folder import ContractFolder
+from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
-job = open_jobs.get(ContractNumber(2026, 31))
-job.mark_pdf_generated(GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf"))
-open_jobs.save(job)
+renderer = ContractPdfRenderer(Designer("Berta Ejemplo", "berta@example.org", "ES11", None))
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])),
+    lambda: datetime(2027, 2, 1, 12, 0, tzinfo=UTC),
+    renderer.render,
+    ContractFolder(Path(sys.argv[1]) / "output"),
+)
+open_jobs.generate_contract(open_jobs.get(ContractNumber(2026, 31)))
 print("saved", flush=True)
 time.sleep(60)
 """
@@ -291,11 +314,12 @@ def test_added_and_removed_work_orders_survive_sigkill(tmp_path: Path) -> None:
     ]
 
 
-def test_a_saved_last_pdf_survives_sigkill(tmp_path: Path) -> None:
-    """RNF-7, RF-5, ADR-0016: killing the process right after saving 20260031 with its PDF generated keeps its status,
-    the date of the PDF and the name of its file."""
+def test_a_generated_contract_survives_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-5, RF-23, ADR-0023: killing the process right after generating the contract of 20260031 keeps its
+    status, the date of the PDF and the name of its file, and the PDF is whole in the output directory."""
+    (tmp_path / "output").mkdir()
     repository = SqliteJobRepository(tmp_path)
-    repository.add(Job(ContractNumber(2026, 31), "Interiorismos García"))
+    repository.add(reference_job())
     repository.close()
 
     _kill_once_saved(GENERATING_CHILD, tmp_path)
@@ -303,7 +327,10 @@ def test_a_saved_last_pdf_survives_sigkill(tmp_path: Path) -> None:
     repository = SqliteJobRepository(tmp_path)
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
-    assert (job.status, job.last_pdf) == (
-        JobStatus.PDF_GENERATED,
-        GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf"),
-    )
+    name = "20260031 - Interiorismos García.pdf"
+    assert (job.status, job.last_pdf) == (JobStatus.PDF_GENERATED, GeneratedPdf(date(2027, 2, 1), name))
+    [pdf] = (tmp_path / "output").iterdir()
+    assert pdf.name == name
+    content = pdf.read_bytes()
+    assert content.startswith(b"%PDF-")
+    assert content.rstrip().endswith(b"%%EOF")

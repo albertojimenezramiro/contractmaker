@@ -1,10 +1,12 @@
 """Saving a job from its page, and telling what depends on the job that it may have changed."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 from nicegui import ui
 from nicegui.testing import User
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
@@ -32,7 +34,7 @@ async def _saver(user: User) -> tuple[JobSaver, _Repository, list[str]]:
     repository = _Repository()
     job = Job(ContractNumber(2026, 31))
     repository.add(job)
-    open_jobs = OpenJobs(repository, clock=lambda: datetime.now(UTC))
+    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")))
     savers: list[JobSaver] = []
     calls: list[str] = []
 

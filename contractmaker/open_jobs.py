@@ -5,20 +5,39 @@ NiceGUI runs the pages and their handlers on one event loop thread, so two calls
 
 from collections.abc import Callable
 from datetime import date, datetime
+from typing import Protocol
 
 from contractmaker.domain.calculation import contract_date
+from contractmaker.domain.contract import Contract, ContractObstacle, GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 from contractmaker.domain.repository import JobRepository
 
 
+class ContractStore(Protocol):
+    """Where the PDF of each contract is left."""
+
+    def save(self, number: ContractNumber, file_name: str, pdf: bytes, previous_file_name: str | None) -> None:
+        """Leave the PDF of that job with that name, and remove its previous one if it had another name. Raises
+        ContractNotSavedError."""
+        ...
+
+
 class OpenJobs:
     """Between the UI and the repository: a change in one tab never overwrites a change made in another."""
 
-    def __init__(self, repository: JobRepository, clock: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        repository: JobRepository,
+        clock: Callable[[], datetime],
+        compose_pdf: Callable[[Contract], bytes],
+        contract_store: ContractStore,
+    ) -> None:
         """`clock` returns the current instant, with its time zone."""
         self._repository = repository
         self._clock = clock
+        self._compose_pdf = compose_pdf
+        self._contract_store = contract_store
         self._jobs: dict[ContractNumber, Job] = {}
 
     def get(self, contract_number: ContractNumber) -> Job:
@@ -37,6 +56,33 @@ class OpenJobs:
 
     def save(self, job: Job) -> None:
         self._repository.save(job)
+
+    def contract_obstacles(self, job: Job) -> tuple[ContractObstacle, ...]:
+        """Everything that keeps the contract of that job from being generated today (RF-22)."""
+        return job.contract_obstacles(contract_date(self._clock()))
+
+    def generate_contract(self, job: Job) -> str:
+        """Leave the PDF of the contract of that job in the output directory, lock the job and return the name of the
+        file (RF-23, RF-40).
+
+        In the order of ADR-0023, with the job saved last: it is what confirms that the contract was generated. If any
+        step fails, the job stays "en preparación" with the PDF it had. Raises JobLockedError, ContractNotReadyError,
+        ContractNotSavedError and JobNotSavedError. It never yields, so no other tab changes the job meanwhile.
+        """
+        contract = job.contract(contract_date(self._clock()))
+        pdf = self._compose_pdf(contract)
+        previous = job.last_pdf
+        self._contract_store.save(
+            contract.number, contract.file_name, pdf, None if previous is None else previous.file_name
+        )
+        job.mark_pdf_generated(GeneratedPdf(contract.contract_date, contract.file_name))
+        try:
+            self._repository.save(job)
+        except BaseException:
+            # Whatever the error: every tab shares this instance, and it must not stay locked only in memory.
+            job.undo_pdf_generated(previous)
+            raise
+        return contract.file_name
 
     def list_jobs(self) -> list[Job]:
         """Every job, from the highest number to the lowest, with the open instances."""

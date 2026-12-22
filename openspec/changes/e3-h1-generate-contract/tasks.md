@@ -114,7 +114,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   anterior con otro nombre, y si ya no está, no falla; un fallo al escribir, al sustituir o al borrar
   da `ContractNotSavedError`, y el definitivo nunca queda a medias. Se verifica con `./tests.sh` en
   verde.
-- [ ] 4.2 Añadir `OpenJobs.generate_contract` y `OpenJobs.contract_obstacles` (decisión 6). Tests en
+- [x] 4.2 Añadir `OpenJobs.generate_contract` y `OpenJobs.contract_obstacles` (decisión 6). Tests en
   `tests/integration/test_open_jobs.py` (RF-22, RF-23, RF-29, RF-40): deja el PDF y bloquea el
   encargo, también leído con un repositorio nuevo; la fecha es la de España con el reloj a las 23:30
   UTC; un encargo incompleto no escribe nada; con un fallo en cada paso, el encargo sigue en

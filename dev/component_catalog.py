@@ -8,9 +8,11 @@ import unicodedata
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from pathlib import Path
 
 from nicegui import background_tasks, ui
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
@@ -49,12 +51,17 @@ LONG_CLIENT_NAME = (
 )
 
 
+def _open_jobs_on(repository: InMemoryJobRepository) -> OpenJobs:
+    """No state of the catalog generates a contract yet: an empty PDF and a directory that does not exist do."""
+    return OpenJobs(repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")))
+
+
 def _open_jobs(*jobs: Job) -> OpenJobs:
     """A fresh in-memory repository for each page, so that what is created in one state stays there."""
     repository = InMemoryJobRepository()
     for job in jobs:
         repository.add(job)
-    return OpenJobs(repository, clock=_fixed_clock)
+    return _open_jobs_on(repository)
 
 
 def _fixed_clock() -> datetime:
@@ -245,7 +252,7 @@ def _job_page(number: str, *jobs: Job) -> None:
 
 
 def _job_saver_not_saved() -> None:
-    saver = JobSaver(OpenJobs(_RefusingRepository(), clock=_fixed_clock), _job_with_data())
+    saver = JobSaver(_open_jobs_on(_RefusingRepository()), _job_with_data())
     # What a component does after a change; the catalog has no one to make it.
     saver.save()
 
@@ -258,7 +265,7 @@ def _job_data_form_with_a_wrong_date() -> None:
 
 
 def _new_job_form_not_saved() -> None:
-    form = NewJobForm(OpenJobs(_RefusingRepository(), clock=_fixed_clock), on_created=lambda number: None)
+    form = NewJobForm(_open_jobs_on(_RefusingRepository()), on_created=lambda number: None)
     # What the designer would write in the field; the catalog has no one to type it.
     form._client_name.value = "Interiorismos García"
     form.create()
