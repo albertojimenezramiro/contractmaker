@@ -371,3 +371,34 @@ async def test_the_header_and_the_empty_state_follow_the_work_orders(user: User)
 
     await user.should_see("Descripción")
     await user.should_not_see(NO_WORK_ORDERS)
+
+
+def _remove_button(row: EstimateLineRow) -> ui.button:
+    [button] = [each for each in row.descendants() if isinstance(each, ui.button)]
+    return button
+
+
+async def test_each_work_order_has_a_secondary_button_that_removes_it(user: User) -> None:
+    """RF-42, RNF-2: every row has its "Quitar", secondary, under no header."""
+    estimate = await _open(user, _job(BATHROOM_4K))
+
+    buttons = [_remove_button(row) for row in _row_elements(estimate).values()]
+    assert len(buttons) == 12
+    assert all(button.text == "Quitar" and button.props["flat"] for button in buttons)
+    assert _texts(estimate)[:5] == HEADER
+
+
+async def test_removing_takes_that_work_order_off_the_deliverable_and_the_grid(user: User) -> None:
+    """RF-42, RF-21: pressing the "Quitar" of the 140-110 removes it from the job, its row goes and the amount of the
+    deliverable goes down its 56,00 €; the other rows are the same elements."""
+    job = _job(BATHROOM_4K)
+    estimate = await _open(user, job)
+    before = _row_elements(estimate)
+
+    UserInteraction(user, {_remove_button(before["140-110"])}, None).click()
+
+    assert "140-110" not in [line.work_order.code for line in job.deliverables[0].estimate_lines]
+    after = _row_elements(estimate)
+    assert list(after) == [code for code in before if code != "140-110"]
+    assert all(after[code] is before[code] for code in after)
+    assert _texts(estimate)[-1] == "61,60 €"

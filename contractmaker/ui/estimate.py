@@ -16,27 +16,30 @@ from contractmaker.domain.job import (
     EstimateLine,
     Job,
     UnknownDeliverableError,
+    UnknownWorkOrderError,
 )
-from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
+from contractmaker.ui.base import AMOUNT_CLASSES, NOT_THE_SECOND_CLICK, Amount, EmptyState, HoursField
 from contractmaker.ui.job_saver import JobSaver
 
 NO_WORK_ORDERS = "Este entregable no tiene órdenes de trabajo."
 HOURS_TOO_BIG = "Esas horas son demasiadas: su importe no se puede calcular. Escribe menos."
 COLUMNS = ("Código", "Descripción", "Horas", "Tarifa", "Importe")
 NUMERIC_COLUMNS = COLUMNS[2:]
-# Five columns: the description takes what is left and is split in several lines, and the rest are as wide as their
+# Six columns, the last one for "Quitar", without a header: the description takes what is left and is split in several lines, and the rest are as wide as their
 # text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
-_GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
+_GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
 _ROW_IN_THE_GRID = "contents"
 
 
 class EstimateLineRow(ui.element):
-    """A work order of a deliverable, with its code, description, hours, rate and amount, in the grid of its
-    DeliverableEstimate. Its hours are written in a field and saved on leaving it, like the note of a deliverable.
+    """A work order of a deliverable, with its code, description, hours, rate, amount and the button that removes it, in
+    the grid of its DeliverableEstimate. Its hours are written in a field and saved on leaving it, like the note of a
+    deliverable.
 
     `change_hours` takes the hours to the job and gives back the line with them, or None if the deliverable is no longer
     in the job. It raises InvalidQuantityError if the amount cannot be calculated. `on_left_unchanged` is called when the
-    field is left with the hours it had, to show those the job has now.
+    field is left with the hours it had, to show those the job has now. `on_remove` is what "Quitar" does: at once,
+    without asking (RF-42).
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows old hours never undoes a change made in another one (ADR-0016). Leaving it tries again a save
@@ -51,6 +54,7 @@ class EstimateLineRow(ui.element):
         saver: JobSaver,
         change_hours: Callable[[Decimal], EstimateLine | None],
         on_left_unchanged: Callable[[], None],
+        on_remove: Callable[[], None],
     ) -> None:
         super().__init__()
         self._work_order = line.work_order
@@ -69,6 +73,7 @@ class EstimateLineRow(ui.element):
             self._hours.text = self._known
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
+            ui.button("Quitar").props("flat").on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
 
     def bring_up_to_date(self, line: EstimateLine) -> None:
         """Show the hours and the amount of that line, which another tab may have changed, unless the field has been
@@ -197,8 +202,8 @@ class WorkOrderPicker(ui.element):
 
 
 class DeliverableEstimate(ui.element):
-    """The work orders of a deliverable in a grid of five columns, with their hours, rates and amounts, the amount of
-    the deliverable and, at the end, the picker that adds another work order of the catalog. The hours are written in
+    """The work orders of a deliverable in a grid, with their hours, rates and amounts and the "Quitar" of each one
+    (RF-42), the amount of the deliverable and, at the end, the picker that adds another work order of the catalog. The hours are written in
     their fields; the amounts and the rates are only read (RF-35).
 
     When some hours change, only the amount of their work order and that of the deliverable are shown again. When the
@@ -233,11 +238,13 @@ class DeliverableEstimate(ui.element):
                 ui.label(column).classes("text-muted text-right" if column in NUMERIC_COLUMNS else "text-muted")
                 for column in COLUMNS
             ]
-            self._empty = EmptyState(NO_WORK_ORDERS).classes("col-span-5")
+            # The column of "Quitar" has no header, but its cell has to be there.
+            self._header.append(ui.element())
+            self._empty = EmptyState(NO_WORK_ORDERS).classes("col-span-6")
             ui.label("Importe del entregable").classes("col-span-4 text-right")
             self._amount = Amount(deliverable.amount(), bold=True)
             self._picker = WorkOrderPicker(categories, on_add=self._add_work_order)
-            self._picker.classes("col-span-5")
+            self._picker.classes("col-span-6")
         self.refresh()
 
     @property
@@ -258,7 +265,11 @@ class DeliverableEstimate(ui.element):
             if code not in self._rows:
                 with self:
                     self._rows[code] = EstimateLineRow(
-                        line, self._saver, partial(self._change_hours, code), self.refresh
+                        line,
+                        self._saver,
+                        change_hours=partial(self._change_hours, code),
+                        on_left_unchanged=self.refresh,
+                        on_remove=partial(self._remove_work_order, code),
                     )
             else:
                 self._rows[code].bring_up_to_date(line)
@@ -284,6 +295,21 @@ class DeliverableEstimate(ui.element):
             pass
         # It refreshes this grid and those of the other deliverables, where the work order may have moved.
         self._on_job_changed()
+        self._saver.save()
+
+    def _remove_work_order(self, code: str) -> None:
+        """Remove that work order from the deliverable and save it. If it cannot be saved, it is not shown all the same."""
+        try:
+            self._job.remove_work_order(self._deliverable, code)
+        except UnknownDeliverableError:
+            # Removed in another tab: saved all the same, in case that tab could not.
+            self._on_job_changed()
+            self._saver.save()
+            return
+        except UnknownWorkOrderError:
+            # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
+            pass
+        self.refresh()
         self._saver.save()
 
     def _change_hours(self, code: str, hours: Decimal) -> EstimateLine | None:

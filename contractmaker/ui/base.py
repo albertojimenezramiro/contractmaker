@@ -19,6 +19,9 @@ _NOTICE_ICONS: dict[NoticeTone, str] = {"negative": "error", "warning": "warning
 # The look of an amount, for the Amount piece and for the columns of amounts of the tables.
 AMOUNT_CLASSES = "text-right tabular-nums whitespace-nowrap"
 BACK_TO_JOBS = "← Encargos"
+# For the click of a button that removes its row: the one below moves under the pointer, and the second click of a
+# double click would remove it too. The browser counts the clicks in "detail", which is 0 with the keyboard.
+NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 # A plain click on the way back is not followed by the browser: it tells the server, which navigates. The message goes
 # on the same connection as the saving of a field and after it, so the list is drawn with the change already made.
 # With Ctrl, Shift or Command the browser is left to open the link its own way.

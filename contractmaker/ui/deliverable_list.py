@@ -7,15 +7,12 @@ from nicegui import ui
 
 from contractmaker.domain.catalog import Category, DeliverableType
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, UnknownDeliverableError
-from contractmaker.ui.base import ConfirmDialog, EmptyState
+from contractmaker.ui.base import NOT_THE_SECOND_CLICK, ConfirmDialog, EmptyState
 from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.job_saver import JobSaver, saved_field
 
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
 REMOVAL_QUESTION = "¿Quitar «{name}» y sus horas? Se pierde su estimación."
-# When a row goes, the one below moves under the pointer: the second click of a double click would remove it too. The
-# browser counts the clicks in "detail", which is 0 with the keyboard.
-_NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 
 
 class DeliverableList(ui.column):
@@ -115,7 +112,7 @@ class DeliverableList(ui.column):
                     # The browser does not let more be written or pasted.
                 ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
                 ui.button("Quitar").props("flat").on(
-                    "click", lambda: self._ask_to_remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
+                    "click", lambda: self._ask_to_remove(deliverable), js_handler=NOT_THE_SECOND_CLICK
                 )
             self._estimate_of[deliverable] = DeliverableEstimate(
                 self._job, deliverable, self._saver, self._categories, on_job_changed=self._update_rows
