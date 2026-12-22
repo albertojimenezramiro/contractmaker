@@ -1,6 +1,7 @@
 """The amounts of a job: subtotal, VAT, total, deposit and final payment."""
 
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from nicegui import ui
@@ -9,6 +10,7 @@ from nicegui.testing import User
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.job_amounts import JobAmounts
 from tests.reference_jobs import WORK_ORDERS, job_20230023, job_20240024
 
@@ -76,3 +78,16 @@ async def test_only_the_total_is_in_bold(user: User) -> None:
     [block] = user.find(JobAmounts).elements
     bold = [each for each in block.descendants() if "font-bold" in each.classes]
     assert [label.text for each in bold for label in each.descendants() if isinstance(label, ui.label)] == ["448,18 €"]
+
+
+async def test_the_amounts_of_a_job_can_only_be_read_in_its_page(user: User, data_dir: Path) -> None:
+    """RF-35, RF-17: CA-8 of E2-H3, the page of the job has its amounts and no field to write any of them in."""
+    repository = SqliteJobRepository(data_dir)
+    repository.add(job_20240024())
+    repository.close()
+
+    await user.open("/encargo/20260031")
+
+    assert _shown(user) == _expected("370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,09 €")
+    [block] = user.find(JobAmounts).elements
+    assert not [each for each in block.descendants() if isinstance(each, ui.input | ui.number | ui.select)]
