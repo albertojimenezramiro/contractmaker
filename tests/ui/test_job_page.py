@@ -2145,6 +2145,22 @@ async def test_a_tab_shows_the_hours_written_in_another_keeping_what_is_being_wr
     assert _hours_fields(other, 0)["140-100"].value == "3"
 
 
+async def test_a_row_brought_up_to_date_does_not_bring_back_its_hours_later(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the second tab shows the 8 hours of the first after adding a work order; the first changes
+    them to 7, and leaving the field of the second untouched does not bring the 8 back."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 0, "140-110", "8")
+    _add_work_order(other, 0, "150-102")
+    _write_hours(user, 0, "140-110", "7")
+
+    _leave_hours(other, 0, "140-110")
+
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(7)
+
+
 async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:
