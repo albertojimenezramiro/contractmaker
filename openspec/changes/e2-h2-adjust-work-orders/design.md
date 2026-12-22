@@ -139,6 +139,11 @@ campo de horas que se estaba escribiendo en otra sigue ahí cuando llega su sali
   fila si el clic de «Quitar» o de «Añadir orden» llega antes que su salida del campo, que es
   la nota de riesgo de E2-H2.T4.
 
+Las filas que siguen se ponen al día con las horas del encargo, que otra pestaña puede haber
+cambiado, salvo las que tienen algo escrito que el encargo aún no tiene. También después de
+escribir unas horas, para que el importe del entregable sea la suma de las filas que se ven
+(decidido el 22/12/2026, al revisar E2-H2.T3).
+
 ### 5. «Quitar» en cada orden
 
 `EstimateLineRow` gana una sexta celda con el botón secundario «Quitar», sin cabecera. Lo

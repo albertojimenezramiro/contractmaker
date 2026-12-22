@@ -64,6 +64,14 @@ class EstimateLineRow(ui.element):
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
 
+    def bring_up_to_date(self, line: EstimateLine) -> None:
+        """Show the hours and the amount of that line, which another tab may have changed, unless the field has been
+        changed here and the job has not taken it: what is being written is not lost."""
+        if self._hours.text != self._known:
+            return
+        self._hours.text = self._known = format_hours(line.hours)
+        self._amount.set_value(line.amount())
+
     def shows(self, work_order: WorkOrder) -> bool:
         """Whether the row shows the description and the rate of that work order. Its place in the catalog does not
         show in the row."""
@@ -227,7 +235,7 @@ class DeliverableEstimate(ui.element):
     def refresh(self) -> None:
         """Make the rows those of the work orders of the deliverable, in their order, which changes when the job puts
         them in the place the catalog has now (RF-41). A row is deleted if its work order is gone, or has another
-        description or rate; the rest are only moved."""
+        description or rate; the rest are moved, and show the hours the job has if they are not being edited."""
         lines = {line.work_order.code: line for line in self._deliverable.estimate_lines}
         for code, row in list(self._rows.items()):
             line = lines.get(code)
@@ -237,6 +245,8 @@ class DeliverableEstimate(ui.element):
             if code not in self._rows:
                 with self:
                     self._rows[code] = EstimateLineRow(line, self._saver, partial(self._change_hours, code))
+            else:
+                self._rows[code].bring_up_to_date(line)
             if self.default_slot.children[place] is not self._rows[code]:
                 self._rows[code].move(target_index=place)
         for label in self._header:
@@ -265,5 +275,6 @@ class DeliverableEstimate(ui.element):
         except UnknownDeliverableError:
             self._on_job_changed()
             return None
-        self._amount.set_value(self._deliverable.amount())
+        # Other rows too: another tab may have written their hours, which the amount of the deliverable counts.
+        self.refresh()
         return next(line for line in self._deliverable.estimate_lines if line.work_order.code == code)

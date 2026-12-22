@@ -2121,6 +2121,30 @@ async def test_a_work_order_not_saved_in_another_tab_is_saved_or_told_here(
     assert "150-102" in [code for code, _ in _stored_lines(data_dir)[0]]
 
 
+@pytest.mark.parametrize("action", ["adding a work order", "writing other hours"])
+async def test_a_tab_shows_the_hours_written_in_another_keeping_what_is_being_written(
+    user: User, create_user: Callable[[], User], data_dir: Path, action: str
+) -> None:
+    """RF-14, RF-21, RNF-7, ADR-0016: the second tab, which shows the 140-110 without hours, shows the 8 of the first once
+    it changes something in the deliverable, so that its amount is the sum of its rows; what it has written in another
+    field, without leaving it, stays."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 0, "140-110", "8")
+    _hours_fields(other, 0)["140-100"].value = "3"
+
+    if action == "adding a work order":
+        _add_work_order(other, 0, "150-102")
+        total = "56,00 €"
+    else:
+        _write_hours(other, 0, "140-111", "1")
+        total = "78,00 €"
+
+    assert _row(other, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
+    assert _total(other, 0) == total
+    assert _hours_fields(other, 0)["140-100"].value == "3"
+
+
 async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:

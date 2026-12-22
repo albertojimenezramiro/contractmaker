@@ -112,11 +112,16 @@ que cambien ficheros.
   categoría 150 antes de la 140, añadir la 150-102 al segundo entregable la deja en los dos
   entre la 140-102 y la 140-103, y el primero conserva sus horas. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 3.6 Al poner al día la rejilla, también después de escribir unas horas, poner al día las
+  horas y el importe de las filas que no se estén editando. Tests en `tests/ui/test_job_page.py`
+  (RF-14, RF-21, RNF-7, ADR-0016): con dos pestañas, la segunda muestra las 8 horas de la primera
+  al añadir una orden y al escribir otras, y lo escrito sin guardar no cambia. Se verifica con
+  `./tests.sh` en verde.
+- [ ] 3.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6, y con el teclado solo, elegir y añadir
   una orden; con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`,
   `DeliverableList` y `JobPage`.
-  - Comprobado el 22/12/2026, con 754 tests en `./tests.sh`, 12 en `./tests-browser.sh` y todos los commits con
+  - Comprobado el 22/12/2026, con 758 tests en `./tests.sh`, 12 en `./tests-browser.sh` y todos los commits con
     el ámbito `E2-H2.T3`:
     - A mano (guiado con un script de un solo uso), con `./start.sh` y Google Chrome 156 sin interfaz a
       1366 × 768: CA-1, la 130-100, la 130-102 y la 150-102 dan 2,20, 4,40 y 15,40 € y el entregable pasa de
@@ -130,7 +135,7 @@ que cambien ficheros.
     - P-1: en verde en local; la integración continua, tras el push.
     - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
     - P-3: PENDIENTE de la revisión adversarial.
-    - P-4: 3.1 a 3.4 tienen su commit; los de las notas y el informe, el suyo.
+    - P-4: 3.1 a 3.6 tienen su commit; los de las notas y el informe, el suyo.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
     - P-6: no hay términos nuevos; «orden de trabajo» y «categoría» son los del glosario.
     - N-FUN-1: los scenarios de `estimates` de CA-1 a CA-6 y «Dos pestañas añaden la misma orden»
