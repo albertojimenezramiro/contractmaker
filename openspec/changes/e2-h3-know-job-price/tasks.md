@@ -76,7 +76,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 
 ## 2. E2-H3.T2 · Ver el precio del encargo
 
-- [ ] 2.1 Añadir `JobAmounts` en `contractmaker/ui/job_amounts.py`, con sus estados en el
+- [x] 2.1 Añadir `JobAmounts` en `contractmaker/ui/job_amounts.py`, con sus estados en el
   docstring y en el catálogo de estados («sin horas», «con importes») (design, decisiones 2
   y 5). Tests en `tests/ui` con los scenarios de `estimates` «El precio del encargo cuadra
   con el contrato 20240024», «El precio del encargo cuadra con el contrato 20230023», «El

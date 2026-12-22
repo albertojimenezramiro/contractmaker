@@ -31,6 +31,7 @@ from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate, WorkOrderPicker
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
+from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
@@ -167,6 +168,14 @@ def _job_with_data() -> Job:
         ],
         required_documents=[RequiredDocument(each.description, each.position) for each in DOCUMENT_TYPES[::2]],
     )
+
+
+def _job_with_the_amounts_of_the_contract_20240024() -> Job:
+    """A job with a subtotal of 370,40 €, that of the contract 20240024: 9,2 h at 22 €/h and 24 h at 7 €/h."""
+    creative, rendering = WORK_ORDERS[0], WORK_ORDERS[-1]
+    lines = [EstimateLine(creative, Decimal("9.2")), EstimateLine(rendering, Decimal(24))]
+    deliverable = Deliverable(INTERIOR.short_name, INTERIOR.description, estimate_lines=lines)
+    return Job(ContractNumber(2026, 25), deliverables=[deliverable])
 
 
 def _job_data_form(job: Job) -> JobDataForm:
@@ -314,6 +323,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con datos": lambda: _job_page("20260025", _job_with_data()),
         "sin datos": lambda: _job_page("20260027", Job(ContractNumber(2026, 27))),
         "encargo que no existe": lambda: _job_page("20269999"),
+    },
+    "JobAmounts": {
+        "sin horas": lambda: JobAmounts(Job(ContractNumber(2026, 27))),
+        "con importes": lambda: JobAmounts(_job_with_the_amounts_of_the_contract_20240024()),
     },
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),
