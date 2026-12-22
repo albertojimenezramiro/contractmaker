@@ -5,7 +5,7 @@ La página del encargo SHALL mostrar el total de horas, el plazo de realización
 de cambios del encargo, sin generar el PDF. Las horas MUST escribirse con la coma decimal
 y sin ceros de más, y las horas y los días, con su singular y su plural: «1 hora», «33,2
 horas», «0 horas», «1 día laborable», «5 días laborables», «0 días laborables» (RF-18,
-RF-19, RF-21, RNF-10).
+RF-19, RF-21, RNF-10). Las horas se escriben sin separador de miles.
 
 #### Scenario: Los plazos cuadran con el contrato 20240024
 - **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en tres entregables: la «Perspectiva frontal desde la puerta 4K», con la maqueta y el mobiliario, la «Perspectiva baño 4K» y la «Perspectiva inodoro 4K»
