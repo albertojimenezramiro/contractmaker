@@ -106,7 +106,7 @@ ningún hallazgo. Van de más a menos severo.
   `127.0.0.1`; la imagen fija `TZ=Europe/Madrid`, con el supuesto de que el diseñador
   trabaja con la hora de la España peninsular.
 
-### H-4 — Generar el PDF y bloquear el encargo son dos escrituras sin un orden decidido
+### H-4 — Generar el PDF y bloquear el encargo son dos escrituras sin un orden decidido [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media.
 - **Decisión afectada:** D-11 (o D-5).
@@ -123,6 +123,12 @@ ningún hallazgo. Van de más a menos severo.
   y qué estado es válido si se interrumpe a mitad.
 - **Nota (01/12/2026):** se resuelve en D-11, porque la secuencia es de generar el PDF
   (ADR-0006, «Sobre las decisiones aplazadas»).
+- **Decisión (22/12/2026):** ADR-0023. Se compone el PDF en memoria, se escribe en un
+  fichero temporal, se sustituye el definitivo de forma atómica, se borra el anterior si
+  tenía otro nombre y, lo último, se guardan el bloqueo, la fecha y el nombre del fichero.
+  El borrado va antes de guardar, al revés que en la propuesta, para que un cierre entre
+  los dos pasos no deje un PDF anterior que ya nadie borraría. Si se interrumpe a mitad, el
+  encargo sigue en preparación.
 
 ### H-5 — No hay una versión del esquema desde el principio [RESUELTO]
 
@@ -168,7 +174,7 @@ ningún hallazgo. Van de más a menos severo.
   tiempo: si es la consulta se revisa D-5, y si es dibujar la lista, la vista
   (ADR-0004). No hace falta reemplazar ADR-0004.
 
-### H-7 — La prueba del PDF no cubre todo lo que pide RNF-4
+### H-7 — La prueba del PDF no cubre todo lo que pide RNF-4 [RESUELTO]
 
 - **Clasificación:** dudoso: D-11 sigue pendiente y puede exigir repetir la prueba; no
   es un defecto de lo decidido. Severidad: media.
@@ -187,6 +193,10 @@ ningún hallazgo. Van de más a menos severo.
   encargos urgentes, toda la documentación y nombres largos, y que fije la versión de la
   librería mientras la comprobación dependa de una API interna. El límite de la nota va
   al PRD (H-39 de `docs/prd/hallazgos-prd.md`).
+- **Decisión (22/12/2026):** ADR-0023. El primer ticket que genere el contrato completo
+  repite la prueba con el texto real, toda la documentación y nombres largos; los encargos
+  urgentes se prueban en E4. La comprobación automática usa la API pública
+  (`Page.anchors`), y WeasyPrint va con versión exacta.
 
 ### H-8 — Los formatos españoles al escribir datos no los atiende ninguna decisión [RESUELTO]
 
