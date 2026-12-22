@@ -3,6 +3,33 @@
 import os
 import subprocess
 import sys
+import zipfile
+from dataclasses import fields, replace
+from datetime import date
+from decimal import Decimal
+from html.parser import HTMLParser
+from pathlib import Path
+from types import SimpleNamespace
+from xml.etree import ElementTree
+
+import pytest
+from jinja2 import UndefinedError
+
+from contractmaker.contract_pdf import ContractPdfRenderer
+from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.contract import Contract, ContractDeliverable
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
+from contractmaker.domain.job import Job
+from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
+
+ROOT = Path(__file__).resolve().parents[2]
+ODT = ROOT / "docs" / "flujo actual" / "plantillas" / "Contrato renderización arquitectónica.odt"
+ODF_TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+
+# What the template has written where the data of the designer go.
+ODT_NAME, ODT_EMAIL, ODT_IBAN = "Alberto Jiménez Ramiro", "3dmagister@gmail.com", "XXX-XXXX-XX"
+DESIGNER = Designer("Berta Ejemplo", "berta@example.org", "ES00 0000 0000 0000 0000 0000", None)
 
 # The user of the computer is not one of the image (ADR-0015).
 ARBITRARY_ID = 54321
@@ -36,3 +63,217 @@ def test_an_arbitrary_user_composes_a_pdf_with_the_liberation_fonts() -> None:
     assert result.stdout.startswith(b"%PDF-")
     assert b"Liberation-Serif" in result.stdout
     assert b"Liberation-Sans" in result.stdout
+
+
+def _normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _odt_text(element: ElementTree.Element) -> str:
+    """The text of a paragraph of an ODT, where runs of spaces, tabs and line breaks are elements."""
+    text = element.text or ""
+    for child in element:
+        if child.tag == f"{ODF_TEXT}s":
+            text += " " * int(child.get(f"{ODF_TEXT}c", "1"))
+        elif child.tag in (f"{ODF_TEXT}tab", f"{ODF_TEXT}line-break"):
+            text += " "
+        else:
+            text += _odt_text(child)
+        text += child.tail or ""
+    return text
+
+
+def _template_blocks() -> list[str]:
+    """Every heading and paragraph of the current template, in its order, the empty ones included."""
+    with zipfile.ZipFile(ODT) as odt:
+        content = ElementTree.fromstring(odt.read("content.xml"))
+    return [
+        _normalized(_odt_text(element)) for element in content.iter() if element.tag in (f"{ODF_TEXT}p", f"{ODF_TEXT}h")
+    ]
+
+
+class _Blocks(HTMLParser):
+    """The text of each heading, paragraph and list item of the body, and any text that is outside them."""
+
+    BLOCKS = frozenset({"h1", "h2", "p", "li"})
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.blocks: list[str] = []
+        self.loose: list[str] = []
+        self._in_body = False
+        self._open = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "body":
+            self._in_body = True
+        elif tag in self.BLOCKS:
+            self.blocks.append("")
+            self._open = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.BLOCKS:
+            self._open = False
+
+    def handle_data(self, data: str) -> None:
+        if self._open:
+            self.blocks[-1] += data
+        elif self._in_body and data.strip():
+            self.loose.append(data)
+
+
+def _blocks(contract: Contract, designer: Designer = DESIGNER) -> list[str]:
+    """The text of the contract as composed, block by block."""
+    parser = _Blocks()
+    parser.feed(ContractPdfRenderer(designer).compose(contract))
+    assert parser.loose == []
+    return [_normalized(block) for block in parser.blocks]
+
+
+def _items_after(blocks: list[str], opening: str, following: str) -> list[str]:
+    """The blocks of a clause: those between the paragraph that opens with a text and the next heading."""
+    start = next(index for index, block in enumerate(blocks) if block.startswith(opening))
+    return blocks[start + 1 : blocks.index(following)]
+
+
+def _reference_contract() -> Contract:
+    job = reference_job()
+    _, second, third = job.deliverables
+    job.set_deliverable_note(second, "Vista de zona de baño")
+    job.set_deliverable_note(third, "Vista de zona privada")
+    return job.contract(date(2027, 2, 1))
+
+
+def _expected_blocks() -> list[str]:
+    """The template with the data of the reference contract in its places, without the clause "Urgencias" of the
+    particular conditions."""
+    contract = _reference_contract()
+    template = _template_blocks()
+    # The first "Urgencias" is the one of the particular conditions; the general ones keep theirs.
+    urgent = template.index("- Urgencias -")
+    del template[urgent : urgent + 2]
+    data = {
+        "<Nombre y apellidos>": "Interiorismos García",
+        "<Proyecto>": "Reforma para baño estrecho",
+        "<Contrato>": "20260031",
+        "<Fecha>": "01/02/2027",
+        "<Importe>": "448,18 €",
+        "<Anticipo>": "224,09 €",
+        "<Último pago>": "224,09 €",
+        "<Comienzo del trabajo>": "05/02/2027",
+        "<Plazo de realización>": "5 días laborables",
+        "<Plazo de cambios>": "10 días laborables",
+        "<Validez de presupuesto>": "03/03/2027",
+        ODT_NAME: DESIGNER.name,
+        ODT_EMAIL: DESIGNER.email,
+        ODT_IBAN: DESIGNER.iban,
+    }
+    # The two lists are empty paragraphs of the template, after the paragraph that introduces each one.
+    lists = {
+        "A continuación se detallan": [f"{each.description} {each.note}".strip() for each in contract.deliverables],
+        "Al final de esta cláusula": list(contract.required_documents),
+    }
+    expected: list[str] = []
+    pending: list[str] = []
+    for block in template:
+        if not block:
+            expected.extend(pending)
+            pending = []
+            continue
+        for placeholder, value in data.items():
+            block = block.replace(placeholder, value)
+        expected.append(block)
+        pending = next((items for start, items in lists.items() if block.startswith(start)), [])
+    return expected
+
+
+def test_the_text_is_that_of_the_current_template_with_the_data_of_the_job() -> None:
+    """RF-24, RF-34: word for word, with each piece of data where the template has it, and without the clause
+    "Urgencias" of the particular conditions."""
+    blocks = _blocks(_reference_contract())
+
+    assert [block for block in blocks if block] == _expected_blocks()
+    assert not [block for block in blocks if "<" in block]
+
+
+def test_each_deliverable_goes_with_its_description_and_its_note_in_its_order() -> None:
+    """RF-25: one item per deliverable, and the note at the end of the ones that have it."""
+    contract = replace(
+        _reference_contract(),
+        deliverables=(
+            ContractDeliverable("Perspectiva interior.", ""),
+            ContractDeliverable("Perspectiva interior.", "Vista de zona de baño"),
+            ContractDeliverable("Perspectiva exterior.", "Vista de zona privada"),
+        ),
+    )
+
+    items = _items_after(_blocks(contract), "A continuación se detallan", "- Documentación requerida -")
+
+    assert items == [
+        "Perspectiva interior.",
+        "Perspectiva interior. Vista de zona de baño",
+        "Perspectiva exterior. Vista de zona privada",
+    ]
+
+
+def test_only_the_documents_of_the_job_go_in_the_order_of_the_catalog() -> None:
+    """RF-26: the two documents of the reference job, added in the other order, and no other."""
+    job = reference_job()
+    job.remove_required_document(FLOOR_PLAN.description)
+    job.add_required_document(FLOOR_PLAN)
+
+    items = _items_after(
+        _blocks(job.contract(date(2027, 2, 1))), "Al final de esta cláusula", "- Tarifa y forma de pago -"
+    )
+
+    assert items == [FLOOR_PLAN.description, ELEVATION_PLAN.description]
+
+
+def test_a_deadline_of_a_single_day_is_written_in_singular() -> None:
+    """RF-24: the text that goes with each deadline agrees with its number of days."""
+    job = Job(ContractNumber(2026, 31))
+    job.set_client_name("Interiorismos García")
+    job.set_project_name("Reforma para baño estrecho")
+    job.set_start_date(date(2027, 2, 5))
+    job.add_required_document(FLOOR_PLAN)
+    deliverable = job.add_deliverable(DeliverableType("Perspectiva", "Perspectiva.", (WORK_ORDERS["140-110"],)))
+    job.set_hours(deliverable, "140-110", Decimal(8))
+
+    text = " ".join(_blocks(job.contract(date(2027, 2, 1))))
+
+    assert "es de 1 día laborable, que empezará a contar desde" in text
+    assert "es de 2 días laborables, que empezarán a contar el mismo día" in text
+
+
+def test_the_data_of_the_designer_are_those_of_its_file() -> None:
+    """RF-33, RF-24: another designer's name, email and IBAN in every place, and no trace of the ones of the
+    template."""
+    text = " ".join(_blocks(_reference_contract()))
+
+    assert (text.count(DESIGNER.name), text.count(DESIGNER.email), text.count(DESIGNER.iban)) == (4, 1, 1)
+    for previous in (ODT_NAME, ODT_EMAIL, ODT_IBAN):
+        assert previous not in text
+
+
+def test_a_name_with_special_characters_goes_as_it_was_written() -> None:
+    """RF-24, ADR-0023: the data are escaped when they go into the HTML, so they cannot change the text."""
+    contract = replace(_reference_contract(), client_name="García & <Hijos>")
+
+    html = ContractPdfRenderer(DESIGNER).compose(contract)
+
+    assert "<Hijos>" not in html
+    plain = _blocks(_reference_contract())
+    assert _blocks(contract) == [block.replace("Interiorismos García", "García & <Hijos>") for block in plain]
+    assert " ".join(_blocks(contract)).count("García & <Hijos>") == 4
+
+
+@pytest.mark.parametrize("missing", [field.name for field in fields(Contract)])
+def test_a_missing_piece_of_data_stops_the_contract(missing: str) -> None:
+    """RF-24, ADR-0023: the contract is not composed with a gap."""
+    contract = _reference_contract()
+    incomplete = SimpleNamespace(
+        **{field.name: getattr(contract, field.name) for field in fields(Contract) if field.name != missing}
+    )
+
+    with pytest.raises(UndefinedError):
+        ContractPdfRenderer(DESIGNER).compose(incomplete)

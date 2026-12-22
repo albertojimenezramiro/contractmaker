@@ -26,6 +26,8 @@ COPY requirements-test.txt .
 RUN pip install --no-cache-dir -r requirements-test.txt
 COPY pyproject.toml start.sh components.sh docker-build.sh ./
 COPY tests/ tests/
+# The current contract template: a test compares the text of the contract with it, word for word.
+COPY ["docs/flujo actual/plantillas/Contrato renderización arquitectónica.odt", "docs/flujo actual/plantillas/"]
 # The state catalog is a development tool: only in this stage, never in production (ADR-0017).
 COPY dev/ dev/
 

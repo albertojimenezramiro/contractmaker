@@ -3,6 +3,8 @@
 .agents
 .claude
 docs
+# The test stage compares the text of the contract with that of the current template. Production does not copy it.
+!docs/flujo actual/plantillas/Contrato renderización arquitectónica.odt
 harness
 openspec
 datos

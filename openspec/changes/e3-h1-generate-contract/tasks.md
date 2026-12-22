@@ -50,7 +50,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   usuario arbitrario se compone un PDF mínimo y la fuente que se usa es Liberation. Test en
   `tests/domain/test_layers.py`: solo `contract_pdf` importa Jinja2 y WeasyPrint (C-CON-1). Se
   verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 2.2 Añadir `ContractPdfRenderer.compose` con la plantilla y el texto fijo, sacado del `.odt`
+- [x] 2.2 Añadir `ContractPdfRenderer.compose` con la plantilla y el texto fijo, sacado del `.odt`
   con un programa (decisiones 2 y 3), y dejar pasar ese `.odt` a la etapa `test`. Tests en
   `tests/integration/test_contract_pdf.py` (RF-24, RF-25, RF-26, RF-33, RF-34): el texto coincide con
   el del `.odt` sin la cláusula «Urgencias» de las particulares; CA-1, CA-3, CA-4 y CA-8; CA-2, con
