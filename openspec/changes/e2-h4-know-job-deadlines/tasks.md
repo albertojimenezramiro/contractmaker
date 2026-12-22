@@ -127,9 +127,29 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   campo de horas hasta que se ven el total de horas y los plazos nuevos, en Chrome, y
   anotarlo en `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 1 segundo o
   menos; si no cumple, se para.
-- [ ] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-3, CA-5, CA-6, CA-7 y CA-9, y los plazos con dos
   pestañas; y, al terminar la historia, N-FUN-2 de E2-H4.T1.
+  - Comprobado el 22/12/2026, con 873 tests en `./tests.sh` y 16 en `./tests-browser.sh`, y todos
+    los commits con el ámbito `E2-H4.T3`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-22-adversarial-review-E2-H4.T3.md`. AR-1 está corregido con la medición.
+    - P-4: cada tarea con commit tiene el suyo (3.1 `57abd85`, 3.2 `09acfe7`, 3.3 `9224a5b`, 3.6
+      `d7697ba` y 3.4).
+    - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: no entra ningún término nuevo.
+    - N-FUN-1: los scenarios de CA-3, CA-5, CA-6, CA-7 y CA-9 tienen su test.
+    - N-FUN-2: recorrido con la herramienta arrancada con `start.sh` y Google Chrome sin interfaz a
+      1366 × 768, manejado con un script de un solo uso: CA-3, CA-5, CA-6, CA-7, CA-9 y las dos
+      pestañas, con los valores esperados y sin errores en la consola. Con él queda también el de
+      E2-H4.T1.
+    - N-FUN-3: `tests/ui/test_e2_journey.py` (tarea 3.6).
+    - C-UI-1: textos en castellano, con las horas con coma. C-UI-2: no hay pantallas ni
+      componentes nuevos; `refresh()` se prueba en `tests/ui/test_job_page.py`. C-UI-3: sin
+      desplazamiento horizontal. C-UI-4: ningún color literal. C-UI-5: los estados de
+      `JobDeadlines` no cambian. C-UI-6: lista de revisión manual pasada sobre «sin horas», «con
+      horas» y los estados de `JobPage`, con capturas de `./components.sh`.
 
 ## Workflow follow-up
 
