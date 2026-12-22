@@ -68,6 +68,13 @@ class ContractNotReadyError(Exception):
         self.obstacles = obstacles
 
 
+class ContractNotSavedError(Exception):
+    """The PDF of a contract could not be left in the output directory: no write permission, a full disk, a failing disk.
+
+    Like JobNotSavedError, without the technical detail, which stays in the chained exception for the log.
+    """
+
+
 @dataclass(frozen=True)
 class ContractDeliverable:
     """A deliverable as its contract says it (RF-25)."""

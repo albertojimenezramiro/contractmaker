@@ -108,7 +108,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 4. E3-H1.T4 · Generar el contrato y dejarlo en el directorio de salida
 
-- [ ] 4.1 Añadir `ContractNotSavedError` y `ContractFolder` (decisión 6). Tests en
+- [x] 4.1 Añadir `ContractNotSavedError` y `ContractFolder` (decisión 6). Tests en
   `tests/integration/test_contract_folder.py` (RF-23, ADR-0023): el fichero queda entero, con su
   nombre y los permisos normales, y sin temporales; sustituye al que tenía el mismo nombre; borra el
   anterior con otro nombre, y si ya no está, no falla; un fallo al escribir, al sustituir o al borrar
