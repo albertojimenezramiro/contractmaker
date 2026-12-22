@@ -111,10 +111,12 @@ class EstimateLineRow(ui.element):
             self._take(self._hours.text)
         except InvalidHoursError as error:
             self._hours.show_error(str(error))
+            self._saver.retry()
         except InvalidQuantityError:
             # What gets here is only too big: the text has already the form of hours, without sign, and not too many
             # decimals.
             self._hours.show_error(HOURS_TOO_BIG)
+            self._saver.retry()
 
     def _take(self, text: str) -> None:
         """Take the hours written to the job and save it, if they are not those the field had. Raises InvalidHoursError
