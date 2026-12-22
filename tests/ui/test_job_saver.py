@@ -1,0 +1,88 @@
+"""Saving a job from its page, and telling what depends on the job that it may have changed."""
+
+from datetime import UTC, datetime
+
+from nicegui import ui
+from nicegui.testing import User
+
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.job import Job, JobNotSavedError
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.memory_repository import InMemoryJobRepository
+from contractmaker.ui.job_saver import JobSaver
+
+
+class _Repository(InMemoryJobRepository):
+    """Counts the saves and, while `refusing`, lets none go well."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.saves = 0
+        self.refusing = False
+
+    def save(self, job: Job) -> None:
+        if self.refusing:
+            raise JobNotSavedError
+        self.saves += 1
+        super().save(job)
+
+
+async def _saver(user: User) -> tuple[JobSaver, _Repository, list[str]]:
+    """A saver on its own page, where it is saved, and what its two callbacks have been called, in order."""
+    repository = _Repository()
+    job = Job(ContractNumber(2026, 31))
+    repository.add(job)
+    open_jobs = OpenJobs(repository, clock=lambda: datetime.now(UTC))
+    savers: list[JobSaver] = []
+    calls: list[str] = []
+
+    @ui.page("/job-saver-check")
+    def page() -> None:
+        saver = JobSaver(open_jobs, job)
+        saver.on_save(lambda: calls.append("first"))
+        saver.on_save(lambda: calls.append("second"))
+        savers.append(saver)
+
+    await user.open("/job-saver-check")
+    return savers[0], repository, calls
+
+
+async def test_a_save_tells_after_saving(user: User) -> None:
+    """RF-17, RNF-7: what the page calculates is told after each save."""
+    saver, repository, calls = await _saver(user)
+
+    saver.save()
+
+    assert (repository.saves, calls) == (1, ["first", "second"])
+
+
+async def test_a_save_that_fails_tells_too(user: User) -> None:
+    """RF-17, RNF-7: the change is in the job although it is not on disk, and what is calculated has to show it."""
+    saver, repository, calls = await _saver(user)
+    repository.refusing = True
+
+    saver.save()
+
+    assert (repository.saves, calls) == (0, ["first", "second"])
+
+
+async def test_a_retry_with_nothing_to_save_tells_without_saving(user: User) -> None:
+    """RF-17, RNF-7: on leaving a field unchanged the page may show what another tab confirmed, so it is told too."""
+    saver, repository, calls = await _saver(user)
+
+    saver.retry()
+
+    assert (repository.saves, calls) == (0, ["first", "second"])
+
+
+async def test_a_retry_after_a_failed_save_saves_and_tells_once(user: User) -> None:
+    """RNF-7: the retry that saves tells once, not once for saving and again for retrying."""
+    saver, repository, calls = await _saver(user)
+    repository.refusing = True
+    saver.save()
+    repository.refusing = False
+    calls.clear()
+
+    saver.retry()
+
+    assert (repository.saves, calls) == (1, ["first", "second"])

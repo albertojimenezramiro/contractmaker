@@ -124,7 +124,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 
 ## 3. E2-H3.T3 · Recalcular el precio con cada cambio
 
-- [ ] 3.1 Añadir a `JobSaver` `on_save(callback)`, que llama a las funciones apuntadas
+- [x] 3.1 Añadir a `JobSaver` `on_save(callback)`, que llama a las funciones apuntadas
   después de cada `save()`, vaya bien o mal el guardado, y también en un `retry()` que no
   guarda (design, decisión 3). Tests en `tests/ui` de los tres casos. Se verifica con esos tests
   en verde.

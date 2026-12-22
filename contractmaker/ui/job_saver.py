@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 class JobSaver(ui.element):
     """Saves a job for all the components of its page, which share this one and its notice.
 
+    What the page calculates from the job is told with on_save() when it may have changed.
+
     If a change cannot be saved, the notice says so until a save goes well, whichever component asks for it: the whole
     job is saved, so nothing is left pending (RNF-7). The change stays in the job.
 
@@ -29,12 +31,18 @@ class JobSaver(ui.element):
         super().__init__()
         self._open_jobs = open_jobs
         self._job = job
+        self._callbacks: list[Callable[[], None]] = []
         # Above the fields, which would otherwise be drawn over it when they scroll under it.
         self.classes("sticky top-0 z-10")
         with self:
             # In sight while there is a change to save.
             self._not_saved = Notice(CHANGE_NOT_SAVED, "negative")
         self._show_notice(False)
+
+    def on_save(self, callback: Callable[[], None]) -> None:
+        """Call `callback` after each save(), whether it goes well or not, since the change is in the job either way,
+        and on each retry(), since the page may then show what another tab has confirmed."""
+        self._callbacks.append(callback)
 
     def save(self) -> None:
         try:
@@ -44,13 +52,20 @@ class JobSaver(ui.element):
             # has handled it and told the designer.
             logger.warning("The change to the job could not be saved", exc_info=True)
             self._show_notice(True)
-            return
-        self._show_notice(False)
+        else:
+            self._show_notice(False)
+        self._tell()
 
     def retry(self) -> None:
-        """Save if the last attempt failed."""
+        """Save if the last attempt failed. For leaving a field unchanged."""
         if self._not_saved.visible:
             self.save()
+        else:
+            self._tell()
+
+    def _tell(self) -> None:
+        for callback in self._callbacks:
+            callback()
 
     def _show_notice(self, visible: bool) -> None:
         self._not_saved.set_visibility(visible)
