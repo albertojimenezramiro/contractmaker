@@ -98,10 +98,29 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   Chrome y como las mediciones anteriores, y añadir la fila a RNF-6 en
   `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 2 segundos o menos; si no
   cumple, se para y se aplica lo que dice ADR-0016.
-- [ ] 2.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 2.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768, y con el código de E2-H2 ya traído: CA-1, CA-2,
   CA-3, CA-6, CA-7 y CA-8; con `./components.sh`, los estados de `JobAmounts` y de
   `JobPage`.
+  - Comprobado el 22/12/2026, con 814 tests en `./tests.sh` y 16 en `./tests-browser.sh`, y todos los
+    commits con el ámbito `E2-H3.T2`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-22-adversarial-review-E2-H3.T2.md`.
+    - P-4: cada tarea con commit tiene el suyo (2.1 `1be56d3`, 2.2 `6c56f5c` y la fila de la guía,
+      2.3 `f4a900f`, 2.4 `40a01ab`, 2.5 `4b43122`).
+    - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: no entra ningún término nuevo.
+    - N-FUN-1: los scenarios de CA-1, CA-2, CA-3, CA-6, CA-7 y CA-8 tienen su test.
+    - N-FUN-2: recorrido con la herramienta arrancada con `start.sh` y Google Chrome sin interfaz a
+      1366 × 768, manejado con un script de un solo uso. CA-1 y CA-2 con los encargos de
+      `tests/reference_jobs.py` ya guardados; CA-3 escribiendo sus horas en la página y volviendo a
+      cargarla; CA-6; CA-7 en la lista, con 448,18 €, 551,40 €, 124,03 € y 0,00 €; CA-8, sin ningún
+      campo en el bloque. Sin errores en la consola.
+    - C-UI-1: textos en castellano e importes como «1.234,56 €». C-UI-2: `tests/ui/test_job_amounts.py`.
+      C-UI-3: sin desplazamiento horizontal. C-UI-4: ningún color literal. C-UI-5: estados en el
+      docstring y en el catálogo, y `JobAmounts` en la guía. C-UI-6: lista de revisión manual pasada
+      sobre «sin horas», «con importes» y los estados de `JobPage`, con capturas de `./components.sh`.
 
 ## 3. E2-H3.T3 · Recalcular el precio con cada cambio
 
