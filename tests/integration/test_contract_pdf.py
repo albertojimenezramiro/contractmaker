@@ -5,11 +5,13 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import zipfile
 from dataclasses import fields, replace
 from datetime import date
 from decimal import Decimal
 from html.parser import HTMLParser
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from xml.etree import ElementTree
@@ -472,3 +474,31 @@ def test_nothing_outside_the_package_of_the_contract_is_read(address: str) -> No
     """ADR-0023: a second barrier behind the escaping of the data, which stops the contract."""
     with pytest.raises(FatalURLFetchingError):
         ContractPdfRenderer(DESIGNER).layout(f'<img src="{address}">')
+
+
+def test_an_address_of_another_protocol_is_not_requested_even_with_a_path_of_the_package() -> None:
+    """ADR-0023: only files are read. The server would answer, so the refusal is not a failed connection."""
+    requested: list[str] = []
+    logo = ROOT / "contractmaker" / "contract_pdf" / "logo.png"
+
+    class _Logo(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            requested.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.end_headers()
+            self.wfile.write(logo.read_bytes())
+
+    with HTTPServer(("127.0.0.1", 0), _Logo) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            with pytest.raises(FatalURLFetchingError):
+                ContractPdfRenderer(DESIGNER).layout(
+                    f'<img src="http://127.0.0.1:{server.server_port}{logo.as_posix()}">'
+                )
+        finally:
+            server.shutdown()
+            thread.join()
+
+    assert requested == []
