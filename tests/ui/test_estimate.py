@@ -8,7 +8,9 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
+import pytest
 from nicegui import ui
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
@@ -328,18 +330,27 @@ async def test_the_amount_of_the_deliverable_follows_the_work_orders_of_the_job(
     assert _texts(estimate)[-1] == "61,60 €"
 
 
-async def test_a_work_order_with_another_description_or_rate_is_drawn_again(user: User) -> None:
-    """RF-39, RF-21: removed and added again from another catalog, the row shows the new description and rate."""
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"rate": Decimal("9.00")}, ["140-110", "Render – Renderizado", "", "9,00 €/h", "0,00 €"]),
+        ({"description": "Otra"}, ["140-110", "Otra", "", "7,00 €/h", "0,00 €"]),
+    ],
+    ids=["only the rate", "only the description"],
+)
+async def test_a_work_order_with_another_rate_or_description_is_drawn_again(
+    user: User, changes: dict[str, Any], expected: list[str]
+) -> None:
+    """RF-39, RF-21: removed and added again from another catalog, the row shows what is new, whichever of the two it is."""
     job = _job({})
     estimate = await _open(user, job)
     deliverable = job.deliverables[0]
 
     job.remove_work_order(deliverable, "140-110")
-    job.add_work_order(deliverable, replace(_work_order("140-110"), description="Otra", rate=Decimal("9.00")))
+    job.add_work_order(deliverable, replace(_work_order("140-110"), **changes))
     estimate.refresh()
 
-    rows = {row[0]: row for row in _rows(estimate)}
-    assert rows["140-110"] == ["140-110", "Otra", "", "9,00 €/h", "0,00 €"]
+    assert {row[0]: row for row in _rows(estimate)}["140-110"] == expected
 
 
 async def test_the_header_and_the_empty_state_follow_the_work_orders(user: User) -> None:
