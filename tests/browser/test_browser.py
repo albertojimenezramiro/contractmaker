@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.contract_number import ContractNumber
@@ -57,28 +57,78 @@ def test_a_double_click_on_remove_takes_away_only_one_deliverable(
     page.goto(start_app(_job_with_six_deliverables_and_all_the_documents()) + "/encargo/20260031")
     buttons = page.get_by_role("button", name="Quitar")
     expect(buttons).to_have_count(6)
-    box = buttons.nth(1).bounding_box()
-    assert box is not None
-    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-
-    # The two clicks of a double click, 120 ms apart, as a hand does: the second one has "detail" 2.
-    page.mouse.move(x, y)
-    page.mouse.down()
-    page.mouse.up()
-    page.wait_for_timeout(120)
-    page.mouse.down(click_count=2)
-    page.mouse.up(click_count=2)
+    _double_click(page, buttons.nth(1))
 
     page.wait_for_timeout(600)
     expect(buttons).to_have_count(5)
     assert len(_stored(data_dir).deliverables) == 5
 
 
+def _double_click(page: Page, button: Locator) -> None:
+    """The two clicks of a double click where the button is, 120 ms apart, as a hand does: the second one has "detail"
+    2, and reaches whatever is there by then."""
+    box = button.bounding_box()
+    assert box is not None
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.up()
+    page.wait_for_timeout(120)
+    page.mouse.down(click_count=2)
+    page.mouse.up(click_count=2)
+
+
+def test_a_double_click_on_remove_takes_away_only_one_work_order(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-42, RNF-7, ADR-0021: when the row of a work order goes, the one below comes under the cursor; the second click
+    must not remove it."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    buttons = page.locator(".grid > .contents button")
+    expect(buttons).to_have_count(12)
+    buttons.nth(1).scroll_into_view_if_needed()
+
+    _double_click(page, buttons.nth(1))
+
+    page.wait_for_timeout(600)
+    expect(buttons).to_have_count(11)
+    codes = [line.work_order.code for line in _stored(data_dir).deliverables[-1].estimate_lines]
+    assert codes == ["140-100", *(f"140-{number}" for number in range(102, 112))]
+
+
+def test_a_click_on_remove_is_not_lost_when_the_field_being_written_has_hours_that_are_not_valid(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-42, RNF-7, ADR-0021, E2-H2.T4 AR-1: with "0.5" written in a field and not left, pressing the "Quitar" of a
+    work order below removes that one: the error of the field does not move the rows before the button is released, so
+    that pressing again would not remove the work order above."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    buttons = page.locator(".grid > .contents button")
+    # In sight before writing, so that the mouse is over it and the field stays where it is.
+    buttons.nth(4).scroll_into_view_if_needed()
+    page.get_by_label("Horas").nth(1).fill("0.5")
+    box = buttons.nth(4).bounding_box()
+    assert box is not None
+
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    # As long as a hand holds the button: the server has time to answer to the leaving of the field.
+    page.wait_for_timeout(120)
+    page.mouse.up()
+
+    expect(buttons).to_have_count(11)
+    page.wait_for_timeout(500)
+    codes = [line.work_order.code for line in _stored(data_dir).deliverables[-1].estimate_lines]
+    assert codes == [f"140-{number}" for number in range(100, 112) if number != 104]
+
+
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
     """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions and a deliverable
-    with its 12 work orders."""
+    with its 12 work orders, each with its "Quitar" inside the window."""
     page = new_page()
     base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
@@ -86,6 +136,13 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         page.wait_for_load_state("networkidle")
         widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+    buttons = page.locator(".grid > .contents button")
+    expect(buttons).to_have_count(12)
+    for button in buttons.all():
+        box = button.bounding_box()
+        assert box is not None
+        assert box["x"] + box["width"] <= widths[1], f"a Quitar goes out of the window: {box}"
 
 
 def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_work_orders(
@@ -102,8 +159,9 @@ def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_w
             const grid = [...document.querySelectorAll(".grid")].at(-1);
             const right = (element) => Math.round(element.getBoundingClientRect().right);
             return {
-                amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.lastElementChild)),
-                total: right(grid.lastElementChild),
+                amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.children[4])),
+                // The amount of the deliverable is before the picker of work orders, which is last.
+                total: right(grid.lastElementChild.previousElementSibling),
             };
         }"""
     )
@@ -134,9 +192,9 @@ def test_a_field_of_hours_with_its_error_does_not_make_the_page_scroll_sideways(
 def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_the_next_with_tab(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
-    """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them, shows the amounts and leaves
-    the focus in the field of the next work order, where what is written at once is kept: nothing is drawn again under
-    the keyboard."""
+    """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them and shows the amounts, and
+    a second Tab, after the "Quitar" of the row, leaves the focus in the field of the next work order, where what is
+    written at once is kept: nothing is drawn again under the keyboard."""
     job = Job(JOB_NUMBER)
     job.add_deliverable(
         next(
@@ -151,6 +209,7 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
 
     fields.nth(10).fill("8")
     fields.nth(10).press("Tab")
+    page.keyboard.press("Tab")
     # At once, without waiting for the server: if the amounts drew the rows again, this field would be drawn again
     # and would lose the focus and the text when the answer arrives.
     page.keyboard.type("2")
@@ -181,7 +240,7 @@ def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(
                 return box.top + box.height / 2;
             };
             return [...grid.querySelectorAll(":scope > .contents")].map((row) =>
-                Math.abs(middle(row.lastElementChild) - middle(row.firstElementChild)));
+                Math.abs(middle(row.children[4]) - middle(row.firstElementChild)));
         }"""
     )
 
@@ -258,3 +317,77 @@ def test_removing_a_deliverable_just_after_writing_its_hours_asks_first(
     stored = _stored(data_dir)
     assert len(stored.deliverables) == 1
     assert {line.work_order.code: line.hours for line in stored.deliverables[0].estimate_lines}["140-110"] == Decimal(8)
+
+
+def test_a_category_and_a_work_order_already_there_cannot_be_chosen(
+    start_server: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-14, ADR-0021: CA-5 and CA-6 of E2-H2, in the state "sin elegir" of WorkOrderPicker, which has the 140-100 and
+    the 140-103 already: pressing a category or one of those chooses nothing, and pressing another work order does."""
+    page = new_page()
+    page.goto(start_server("dev.component_catalog") + "/workorderpicker/sin-elegir")
+    field = page.get_by_role("combobox", name="Orden de trabajo")
+    button = page.get_by_role("button", name="Añadir orden")
+    field.click()
+
+    for name in ("140 · Imagen estática, render", "140-100 · Render - Dirección creativa · 22,00 €/h"):
+        option = page.get_by_role("option", name=name)
+        expect(option).to_have_attribute("aria-disabled", "true")
+        # Forced: Playwright would wait for the option to be enabled, and what is tried is pressing it.
+        option.click(force=True)
+        page.wait_for_timeout(300)
+        expect(option).to_be_visible()
+        expect(button).to_be_disabled()
+
+    page.get_by_role("option", name="140-110 · Render – Renderizado · 7,00 €/h").click()
+    expect(button).to_be_enabled()
+
+
+def test_the_open_list_of_work_orders_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-14, RNF-9, C-UI-3: with the 29 work orders and their 7 categories open over the last picker of the longest
+    page, there is no horizontal scroll at 1366 x 768 and the list is inside the window."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    page.get_by_role("combobox", name="Orden de trabajo").last.click()
+
+    menu = page.locator(".q-menu")
+    expect(menu).to_be_visible()
+    expect(page.get_by_role("option", name="100 · Misc", exact=True)).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+    box = menu.bounding_box()
+    assert box is not None
+    assert box["x"] >= 0, f"the list goes out of the window: {box}"
+    assert box["x"] + box["width"] <= widths[1], f"the list goes out of the window: {box}"
+
+
+def test_work_orders_are_added_with_the_keyboard_one_after_another(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-14, RNF-5, C-UI-6: after adding, the focus is back in the list of work orders of the same deliverable, though
+    the button is disabled again, so that the next one is chosen without going through the page."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    field = page.get_by_role("combobox", name="Orden de trabajo").first
+    button = page.get_by_role("button", name="Añadir orden").first
+    field.focus()
+
+    for added in (1, 2):
+        page.keyboard.press("ArrowDown")
+        expect(page.get_by_role("option", name="100 · Misc", exact=True)).to_be_visible()
+        page.keyboard.press("ArrowDown")
+        expect(page.locator(".q-menu .q-manual-focusable--focused")).to_have_count(1)
+        page.keyboard.press("Enter")
+        expect(button).to_be_enabled()
+        page.keyboard.press("Tab")
+        expect(button).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(field).to_be_focused()
+        expect(button).to_be_disabled()
+        page.wait_for_timeout(500)
+        assert len(_stored(data_dir).deliverables[0].estimate_lines) == added

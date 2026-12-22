@@ -53,6 +53,6 @@ class JobPage(ui.column):
             with ui.column().classes("gap-8"):
                 JobDataForm(job, saver)
                 with ui.column().classes("gap-4"):
-                    deliverables = DeliverableList(job, saver)
+                    deliverables = DeliverableList(job, saver, catalog.categories)
                     DeliverablePicker(catalog.deliverable_types, on_add=deliverables.add)
                 RequiredDocumentList(job, catalog.required_document_types, saver)

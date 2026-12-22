@@ -57,20 +57,16 @@ def _wait_until_it_answers(url: str, process: subprocess.Popen[bytes]) -> None:
 
 
 @pytest.fixture
-def start_app(data_dir: Path) -> Iterator[Callable[..., str]]:
-    """Store the jobs, start the application on a free port, in its own process, and return its address."""
+def start_server(data_dir: Path) -> Iterator[Callable[..., str]]:
+    """Start serve.py with those arguments on a free port, in its own process, and return its address."""
     processes: list[subprocess.Popen[bytes]] = []
 
-    def start(*jobs: Job) -> str:
-        repository = SqliteJobRepository(data_dir)
-        for job in jobs:
-            repository.add(job)
-        repository.close()
+    def start(*args: str) -> str:
         port = _free_port()
         # Without PYTEST_CURRENT_TEST: NiceGUI would take the application for one of its own screen tests.
         env = {k: v for k, v in os.environ.items() if k != "PYTEST_CURRENT_TEST"}
         env |= {"CONTRACTMAKER_DATA_DIR": str(data_dir), "PYTHONPATH": str(ROOT)}
-        process = subprocess.Popen([sys.executable, str(SERVE), str(port)], env=env, cwd=ROOT)
+        process = subprocess.Popen([sys.executable, str(SERVE), str(port), *args], env=env, cwd=ROOT)
         processes.append(process)
         _wait_until_it_answers(f"http://localhost:{port}/", process)
         return f"http://localhost:{port}"
@@ -79,6 +75,20 @@ def start_app(data_dir: Path) -> Iterator[Callable[..., str]]:
     for process in processes:
         process.terminate()
         process.wait(10)
+
+
+@pytest.fixture
+def start_app(data_dir: Path, start_server: Callable[..., str]) -> Callable[..., str]:
+    """Store the jobs, start the application and return its address."""
+
+    def start(*jobs: Job) -> str:
+        repository = SqliteJobRepository(data_dir)
+        for job in jobs:
+            repository.add(job)
+        repository.close()
+        return start_server()
+
+    return start
 
 
 @pytest.fixture

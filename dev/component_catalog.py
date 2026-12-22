@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from nicegui import background_tasks, ui
 
-from contractmaker.domain.catalog import Catalog, DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
@@ -29,7 +29,7 @@ from contractmaker.ui.base import (
 )
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
-from contractmaker.ui.estimate import DeliverableEstimate
+from contractmaker.ui.estimate import DeliverableEstimate, WorkOrderPicker
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_data_form import JobDataForm
 from contractmaker.ui.job_list import JobList
@@ -86,11 +86,22 @@ LONG_EMPTY_STATE = (
 
 # Work orders as in the sample catalog. The third one has the longest description of it (70 characters).
 WORK_ORDERS = (
-    WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1),
-    WorkOrder("140-103", "Render – Configuración de iluminación", Decimal("22.00"), 4),
-    WorkOrder("140-104", "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles", Decimal("22.00"), 5),
-    WorkOrder("140-107", "Render – Adquisición de mapas o texturas", Decimal("0.00"), 8),
-    WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11),
+    WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 11),
+    WorkOrder("140-103", "Render – Configuración de iluminación", Decimal("22.00"), 14),
+    WorkOrder(
+        "140-104", "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles", Decimal("22.00"), 15
+    ),
+    WorkOrder("140-107", "Render – Adquisición de mapas o texturas", Decimal("0.00"), 18),
+    WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 21),
+)
+# Two categories of the sample catalog, with the work orders above and one of another category.
+CATEGORIES = (
+    Category(
+        "130",
+        "Modelado arquitectónico e interiorismo",
+        (WorkOrder("130-102", "Modelado arquitectónico – Modelado ortogonal", Decimal("22.00"), 9),),
+    ),
+    Category("140", "Imagen estática, render", WORK_ORDERS),
 )
 # The hours of each one, in the same order: 0,5 h, 0,2 h, no hours, no hours and 8 h.
 HOURS = (Decimal("0.5"), Decimal("0.2"), Decimal(0), Decimal(0), Decimal(8))
@@ -138,7 +149,9 @@ DOCUMENT_TYPES = (
 )
 # A document asked for when the catalog still had it.
 REMOVED_DOCUMENT = RequiredDocument("Fotografías del estado actual del espacio desde cada una de sus esquinas", 2)
-CATALOG_OF_TYPES = Catalog(categories=(), deliverable_types=DELIVERABLE_TYPES, required_document_types=DOCUMENT_TYPES)
+CATALOG_OF_TYPES = Catalog(
+    categories=CATEGORIES, deliverable_types=DELIVERABLE_TYPES, required_document_types=DOCUMENT_TYPES
+)
 
 
 def _job_with_data() -> Job:
@@ -192,7 +205,9 @@ class _RefusingRepository(InMemoryJobRepository):
 def _deliverable_estimate(deliverable: Deliverable) -> None:
     job = Job(ContractNumber(2026, 25), deliverables=[deliverable])
     # Nothing is removed from the catalog: a removed deliverable would have no one to take its row away.
-    DeliverableEstimate(job, deliverable, JobSaver(_open_jobs(job), job), on_removed=lambda: None)
+    saver = JobSaver(_open_jobs(job), job)
+    # With a single deliverable, what may have changed is only this grid.
+    estimate = DeliverableEstimate(job, deliverable, saver, CATEGORIES, on_job_changed=lambda: estimate.refresh())
 
 
 def _deliverable_picker() -> DeliverablePicker:
@@ -200,7 +215,7 @@ def _deliverable_picker() -> DeliverablePicker:
 
 
 def _deliverable_list(job: Job) -> None:
-    DeliverableList(job, JobSaver(_open_jobs(job), job))
+    DeliverableList(job, JobSaver(_open_jobs(job), job), CATEGORIES)
 
 
 def _required_document_list(*documents: RequiredDocument) -> None:
@@ -237,6 +252,11 @@ def _new_job_form_with_a_wrong_date() -> None:
     # What the designer would write in the field; the catalog has no one to type it.
     form._start_date.text = "31/02/2027"
     form.create()
+
+
+def _work_order_picker() -> WorkOrderPicker:
+    # The first two are already in the deliverable, so they cannot be chosen.
+    return WorkOrderPicker(CATEGORIES, on_add=lambda work_order: None, taken=[each.code for each in WORK_ORDERS[:2]])
 
 
 CATALOG: dict[str, dict[str, Callable[[], None]]] = {
@@ -308,6 +328,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con horas": lambda: _deliverable_estimate(_deliverable(INTERIOR, with_hours=True)),
         "sin horas": lambda: _deliverable_estimate(_deliverable(INTERIOR)),
         "sin órdenes": lambda: _deliverable_estimate(Deliverable(INTERIOR.short_name, INTERIOR.description)),
+    },
+    "WorkOrderPicker": {
+        "sin elegir": lambda: _work_order_picker(),
+        "orden elegida": lambda: _work_order_picker().choose("130-102"),
     },
     "DeliverablePicker": {
         "sin elegir": lambda: _deliverable_picker(),

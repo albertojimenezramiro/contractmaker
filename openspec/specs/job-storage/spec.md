@@ -90,6 +90,11 @@ de golpe.
 - **WHEN** ese tipo se cambia o se borra del catálogo y la herramienta se reinicia
 - **THEN** el encargo pide ese documento con la descripción que tenía al añadirse
 
+#### Scenario: Cierre forzado después de añadir y quitar órdenes
+- **GIVEN** un proceso que acaba de añadir la 130-102 con 0,2 horas a un entregable del encargo 20260031 y de quitarle la 140-109, y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el entregable tiene la 130-102 con 0,2 horas y no tiene la 140-109
+
 ### Requirement: Esquema versionado con migraciones
 La base de datos MUST guardar la versión de su esquema. Al arrancar, SHALL aplicarse en
 orden cada migración pendiente, cada una en su transacción, después de hacer una copia de
@@ -198,6 +203,30 @@ modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho 
 - **WHEN** en la segunda, que todavía muestra los dos, el diseñador escribe horas en una orden del que ya no está y sale del campo
 - **THEN** ese entregable desaparece también de la segunda pestaña
 - **AND** al leer el encargo del directorio de datos, solo tiene el otro entregable, con las horas que tenía
+
+#### Scenario: Una pestaña se pone al día con las horas escritas en otra
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior» sin horas, abierto en dos pestañas, y que en la primera se han puesto 8 horas en la 140-110
+- **WHEN** en la segunda, que todavía la muestra sin horas, el diseñador añade la 150-102 o escribe las horas de otra orden
+- **THEN** la segunda muestra en la 140-110 8 horas y 56,00 €, y un importe del entregable que es la suma de sus filas
+- **AND** lo que tiene escrito sin guardar en otra fila no cambia
+
+#### Scenario: Dos pestañas añaden la misma orden
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior», abierto en dos pestañas, y que en la primera se le ha añadido la 150-102
+- **WHEN** en la segunda, que todavía no la muestra, el diseñador le añade la 150-102
+- **THEN** la segunda muestra la 150-102 una sola vez
+- **AND** al leer el encargo del directorio de datos, el entregable tiene la 150-102 una sola vez
+
+#### Scenario: Una pestaña quita una orden que ya se quitó en otra
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior», abierto en dos pestañas, y que en la primera se le ha quitado la 140-109
+- **WHEN** en la segunda, que todavía la muestra, el diseñador quita la 140-109
+- **THEN** la 140-109 desaparece también de la segunda pestaña, sin error
+- **AND** al leer el encargo del directorio de datos, el entregable conserva sus demás órdenes, con sus horas
+
+#### Scenario: Una pestaña escribe horas en una orden que se ha quitado en otra
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior» con 0,5 horas en la 140-111, abierto en dos pestañas, y que en la primera se le ha quitado la 140-109
+- **WHEN** en la segunda, que todavía la muestra, el diseñador escribe 0,2 horas en la 140-109 y sale del campo
+- **THEN** la 140-109 desaparece también de la segunda pestaña, sin error
+- **AND** al leer el encargo del directorio de datos, el entregable no tiene la 140-109 y la 140-111 conserva sus 0,5 horas
 
 ### Requirement: Modo de demostración
 Si la aplicación arranca sin directorio de datos, SHALL usar una base de datos dentro del
