@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 
 from contractmaker.domain.calculation import contract_date
+from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract import (
     Contract,
     ContractDeliverable,
@@ -16,7 +17,7 @@ from contractmaker.domain.contract import (
 )
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import JobLockedError
-from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, SOME_PDF, reference_job
+from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, SOME_PDF, WORK_ORDERS, reference_job
 
 NUMBER = ContractNumber(2026, 31)
 
@@ -143,3 +144,33 @@ def test_a_locked_job_has_no_new_contract() -> None:
 
     with pytest.raises(JobLockedError):
         job.contract(date(2027, 2, 1))
+
+
+def test_the_deposit_and_the_final_payment_are_not_swapped() -> None:
+    """RF-17, RF-24: with a total of an odd number of cents, the two payments differ by one."""
+    job = reference_job()
+    job.set_hours(job.deliverables[0], "140-100", Decimal("1.01"))
+
+    contract = job.contract(date(2027, 2, 1))
+
+    assert (contract.total, contract.deposit, contract.final_payment) == (
+        Decimal("448.45"),
+        Decimal("224.23"),
+        Decimal("224.22"),
+    )
+
+
+def test_a_deliverable_goes_with_its_full_description() -> None:
+    """RF-25: the description of its type, not its short name."""
+    job = reference_job()
+    deliverable_type = DeliverableType(
+        "Perspectiva peatonal interior",
+        "Perspectiva peatonal interior a una resolución de 2160 px de alto",
+        (WORK_ORDERS["140-100"],),
+    )
+    added = job.add_deliverable(deliverable_type)
+    job.set_hours(added, "140-100", Decimal(1))
+
+    *_, last = job.contract(date(2027, 2, 1)).deliverables
+
+    assert last == ContractDeliverable("Perspectiva peatonal interior a una resolución de 2160 px de alto", "")
