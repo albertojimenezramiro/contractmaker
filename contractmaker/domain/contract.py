@@ -1,5 +1,6 @@
 """What a job puts in its contract, and what is known of the PDF made with it."""
 
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -24,7 +25,9 @@ def contract_file_name(number: ContractNumber, client_name: str) -> str:
     start, extension = f"{number} - ", ".pdf"
     room = _FILE_NAME_MAX_BYTES - len((start + extension).encode())
     # "ignore" drops the bytes of a character that the cut has left unfinished.
-    client = client_name.translate(_NOT_IN_FILE_NAMES).encode()[:room].decode(errors="ignore")
+    # NFC first: an accent apart from its letter would be a character of its own, and the cut could take it off.
+    composed = unicodedata.normalize("NFC", client_name)
+    client = composed.translate(_NOT_IN_FILE_NAMES).encode()[:room].decode(errors="ignore")
     return f"{start}{client}{extension}"
 
 

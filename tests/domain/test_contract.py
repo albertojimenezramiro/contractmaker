@@ -1,5 +1,6 @@
 """What a job puts in its contract."""
 
+import unicodedata
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -174,3 +175,12 @@ def test_a_deliverable_goes_with_its_full_description() -> None:
     *_, last = job.contract(date(2027, 2, 1)).deliverables
 
     assert last == ContractDeliverable("Perspectiva peatonal interior a una resolución de 2160 px de alto", "")
+
+
+def test_a_cut_does_not_take_the_accent_off_a_decomposed_letter() -> None:
+    """RF-23: a name whose accents come apart from their letters is cut between whole characters too."""
+    client_name = unicodedata.normalize("NFD", "a" + "é" * 299)
+
+    file_name = contract_file_name(NUMBER, client_name)
+
+    assert file_name == "20260031 - a" + "é" * 119 + ".pdf"
