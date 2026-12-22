@@ -61,9 +61,27 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   los 6 documentos y nombres de 100 caracteres, con espacios y sin ellos, y sus dos controles; el
   logotipo es el del `.odt`, está en la primera página y conserva su proporción; una dirección de
   fuera del paquete no se lee. Se verifica con `./tests.sh` en verde.
-- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, C-ENT-1, C-ENT-2,
+- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, C-ENT-1, C-ENT-2,
   C-ENT-3. A mano, revisión visual de los PDF de CA-9 al lado del contrato 20240024. Si queda un
   defecto que el CSS no evita, parar: hay que revisar ADR-0023.
+  - Comprobado el 22/12/2026, con 957 tests en `./tests.sh`, 16 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T2`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-22-adversarial-review-E3-H1.T2.md`. El Major está corregido (`0c6bb0d`), dos
+      Minor también (`7be224c`, `acb0c03`) y el otro queda como límite (`ffd5278`).
+    - P-4: cada tarea con commit tiene el suyo (2.1 `f844322`, 2.2 `cf54f5d` y 2.3 `4cc14e5`).
+    - P-5: en el diff, solo emails e IBAN de ejemplo y `3dmagister@gmail.com`; ninguna firma. P-6:
+      sin términos nuevos del dominio.
+    - N-FUN-1: el ticket no cierra ningún criterio. N-FUN-2: se recorre al terminar la historia.
+    - C-CON-1: `tests/domain/test_layers.py` pasa. C-CON-2: `test_contract_pdf.py` prueba el escapado
+      y el dato que falta. C-CON-3: los tests de maquetación pasan con 1 y 10 entregables.
+    - C-ENT-1: `ci.yml` no cambia. C-ENT-2: versiones exactas. C-ENT-3: no cambia cómo se arranca ni
+      cómo se prueba.
+    - Revisión visual: el agente comparó a baja resolución los PDF de CA-9, con 1 y 10 entregables, y
+      el del encargo de referencia con el contrato 20240024: sin texto fuera de los márgenes, sin
+      títulos solos y con la misma estructura.
 
 ## 3. E3-H1.T3 · Guardar la fecha y el nombre del último PDF
 
