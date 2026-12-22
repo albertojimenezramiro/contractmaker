@@ -1120,6 +1120,8 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Decisión (21/12/2026):** se recoge en RF-21, con una sola frase que vale para todo el
   desglose, como hace RF-9 con los entregables, y un ejemplo en su aceptación. RF-14,
   RF-41, el contrato y el glosario no cambian.
+- **Reemplazada (22/12/2026):** por la decisión de H-71. Las órdenes van según su lugar en
+  el catálogo, no por código.
 
 ### H-57 — La plantilla repite el código 110-100 [RESUELTO]
 
@@ -1372,7 +1374,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Hallazgos al sacar las historias de E5 22/12/2026
 
-### H-71 — RF-21 ordena las órdenes por código, y RF-39 y lo entregado, por el catálogo
+### H-71 — RF-21 ordena las órdenes por código, y RF-39 y lo entregado, por el catálogo [RESUELTO]
 
 - **Clasificación:** contradicción. Hay que resolverla antes de escribir los criterios de
   E5-H1.
@@ -1391,3 +1393,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** cambiar RF-21, su aceptación y su motivo para que digan que las órdenes
   van en el orden del catálogo, que es lo que ya está entregado y en el glosario, y anotar
   en H-56 que esa decisión se reemplaza.
+- **Decisión (22/12/2026):** vale el orden del catálogo, como ya se decidió el 21/12/2026 al
+  revisar E2-H1.T1. RF-21 lo dice en su enunciado, con un ejemplo en su aceptación y el
+  motivo al día. RF-39 y el glosario añaden que el lugar de una orden también se pone al día
+  al añadirla a un entregable. El código, las specs y los criterios de E2 no cambian.
