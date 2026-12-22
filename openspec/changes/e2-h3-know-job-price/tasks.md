@@ -91,7 +91,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 - [x] 2.3 Test en `tests/ui/test_job_list.py` con el scenario «La lista muestra el total
   calculado del encargo» (`jobs`), con el encargo de la tarea 1.2. Se verifica con ese test
   en verde.
-- [ ] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
+- [x] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
   encargo con el bloque del precio (RNF-9, C-UI-3, ADR-0021). Se verifica con
   `./tests-browser.sh` en verde.
 - [ ] 2.5 Medir la lista con 500 encargos de 10 entregables con 12 órdenes con horas, en

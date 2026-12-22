@@ -127,8 +127,8 @@ def test_a_click_on_remove_is_not_lost_when_the_field_being_written_has_hours_th
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
-    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions and a deliverable
-    with its 12 work orders, each with its "Quitar" inside the window."""
+    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions, a deliverable with
+    its 12 work orders, each with its "Quitar" inside the window, and the amounts of the job."""
     page = new_page()
     base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
@@ -137,6 +137,7 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
 
+    expect(page.get_by_text("Importes del encargo")).to_be_visible()
     buttons = page.locator(".grid > .contents button")
     expect(buttons).to_have_count(12)
     for button in buttons.all():
@@ -156,7 +157,8 @@ def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_w
 
     edges = page.evaluate(
         """() => {
-            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            // The last grid with rows of work orders: the amounts of the job have a grid too.
+            const grid = [...document.querySelectorAll(".grid")].filter((each) => each.querySelector(".contents")).at(-1);
             const right = (element) => Math.round(element.getBoundingClientRect().right);
             return {
                 amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.children[4])),
@@ -234,7 +236,8 @@ def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(
 
     gaps = page.evaluate(
         """() => {
-            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            // The last grid with rows of work orders: the amounts of the job have a grid too.
+            const grid = [...document.querySelectorAll(".grid")].filter((each) => each.querySelector(".contents")).at(-1);
             const middle = (element) => {
                 const box = element.getBoundingClientRect();
                 return box.top + box.height / 2;
