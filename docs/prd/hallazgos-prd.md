@@ -1287,7 +1287,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Reglas nuevas de las historias de E3 22/12/2026
 
-### H-65 — Con un dato no válido en pantalla no se genera el PDF
+### H-65 — Con un dato no válido en pantalla no se genera el PDF [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H1.
 - **Qué regla:** si en la página del encargo hay un dato no válido sin corregir, como una
@@ -1298,6 +1298,9 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   escriben a mano en E4 y E6.
 - **Propuesta:** añadir a RF-22 que no se genera el PDF mientras haya en pantalla un dato
   no válido, y que se indica cuál es.
+- **Decisión (22/12/2026):** se recoge en RF-22, con un ejemplo en su aceptación y el
+  motivo aparte. Vale para cualquier dato que se escriba en la página del encargo, también
+  los que añadan E4 y E6. RF-43 no cambia: sigue diciendo qué fecha es válida.
 
 ### H-66 — Qué caracteres se sustituyen en el nombre del PDF y qué pasa si no cabe
 

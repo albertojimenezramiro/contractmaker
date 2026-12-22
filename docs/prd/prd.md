@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 21/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 22/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -655,14 +655,19 @@ urgente se usa el calculado, y al volver a marcarlo vuelve el valor manual.
 El sistema debe generar el PDF solo si el encargo tiene nombre del cliente, nombre del
 proyecto, fecha de comienzo, al menos un entregable, al menos un tipo de documentación y
 más de 0 horas en cada entregable, y si la fecha de comienzo no es anterior a la fecha
-del contrato, que es la del día de la generación (RF-29). Si no se cumple algo, debe
+del contrato, que es la del día de la generación (RF-29). Tampoco debe generarlo mientras
+en la página del encargo haya un dato no válido sin corregir. Si no se cumple algo, debe
 indicar qué falla.
 
 - **Aceptación:** si a un encargo solo le falta la documentación, no se genera el PDF y
   el aviso dice exactamente que falta la documentación. Si la fecha de comienzo es
   anterior al día de hoy, no se genera el PDF y el aviso dice que la fecha de comienzo
-  es anterior a la fecha del contrato. Si es el mismo día, se genera.
+  es anterior a la fecha del contrato. Si es el mismo día, se genera. Si en un encargo
+  completo se escribe «31/02/2027» en la fecha de comienzo, no se genera el PDF y el aviso
+  dice que hay que corregir esa fecha.
 - **Traza:** Sirve a: JTBD-2.
+- **Motivo:** un dato no válido no se guarda, así que el contrato saldría con el valor
+  anterior y no con lo que el diseñador ve en pantalla.
 
 ### RF-23 — Generar el contrato en PDF
 
