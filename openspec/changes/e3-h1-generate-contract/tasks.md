@@ -8,7 +8,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 1. E3-H1.T1 · Lo que el encargo aporta a su contrato
 
-- [ ] 1.1 Añadir `GeneratedPdf` y `Job.last_pdf`, con `mark_pdf_generated(pdf)`,
+- [x] 1.1 Añadir `GeneratedPdf` y `Job.last_pdf`, con `mark_pdf_generated(pdf)`,
   `undo_pdf_generated(previous)` e `is_locked`, y cambiar el mensaje de `JobLockedError` (design,
   decisión 1). Tests en `tests/domain/test_job.py` (RF-5, RF-40): al marcarlo queda bloqueado con la
   fecha y el nombre; no se puede marcar dos veces; deshacerlo devuelve «en preparación» y el último

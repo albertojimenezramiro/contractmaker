@@ -9,6 +9,7 @@ import pytest
 
 from contractmaker.domain.calculation import InvalidQuantityError
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
@@ -25,7 +26,7 @@ from contractmaker.domain.job import (
     UnknownRequiredDocumentError,
     UnknownWorkOrderError,
 )
-from tests.reference_jobs import WORK_ORDERS, job_20230023, job_20240024
+from tests.reference_jobs import SOME_PDF, WORK_ORDERS, job_20230023, job_20240024
 
 CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1)
 INTERIOR = DeliverableType(
@@ -49,7 +50,7 @@ def _locked_job() -> Job:
     )
     job.set_deliverable_note(job.add_deliverable(INTERIOR), "Vista de zona de baño")
     job.add_required_document(PLAN)
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     return job
 
 
@@ -76,7 +77,7 @@ def test_a_new_job_has_no_date_of_a_last_pdf() -> None:
 
 def test_a_job_gives_the_date_of_its_last_pdf() -> None:
     """RF-5: the date of the last PDF is one of the data of a job in the list."""
-    assert Job(ContractNumber(2026, 25), last_pdf_date=date(2026, 12, 16)).last_pdf_date == date(2026, 12, 16)
+    assert Job(ContractNumber(2026, 25), last_pdf=SOME_PDF).last_pdf_date == date(2027, 2, 1)
 
 
 def test_the_date_of_the_last_pdf_cannot_be_assigned() -> None:
@@ -1221,3 +1222,52 @@ def test_the_deadlines_of_a_job_come_from_its_total_hours(job: Job, turnaround: 
     """RF-18, RF-19, CA-1, CA-2, CA-4, CA-5, CA-7."""
     assert job.turnaround_days() == turnaround
     assert job.revision_days() == revision
+
+
+PDF = GeneratedPdf(date(2027, 2, 1), "20260025 - Interiorismos García.pdf")
+NEWER_PDF = GeneratedPdf(date(2027, 3, 8), "20260025 - Interiorismos García e Hijos.pdf")
+
+
+def test_marking_a_job_locks_it_with_the_date_and_the_name_of_its_pdf() -> None:
+    """RF-5, RF-40: the job is "PDF generado" with the date and the file name of that PDF."""
+    job = Job(ContractNumber(2026, 25))
+    assert not job.is_locked
+
+    job.mark_pdf_generated(PDF)
+
+    assert job.is_locked
+    assert job.status is JobStatus.PDF_GENERATED
+    assert job.last_pdf == PDF
+    assert job.last_pdf_date == date(2027, 2, 1)
+
+
+def test_a_locked_job_cannot_be_marked_again() -> None:
+    """RF-40: a PDF cannot be generated again over a job that already has one."""
+    job = Job(ContractNumber(2026, 25))
+    job.mark_pdf_generated(PDF)
+
+    with pytest.raises(JobLockedError):
+        job.mark_pdf_generated(NEWER_PDF)
+
+    assert job.last_pdf == PDF
+
+
+@pytest.mark.parametrize("previous", [None, PDF])
+def test_undoing_a_generated_pdf_leaves_the_job_as_it_was(previous: GeneratedPdf | None) -> None:
+    """RF-40: if the job cannot be saved, it is "en preparación" again with the last PDF it had, or none."""
+    job = Job(ContractNumber(2026, 25), last_pdf=previous)
+    job.mark_pdf_generated(NEWER_PDF)
+
+    job.undo_pdf_generated(previous)
+
+    assert not job.is_locked
+    assert job.status is JobStatus.DRAFT
+    assert job.last_pdf == previous
+
+
+def test_the_lock_message_does_not_ask_to_put_the_job_back_in_preparation() -> None:
+    """RF-40: that cannot be done yet, so the message only says why the job does not change."""
+    with pytest.raises(JobLockedError) as error:
+        _locked_job().set_client_name("Otro")
+
+    assert str(error.value) == "El encargo 20260025 tiene el PDF generado y no se puede cambiar."

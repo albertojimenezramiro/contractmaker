@@ -24,6 +24,7 @@ from contractmaker.domain.repository import DuplicateJobError, JobRepository
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.migrations import DatabaseUnavailableError
 from contractmaker.persistence.sqlite_repository import DATABASE_NAME, SqliteJobRepository
+from tests.reference_jobs import SOME_PDF
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 
@@ -73,7 +74,7 @@ def test_saved_change_is_kept(repository: JobRepository) -> None:
     repository.add(job)
     job.set_client_name("Interiorismos García")
     job.set_project_name("Baño")
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     repository.save(job)
     assert _data(repository.get(ContractNumber(2026, 25))) == (
         ContractNumber(2026, 25),
@@ -152,7 +153,7 @@ def test_a_change_of_the_start_date_is_kept(repository: JobRepository) -> None:
 
 def test_the_date_of_the_last_pdf_is_not_kept(repository: JobRepository) -> None:
     """RF-5: no PDF is generated yet, so a job is read without the date of a last one, obtained or listed."""
-    repository.add(Job(ContractNumber(2026, 25), "Interiorismos García", last_pdf_date=date(2026, 12, 16)))
+    repository.add(Job(ContractNumber(2026, 25), "Interiorismos García", last_pdf=SOME_PDF))
     assert repository.get(ContractNumber(2026, 25)).last_pdf_date is None
     assert [job.last_pdf_date for job in repository.list_jobs()] == [None]
 
@@ -244,7 +245,7 @@ def test_an_unsaved_change_of_a_deliverable_is_not_kept(repository: JobRepositor
 def test_a_locked_job_is_read_with_its_deliverables(repository: JobRepository) -> None:
     """RF-40, RF-10: a job with the PDF generated is read whole, with its notes, and is still locked."""
     job = _job_with_deliverables()
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     repository.add(job)
 
     assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
@@ -430,7 +431,7 @@ def test_an_unsaved_change_of_the_hours_is_not_kept(repository: JobRepository) -
 def test_a_locked_job_is_read_with_its_hours(repository: JobRepository) -> None:
     """RF-40, RF-14: a job with the PDF generated is read whole, with its hours, and is still locked."""
     job = _job_with_hours()
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     repository.add(job)
 
     assert _stored_lines(repository, ContractNumber(2026, 31)) == [WITH_HOURS, WITHOUT_HOURS]
@@ -593,7 +594,7 @@ def test_a_locked_job_is_read_with_its_documentation(repository: JobRepository) 
     """RF-40, RF-12: a job with the PDF generated is read whole, with its deliverables and its documentation."""
     job = _job_with_deliverables()
     job.add_required_document(PLAN)
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     repository.add(job)
 
     assert _stored(repository, ContractNumber(2026, 31)) == [BATHROOM, OUTSIDE, PRIVATE]
@@ -619,7 +620,7 @@ def test_jobs_are_still_there_with_a_new_connection(tmp_path: Path) -> None:
     first = SqliteJobRepository(tmp_path)
     job = Job(ContractNumber(2026, 25), client_name="Interiorismos García", project_name="Baño")
     first.add(job)
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     first.save(job)
     first.close()
 

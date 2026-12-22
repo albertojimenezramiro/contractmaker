@@ -12,6 +12,7 @@ from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
 from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -203,7 +204,7 @@ class Job:
         project_name: str = "",
         status: JobStatus = JobStatus.DRAFT,
         start_date: date | None = None,
-        last_pdf_date: date | None = None,
+        last_pdf: GeneratedPdf | None = None,
         deliverables: Iterable[Deliverable] = (),
         required_documents: Iterable[RequiredDocument] = (),
     ) -> None:
@@ -216,7 +217,7 @@ class Job:
         self._project_name = project_name.strip()
         self._start_date = start_date
         self._status = status
-        self._last_pdf_date = last_pdf_date
+        self._last_pdf = last_pdf
         self._deliverables = list(deliverables)
         self._pinned_work_orders()
         # In the order in which they were added, which breaks the ties between equal positions.
@@ -245,9 +246,19 @@ class Job:
         return self._status
 
     @property
+    def is_locked(self) -> bool:
+        """Whether it has a generated PDF, so that it cannot be changed (RF-40)."""
+        return self._status is JobStatus.PDF_GENERATED
+
+    @property
+    def last_pdf(self) -> GeneratedPdf | None:
+        """The last PDF of the job, or None. The repositories do not keep it until PDFs exist."""
+        return self._last_pdf
+
+    @property
     def last_pdf_date(self) -> date | None:
-        """Day the last PDF of the job was generated, or None. The repositories do not keep it until PDFs exist."""
-        return self._last_pdf_date
+        """Day the last PDF of the job was generated, or None."""
+        return None if self._last_pdf is None else self._last_pdf.day
 
     @property
     def deliverables(self) -> tuple[Deliverable, ...]:
@@ -406,9 +417,17 @@ class Job:
             raise UnknownRequiredDocumentError(description)
         self._required_documents.remove(document)
 
-    def mark_pdf_generated(self) -> None:
-        """Lock the job: it stays as it went out in the PDF (RF-40)."""
+    def mark_pdf_generated(self, pdf: GeneratedPdf) -> None:
+        """Lock the job: it stays as it went out in that PDF (RF-40). Raises JobLockedError if it is already locked."""
+        self._check_unlocked()
         self._status = JobStatus.PDF_GENERATED
+        self._last_pdf = pdf
+
+    def undo_pdf_generated(self, previous: GeneratedPdf | None) -> None:
+        """Take back mark_pdf_generated, with the last PDF the job had before it. Only for OpenJobs, when the locked job
+        cannot be saved."""
+        self._status = JobStatus.DRAFT
+        self._last_pdf = previous
 
     def reopen(self) -> None:
         """Put the job back "en preparación" so that it can be changed."""
@@ -440,11 +459,8 @@ class Job:
                 each._replace_work_order(work_order)
 
     def _check_unlocked(self) -> None:
-        if self._status is JobStatus.PDF_GENERATED:
-            raise JobLockedError(
-                f"El encargo {self._contract_number} tiene el PDF generado: "
-                "vuelve a ponerlo en preparación para cambiarlo."
-            )
+        if self.is_locked:
+            raise JobLockedError(f"El encargo {self._contract_number} tiene el PDF generado y no se puede cambiar.")
 
     def _check_contains(self, deliverable: Deliverable) -> None:
         if deliverable not in self._deliverables:

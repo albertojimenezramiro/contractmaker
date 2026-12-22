@@ -32,7 +32,7 @@ from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.required_document_list import RequiredDocumentList
-from tests.reference_jobs import job_20240024
+from tests.reference_jobs import SOME_PDF, job_20240024
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -249,7 +249,7 @@ async def test_the_way_back_of_a_job_goes_to_the_list(user: User, data_dir: Path
 async def test_the_page_of_a_job_with_a_pdf_says_so(user: User, data_dir: Path) -> None:
     """RF-7, RNF-10: the status shown is that of the job."""
     generated = Job(ContractNumber(2026, 31))
-    generated.mark_pdf_generated()
+    generated.mark_pdf_generated(SOME_PDF)
     _store(data_dir, generated)
 
     await user.open("/encargo/20260031")

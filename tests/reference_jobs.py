@@ -5,11 +5,16 @@ no test passes because of the data. The hours are copied from docs/flujo actual/
 against the amount of each deliverable in tests/domain/test_reference_jobs.py.
 """
 
+from datetime import date
 from decimal import Decimal
 
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
+
+# Any PDF, for the tests that only need a job to be locked.
+SOME_PDF = GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf")
 
 _RENDERING_RATE = Decimal("7.00")
 _HOURLY_RATE = Decimal("22.00")
