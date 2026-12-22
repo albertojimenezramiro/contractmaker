@@ -2608,6 +2608,21 @@ async def test_leaving_a_field_unchanged_shows_the_amounts_with_what_another_tab
     assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
 
 
+@pytest.mark.parametrize("label", ["Cliente", "Fecha de comienzo"])
+async def test_leaving_a_datum_of_the_job_unchanged_shows_the_amounts_with_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path, label: str
+) -> None:
+    """RF-17, RNF-7, ADR-0016, E2-H3.T3 AR-2: any field left unchanged brings the amounts up to date, not only that of
+    some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+
+    _leave(other, label)
+
+    assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
 async def test_the_amounts_of_a_large_job_are_brought_up_to_date(user: User, data_dir: Path) -> None:
     """RF-17, RNF-5: CA-9 of E2-H3, with 10 deliverables of 12 work orders with 1,50 hours each. The time is measured
     by hand (docs/prd/mediciones-rnf.md)."""

@@ -48,12 +48,15 @@ async def _saver(user: User) -> tuple[JobSaver, _Repository, list[str]]:
 
 
 async def test_a_save_tells_after_saving(user: User) -> None:
-    """RF-17, RNF-7: what the page calculates is told after each save."""
+    """RF-17, RNF-7, E2-H3.T3 AR-3: what the page calculates is told after each save, so that a failure while showing it
+    cannot leave the change unsaved."""
     saver, repository, calls = await _saver(user)
+    saves_when_told: list[int] = []
+    saver.on_save(lambda: saves_when_told.append(repository.saves))
 
     saver.save()
 
-    assert (repository.saves, calls) == (1, ["first", "second"])
+    assert (saves_when_told, calls) == ([1], ["first", "second"])
 
 
 async def test_a_save_that_fails_tells_too(user: User) -> None:
