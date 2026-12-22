@@ -677,6 +677,38 @@ def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() ->
     assert str(added.amount()) == "70000000000000000000000000.00"
 
 
+def test_hours_that_make_the_total_of_the_job_not_fit_are_rejected() -> None:
+    """RF-14, RF-17, RNF-3: 4·10^24 hours at 22,00 €/h make 88·10^24 €, which fits, but not with the VAT added, so the
+    job could not be priced: they are rejected, the work order keeps its hours and the job its price; hours that
+    still fit are accepted."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-100", Decimal("8"))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", Decimal("4" + "0" * 24))
+
+    assert _hours(added)["140-100"] == Decimal("8")
+    assert str(job.total()) == "212.96"
+    job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
+    assert str(job.total()) == "79860000000000000000000000.00"
+
+
+def test_hours_that_make_the_subtotal_of_the_job_not_fit_are_rejected() -> None:
+    """RF-14, RF-17, RNF-3: each of two deliverables of 7·10^25 € fits, but the subtotal of the job would not, so the
+    hours of the second are rejected, it stays without hours and the job can still be priced."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    job.set_hours(first, "140-110", Decimal("1" + "0" * 25))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(second, "140-110", Decimal("1" + "0" * 25))
+
+    assert _hours(second)["140-110"] == Decimal(0)
+    assert str(job.subtotal()) == "70000000000000000000000000.00"
+    assert job.deposit() + job.final_payment() == job.total()
+
+
 def _in_catalog(*codes_and_positions: tuple[str, int]) -> DeliverableType:
     work_orders = tuple(
         WorkOrder(code, f"Orden {code}", Decimal("22.00"), position) for code, position in codes_and_positions

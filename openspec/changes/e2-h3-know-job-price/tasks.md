@@ -36,7 +36,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   (design, decisión 1). Los tests de «Encargo sin entregables» y «Entregables sin órdenes de
   trabajo» pasan a usar `job.total()`. Se verifica con `./tests.sh` en verde y con
   `grep -rn job_total contractmaker tests` sin resultados.
-- [ ] 1.5 Hacer que `Job.set_hours` rechace con `InvalidQuantityError`, sin cambiar nada,
+- [x] 1.5 Hacer que `Job.set_hours` rechace con `InvalidQuantityError`, sin cambiar nada,
   unas horas con las que no se pueden calcular el subtotal, el IVA, el total y los pagos del
   encargo (design, decisión 1; hallazgo AR-1 de la revisión adversarial). Tests en
   `tests/domain/test_job.py` con un encargo de dos entregables que caben por separado y no

@@ -6,8 +6,8 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
+from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, validate_quantity, work_order_amount
 from contractmaker.domain.calculation import deposit as deposit_of
-from contractmaker.domain.calculation import sum_amounts, validate_quantity, work_order_amount
 from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
@@ -163,6 +163,10 @@ class Deliverable:
         sum_amounts(line.amount() for line in lines)
         self._estimate_lines = lines
 
+    def _restore_lines(self, lines: Iterable[EstimateLine]) -> None:
+        """For its job only: puts back the lines it had, in the order of the catalog."""
+        self._estimate_lines = sorted(lines, key=_catalog_order)
+
     def _set_note(self, note: str) -> None:
         """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is
         empty."""
@@ -310,13 +314,21 @@ class Job:
     def set_hours(self, deliverable: Deliverable, code: str, hours: Decimal) -> None:
         """Change the hours of the work order with that code in that deliverable and in no other; 0 leaves it without
         hours. Raises UnknownDeliverableError if the deliverable is not in the job, UnknownWorkOrderError if it does not
-        have that work order, and InvalidQuantityError if the hours are negative, have more than 2 decimals or give an
-        amount, of the work order or of the deliverable, that cannot be calculated."""
+        have that work order, and InvalidQuantityError, changing nothing, if the hours are negative, have more than 2
+        decimals or leave an amount that cannot be calculated: that of the work order, that of the deliverable, or the
+        subtotal, the VAT, the total or the payments of the job, so that a job can always be priced."""
         self._check_unlocked()
         self._check_contains(deliverable)
         deliverable._check_has_work_order(code)
         validate_quantity(hours)
+        previous = deliverable.estimate_lines
         deliverable._set_hours(code, hours)
+        try:
+            # The last of the amounts of the job: it calculates the other four on the way.
+            self.final_payment()
+        except InvalidQuantityError:
+            deliverable._restore_lines(previous)
+            raise
 
     def remove_deliverable(self, deliverable: Deliverable) -> None:
         """Remove that deliverable and no other. Raises UnknownDeliverableError if it is not in the job."""
