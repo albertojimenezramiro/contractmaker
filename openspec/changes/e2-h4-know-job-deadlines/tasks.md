@@ -75,7 +75,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   aprobación del usuario (C-UI-5). Tests en `tests/ui` con el scenario «El total de horas y
   los plazos solo se leen» (`estimates`): en el bloque no hay ningún campo. Se verifica con
   esos tests en verde.
-- [ ] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
+- [x] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
   encargo con el bloque de los plazos (RNF-9, C-UI-3, ADR-0021). Se verifica con
   `./tests-browser.sh` en verde.
 - [ ] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con

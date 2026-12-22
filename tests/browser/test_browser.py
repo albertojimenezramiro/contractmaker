@@ -128,7 +128,7 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
     """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions, a deliverable with
-    its 12 work orders, each with its "Quitar" inside the window, and the amounts of the job."""
+    its 12 work orders, each with its "Quitar" inside the window, and the amounts and deadlines of the job."""
     page = new_page()
     base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
@@ -138,6 +138,10 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
 
     expect(page.get_by_text("Importes del encargo")).to_be_visible()
+    expect(page.get_by_text("Plazos del encargo")).to_be_visible()
+    # 3 work orders with 1.234,5 h each: the longest values the block gets in this page.
+    expect(page.get_by_text("3703,5 horas", exact=True)).to_be_visible()
+    expect(page.get_by_text("926 días laborables", exact=True)).to_be_visible()
     buttons = page.locator(".grid > .contents button")
     expect(buttons).to_have_count(12)
     for button in buttons.all():
