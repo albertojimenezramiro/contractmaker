@@ -903,19 +903,23 @@ def test_a_work_order_no_deliverable_has_is_added_with_the_description_and_rate_
 
 
 def test_adding_a_work_order_puts_its_place_up_to_date_in_all_the_deliverables_that_have_it() -> None:
-    """RF-39, RF-41: the catalog put the 150 before the 140; the 150-102 of the first deliverable moves with the one
-    that comes in on the second, and keeps its 0,7 h and its rate."""
+    """RF-39, RF-41: the catalog put the 150 before the 140, so the 150-102 goes from the place 25 to the 13. The one of
+    the first deliverable moves with the one that comes in on the second, and keeps its 0,7 h and its rate. The 140 keep
+    their places, from 11 to 22, so both show it between the 140-102 and the 140-103."""
     job = Job(ContractNumber(2026, 31))
-    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    placed = tuple(replace(work_order, position=work_order.position + 10) for work_order in SAMPLE_WORK_ORDERS)
+    interior = DeliverableType("Perspectiva peatonal interior", "Perspectiva…", placed)
+    first, second = job.add_deliverable(interior), job.add_deliverable(interior)
     job.add_work_order(first, FURNITURE_150_102)
     job.set_hours(first, "150-102", Decimal("0.7"))
-    moved = replace(FURNITURE_150_102, position=0, rate=Decimal("30.00"))
+    moved = replace(FURNITURE_150_102, position=13, rate=Decimal("30.00"))
 
     line = job.add_work_order(second, moved)
 
-    assert line.work_order == replace(FURNITURE_150_102, position=0)
-    assert _lines(first)[0] == _lines(second)[0] == "150-102"
-    assert first.estimate_lines[0].work_order == line.work_order
+    assert line.work_order == replace(FURNITURE_150_102, position=13)
+    assert _lines(first) == _lines(second)
+    assert _lines(first)[2:5] == ["140-102", "150-102", "140-103"]
+    assert first.estimate_lines[3].work_order == line.work_order
     assert _hours(first)["150-102"] == Decimal("0.7")
 
 

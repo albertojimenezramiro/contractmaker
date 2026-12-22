@@ -107,7 +107,7 @@ que cambien ficheros.
   órdenes abierto (RNF-9, C-UI-3), y medir RNF-5 al añadir una orden en un encargo de 10
   entregables con 12 órdenes, anotándolo en `docs/prd/mediciones-rnf.md`. Se verifica con
   `./tests-browser.sh` en verde y la medición anotada.
-- [ ] 3.5 Poner el test de dominio del cambio de lugar al añadir una orden con las posiciones
+- [x] 3.5 Poner el test de dominio del cambio de lugar al añadir una orden con las posiciones
   de un catálogo reordenado de verdad, y añadir el de la página (RF-39, RF-41): con la
   categoría 150 antes de la 140, añadir la 150-102 al segundo entregable la deja en los dos
   entre la 140-102 y la 140-103, y el primero conserva sus horas. Se verifica con
@@ -116,7 +116,7 @@ que cambien ficheros.
   `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6, y con el teclado solo, elegir y añadir
   una orden; con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`,
   `DeliverableList` y `JobPage`.
-  - Comprobado el 22/12/2026, con 753 tests en `./tests.sh`, 12 en `./tests-browser.sh` y todos los commits con
+  - Comprobado el 22/12/2026, con 754 tests en `./tests.sh`, 12 en `./tests-browser.sh` y todos los commits con
     el ámbito `E2-H2.T3`:
     - A mano (guiado con un script de un solo uso), con `./start.sh` y Google Chrome 156 sin interfaz a
       1366 × 768: CA-1, la 130-100, la 130-102 y la 150-102 dan 2,20, 4,40 y 15,40 € y el entregable pasa de
@@ -135,10 +135,8 @@ que cambien ficheros.
     - P-6: no hay términos nuevos; «orden de trabajo» y «categoría» son los del glosario.
     - N-FUN-1: los scenarios de `estimates` de CA-1 a CA-6 y «Dos pestañas añaden la misma orden»
       (`job-storage`) tienen su test. N-FUN-2: CA-1 a CA-6, a mano arriba.
-    - Pendiente de decisión: el scenario «Un cambio de lugar en el catálogo se aplica al añadir esa orden a otro
-      entregable» (`estimates`, sin criterio propio, de T1) no se cumple con un catálogo reordenado de verdad. Con
-      la categoría 150 antes de la 140, la 150-102 toma la posición 13 y queda entre la 140-102 y la 140-103,
-      porque las 140 conservan las suyas. Su test de dominio pasa porque le da la posición 0.
+    - El scenario «Un cambio de lugar en el catálogo se aplica al añadir esa orden a otro entregable» no se cumplía
+      con un catálogo reordenado de verdad. El usuario decidió ajustarlo al límite del diseño (tarea 3.5).
     - C-UI-1: textos en castellano, tarifas como «22,00 €/h». C-UI-2: `tests/ui/test_estimate.py` y
       `test_job_page.py`. C-UI-3: el test de `tests/browser` con el desplegable abierto. C-UI-4: ningún color
       literal. C-UI-5: los estados están en el catálogo; la guía de interfaz, pendiente de la aprobación del

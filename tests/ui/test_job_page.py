@@ -2110,3 +2110,40 @@ async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes
 
     assert len(_shown_estimates(other)) == 1
     assert "150-102" not in [code for code, _ in _stored_lines(data_dir)[0]]
+
+
+@pytest.fixture
+def furniture_first_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer, where the category 150 is before the 140."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    header = '[[categoria]]\ncodigo = "{code}"'
+    start_140, start_150, start_160 = (text.index(header.format(code=code)) for code in ("140", "150", "160"))
+    moved = text[:start_140] + text[start_150:start_160] + text[start_140:start_150] + text[start_160:]
+    own_dir = tmp_path / "config"
+    own_dir.mkdir()
+    (own_dir / "catalogos.toml").write_text(moved, encoding="utf-8")
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(own_dir))
+
+
+async def test_adding_a_work_order_moves_it_in_the_other_deliverables_that_have_it(
+    furniture_first_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-39, RF-41, RNF-7: the first has the 150-102, with 0,7 hours, after the 140; with the 150 now before the 140,
+    adding it to the second shows it in both between the 140-102 and the 140-103, the place the catalog gives it now,
+    and the first keeps its hours."""
+    job = _job_with_deliverables(2)
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    furniture = next(order for each in categories for order in each.work_orders if order.code == "150-102")
+    job.add_work_order(job.deliverables[0], furniture)
+    job.set_hours(job.deliverables[0], "150-102", Decimal("0.7"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert _codes(_shown_estimates(user)[0])[-1] == "150-102"
+
+    _add_work_order(user, 1, "150-102")
+
+    first, second = _shown_estimates(user)
+    assert _codes(first) == _codes(second)
+    assert _codes(first)[2:5] == ["140-102", "150-102", "140-103"]
+    assert _row(user, 0, "150-102")[2] == "0,7"
+    assert [code for code, _ in _stored_lines(data_dir)[0]] == _codes(first)
