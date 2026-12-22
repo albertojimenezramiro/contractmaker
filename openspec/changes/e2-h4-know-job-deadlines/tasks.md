@@ -85,7 +85,9 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
     los commits con el ámbito `E2-H4.T2`:
     - P-1: en verde en local; la integración continua se mira tras el push.
     - P-2: `tests/domain/test_test_citations.py` pasa.
-    - P-3: la revisión adversarial va después de esta tarea, con su informe en `reports/`.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-22-adversarial-review-E2-H4.T2.md`. AR-1 está corregido (`0a90bf0`) y
+      AR-2 decidido y escrito en la spec (`c4f8731`); con ellos, 865 tests en `./tests.sh`.
     - P-4: cada tarea con commit tiene el suyo (2.1 `30b0ce3`, 2.2 `1be9c7d`, 2.3 `8068617`, 2.4
       `70e90d2`).
     - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: no entra ningún término nuevo.
