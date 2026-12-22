@@ -269,6 +269,19 @@ def test_an_amount_that_does_not_fit_gives_an_invalid_quantity_and_not_an_invali
     rule: Callable[[Decimal], Decimal],
 ) -> None:
     """RF-17, RNF-3: a base with so many digits that its VAT or its deposit cannot keep the cents is rejected with the
-    error the designer reads, and neither of the two rules rounds a number twice."""
+    error the designer reads, and not with the one of the arithmetic."""
     with pytest.raises(InvalidQuantityError):
         rule(Decimal("9" * 27 + ".99"))
+
+
+@pytest.mark.parametrize(
+    ("rule", "base"),
+    [(vat, "9" * 25 + ".99"), (deposit, "9" * 26 + ".99")],
+)
+def test_an_amount_whose_product_would_be_rounded_twice_is_rejected(
+    rule: Callable[[Decimal], Decimal], base: str
+) -> None:
+    """RF-17, RNF-3, ADR-0012: the base fits with its cents, but its product by the rate has 29 digits, one more than a
+    Decimal keeps, so rounding it to the cent would round twice: it is rejected and not rounded in silence."""
+    with pytest.raises(InvalidQuantityError):
+        rule(Decimal(base))
