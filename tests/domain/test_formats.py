@@ -177,6 +177,8 @@ def test_a_rate_is_written_as_an_amount_per_hour(rate: str, text: str) -> None:
     [
         ("1", "1 hora"),
         ("1.00", "1 hora"),
+        ("0.5", "0,5 horas"),
+        ("1.5", "1,5 horas"),
         ("33.2", "33,2 horas"),
         ("26.85", "26,85 horas"),
         ("33.0", "33 horas"),
