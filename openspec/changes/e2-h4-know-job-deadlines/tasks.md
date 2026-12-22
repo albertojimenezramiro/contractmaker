@@ -70,7 +70,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   contrato 20240024», «Los plazos cuadran con el contrato 20230023» y «Un encargo sin horas
   tiene los plazos a cero», con los encargos de prueba de E2-H3. Se verifica con esos tests
   en verde.
-- [ ] 2.3 Poner `JobDeadlines` en `JobPage`, detrás de `JobAmounts` (design, decisión 2), y
+- [x] 2.3 Poner `JobDeadlines` en `JobPage`, detrás de `JobAmounts` (design, decisión 2), y
   añadir `JobDeadlines` a la tabla de componentes del dominio de `docs/interfaz.md`, con la
   aprobación del usuario (C-UI-5). Tests en `tests/ui` con el scenario «El total de horas y
   los plazos solo se leen» (`estimates`): en el bloque no hay ningún campo. Se verifica con
