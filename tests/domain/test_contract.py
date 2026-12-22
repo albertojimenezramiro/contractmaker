@@ -1,9 +1,22 @@
 """What a job puts in its contract."""
 
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
 import pytest
 
-from contractmaker.domain.contract import contract_file_name
+from contractmaker.domain.calculation import contract_date
+from contractmaker.domain.contract import (
+    Contract,
+    ContractDeliverable,
+    ContractNotReadyError,
+    ContractObstacle,
+    ObstacleReason,
+    contract_file_name,
+)
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.job import JobLockedError
+from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, SOME_PDF, reference_job
 
 NUMBER = ContractNumber(2026, 31)
 
@@ -46,3 +59,87 @@ def test_a_name_of_exactly_255_bytes_is_not_cut() -> None:
     client_name = "a" * (255 - len("20260031 - .pdf"))
 
     assert contract_file_name(NUMBER, client_name) == f"20260031 - {client_name}.pdf"
+
+
+def test_the_contract_has_the_data_of_the_job() -> None:
+    """RF-24, RF-29: the data of the reference job, with its amounts and deadlines already calculated."""
+    job = reference_job()
+
+    contract = job.contract(date(2027, 2, 1))
+
+    assert contract == Contract(
+        number=NUMBER,
+        client_name="Interiorismos García",
+        project_name="Reforma para baño estrecho",
+        contract_date=date(2027, 2, 1),
+        valid_until=date(2027, 3, 3),
+        start_date=date(2027, 2, 5),
+        total=Decimal("448.18"),
+        deposit=Decimal("224.09"),
+        final_payment=Decimal("224.09"),
+        turnaround_days=5,
+        revision_days=10,
+        deliverables=tuple(ContractDeliverable(each.description, "") for each in job.deliverables),
+        required_documents=(FLOOR_PLAN.description, ELEVATION_PLAN.description),
+    )
+    assert contract.file_name == "20260031 - Interiorismos García.pdf"
+
+
+def test_the_deliverables_go_in_their_order_with_their_notes() -> None:
+    """RF-25, RF-9: one per deliverable, in the order in which they were added."""
+    job = reference_job()
+    first, second, third = job.deliverables
+    job.set_deliverable_note(second, "Vista de zona de baño")
+    job.set_deliverable_note(third, "Vista de zona privada")
+
+    deliverables = job.contract(date(2027, 2, 1)).deliverables
+
+    assert deliverables == (
+        ContractDeliverable(first.description, ""),
+        ContractDeliverable(second.description, "Vista de zona de baño"),
+        ContractDeliverable(third.description, "Vista de zona privada"),
+    )
+
+
+def test_the_documentation_goes_in_the_order_of_the_catalog() -> None:
+    """RF-26, RF-12: whatever the order in which it was added."""
+    job = reference_job()
+    job.remove_required_document(FLOOR_PLAN.description)
+    job.add_required_document(FLOOR_PLAN)
+
+    contract = job.contract(date(2027, 2, 1))
+
+    assert contract.required_documents == (FLOOR_PLAN.description, ELEVATION_PLAN.description)
+
+
+def test_the_contract_date_is_that_of_spain() -> None:
+    """RF-29: at 00:30 of the 2nd in Spain, the contract is of the 2nd and holds until 30 days later."""
+    day = contract_date(datetime(2027, 2, 1, 23, 30, tzinfo=UTC))
+
+    contract = reference_job().contract(day)
+
+    assert (contract.contract_date, contract.valid_until) == (date(2027, 2, 2), date(2027, 3, 4))
+
+
+def test_an_incomplete_job_has_no_contract() -> None:
+    """RF-22: the error says everything that is missing."""
+    job = reference_job()
+    job.set_client_name("")
+    job.set_project_name("")
+
+    with pytest.raises(ContractNotReadyError) as error:
+        job.contract(date(2027, 2, 1))
+
+    assert error.value.obstacles == (
+        ContractObstacle(ObstacleReason.MISSING_CLIENT),
+        ContractObstacle(ObstacleReason.MISSING_PROJECT),
+    )
+
+
+def test_a_locked_job_has_no_new_contract() -> None:
+    """RF-40: its PDF cannot be generated again."""
+    job = reference_job()
+    job.mark_pdf_generated(SOME_PDF)
+
+    with pytest.raises(JobLockedError):
+        job.contract(date(2027, 2, 1))

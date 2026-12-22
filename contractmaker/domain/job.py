@@ -10,9 +10,17 @@ from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, 
 from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
+from contractmaker.domain.calculation import valid_until as valid_until_of
 from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
-from contractmaker.domain.contract import ContractObstacle, GeneratedPdf, ObstacleReason
+from contractmaker.domain.contract import (
+    Contract,
+    ContractDeliverable,
+    ContractNotReadyError,
+    ContractObstacle,
+    GeneratedPdf,
+    ObstacleReason,
+)
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -331,6 +339,29 @@ class Job:
         if not self._required_documents:
             obstacles.append(ContractObstacle(ObstacleReason.MISSING_DOCUMENTS))
         return tuple(obstacles)
+
+    def contract(self, contract_date: date) -> Contract:
+        """What its contract of that date says. Raises JobLockedError if it already has its PDF, and
+        ContractNotReadyError if anything keeps it from being generated."""
+        self._check_unlocked()
+        obstacles = self.contract_obstacles(contract_date)
+        if obstacles:
+            raise ContractNotReadyError(obstacles)
+        return Contract(
+            number=self._contract_number,
+            client_name=self._client_name,
+            project_name=self._project_name,
+            contract_date=contract_date,
+            valid_until=valid_until_of(contract_date),
+            start_date=self._start_date,
+            total=self.total(),
+            deposit=self.deposit(),
+            final_payment=self.final_payment(),
+            turnaround_days=self.turnaround_days(),
+            revision_days=self.revision_days(),
+            deliverables=tuple(ContractDeliverable(each.description, each.note) for each in self._deliverables),
+            required_documents=tuple(each.description for each in self.required_documents),
+        )
 
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()

@@ -22,7 +22,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   (RF-22): cada fila de CA-13, varias a la vez y en orden, un entregable con órdenes a 0 horas y otro
   sin órdenes, uno con horas solo en una orden a 0 €/h, que sí vale, y CA-14 con el 31/01 y el
   01/02/2027. Se verifica con `./tests.sh` en verde.
-- [ ] 1.4 Añadir `Contract` y `Job.contract`, con `ContractNotReadyError`. Tests en
+- [x] 1.4 Añadir `Contract` y `Job.contract`, con `ContractNotReadyError`. Tests en
   `tests/domain/test_contract.py` (RF-24, RF-25, RF-26, RF-29): los datos de CA-1 con el encargo de
   referencia, que se añade a `tests/reference_jobs.py`; los entregables en su orden con su nota; la
   documentación en el orden del catálogo; CA-6, con la fecha que da `contract_date` a las 00:30 de

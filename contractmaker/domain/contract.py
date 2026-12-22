@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
@@ -54,3 +55,44 @@ class ContractObstacle:
     reason: ObstacleReason
     # The one without hours, only for MISSING_HOURS.
     deliverable: Deliverable | None = None
+
+
+class ContractNotReadyError(Exception):
+    """The job lacks something its contract needs. The interface says what, from the obstacles."""
+
+    def __init__(self, obstacles: tuple[ContractObstacle, ...]) -> None:
+        super().__init__(obstacles)
+        self.obstacles = obstacles
+
+
+@dataclass(frozen=True)
+class ContractDeliverable:
+    """A deliverable as its contract says it (RF-25)."""
+
+    description: str
+    note: str
+
+
+@dataclass(frozen=True)
+class Contract:
+    """Everything the PDF says of a job, already calculated. They are data, not texts: the template gives them their
+    format."""
+
+    number: ContractNumber
+    client_name: str
+    project_name: str
+    contract_date: date
+    valid_until: date
+    start_date: date
+    total: Decimal
+    deposit: Decimal
+    final_payment: Decimal
+    turnaround_days: int
+    revision_days: int
+    deliverables: tuple[ContractDeliverable, ...]
+    # The descriptions of the documents, in the order of the catalog.
+    required_documents: tuple[str, ...]
+
+    @property
+    def file_name(self) -> str:
+        return contract_file_name(self.number, self.client_name)
