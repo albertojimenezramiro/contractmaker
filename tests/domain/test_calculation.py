@@ -1,6 +1,7 @@
 """Calculation rules of the domain: rounding, quantities and contract date (ADR-0012)."""
 
 import threading
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal, FloatOperation
 
@@ -12,10 +13,12 @@ from contractmaker.domain.calculation import (
     VAT_RATE,
     InvalidQuantityError,
     contract_date,
+    deposit,
     job_total,
     round_to_cent,
     sum_amounts,
     validate_quantity,
+    vat,
     work_order_amount,
 )
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
@@ -227,3 +230,46 @@ def test_a_sum_that_would_lose_a_cent_is_rejected_even_with_negative_amounts() -
 
     with pytest.raises(InvalidQuantityError, match="demasiado grande"):
         sum_amounts(amounts)
+
+
+@pytest.mark.parametrize(
+    ("base", "expected"),
+    [
+        ("370.40", "77.78"),  # 77,784: the contract 20240024
+        ("102.50", "21.53"),  # 21,525: half a cent goes up; to even it would be 21,52
+        ("455.70", "95.70"),  # 95,697: the contract 20230023
+        ("0.00", "0.00"),
+    ],
+)
+def test_vat_is_21_percent_rounded_to_the_cent_with_half_a_cent_going_up(base: str, expected: str) -> None:
+    """RF-17, RNF-3, ADR-0012: the VAT of a base is exact and keeps its cents, whatever they are."""
+    result = vat(Decimal(base))
+    assert isinstance(result, Decimal)
+    assert str(result) == expected
+
+
+@pytest.mark.parametrize(
+    ("total", "expected"),
+    [
+        ("448.18", "224.09"),  # the contract 20240024
+        ("124.03", "62.02"),  # 62,015 goes up
+        ("0.01", "0.01"),  # 0,005 goes up
+        ("0.05", "0.03"),  # 0,025 goes up; to even it would be 0,02
+        ("0.00", "0.00"),
+    ],
+)
+def test_deposit_is_half_the_total_rounded_to_the_cent_with_half_a_cent_going_up(total: str, expected: str) -> None:
+    """RF-17, RNF-3, ADR-0012: the deposit is exact and keeps its cents, and half a cent goes up and not to even."""
+    result = deposit(Decimal(total))
+    assert isinstance(result, Decimal)
+    assert str(result) == expected
+
+
+@pytest.mark.parametrize("rule", [vat, deposit])
+def test_an_amount_that_does_not_fit_gives_an_invalid_quantity_and_not_an_invalid_operation(
+    rule: Callable[[Decimal], Decimal],
+) -> None:
+    """RF-17, RNF-3: a base with so many digits that its VAT or its deposit cannot keep the cents is rejected with the
+    error the designer reads, and neither of the two rules rounds a number twice."""
+    with pytest.raises(InvalidQuantityError):
+        rule(Decimal("9" * 27 + ".99"))

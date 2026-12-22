@@ -13,7 +13,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 
 ## 1. E2-H3.T1 · Los importes del encargo
 
-- [ ] 1.1 Añadir a `calculation.py` las reglas `vat(base)` y `deposit(total)`, que redondean
+- [x] 1.1 Añadir a `calculation.py` las reglas `vat(base)` y `deposit(total)`, que redondean
   al céntimo con el medio céntimo hacia arriba y dan `InvalidQuantityError` si el importe no
   cabe (design, decisión 1). Tests en `tests/domain/test_calculation.py` con los scenarios
   de `calculations` «IVA del contrato 20240024», «IVA con el medio céntimo», «IVA del

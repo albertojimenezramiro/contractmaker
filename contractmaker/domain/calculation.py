@@ -53,10 +53,30 @@ def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
     Raises InvalidQuantityError if the amount cannot be calculated exactly: the product has more digits than a Decimal
     keeps, so rounding it would round twice, or the rounded amount does not fit with its cents.
     """
+    return _rounded_product(hours, rate)
+
+
+def vat(base: Decimal) -> Decimal:
+    """VAT of a base: its VAT_RATE, rounded to the cent (RF-17).
+
+    Raises InvalidQuantityError if the VAT cannot be calculated exactly, like work_order_amount.
+    """
+    return _rounded_product(base, VAT_RATE)
+
+
+def deposit(total: Decimal) -> Decimal:
+    """Deposit of a total: its DEPOSIT_RATE, rounded to the cent (RF-17). What is left to pay is the total minus it.
+
+    Raises InvalidQuantityError if the deposit cannot be calculated exactly, like work_order_amount.
+    """
+    return _rounded_product(total, DEPOSIT_RATE)
+
+
+def _rounded_product(factor: Decimal, other: Decimal) -> Decimal:
     with localcontext() as context:
         context.traps[Inexact] = True
         try:
-            product = hours * rate
+            product = factor * other
         except Inexact:
             raise InvalidQuantityError(_TOO_BIG) from None
     return _fit_to_cent(product)
