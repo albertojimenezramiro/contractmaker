@@ -125,7 +125,7 @@ class WorkOrderPicker(ui.element):
     """The work orders of the catalog grouped in their categories, and the button that adds the chosen one (RF-14).
 
     Choosing adds nothing: `on_add` gets the chosen work order when the button is pressed, and then nothing stays
-    chosen. The headers of the categories and the work orders in `taken`, those the deliverable has, cannot be chosen:
+    chosen and the focus goes back to the list. The headers of the categories and the work orders in `taken`, those the deliverable has, cannot be chosen:
     see set_taken().
 
     States (in the state catalog): "sin elegir", "orden elegida".
@@ -181,6 +181,8 @@ class WorkOrderPicker(ui.element):
             return
         self._on_add(work_order)
         self._select.value = None
+        # The button is disabled now and would lose the focus: it goes back to the list, to add another one.
+        self._select.run_method("focus")
 
 
 class DeliverableEstimate(ui.element):

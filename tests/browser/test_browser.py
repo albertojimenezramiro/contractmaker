@@ -305,3 +305,31 @@ def test_the_open_list_of_work_orders_does_not_make_the_page_scroll_sideways(
     assert box is not None
     assert box["x"] >= 0, f"the list goes out of the window: {box}"
     assert box["x"] + box["width"] <= widths[1], f"the list goes out of the window: {box}"
+
+
+def test_work_orders_are_added_with_the_keyboard_one_after_another(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-14, RNF-5, C-UI-6: after adding, the focus is back in the list of work orders of the same deliverable, though
+    the button is disabled again, so that the next one is chosen without going through the page."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    field = page.get_by_role("combobox", name="Orden de trabajo").first
+    button = page.get_by_role("button", name="Añadir orden").first
+    field.focus()
+
+    for added in (1, 2):
+        page.keyboard.press("ArrowDown")
+        expect(page.get_by_role("option", name="100 · Misc", exact=True)).to_be_visible()
+        page.keyboard.press("ArrowDown")
+        expect(page.locator(".q-menu .q-manual-focusable--focused")).to_have_count(1)
+        page.keyboard.press("Enter")
+        expect(button).to_be_enabled()
+        page.keyboard.press("Tab")
+        expect(button).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(field).to_be_focused()
+        expect(button).to_be_disabled()
+        page.wait_for_timeout(500)
+        assert len(_stored(data_dir).deliverables[0].estimate_lines) == added

@@ -121,7 +121,7 @@ que cambien ficheros.
   `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6, y con el teclado solo, elegir y añadir
   una orden; con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`,
   `DeliverableList` y `JobPage`.
-  - Comprobado el 22/12/2026, con 758 tests en `./tests.sh`, 12 en `./tests-browser.sh` y todos los commits con
+  - Comprobado el 22/12/2026, con 758 tests en `./tests.sh`, 13 en `./tests-browser.sh` y todos los commits con
     el ámbito `E2-H2.T3`:
     - A mano (guiado con un script de un solo uso), con `./start.sh` y Google Chrome 156 sin interfaz a
       1366 × 768: CA-1, la 130-100, la 130-102 y la 150-102 dan 2,20, 4,40 y 15,40 € y el entregable pasa de
@@ -146,7 +146,7 @@ que cambien ficheros.
       `test_job_page.py`. C-UI-3: el test de `tests/browser` con el desplegable abierto. C-UI-4: ningún color
       literal. C-UI-5: los estados están en el catálogo; la guía de interfaz, pendiente de la aprobación del
       usuario (tarea 3.1). C-UI-6: lista de revisión manual pasada sobre esos estados. Al añadir con el teclado,
-      el foco se pierde, porque el botón se deshabilita al vaciarse la elección.
+      el foco vuelve al desplegable (test en `tests/browser`).
 
 ## 4. E2-H2.T4 · Quitar una orden en la página
 
