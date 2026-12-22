@@ -201,6 +201,17 @@ def test_the_text_is_that_of_the_current_template_with_the_data_of_the_job() -> 
     assert not [block for block in blocks if "<" in block]
 
 
+def test_the_deposit_and_the_final_payment_go_each_in_its_place() -> None:
+    """RF-24: with a total of an odd number of cents the two payments differ, and neither can take the other's place."""
+    job = reference_job()
+    job.set_hours(job.deliverables[0], "140-100", Decimal("1.01"))
+
+    text = " ".join(_blocks(job.contract(date(2027, 2, 1))))
+
+    assert "- Anticipo: Con un importe de 224,23 €" in text
+    assert "Se abonará el importe restante de 224,22 €" in text
+
+
 def test_each_deliverable_goes_with_its_description_and_its_note_in_its_order() -> None:
     """RF-25: one item per deliverable, and the note at the end of the ones that have it."""
     contract = replace(
