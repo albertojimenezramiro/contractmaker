@@ -2180,6 +2180,33 @@ async def test_a_field_left_as_it_was_shows_the_hours_written_in_another_tab(
     assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
 
 
+@pytest.mark.parametrize("action", ["adding a work order", "writing hours"])
+async def test_a_deliverable_removal_not_saved_in_another_tab_is_told_when_it_is_changed_here(
+    user: User,
+    create_user: Callable[[], User],
+    data_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    action: str,
+) -> None:
+    """RF-11, RF-14, RNF-7, ADR-0016: the first tab removes a deliverable and it cannot be saved. The second changes it:
+    its block goes there too, so it has to be told as well, and no deleted element is used."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove(user, 0)
+
+        if action == "adding a work order":
+            _add_work_order(other, 0, "150-102")
+        else:
+            _write_hours(other, 0, "140-110", "8")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+    assert len(_shown_estimates(other)) == 1
+    assert "has been deleted" not in caplog.text
+
+
 async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:

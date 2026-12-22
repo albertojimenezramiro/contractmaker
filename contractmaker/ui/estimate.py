@@ -188,6 +188,9 @@ class WorkOrderPicker(ui.element):
         if work_order is None:
             return
         self._on_add(work_order)
+        # Adding may take the whole deliverable off the page, if another tab had removed it.
+        if self.is_deleted:
+            return
         self._select.value = None
         # The button is disabled now and would lose the focus: it goes back to the list, to add another one.
         self._select.run_method("focus")
@@ -272,7 +275,9 @@ class DeliverableEstimate(ui.element):
         try:
             self._job.add_work_order(self._deliverable, work_order)
         except UnknownDeliverableError:
+            # Removed in another tab: saved all the same, in case that tab could not.
             self._on_job_changed()
+            self._saver.save()
             return
         except DuplicateWorkOrderError:
             # Added in another tab: the page is brought up to date, and saved all the same, in case that tab could not.
@@ -285,7 +290,9 @@ class DeliverableEstimate(ui.element):
         try:
             self._job.set_hours(self._deliverable, code, hours)
         except UnknownDeliverableError:
+            # Removed in another tab: saved all the same, in case that tab could not.
             self._on_job_changed()
+            self._saver.save()
             return None
         # Other rows too: another tab may have written their hours, which the amount of the deliverable counts.
         self.refresh()
