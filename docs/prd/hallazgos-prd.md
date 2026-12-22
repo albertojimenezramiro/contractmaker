@@ -1284,3 +1284,62 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   cada medición apunta quién escribió la petición y que, si el umbral objetivo solo se
   alcanza con las peticiones del diseñador, M-1 se trata como si cayera entre los
   umbrales. `mediciones-metricas.md` ya apunta el autor y no cambia.
+
+## Reglas nuevas de las historias de E3 22/12/2026
+
+### H-65 — Con un dato no válido en pantalla no se genera el PDF
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H1.
+- **Qué regla:** si en la página del encargo hay un dato no válido sin corregir, como una
+  fecha de comienzo «31/02/2027» o unas horas «1,234», el PDF no se genera y se indica qué
+  dato hay que corregir. Sin esta regla, el contrato saldría con el valor anterior, que es
+  el que conserva el encargo, y no con lo que el diseñador ve en pantalla.
+- **Dónde:** E3-H1, CA-15. Vale también al volver a generar (E5) y para los datos que se
+  escriben a mano en E4 y E6.
+- **Propuesta:** añadir a RF-22 que no se genera el PDF mientras haya en pantalla un dato
+  no válido, y que se indica cuál es.
+
+### H-66 — Qué caracteres se sustituyen en el nombre del PDF y qué pasa si no cabe
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H1.
+- **Qué regla:** en el nombre del fichero se sustituyen por «-» los caracteres
+  `/ \ : * ? " < > |`, que no valen en Linux o en Windows, porque el PDF se envía a clientes
+  que pueden usar cualquiera de los dos. Si el nombre no cabe en los 255 bytes que admite
+  el sistema, se recorta el cliente. En el contrato, el cliente sale entero.
+- **Dónde:** E3-H1, CA-11. Se nota también en E5, que sustituye o borra el PDF anterior
+  por su nombre.
+- **Propuesta:** decir en RF-23 cuáles son esos caracteres y que el cliente se recorta en
+  el nombre del fichero si no cabe.
+
+### H-67 — Un plazo de un solo día se escribe en singular
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H1.
+- **Qué regla:** con un plazo de un día, el contrato dice «1 día laborable, que empezará a
+  contar», en lugar de «1 días laborables, que empezarán a contar», que es lo que daría la
+  plantilla.
+- **Dónde:** E3-H1, CA-8. Se nota también en E4, donde el plazo de realización de un
+  encargo urgente se escribe a mano.
+- **Propuesta:** añadir a RF-24 que el texto fijo concuerda con el número de días de cada
+  plazo.
+
+### H-68 — Cabeceras, títulos y separación de la nota en el presupuesto del contrato
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H2.
+- **Qué regla:** la tabla del presupuesto lleva las cabeceras «Concepto» e «Importe», y
+  sus tres importes se titulan «Subtotal», «IVA (21 %)» y «Total», como en la página del
+  encargo. En cada línea, un punto separa el nombre corto de la nota: «Perspectiva peatonal
+  interior. Vista de zona de baño».
+- **Dónde:** E3-H2, CA-1 y CA-2. Se nota también en E4, que añade a la misma tabla la línea
+  «Recargo por urgencia (50 %)».
+- **Propuesta:** añadir a RF-28 esas cabeceras, esos títulos y esa separación, junto a los
+  títulos que ya fija.
+
+### H-69 — El apartado «Conformidad» no se parte entre dos páginas
+
+- **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H3.
+- **Qué regla:** el título «Conformidad», su texto, la firma del diseñador y los nombres del
+  cliente y del diseñador van siempre en la misma página. RNF-4 enumera los defectos de
+  maquetación que se cuentan, y este no está: la revisión visual no lo contaría.
+- **Dónde:** E3-H3, CA-7. Se nota también en los contratos de E4, E5 y E6.
+- **Propuesta:** añadir a la métrica de RNF-4 el apartado «Conformidad» partido entre dos
+  páginas.
