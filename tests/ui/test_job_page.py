@@ -26,10 +26,12 @@ from contractmaker.ui.estimate import (
     EstimateLineRow,
     WorkOrderPicker,
 )
+from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from tests.reference_jobs import job_20240024
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -1588,6 +1590,44 @@ async def test_hours_whose_amount_cannot_be_calculated_show_an_error_and_change_
     assert dict(_stored_lines(data_dir)[0])["140-100"] == Decimal(8)
 
 
+async def test_hours_whose_job_total_cannot_be_calculated_show_an_error_and_the_list_still_opens(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-17, RNF-3, RNF-10: a 4 followed by 24 zeros makes an amount at 22,00 €/h that fits, but not the total
+    of the job with the VAT: an error in the field, the work order keeps its 8 hours, and the list shows the total."""
+    _store(data_dir, _deliverable_with_hours({"140-100": "8"}))
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 0, "140-100", "4" + "0" * 24)
+
+    field = _hours_fields(user, 0)["140-100"]
+    assert (field.props["error"], field.props["error-message"]) == (True, HOURS_TOO_BIG)
+    assert _row(user, 0, "140-100")[4] == "176,00 €"
+    assert dict(_stored_lines(data_dir)[0])["140-100"] == Decimal(8)
+    await user.open("/")
+    [job_list] = user.find(JobList).elements
+    [table] = [element for element in job_list if isinstance(element, ui.table)]
+    assert [row["total"] for row in table.rows] == ["212,96 €"]
+
+
+async def test_hours_with_which_two_deliverables_do_not_fit_together_show_an_error_and_change_nothing(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-17, RNF-3, RNF-10: each deliverable of 7·10^25 € fits, but the subtotal of both would not: an error in
+    the field of the second, which stays without hours, also when the job is opened again."""
+    job = _deliverable_with_hours({"140-110": "1" + "0" * 25})
+    job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 1, "140-110", "1" + "0" * 25)
+
+    field = _hours_fields(user, 1)["140-110"]
+    assert (field.props["error"], field.props["error-message"]) == (True, HOURS_TOO_BIG)
+    assert _row(user, 1, "140-110")[4] == "0,00 €"
+    assert dict(_stored_lines(data_dir)[1])["140-110"] == Decimal(0)
+
+
 @pytest.mark.parametrize("text", ["", "   ", "0", "0,00"])
 async def test_clearing_the_hours_or_writing_zero_leaves_the_work_order_without_hours(
     user: User, data_dir: Path, text: str
@@ -2460,3 +2500,140 @@ async def test_adding_a_work_order_moves_it_in_the_other_deliverables_that_have_
     assert _codes(first)[2:5] == ["140-102", "150-102", "140-103"]
     assert _row(user, 0, "150-102")[2] == "0,7"
     assert [code for code, _ in _stored_lines(data_dir)[0]] == _codes(first)
+
+
+def _amounts(user: User) -> list[str]:
+    """Subtotal, VAT, total, deposit and final payment of the job, as the page shows them."""
+    [block] = user.find(JobAmounts).elements
+    # The title, and then each label with its amount.
+    return _texts(block)[2::2]
+
+
+AMOUNTS_20240024 = ["370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,09 €"]
+# With 7 hours instead of 8 in the 140-110 of the second deliverable.
+AMOUNTS_WITH_AN_HOUR_LESS = ["363,40 €", "76,31 €", "439,71 €", "219,86 €", "219,85 €"]
+
+
+async def test_changing_some_hours_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-5, RNF-7: CA-5 of E2-H3, without loading the page again."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    assert _amounts(user) == AMOUNTS_20240024
+
+    _write_hours(user, 1, "140-110", "7")
+
+    assert _amounts(user) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_removing_a_deliverable_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RF-11, RNF-7: CA-4 of E2-H3, once the removal is confirmed."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove(user, 2)
+    await user.should_see(kind=ConfirmDialog)
+    _answer(user, "Quitar")
+
+    await user.should_see("335,17 €")
+    assert _amounts(user) == ["277,00 €", "58,17 €", "335,17 €", "167,59 €", "167,58 €"]
+
+
+async def test_the_amounts_of_the_job_show_a_change_that_could_not_be_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-17, RNF-7: the hours are in the job although they are not on disk, and the amounts of the job count them."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    refused = _refuse_to_save(monkeypatch)
+
+    _write_hours(user, 1, "140-110", "7")
+
+    assert refused
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _amounts(user) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_bringing_the_amounts_up_to_date_keeps_what_is_being_written(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-7: the hours written and not taken yet are still in their field after removing a deliverable."""
+    job = job_20240024()
+    job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-100"]
+    field.value = "3"
+
+    _remove(user, 3)
+
+    assert _hours_fields(user, 0)["140-100"] is field
+    assert field.value == "3"
+    assert _amounts(user) == AMOUNTS_20240024
+
+
+async def test_removing_a_work_order_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RF-42, RNF-7: CA-10 of E2-H3, the 140-109 with 0,2 hours of the second deliverable."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove_work_order(user, 1, "140-109")
+
+    assert _amounts(user) == ["366,00 €", "76,86 €", "442,86 €", "221,43 €", "221,43 €"]
+
+
+async def test_the_amounts_brought_up_to_date_count_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-17, RNF-7, ADR-0016: the second tab removes a work order after the first has changed some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+
+    _remove_work_order(other, 1, "140-109")
+
+    assert _amounts(other) == ["359,00 €", "75,39 €", "434,39 €", "217,20 €", "217,19 €"]
+
+
+async def test_leaving_a_field_unchanged_shows_the_amounts_with_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-17, RNF-7, ADR-0016: the second tab shows the new hours and amount of the deliverable, and the amounts of the
+    job agree with them."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+    assert _amounts(other) == AMOUNTS_20240024
+
+    _leave_hours(other, 1, "140-100")
+
+    assert _total(other, 1) == "110,60 €"
+    assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+@pytest.mark.parametrize("label", ["Cliente", "Fecha de comienzo"])
+async def test_leaving_a_datum_of_the_job_unchanged_shows_the_amounts_with_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path, label: str
+) -> None:
+    """RF-17, RNF-7, ADR-0016, E2-H3.T3 AR-2: any field left unchanged brings the amounts up to date, not only that of
+    some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+
+    _leave(other, label)
+
+    assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_the_amounts_of_a_large_job_are_brought_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-5: CA-9 of E2-H3, with 10 deliverables of 12 work orders with 1,50 hours each. The time is measured
+    by hand (docs/prd/mediciones-rnf.md)."""
+    job = _job_with_deliverables(10)
+    for deliverable in job.deliverables:
+        for line in deliverable.estimate_lines:
+            job.set_hours(deliverable, line.work_order.code, Decimal("1.5"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert _amounts(user)[2] == "4.120,05 €"
+
+    _write_hours(user, 9, "140-100", "2,5")
+
+    assert _amounts(user) == ["3.427,00 €", "719,67 €", "4.146,67 €", "2.073,34 €", "2.073,33 €"]

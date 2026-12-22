@@ -143,6 +143,7 @@ con su texto.
 | `WorkOrderPicker` | `ui/estimate.py` | sin elegir, orden elegida |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
+| `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 
 ### Botones
 
@@ -173,6 +174,10 @@ la interfaz lo llama.
     escrito y se reintenta al salir de cualquier campo. El aviso es uno por página, va
     debajo de la cabecera y sigue a la vista al desplazarse. Se queda hasta que un
     guardado vaya bien, venga de la parte de la página que venga.
+  - Lo que la página calcula de todo el encargo, como sus importes, se pone al día cuando
+    la página guarda, vaya bien o mal el guardado, y al salir de un campo sin cambiarlo.
+    Cambia solo el texto, sin volver a pintar el bloque. El componente se apunta con
+    `JobSaver.on_save`.
   - Elegir un día en el calendario no hace salir del campo de la fecha, así que la fecha se
     comprueba y se guarda al elegirla.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un

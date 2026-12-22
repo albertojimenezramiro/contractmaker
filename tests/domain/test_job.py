@@ -25,6 +25,7 @@ from contractmaker.domain.job import (
     UnknownRequiredDocumentError,
     UnknownWorkOrderError,
 )
+from tests.reference_jobs import WORK_ORDERS, job_20230023, job_20240024
 
 CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1)
 INTERIOR = DeliverableType(
@@ -686,6 +687,38 @@ def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() ->
     assert str(added.amount()) == "70000000000000000000000000.00"
 
 
+def test_hours_that_make_the_total_of_the_job_not_fit_are_rejected() -> None:
+    """RF-14, RF-17, RNF-3: 4·10^24 hours at 22,00 €/h make 88·10^24 €, which fits, but not with the VAT added, so the
+    job could not be priced: they are rejected, the work order keeps its hours and the job its price; hours that
+    still fit are accepted."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-100", Decimal("8"))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", Decimal("4" + "0" * 24))
+
+    assert _hours(added)["140-100"] == Decimal("8")
+    assert str(job.total()) == "212.96"
+    job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
+    assert str(job.total()) == "79860000000000000000000000.00"
+
+
+def test_hours_that_make_the_subtotal_of_the_job_not_fit_are_rejected() -> None:
+    """RF-14, RF-17, RNF-3: each of two deliverables of 7·10^25 € fits, but the subtotal of the job would not, so the
+    hours of the second are rejected, it stays without hours and the job can still be priced."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    job.set_hours(first, "140-110", Decimal("1" + "0" * 25))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(second, "140-110", Decimal("1" + "0" * 25))
+
+    assert _hours(second)["140-110"] == Decimal(0)
+    assert str(job.subtotal()) == "70000000000000000000000000.00"
+    assert job.deposit() + job.final_payment() == job.total()
+
+
 def _in_catalog(*codes_and_positions: tuple[str, int]) -> DeliverableType:
     work_orders = tuple(
         WorkOrder(code, f"Orden {code}", Decimal("22.00"), position) for code, position in codes_and_positions
@@ -785,6 +818,92 @@ def test_the_same_work_order_can_be_in_two_deliverables_of_the_job() -> None:
     job = Job(ContractNumber(2026, 31), deliverables=[first, second])
 
     assert [str(each.amount()) for each in job.deliverables] == ["56.00", "7.00"]
+
+
+def _prices(job: Job) -> list[str]:
+    """Subtotal, VAT, total, deposit and final payment of a job, as the designer reads them."""
+    return [str(each) for each in (job.subtotal(), job.vat(), job.total(), job.deposit(), job.final_payment())]
+
+
+def _job_of_102_50() -> Job:
+    """A job with one deliverable of 4,5 h at 22 €/h and 0,5 h at 7 €/h: 102,50 €."""
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(
+        DeliverableType("Perspectiva baño 4K", "Perspectiva baño 4K", (WORK_ORDERS["140-100"], WORK_ORDERS["140-110"]))
+    )
+    job.set_hours(deliverable, "140-100", Decimal("4.5"))
+    job.set_hours(deliverable, "140-110", Decimal("0.5"))
+    return job
+
+
+def test_the_prices_of_the_contract_20240024() -> None:
+    """RF-17, RNF-3, CA-1: 370,40 € of subtotal, 77,78 € of VAT (77,784), 448,18 € of total and two payments of 224,09 €."""
+    assert _prices(job_20240024()) == ["370.40", "77.78", "448.18", "224.09", "224.09"]
+
+
+def test_the_prices_of_the_contract_20230023() -> None:
+    """RF-17, RNF-3, CA-2: 455,70 € of subtotal, 95,70 € of VAT (95,697), 551,40 € of total and two payments of 275,70 €."""
+    assert _prices(job_20230023()) == ["455.70", "95.70", "551.40", "275.70", "275.70"]
+
+
+def test_the_vat_and_the_deposit_of_a_job_round_half_a_cent_up() -> None:
+    """RF-17, RNF-3, CA-3: 102,50 € of subtotal give 21,53 € of VAT (21,525) and 124,03 € of total, whose deposit is
+    62,02 € (62,015) and what is left, 62,01 €."""
+    assert _prices(_job_of_102_50()) == ["102.50", "21.53", "124.03", "62.02", "62.01"]
+
+
+def test_the_prices_follow_the_removal_of_a_deliverable() -> None:
+    """RF-17, CA-4: without the "Perspectiva inodoro 4K" (93,40 €) the subtotal is 277,00 €, and the deposit, 167,59 €,
+    is one cent more than the last payment."""
+    job = job_20240024()
+    job.remove_deliverable(job.deliverables[2])
+    assert _prices(job) == ["277.00", "58.17", "335.17", "167.59", "167.58"]
+
+
+def test_the_prices_follow_a_change_of_hours() -> None:
+    """RF-17, CA-5: the 140-110 of the "Perspectiva baño 4K" from 8 to 7 hours takes 7,00 € off the subtotal."""
+    job = job_20240024()
+    job.set_hours(job.deliverables[1], "140-110", Decimal(7))
+    assert _prices(job) == ["363.40", "76.31", "439.71", "219.86", "219.85"]
+
+
+def test_the_prices_of_a_deliverable_without_a_work_order_with_hours() -> None:
+    """RF-17, CA-10: a "Perspectiva baño 4K" without the 140-109, 0,2 h at 22,00 €/h (4,40 €), lowers the subtotal to
+    366,00 €."""
+    job = job_20240024()
+    bathroom = job.deliverables[1]
+    without_effects = Deliverable(
+        bathroom.short_name,
+        bathroom.description,
+        estimate_lines=[line for line in bathroom.estimate_lines if line.work_order.code != "140-109"],
+    )
+    job = Job(job.contract_number, deliverables=[job.deliverables[0], without_effects, job.deliverables[2]])
+    assert _prices(job) == ["366.00", "76.86", "442.86", "221.43", "221.43"]
+
+
+def test_a_job_without_hours_has_every_price_at_zero() -> None:
+    """RF-17, RNF-3, CA-6: with no deliverable, or with a deliverable without hours, the five amounts are 0,00 €,
+    exact quantities and not floats."""
+    job = Job(ContractNumber(2026, 31))
+    assert _prices(job) == ["0.00"] * 5
+    job.add_deliverable(INTERIOR)
+    assert _prices(job) == ["0.00"] * 5
+    assert all(isinstance(each, Decimal) for each in (job.subtotal(), job.vat(), job.total()))
+    assert all(isinstance(each, Decimal) for each in (job.deposit(), job.final_payment()))
+
+
+@pytest.mark.parametrize("job", [job_20240024(), job_20230023(), _job_of_102_50(), Job(ContractNumber(2026, 31))])
+def test_the_deposit_and_the_final_payment_always_add_up_to_the_total(job: Job) -> None:
+    """RF-17, RNF-3: the two payments are the exact total, with no cent lost or added by the rounding."""
+    assert job.deposit() + job.final_payment() == job.total()
+
+
+def test_the_total_of_a_job_is_not_kept_but_calculated_each_time() -> None:
+    """RF-17, ADR-0014: changing the hours changes every price, with nothing to update."""
+    job = job_20240024()
+    before = job.total()
+    job.set_hours(job.deliverables[1], "140-110", Decimal(7))
+    assert (before, job.total()) == (Decimal("448.18"), Decimal("439.71"))
 
 
 def _lines(deliverable: Deliverable) -> list[str]:

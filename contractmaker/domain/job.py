@@ -6,7 +6,9 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.calculation import sum_amounts, validate_quantity, work_order_amount
+from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, validate_quantity, work_order_amount
+from contractmaker.domain.calculation import deposit as deposit_of
+from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 
@@ -173,6 +175,10 @@ class Deliverable:
         sum_amounts(line.amount() for line in lines)
         self._estimate_lines = lines
 
+    def _restore_lines(self, lines: Iterable[EstimateLine]) -> None:
+        """For its job only: puts back the lines it had, in the order of the catalog."""
+        self._estimate_lines = sorted(lines, key=_catalog_order)
+
     def _set_note(self, note: str) -> None:
         """For its constructor and its job only. The note loses the spaces at its ends, so one made only of spaces is
         empty."""
@@ -252,6 +258,30 @@ class Job:
         first goes first (RF-12)."""
         return tuple(sorted(self._required_documents, key=lambda document: document.catalog_position))
 
+    def subtotal(self) -> Decimal:
+        """The sum of the amounts of its deliverables, each one already rounded to the cent: the sum is not rounded
+        again. It is 0,00 € while it has no deliverables or they have no hours (RF-17)."""
+        return sum_amounts(deliverable.amount() for deliverable in self._deliverables)
+
+    def vat(self) -> Decimal:
+        """The VAT of its subtotal, rounded to the cent (RF-17)."""
+        return vat_of(self.subtotal())
+
+    def total(self) -> Decimal:
+        """Its subtotal plus its VAT, which is not rounded again. Calculated every time and never kept (RF-17,
+        ADR-0014)."""
+        subtotal = self.subtotal()
+        return sum_amounts((subtotal, vat_of(subtotal)))
+
+    def deposit(self) -> Decimal:
+        """The part of its total paid first, rounded to the cent (RF-17)."""
+        return deposit_of(self.total())
+
+    def final_payment(self) -> Decimal:
+        """What is left of its total after the deposit, exact: the two payments always add up to the total (RF-17)."""
+        total = self.total()
+        return sum_amounts((total, -deposit_of(total)))
+
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()
         self._client_name = client_name.strip()
@@ -308,13 +338,21 @@ class Job:
     def set_hours(self, deliverable: Deliverable, code: str, hours: Decimal) -> None:
         """Change the hours of the work order with that code in that deliverable and in no other; 0 leaves it without
         hours. Raises UnknownDeliverableError if the deliverable is not in the job, UnknownWorkOrderError if it does not
-        have that work order, and InvalidQuantityError if the hours are negative, have more than 2 decimals or give an
-        amount, of the work order or of the deliverable, that cannot be calculated."""
+        have that work order, and InvalidQuantityError, changing nothing, if the hours are negative, have more than 2
+        decimals or leave an amount that cannot be calculated: that of the work order, that of the deliverable, or the
+        subtotal, the VAT, the total or the payments of the job, so that a job can always be priced."""
         self._check_unlocked()
         self._check_contains(deliverable)
         deliverable._check_has_work_order(code)
         validate_quantity(hours)
+        previous = deliverable.estimate_lines
         deliverable._set_hours(code, hours)
+        try:
+            # The last of the amounts of the job: it calculates the other four on the way.
+            self.final_payment()
+        except InvalidQuantityError:
+            deliverable._restore_lines(previous)
+            raise
 
     def remove_work_order(self, deliverable: Deliverable, code: str) -> None:
         """Remove the work order with that code, with its hours, from that deliverable and from no other. Raises

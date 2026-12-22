@@ -127,8 +127,8 @@ def test_a_click_on_remove_is_not_lost_when_the_field_being_written_has_hours_th
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:
-    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions and a deliverable
-    with its 12 work orders, each with its "Quitar" inside the window."""
+    """RNF-9, C-UI-3: the list and the longest page of a job, with six notes, the six descriptions, a deliverable with
+    its 12 work orders, each with its "Quitar" inside the window, and the amounts of the job."""
     page = new_page()
     base = start_app(_longest_job())
     for path in ("/", "/encargo/20260031"):
@@ -137,6 +137,7 @@ def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
         widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
         assert widths[0] <= widths[1], f"{path}: scrollWidth {widths[0]} > clientWidth {widths[1]}"
 
+    expect(page.get_by_text("Importes del encargo")).to_be_visible()
     buttons = page.locator(".grid > .contents button")
     expect(buttons).to_have_count(12)
     for button in buttons.all():
@@ -156,7 +157,8 @@ def test_the_amount_of_a_deliverable_is_under_the_column_of_the_amounts_of_its_w
 
     edges = page.evaluate(
         """() => {
-            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            // The last grid with rows of work orders: the amounts of the job have a grid too.
+            const grid = [...document.querySelectorAll(".grid")].filter((each) => each.querySelector(".contents")).at(-1);
             const right = (element) => Math.round(element.getBoundingClientRect().right);
             return {
                 amounts: [...grid.querySelectorAll(":scope > .contents")].map((row) => right(row.children[4])),
@@ -214,7 +216,8 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
     # and would lose the focus and the text when the answer arrives.
     page.keyboard.type("2")
 
-    expect(page.get_by_text("56,00 €")).to_have_count(2)
+    # The amount of the work order, that of the deliverable and the subtotal of the job.
+    expect(page.get_by_text("56,00 €")).to_have_count(3)
     expect(fields.nth(11)).to_be_focused()
     expect(fields.nth(11)).to_have_value("2")
     page.keyboard.press("Tab")
@@ -234,7 +237,8 @@ def test_the_amount_of_a_work_order_is_on_the_line_of_its_field_of_hours(
 
     gaps = page.evaluate(
         """() => {
-            const grid = [...document.querySelectorAll(".grid")].at(-1);
+            // The last grid with rows of work orders: the amounts of the job have a grid too.
+            const grid = [...document.querySelectorAll(".grid")].filter((each) => each.querySelector(".contents")).at(-1);
             const middle = (element) => {
                 const box = element.getBoundingClientRect();
                 return box.top + box.height / 2;
@@ -391,3 +395,24 @@ def test_work_orders_are_added_with_the_keyboard_one_after_another(
         expect(button).to_be_disabled()
         page.wait_for_timeout(500)
         assert len(_stored(data_dir).deliverables[0].estimate_lines) == added
+
+
+def test_the_amounts_of_the_job_are_beside_their_labels_and_below_the_documentation(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-17, RF-21, E2-H3.T2 AR-2: each amount is on the line of its label and to its right, and the block comes after
+    the required documentation, which a test with the User fixture cannot see."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    title = page.get_by_text("Importes del encargo")
+    label = page.get_by_text("Total", exact=True)
+    # The only bold amount of the block is the total.
+    amount = title.locator("xpath=..").locator(".font-bold")
+    expect(amount).to_be_visible()
+
+    boxes = [each.bounding_box() for each in (label, amount, title, page.get_by_role("checkbox").last)]
+    label_box, amount_box, title_box, last_document = [box for box in boxes if box is not None]
+
+    assert abs(label_box["y"] - amount_box["y"]) < 4, "the total is not on the line of its label"
+    assert amount_box["x"] > label_box["x"] + label_box["width"], "the total is not to the right of its label"
+    assert title_box["y"] > last_document["y"] + last_document["height"], "the amounts are not below the documentation"
