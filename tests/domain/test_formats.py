@@ -13,6 +13,8 @@ from contractmaker.domain.formats import (
     format_date,
     format_hours,
     format_rate,
+    format_total_hours,
+    format_working_days,
     parse_date,
     parse_hours,
 )
@@ -168,3 +170,25 @@ def test_written_hours_read_back_the_same(text: str) -> None:
 def test_a_rate_is_written_as_an_amount_per_hour(rate: str, text: str) -> None:
     """RF-16, RNF-10: the rate of a work order is read as "7,00 €/h"."""
     assert format_rate(Decimal(rate)) == text
+
+
+@pytest.mark.parametrize(
+    ("hours", "text"),
+    [
+        ("1", "1 hora"),
+        ("1.00", "1 hora"),
+        ("33.2", "33,2 horas"),
+        ("26.85", "26,85 horas"),
+        ("33.0", "33 horas"),
+        ("0", "0 horas"),
+    ],
+)
+def test_the_total_of_hours_is_written_with_its_singular_and_plural(hours: str, text: str) -> None:
+    """RF-18, RF-21, RNF-10: a decimal comma, no needless zeros, and 0 is written, unlike in the field of hours."""
+    assert format_total_hours(Decimal(hours)) == text
+
+
+@pytest.mark.parametrize(("days", "text"), [(1, "1 día laborable"), (5, "5 días laborables"), (0, "0 días laborables")])
+def test_working_days_are_written_with_their_singular_and_plural(days: int, text: str) -> None:
+    """RF-18, RF-19, RNF-10: the turnaround and the time for revisions, in working days."""
+    assert format_working_days(days) == text

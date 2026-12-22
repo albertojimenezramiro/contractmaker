@@ -60,7 +60,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
 
 ## 2. E2-H4.T2 · Ver los plazos del encargo
 
-- [ ] 2.1 Añadir a `formats.py` `format_total_hours(hours)` y `format_working_days(days)`,
+- [x] 2.1 Añadir a `formats.py` `format_total_hours(hours)` y `format_working_days(days)`,
   con su singular y su plural (design, decisión 2). Tests en `tests/domain/test_formats.py`
   con «1 hora», «33,2 horas», «26,85 horas», «33 horas», «0 horas», «1 día laborable», «5
   días laborables» y «0 días laborables». Se verifica con esos tests en verde.
