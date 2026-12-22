@@ -14,8 +14,10 @@ from contractmaker.domain.calculation import (
     InvalidQuantityError,
     contract_date,
     deposit,
+    revision_days,
     round_to_cent,
     sum_amounts,
+    turnaround_days,
     validate_quantity,
     vat,
     work_order_amount,
@@ -285,3 +287,21 @@ def test_an_amount_whose_product_would_be_rounded_twice_is_rejected(
     Decimal keeps, so rounding it to the cent would round twice: it is rejected and not rounded in silence."""
     with pytest.raises(InvalidQuantityError):
         rule(Decimal(base))
+
+
+@pytest.mark.parametrize(
+    ("hours", "expected"),
+    [("33.2", 5), ("26.85", 4), ("8", 1), ("8.01", 2), ("32", 4), ("0", 0)],
+)
+def test_the_turnaround_is_the_hours_in_days_of_8_rounded_up(hours: str, expected: int) -> None:
+    """RF-18, RNF-3, ADR-0012, CA-1, CA-2, CA-3, CA-4: 33,2 hours are 4,15 days and give 5, and a hundredth over whole
+    days gives one more."""
+    result = turnaround_days(Decimal(hours))
+    assert isinstance(result, int)
+    assert result == expected
+
+
+@pytest.mark.parametrize(("turnaround", "expected"), [(5, 10), (0, 0)])
+def test_the_time_for_revisions_is_twice_the_turnaround(turnaround: int, expected: int) -> None:
+    """RF-19, CA-1, CA-4."""
+    assert revision_days(turnaround) == expected

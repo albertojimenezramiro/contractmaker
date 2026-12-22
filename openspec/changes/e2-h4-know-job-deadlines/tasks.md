@@ -23,7 +23,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   encargo sin horas», con los encargos de prueba de E2-H3, y el total después de quitar la
   140-109 de la «Perspectiva baño 4K» (33 horas, CA-6) y de cambiar su 140-110 a 6,8 horas
   (32 horas, CA-7). Se verifica con esos tests en verde y el término en el glosario.
-- [ ] 1.2 Añadir a `calculation.py` las reglas `turnaround_days(total_hours)`, el total
+- [x] 1.2 Añadir a `calculation.py` las reglas `turnaround_days(total_hours)`, el total
   entre 8 redondeado hacia arriba con `ROUND_CEILING`, y `revision_days(turnaround_days)`,
   el doble, las dos como `int` (design, decisión 1). Tests en
   `tests/domain/test_calculation.py` con los scenarios de `calculations` «Plazo de

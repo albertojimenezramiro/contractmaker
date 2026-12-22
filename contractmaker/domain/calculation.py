@@ -7,6 +7,7 @@ against a float, an error.
 from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import (
+    ROUND_CEILING,
     ROUND_HALF_UP,
     Decimal,
     DefaultContext,
@@ -26,6 +27,7 @@ VAT_RATE = Decimal("0.21")
 RUSH_SURCHARGE_RATE = Decimal("0.50")
 DEPOSIT_RATE = Decimal("0.50")
 CENT = Decimal("0.01")
+HOURS_PER_WORKING_DAY = Decimal(8)
 
 CONTRACT_TIME_ZONE = ZoneInfo("Europe/Madrid")
 
@@ -102,6 +104,17 @@ def _fit_to_cent(value: Decimal) -> Decimal:
         return round_to_cent(value)
     except InvalidOperation:
         raise InvalidQuantityError(_TOO_BIG) from None
+
+
+def turnaround_days(total_hours: Decimal) -> int:
+    """Working days to do a job of those hours: a day is HOURS_PER_WORKING_DAY, and a part of one counts as a whole day
+    (RF-18, ADR-0012)."""
+    return int((total_hours / HOURS_PER_WORKING_DAY).to_integral_value(rounding=ROUND_CEILING))
+
+
+def revision_days(turnaround_days: int) -> int:
+    """Working days in which the client can ask for changes: twice those of the turnaround (RF-19)."""
+    return 2 * turnaround_days
 
 
 def validate_quantity(value: Decimal) -> None:
