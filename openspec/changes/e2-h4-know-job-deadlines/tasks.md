@@ -78,9 +78,27 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
 - [x] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
   encargo con el bloque de los plazos (RNF-9, C-UI-3, ADR-0021). Se verifica con
   `./tests-browser.sh` en verde.
-- [ ] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-1, CA-2, CA-4 y CA-8; con `./components.sh`, los
   estados de `JobDeadlines` y de `JobPage`.
+  - Comprobado el 22/12/2026, con 863 tests en `./tests.sh` y 16 en `./tests-browser.sh`, y todos
+    los commits con el ámbito `E2-H4.T2`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: la revisión adversarial va después de esta tarea, con su informe en `reports/`.
+    - P-4: cada tarea con commit tiene el suyo (2.1 `30b0ce3`, 2.2 `1be9c7d`, 2.3 `8068617`, 2.4
+      `70e90d2`).
+    - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: no entra ningún término nuevo.
+    - N-FUN-1: los scenarios de CA-1, CA-2, CA-4 y CA-8 tienen su test.
+    - N-FUN-2: recorrido con la herramienta arrancada con `start.sh` y Google Chrome sin interfaz a
+      1366 × 768, manejado con un script de un solo uso. CA-1, CA-2 y CA-4 con encargos ya
+      guardados (las horas, las de `tests/reference_jobs.py`); CA-8, sin ningún campo en el bloque,
+      y escribir sobre los valores no cambia nada. Sin errores en la consola.
+    - C-UI-1: textos en castellano, con las horas con coma. C-UI-2: `tests/ui/test_job_deadlines.py`.
+      C-UI-3: sin desplazamiento horizontal. C-UI-4: ningún color literal. C-UI-5: estados en el
+      docstring y en el catálogo, y `JobDeadlines` en la guía. C-UI-6: lista de revisión manual
+      pasada sobre «sin horas», «con horas» y los estados de `JobPage`, con capturas de
+      `./components.sh`.
 
 ## 3. E2-H4.T3 · Recalcular los plazos con cada cambio
 
