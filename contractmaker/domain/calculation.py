@@ -16,12 +16,7 @@ from decimal import (
     getcontext,
     localcontext,
 )
-from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
-
-if TYPE_CHECKING:
-    # Only for the annotations: job.py imports this module.
-    from contractmaker.domain.job import Job
 
 # DefaultContext covers the contexts created from now on; getcontext(), the one already in use.
 DefaultContext.traps[FloatOperation] = True
@@ -104,14 +99,6 @@ def _fit_to_cent(value: Decimal) -> Decimal:
         return round_to_cent(value)
     except InvalidOperation:
         raise InvalidQuantityError(_TOO_BIG) from None
-
-
-def job_total(job: Job) -> Decimal:
-    """Total of a job, VAT included, calculated every time it is asked for and never stored (ADR-0014).
-
-    Until the subtotal, the VAT and the payments exist, it is always 0,00 €.
-    """
-    return round_to_cent(Decimal(0))
 
 
 def validate_quantity(value: Decimal) -> None:

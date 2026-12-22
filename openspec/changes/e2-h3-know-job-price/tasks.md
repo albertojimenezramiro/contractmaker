@@ -32,7 +32,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   hacia arriba», con los encargos de la tarea 1.2, más los precios de CA-2, CA-4, CA-5 y
   CA-10, y que el anticipo y el último pago suman siempre el total. Se verifica con esos
   tests en verde.
-- [ ] 1.4 Quitar `job_total` de `calculation.py` y hacer que `JobList` pinte `job.total()`
+- [x] 1.4 Quitar `job_total` de `calculation.py` y hacer que `JobList` pinte `job.total()`
   (design, decisión 1). Los tests de «Encargo sin entregables» y «Entregables sin órdenes de
   trabajo» pasan a usar `job.total()`. Se verifica con `./tests.sh` en verde y con
   `grep -rn job_total contractmaker tests` sin resultados.
