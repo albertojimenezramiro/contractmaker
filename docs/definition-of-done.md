@@ -1,6 +1,6 @@
 # Definición de terminado
 
-Actualizado: 21/12/2026.
+Actualizado: 22/12/2026.
 
 Condiciones para dar un ticket por terminado y entregable. No dicen qué hace el ticket
 (eso son sus criterios de aceptación), sino cómo se entrega cualquier ticket de su tipo.
@@ -94,7 +94,8 @@ Cada ticket declara una o varias.
 - **C-DOM-1** Ningún módulo del dominio importa la interfaz, la persistencia, la
   configuración, `open_jobs`, NiceGUI, `sqlite3` ni `tomllib`. `[CI]`
 - **C-DOM-2** Horas, tarifas e importes son `Decimal`, y solo se redondea en
-  `domain/calculation.py`, con `ROUND_HALF_UP`. `[revisión]`
+  `domain/calculation.py`: los importes, con `ROUND_HALF_UP`; los plazos, hacia arriba al día
+  entero (ADR-0012). `[revisión]`
 - **C-DOM-3** Las fechas y los años salen del reloj inyectado, en hora de España; nunca de
   `datetime.now()` sin zona. `[revisión]`
 

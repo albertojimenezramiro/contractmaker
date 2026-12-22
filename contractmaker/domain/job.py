@@ -8,6 +8,8 @@ from enum import StrEnum
 
 from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, validate_quantity, work_order_amount
 from contractmaker.domain.calculation import deposit as deposit_of
+from contractmaker.domain.calculation import revision_days as revision_days_of
+from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
 from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
@@ -257,6 +259,20 @@ class Job:
         """The documentation, in the order of the catalog when each one was added; with the same position, the one added
         first goes first (RF-12)."""
         return tuple(sorted(self._required_documents, key=lambda document: document.catalog_position))
+
+    def total_hours(self) -> Decimal:
+        """The hours of all the work orders of all its deliverables, also of those at 0,00 €/h (RF-18, RF-21). Not
+        rounded on purpose, and exact up to the 28 digits of a Decimal, far beyond the hours of any job."""
+        lines = (line for deliverable in self._deliverables for line in deliverable.estimate_lines)
+        return sum((line.hours for line in lines), Decimal(0))
+
+    def turnaround_days(self) -> int:
+        """Working days to do it, from its total hours. Calculated every time and never kept (RF-18, ADR-0014)."""
+        return turnaround_days_of(self.total_hours())
+
+    def revision_days(self) -> int:
+        """Working days in which the client can ask for changes, from its turnaround (RF-19)."""
+        return revision_days_of(self.turnaround_days())
 
     def subtotal(self) -> Decimal:
         """The sum of the amounts of its deliverables, each one already rounded to the cent: the sum is not rounded

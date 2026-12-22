@@ -1,5 +1,5 @@
-"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", and hours, "0,7", as the designer reads them (RNF-10). For the UI and
-the PDF."""
+"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", hours, "0,7", and working days, as the designer reads them (RNF-10).
+For the UI and the PDF."""
 
 import re
 from datetime import date
@@ -99,3 +99,15 @@ def format_hours(hours: Decimal) -> str:
     if "." in text:
         text = text.rstrip("0").rstrip(".")
     return text.replace(".", ",")
+
+
+def format_total_hours(hours: Decimal) -> str:
+    """The total of hours as "33,2 horas" or "1 hora". Unlike format_hours, the text of a field, it writes 0."""
+    unit = "hora" if hours == 1 else "horas"
+    return f"{format_hours(hours) or '0'} {unit}"
+
+
+def format_working_days(days: int) -> str:
+    """A number of working days as "5 días laborables" or "1 día laborable"."""
+    unit = "día laborable" if days == 1 else "días laborables"
+    return f"{days} {unit}"

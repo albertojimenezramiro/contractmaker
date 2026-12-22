@@ -35,4 +35,4 @@ En orden de entrega. El id no indica el orden.
 | 1 | [E2-H1 · Estimar las órdenes habituales de un entregable](E2-H1-estimar-las-ordenes-habituales-de-un-entregable.md) | E1-H4 |
 | 2 | [E2-H2 · Ajustar las órdenes de un entregable](E2-H2-ajustar-las-ordenes-de-un-entregable.md) | E2-H1 |
 | 3 | [E2-H3 · Conocer el precio del encargo](E2-H3-conocer-el-precio-del-encargo.md) | E2-H2 |
-| 4 | [E2-H4 · Conocer los plazos del encargo](E2-H4-conocer-los-plazos-del-encargo.md) | E2-H2 |
+| 4 | [E2-H4 · Conocer los plazos del encargo](E2-H4-conocer-los-plazos-del-encargo.md) | E2-H3 |
