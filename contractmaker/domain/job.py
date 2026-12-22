@@ -12,7 +12,7 @@ from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
 from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
-from contractmaker.domain.contract import GeneratedPdf
+from contractmaker.domain.contract import ContractObstacle, GeneratedPdf, ObstacleReason
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -308,6 +308,29 @@ class Job:
         """What is left of its total after the deposit, exact: the two payments always add up to the total (RF-17)."""
         total = self.total()
         return sum_amounts((total, -deposit_of(total)))
+
+    def contract_obstacles(self, contract_date: date) -> tuple[ContractObstacle, ...]:
+        """Everything that keeps its contract of that date from being generated, in the order of the page: client,
+        project, start date, deliverables or their hours, and documentation. Empty if it can be generated (RF-22)."""
+        obstacles = []
+        if not self._client_name:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_CLIENT))
+        if not self._project_name:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_PROJECT))
+        if self._start_date is None:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_START_DATE))
+        elif self._start_date < contract_date:
+            obstacles.append(ContractObstacle(ObstacleReason.START_DATE_BEFORE_CONTRACT))
+        if not self._deliverables:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_DELIVERABLES))
+        obstacles.extend(
+            ContractObstacle(ObstacleReason.MISSING_HOURS, deliverable)
+            for deliverable in self._deliverables
+            if not deliverable.has_hours
+        )
+        if not self._required_documents:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_DOCUMENTS))
+        return tuple(obstacles)
 
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()

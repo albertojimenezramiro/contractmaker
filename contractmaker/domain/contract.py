@@ -2,8 +2,14 @@
 
 from dataclasses import dataclass
 from datetime import date
+from enum import Enum, auto
+from typing import TYPE_CHECKING
 
 from contractmaker.domain.contract_number import ContractNumber
+
+if TYPE_CHECKING:
+    # Only for the annotations: job imports this module.
+    from contractmaker.domain.job import Deliverable
 
 # The most a file name takes in the usual file systems, in bytes of UTF-8 and not in characters.
 _FILE_NAME_MAX_BYTES = 255
@@ -27,3 +33,24 @@ class GeneratedPdf:
 
     day: date
     file_name: str
+
+
+class ObstacleReason(Enum):
+    """Why the contract of a job cannot be generated (RF-22)."""
+
+    MISSING_CLIENT = auto()
+    MISSING_PROJECT = auto()
+    MISSING_START_DATE = auto()
+    START_DATE_BEFORE_CONTRACT = auto()
+    MISSING_DELIVERABLES = auto()
+    MISSING_HOURS = auto()
+    MISSING_DOCUMENTS = auto()
+
+
+@dataclass(frozen=True)
+class ContractObstacle:
+    """One thing that keeps the contract of a job from being generated."""
+
+    reason: ObstacleReason
+    # The one without hours, only for MISSING_HOURS.
+    deliverable: Deliverable | None = None

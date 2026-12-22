@@ -18,7 +18,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   02/02/2027, 04/03/2027; los nombres de CA-10 y CA-11, cada uno de los nueve caracteres, y 300
   letras con tilde que no pasan de 255 bytes ni parten un carácter. Se verifica con `./tests.sh` en
   verde.
-- [ ] 1.3 Añadir `ContractObstacle` y `Job.contract_obstacles`. Tests en `tests/domain/test_job.py`
+- [x] 1.3 Añadir `ContractObstacle` y `Job.contract_obstacles`. Tests en `tests/domain/test_job.py`
   (RF-22): cada fila de CA-13, varias a la vez y en orden, un entregable con órdenes a 0 horas y otro
   sin órdenes, uno con horas solo en una orden a 0 €/h, que sí vale, y CA-14 con el 31/01 y el
   01/02/2027. Se verifica con `./tests.sh` en verde.
