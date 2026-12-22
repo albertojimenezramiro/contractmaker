@@ -64,7 +64,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   con su singular y su plural (design, decisión 2). Tests en `tests/domain/test_formats.py`
   con «1 hora», «33,2 horas», «26,85 horas», «33 horas», «0 horas», «1 día laborable», «5
   días laborables» y «0 días laborables». Se verifica con esos tests en verde.
-- [ ] 2.2 Añadir `JobDeadlines` en `contractmaker/ui/job_deadlines.py`, con sus estados en el
+- [x] 2.2 Añadir `JobDeadlines` en `contractmaker/ui/job_deadlines.py`, con sus estados en el
   docstring y en el catálogo de estados («sin horas», «con horas») (design, decisiones 2 y
   5). Tests en `tests/ui` con los scenarios de `estimates` «Los plazos cuadran con el
   contrato 20240024», «Los plazos cuadran con el contrato 20230023» y «Un encargo sin horas

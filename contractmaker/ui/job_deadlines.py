@@ -1,0 +1,31 @@
+"""The deadlines of a job, in its page (RF-18, RF-19, RF-21, RF-35)."""
+
+from nicegui import ui
+
+from contractmaker.domain.formats import format_total_hours, format_working_days
+from contractmaker.domain.job import Job
+from contractmaker.ui.base import AMOUNT_CLASSES
+
+TITLE = "Plazos del encargo"
+
+
+class JobDeadlines(ui.column):
+    """The total of hours, turnaround and time for revisions of a job. They are only read: there is no field to write
+    them in (RF-35).
+
+    States (in the state catalog): "sin horas", "con horas".
+    """
+
+    def __init__(self, job: Job) -> None:
+        super().__init__()
+        self.classes("gap-2")
+        with self:
+            ui.label(TITLE).classes("text-h6")
+            with ui.element().classes("grid grid-cols-[max-content_max-content] gap-x-8 gap-y-1"):
+                for label, value in (
+                    ("Total de horas", format_total_hours(job.total_hours())),
+                    ("Plazo de realización", format_working_days(job.turnaround_days())),
+                    ("Plazo de cambios", format_working_days(job.revision_days())),
+                ):
+                    ui.label(label)
+                    ui.label(value).classes(AMOUNT_CLASSES)
