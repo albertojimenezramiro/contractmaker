@@ -72,3 +72,27 @@ solo cambian al cambiar las horas, las órdenes o los entregables (RF-35).
 - **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en tres entregables
 - **WHEN** el diseñador intenta cambiar directamente el subtotal, el IVA, el total, el anticipo o el último pago
 - **THEN** no puede: no hay ningún campo en el que escribirlos, y solo cambian a través de las horas, las órdenes y los entregables
+
+### Requirement: Horas cuyo importe no se puede calcular
+Unas horas que cumplen el formato, pero cuyo importe, el del entregable o los del encargo
+(subtotal, IVA, total y pagos) no se pueden calcular exactamente al céntimo, SHALL
+rechazarse como las no válidas: el campo MUST mostrar debajo un error en castellano y la
+orden MUST conservar sus horas y su importe anteriores. No hay un máximo de horas: lo pone
+el importe y depende de la tarifa de la orden (RF-14, RF-17, RNF-3, RNF-10).
+
+#### Scenario: Unas horas cuyo importe no se puede calcular no cambian la orden
+- **GIVEN** que la 140-100 de un entregable del encargo 20260031 tiene 8 horas y 176,00 €, a 22,00 €/h
+- **WHEN** el diseñador escribe en ella un 1 seguido de 25 ceros, sin separadores, y sale del campo
+- **THEN** ve un error en el campo, en castellano, y la orden conserva sus 8 horas y sus 176,00 €
+- **AND** al volver a abrir el encargo, la orden tiene 8 horas
+
+#### Scenario: Unas horas cuyo total del encargo no se puede calcular no cambian la orden
+- **GIVEN** que la 140-100 de un entregable del encargo 20260031, el único con horas, tiene 8 horas y 176,00 €, a 22,00 €/h
+- **WHEN** el diseñador escribe en ella un 4 seguido de 24 ceros, sin separadores, y sale del campo (su importe, 88.000.000.000.000.000.000.000.000,00 €, cabe, pero el total con el IVA no)
+- **THEN** ve un error en el campo, en castellano, y la orden conserva sus 8 horas y sus 176,00 €
+- **AND** la lista de encargos se abre y muestra para el encargo un total de 212,96 €
+
+#### Scenario: Unas horas con las que dos entregables no caben juntos no cambian la orden
+- **GIVEN** que un entregable del encargo 20260031 tiene la 140-110, a 7,00 €/h, con un 1 seguido de 25 ceros de horas (70.000.000.000.000.000.000.000.000,00 €), y otro entregable tiene la 140-110 sin horas
+- **WHEN** el diseñador escribe en la del otro entregable un 1 seguido de 25 ceros, sin separadores, y sale del campo (cada entregable cabe por separado, pero el subtotal de los dos no)
+- **THEN** ve un error en el campo, en castellano, y la orden sigue sin horas

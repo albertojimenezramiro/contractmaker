@@ -61,6 +61,13 @@ Resuelve la pregunta que E2-H1 (decisión 4) dejó a esta historia, con el mismo
   `final_payment`): no entra ningún término nuevo.
 - `JobList` pinta `job.total()`.
 
+Para que la lista de encargos y el bloque del precio se puedan pintar siempre, `Job.set_hours`
+rechaza con `InvalidQuantityError`, sin cambiar nada, unas horas con las que el subtotal, el
+IVA, el total o los pagos del encargo no se podrían calcular, además de las que no caben en
+la orden o en el entregable. Sin esa comprobación, un encargo guardado con esas horas dejaría
+la lista sin abrir, también tras reiniciar (hallazgo AR-1 de la revisión adversarial de
+E2-H3.T1). El campo ya muestra ese error con el aviso de las horas demasiado grandes.
+
 Cada método vuelve a calcular lo que necesita: con 120 líneas son microsegundos, y así no
 hay nada que guardar ni que se quede antiguo (ADR-0014). En E4, `vat()` y `total()`
 sumarán `rush_surcharge()` al subtotal; nada de lo de esta historia tendrá que cambiar de
@@ -162,6 +169,10 @@ sale en todos a la vez y no deja pasar un test por el dato (nota de riesgo de E2
 
 Sin criterio propio, de la nota de riesgo de E2-H3.T3: «El precio recalculado incluye lo
 confirmado en otra pestaña» (`estimates`, interfaz con dos pestañas).
+
+Sin criterio propio, del hallazgo AR-1 de E2-H3.T1: «Unas horas cuyo total del encargo no se
+puede calcular no cambian la orden» y «Unas horas con las que dos entregables no caben
+juntos no cambian la orden» (`estimates`; dominio e interfaz, E2-H3.T1).
 
 ## Risks / Trade-offs
 
