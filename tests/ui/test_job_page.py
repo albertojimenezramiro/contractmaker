@@ -2711,3 +2711,17 @@ async def test_removing_a_work_order_brings_the_deadlines_of_the_job_up_to_date(
     _remove_work_order(user, 1, "140-109")
 
     assert _deadlines(user) == ["33 horas", "5 días laborables", "10 días laborables"]
+
+
+async def test_the_deadlines_brought_up_to_date_count_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-18, RF-19, RNF-7, ADR-0016: E2-H4, the second tab removes a work order after the first has changed some
+    hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "6,8")
+
+    _remove_work_order(other, 1, "140-109")
+
+    assert _deadlines(other) == ["31,8 horas", "4 días laborables", "8 días laborables"]

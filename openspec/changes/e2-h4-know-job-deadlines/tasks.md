@@ -113,7 +113,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   horas baja», sin volver a cargar la página; y el test de E2-H3 que escribe horas en una
   orden y, sin salir del campo, quita un entregable pasa a comprobar también los plazos.
   Se verifica con esos tests en verde.
-- [ ] 3.2 Test en `tests/ui` con el scenario «Los plazos recalculados incluyen lo confirmado
+- [x] 3.2 Test en `tests/ui` con el scenario «Los plazos recalculados incluyen lo confirmado
   en otra pestaña» (`estimates`), con dos pestañas. Se verifica con ese test en verde.
 - [ ] 3.3 Test en `tests/ui` con el scenario «Los plazos se actualizan en 1 segundo o menos
   en un encargo grande» (`estimates`): con 10 entregables de 12 órdenes con horas, cambiar
