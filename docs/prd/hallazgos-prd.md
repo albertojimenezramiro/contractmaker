@@ -1317,7 +1317,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   ejemplos en su aceptación. El límite de 255 bytes no va al PRD, porque es del sistema de
   ficheros: allí se dice que el cliente se recorta si el nombre es demasiado largo.
 
-### H-67 — Un plazo de un solo día se escribe en singular
+### H-67 — Un plazo de un solo día se escribe en singular [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H1.
 - **Qué regla:** con un plazo de un día, el contrato dice «1 día laborable, que empezará a
@@ -1327,6 +1327,9 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   encargo urgente se escribe a mano.
 - **Propuesta:** añadir a RF-24 que el texto fijo concuerda con el número de días de cada
   plazo.
+- **Decisión (22/12/2026):** se recoge en RF-24, con los dos ejemplos en su aceptación. Es
+  la única variación del texto de la plantilla, y no la elige el diseñador, así que RF-34
+  no cambia.
 
 ### H-68 — Cabeceras, títulos y separación de la nota en el presupuesto del contrato
 

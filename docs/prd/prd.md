@@ -705,8 +705,12 @@ la plantilla con estos datos del encargo y del diseñador:
 - validez del presupuesto;
 - nombre, email e IBAN del diseñador.
 
+El texto fijo que acompaña a cada plazo debe concordar con su número de días.
+
 - **Aceptación:** en un PDF generado no queda ningún dato sin sustituir, y cada uno
-  coincide con el del encargo o con el del diseñador.
+  coincide con el del encargo o con el del diseñador. Con un plazo de realización de un
+  día, el contrato dice «1 día laborable, que empezará a contar»; con uno de 5, «5 días
+  laborables, que empezarán a contar».
 - **Traza:** Sirve a: JTBD-1, JTBD-2.
 
 ### RF-25 — Entregables en el contrato
