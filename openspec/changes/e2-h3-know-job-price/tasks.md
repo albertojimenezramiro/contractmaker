@@ -94,7 +94,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 - [x] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
   encargo con el bloque del precio (RNF-9, C-UI-3, ADR-0021). Se verifica con
   `./tests-browser.sh` en verde.
-- [ ] 2.5 Medir la lista con 500 encargos de 10 entregables con 12 órdenes con horas, en
+- [x] 2.5 Medir la lista con 500 encargos de 10 entregables con 12 órdenes con horas, en
   Chrome y como las mediciones anteriores, y añadir la fila a RNF-6 en
   `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 2 segundos o menos; si no
   cumple, se para y se aplica lo que dice ADR-0016.
