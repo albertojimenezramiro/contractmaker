@@ -34,7 +34,10 @@ _TOO_BIG = "es demasiado grande"
 
 
 class InvalidQuantityError(ValueError):
-    """Hours or a rate that cannot be accepted. The message is in Spanish: the designer reads it."""
+    """A quantity or an amount that cannot be accepted or calculated exactly: hours, a rate or an amount of money.
+
+    The message is in Spanish: the designer reads it.
+    """
 
 
 def round_to_cent(value: Decimal) -> Decimal:
