@@ -606,16 +606,19 @@ el plazo de cambios es 0, y al desmarcarlo vuelve el valor manual.
 El sistema debe mostrar, para cada entregable, sus órdenes con código, descripción,
 horas, tarifa e importe, y el importe del entregable. Para el encargo debe mostrar el
 total de horas, los plazos, el subtotal, el recargo por urgencia si lo hay, el IVA, el
-total y los pagos. Las órdenes de cada entregable aparecen siempre ordenadas por
-código, sea cual sea el orden en que se añadieron.
+total y los pagos. Las órdenes de cada entregable aparecen siempre según su lugar en el
+catálogo (RF-39), sea cual sea el orden en que se añadieron.
 
 - **Aceptación:** todos esos datos se pueden ver dentro del propio encargo, sin generar
   el PDF. Si a una «Perspectiva peatonal interior» con sus órdenes habituales se le
   añaden la 150-102 y después la 130-102, la 130-102 aparece la primera y la 150-102 la
-  última.
+  última. Si en el fichero del catálogo se pone la 140-102 antes que la 140-101 y se
+  reinicia, un encargo nuevo con una «Perspectiva peatonal interior» muestra la 140-102
+  antes que la 140-101.
 - **Traza:** Sirve a: JTBD-3.
-- **Motivo:** es el orden de la hoja de presupuesto, y así una orden quitada y vuelta a
-  añadir recupera su sitio.
+- **Motivo:** el catálogo que trae la herramienta sigue el orden de la hoja de presupuesto,
+  y así una orden quitada y vuelta a añadir recupera su sitio. Si el diseñador reordena su
+  catálogo, el desglose sigue el orden que él ha elegido.
 
 ### RF-37 — Recargo por urgencia
 
@@ -850,7 +853,8 @@ olvida, también la tarifa negociada, y si vuelve a entrar toma otra vez los val
 catálogo. Cambiar o borrar
 después algo del catálogo no cambia lo que ya se había añadido. El lugar de una orden en
 el catálogo es la excepción: se pone al día en el encargo al añadir un entregable con esa
-orden, sin tocar sus horas, y no cambia ningún importe. Los datos del diseñador
+orden, o al añadir esa orden a un entregable, sin tocar sus horas, y no cambia ningún
+importe. Los datos del diseñador
 no se conservan: se toman siempre del fichero actual (RF-33).
 
 - **Aceptación:** un encargo tiene la orden 140-100 a 22 €/h. Se cambia su tarifa a 25
