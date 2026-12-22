@@ -121,7 +121,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   preparación para otra pestaña y en disco, y se puede volver a generar; con dos pestañas, la segunda
   no cambia el encargo ni el PDF (C-APP-2). En `test_durability.py`, `SIGKILL` después de generar. Se
   verifica con `./tests.sh` en verde.
-- [ ] 4.3 Pasar `CONTRACTMAKER_OUTPUT_DIR` en `start.sh` y crear en `main.py` la carpeta y el que
+- [x] 4.3 Pasar `CONTRACTMAKER_OUTPUT_DIR` en `start.sh` y crear en `main.py` la carpeta y el que
   compone el PDF; sin la variable, un directorio temporal y un aviso. Las fixtures de `tests/ui` y
   `tests/browser` ganan un directorio de salida. Tests en `tests/integration/test_start_script.py` y
   `test_startup.py` (RF-23, ADR-0015). Poner al día la §1.4 del `README.md` si cambia lo que dice de

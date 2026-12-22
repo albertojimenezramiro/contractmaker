@@ -42,6 +42,18 @@ def _open_repository(data_dir: str | None) -> SqliteJobRepository:
         sys.exit(f"{CANNOT_START} {error}")
 
 
+def _contract_folder(output_dir: str | None) -> ContractFolder:
+    """The output directory or, without one, a temporary one that dies with the container."""
+    if output_dir:
+        return ContractFolder(Path(output_dir))
+    print(
+        "AVISO: no hay directorio de salida (CONTRACTMAKER_OUTPUT_DIR): los PDF se guardan en un directorio temporal "
+        "y no se conservan.",
+        file=sys.stderr,
+    )
+    return ContractFolder(Path(tempfile.mkdtemp(prefix="contractmaker-output-")))
+
+
 def build() -> None:
     """Build the application from the environment variables, before the server starts."""
     configuration = _load_configuration()
@@ -52,7 +64,7 @@ def build() -> None:
         repository,
         clock=lambda: datetime.now(UTC),
         compose_pdf=ContractPdfRenderer(configuration.designer).render,
-        contract_store=ContractFolder(Path(tempfile.mkdtemp(prefix="contractmaker-output-"))),
+        contract_store=_contract_folder(os.environ.get("CONTRACTMAKER_OUTPUT_DIR")),
     )
     setup(configuration, open_jobs, demo_mode=not data_dir)
 

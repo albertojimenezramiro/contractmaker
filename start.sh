@@ -65,5 +65,6 @@ exec docker run --rm $tty_flags --name contractmaker \
     --volume "$data_dir:/data" \
     --volume "$output_dir:/output" \
     --env CONTRACTMAKER_DATA_DIR=/data \
+    --env CONTRACTMAKER_OUTPUT_DIR=/output \
     "$@" \
     contractmaker
