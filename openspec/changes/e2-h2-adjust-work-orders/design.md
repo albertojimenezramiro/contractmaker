@@ -105,6 +105,9 @@ orden», deshabilitado hasta que se elige una orden. Elegir no añade nada.
 - Además, una cabecera no corresponde a ningún `WorkOrder`: aunque el navegador la
   enviara, el botón no se habilita y no se añade nada. Una orden repetida la rechaza el
   dominio.
+- La tarifa de cada opción es la del catálogo. Si otro entregable del encargo ya tiene la
+  orden, entra con la tarifa fijada (RF-39), que puede ser otra: la fila muestra la que se
+  aplica. Es un límite aceptado (decidido el 22/12/2026, al revisar E2-H2.T3).
 - Después de añadir, la elección se vacía y el botón se deshabilita, porque la orden
   elegida ya no se puede elegir. Es lo único que cambia respecto al patrón, donde el tipo
   se queda elegido para repetirlo.
