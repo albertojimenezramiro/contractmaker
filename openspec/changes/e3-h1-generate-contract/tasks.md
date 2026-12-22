@@ -92,7 +92,19 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   abrir y al listar, en memoria y en SQLite, y con un repositorio nuevo sobre la misma base de datos;
   sin PDF, ninguno. El test que hoy comprueba que la fecha no se guarda pasa a comprobar lo
   contrario. Se verifica con `./tests.sh` en verde.
-- [ ] 3.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DAT-1, C-DAT-2.
+- [x] 3.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DAT-1, C-DAT-2.
+  - Comprobado el 22/12/2026, con 965 tests en `./tests.sh`, 16 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T3`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-22-adversarial-review-E3-H1.T3.md`. Los dos Minor están corregidos
+      (`7991e8c`, `ae49bd2`).
+    - P-4: cada tarea con commit tiene el suyo (3.1 `7e3863c`).
+    - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: el ticket no cierra ningún criterio. N-FUN-2: se recorre al terminar la historia.
+    - C-DAT-1: migración 6 nueva, probada desde la versión 5 con su copia previa. C-DAT-2: los tests
+      del último PDF pasan en memoria y en SQLite.
 
 ## 4. E3-H1.T4 · Generar el contrato y dejarlo en el directorio de salida
 
