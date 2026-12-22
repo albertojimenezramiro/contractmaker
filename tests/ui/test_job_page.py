@@ -2098,6 +2098,29 @@ async def test_two_tabs_adding_the_same_work_order_leave_it_once(
     assert [code for code, _ in _stored_lines(data_dir)[0]].count("150-102") == 1
 
 
+async def test_a_work_order_not_saved_in_another_tab_is_saved_or_told_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the first tab adds the 150-102 and it cannot be saved. The second, which does not show it
+    yet, adds it too: it is shown there, so it has to be told as well; once it can be saved, adding again saves it."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _add_work_order(user, 0, "150-102")
+        await other.should_not_see(CHANGE_NOT_SAVED)
+
+        _add_work_order(other, 0, "150-102")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+        assert "150-102" not in [code for code, _ in _stored_lines(data_dir)[0]]
+
+    _leave_hours(other, 0, "150-102")
+
+    await other.should_not_see(CHANGE_NOT_SAVED)
+    assert "150-102" in [code for code, _ in _stored_lines(data_dir)[0]]
+
+
 async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:
