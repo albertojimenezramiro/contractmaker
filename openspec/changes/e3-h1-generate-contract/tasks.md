@@ -12,8 +12,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   `undo_pdf_generated(previous)` e `is_locked`, y cambiar el mensaje de `JobLockedError` (design,
   decisión 1). Tests en `tests/domain/test_job.py` (RF-5, RF-40): al marcarlo queda bloqueado con la
   fecha y el nombre; no se puede marcar dos veces; deshacerlo devuelve «en preparación» y el último
-  PDF que tenía, o ninguno; «PDF generado» sin PDF se rechaza; el mensaje no pide ponerlo en
-  preparación. Se verifica con `./tests.sh` en verde.
+  PDF que tenía, o ninguno; el mensaje no pide ponerlo en preparación. Se verifica con `./tests.sh` en verde.
 - [ ] 1.2 Añadir `valid_until` en `domain/calculation.py` y el nombre del fichero en
   `domain/contract.py`. Tests en `tests/domain` (RF-29, RF-23): 01/02/2027 da 03/03/2027 y
   02/02/2027, 04/03/2027; los nombres de CA-10 y CA-11, cada uno de los nueve caracteres, y 300
@@ -54,8 +53,9 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 3. E3-H1.T3 · Guardar la fecha y el nombre del último PDF
 
-- [ ] 3.1 Añadir la migración 6 y guardar y leer `last_pdf` en los dos repositorios (decisión 5).
-  Tests en `tests/integration/test_migrations.py` y `test_job_repository.py` (RF-5, RNF-7, ADR-0019):
+- [ ] 3.1 Añadir la migración 6 y guardar y leer `last_pdf` en los dos repositorios (decisión 5), y
+  hacer que el constructor de `Job` rechace «PDF generado» sin PDF (decisión 1), con su test en
+  `tests/domain/test_job.py`. Tests en `tests/integration/test_migrations.py` y `test_job_repository.py` (RF-5, RNF-7, ADR-0019):
   desde la versión 5 se conservan los datos y queda la copia; la fecha y el nombre se recuperan al
   abrir y al listar, en memoria y en SQLite, y con un repositorio nuevo sobre la misma base de datos;
   sin PDF, ninguno. El test que hoy comprueba que la fecha no se guarda pasa a comprobar lo

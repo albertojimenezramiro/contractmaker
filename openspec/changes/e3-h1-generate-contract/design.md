@@ -78,7 +78,8 @@ imagen de test (Debian 13):
 - `mark_pdf_generated(pdf)` y `undo_pdf_generated(previous)`, que lo deja «en preparación» con el
   último PDF que tenía. Solo la usa `OpenJobs` cuando falla el guardado.
 - `is_locked`. Y el constructor rechaza «PDF generado» sin `last_pdf`: ningún encargo guardado
-  puede estar así, porque hasta ahora no se generaba ninguno.
+  puede estar así, porque hasta ahora no se generaba ninguno. Ese rechazo entra en T3, con la
+  migración: antes, los repositorios no guardan el PDF y no podrían releer un encargo bloqueado.
 
 La validez es `valid_until(contract_date)`, con `VALIDITY_DAYS = 30`, en `domain/calculation.py`,
 junto a `contract_date`. El nombre del fichero se recorta por bytes en UTF-8, quitando caracteres
