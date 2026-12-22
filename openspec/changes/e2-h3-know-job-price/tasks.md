@@ -149,7 +149,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
 - [ ] 3.5 Añadir a `docs/interfaz.md` (§5, «Editar») el patrón «lo que la página calcula se
   pone al día cuando la página guarda y al salir de un campo», con la aprobación del usuario (design, decisión 3;
   C-UI-5). Se verifica con el texto aprobado en la guía.
-- [ ] 3.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale del
+- [x] 3.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale del
   campo de horas hasta que se ve el total nuevo del encargo, en Chrome, y anotarlo en
   `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 1 segundo o menos; si no
   cumple, se para.
