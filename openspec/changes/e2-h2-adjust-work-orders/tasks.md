@@ -79,7 +79,7 @@ que cambien ficheros.
 
 ## 3. E2-H2.T3 · Añadir una orden en la página
 
-- [ ] 3.1 Añadir `WorkOrderPicker` en `ui/estimate.py`, con sus estados en el docstring y en
+- [x] 3.1 Añadir `WorkOrderPicker` en `ui/estimate.py`, con sus estados en el docstring y en
   el catálogo de estados (decisión 3). Tests en `tests/ui/test_estimate.py` (RF-14, RF-32,
   ADR-0017): las opciones son las cabeceras de las 7 categorías y sus 29 órdenes, en orden,
   con el código, la descripción y la tarifa; las cabeceras y las órdenes ya puestas están en
@@ -117,7 +117,7 @@ que cambien ficheros.
   (RF-14, RF-21, RNF-7, ADR-0016): con dos pestañas, la segunda muestra las 8 horas de la primera
   al añadir una orden y al escribir otras, y lo escrito sin guardar no cambia. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 3.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6, y con el teclado solo, elegir y añadir
   una orden; con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`,
   `DeliverableList` y `JobPage`.
@@ -134,7 +134,9 @@ que cambien ficheros.
       `JobPage`, sin desplazamiento horizontal.
     - P-1: en verde en local; la integración continua, tras el push.
     - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
-    - P-3: PENDIENTE de la revisión adversarial.
+    - P-3: una revisión adversarial, FAIL por un Blocker; informe en
+      `reports/2026-12-22-adversarial-review-E2-H2.T3.md`. Sus ocho hallazgos están cerrados, cada uno con la
+      decisión del usuario. Los arreglos no han pasado por otra revisión.
     - P-4: 3.1 a 3.6 tienen su commit; los de las notas y el informe, el suyo.
     - P-5: ni emails, ni IBAN ni firmas en el diff.
     - P-6: no hay términos nuevos; «orden de trabajo» y «categoría» son los del glosario.
@@ -144,8 +146,8 @@ que cambien ficheros.
       con un catálogo reordenado de verdad. El usuario decidió ajustarlo al límite del diseño (tarea 3.5).
     - C-UI-1: textos en castellano, tarifas como «22,00 €/h». C-UI-2: `tests/ui/test_estimate.py` y
       `test_job_page.py`. C-UI-3: el test de `tests/browser` con el desplegable abierto. C-UI-4: ningún color
-      literal. C-UI-5: los estados están en el catálogo; la guía de interfaz, pendiente de la aprobación del
-      usuario (tarea 3.1). C-UI-6: lista de revisión manual pasada sobre esos estados. Al añadir con el teclado,
+      literal. C-UI-5: los estados están en el catálogo y
+      `WorkOrderPicker` y su patrón, en la guía de interfaz, con la aprobación del usuario. C-UI-6: lista de revisión manual pasada sobre esos estados. Al añadir con el teclado,
       el foco vuelve al desplegable (test en `tests/browser`).
 
 ## 4. E2-H2.T4 · Quitar una orden en la página
