@@ -77,7 +77,8 @@ cliente nunca la usa: solo recibe el contrato. **No usar:** *usuario* (para el c
 **Relacionado:** [Encargo](#encargo), [Diseñador](#diseñador)
 
 ### Contrato
-**En código:** `Contract`
+**En código:** `Contract`; lo que dice de cada entregable es `ContractDeliverable`, y cada cosa que impide
+generarlo, `ContractObstacle`
 
 Documento PDF que se genera a partir de un encargo y que recibe el cliente. Se compone
 de las condiciones particulares, con los datos del encargo; el presupuesto simplificado;
@@ -228,7 +229,8 @@ texto fijo del contrato, que conserva esa forma).
 **Relacionado:** [Contrato](#contrato), [Validez del presupuesto](#validez-del-presupuesto)
 
 ### Fecha del último PDF
-**En código:** `last_pdf_date`
+**En código:** `last_pdf_date`; el último PDF, con esa fecha y el nombre de su fichero, es `GeneratedPdf`,
+`last_pdf`
 
 Día en que se generó el PDF más reciente de un encargo. Un encargo del que todavía no se
 ha generado ningún PDF no la tiene. Ejemplo: 16/12/2026, si ese día se generó por última
