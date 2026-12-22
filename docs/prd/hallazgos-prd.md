@@ -1369,3 +1369,25 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** añadir a RF-24 que el contrato lleva el logotipo de la plantilla.
 - **Decisión (22/12/2026):** se recoge en RF-24. El logotipo es fijo, como el texto de la
   plantilla.
+
+## Hallazgos al sacar las historias de E5 22/12/2026
+
+### H-71 — RF-21 ordena las órdenes por código, y RF-39 y lo entregado, por el catálogo
+
+- **Clasificación:** contradicción. Hay que resolverla antes de escribir los criterios de
+  E5-H1.
+- **Qué ocurre:** RF-21 dice que las órdenes de un entregable van por código. RF-39, el
+  glosario y las specs de E2 dicen que siguen su lugar en el catálogo. H-56 decidió el
+  orden por código, y E2 se entregó con el del catálogo sin cambiar RF-21.
+- **Evidencia:** RF-21, «Las órdenes de cada entregable aparecen siempre ordenadas por
+  código»; RF-39, «El lugar de una orden en el catálogo es la excepción: se pone al día en
+  el encargo»; glosario, Lugar en el catálogo, «Es el que da el orden en que se ven las
+  órdenes de un entregable»; E2-H2, CA-3, «Las órdenes de un entregable van en el orden del
+  catálogo»; `openspec/specs/estimates/spec.md`, «Las órdenes siguen el orden del catálogo,
+  aunque no sea el de los códigos».
+- **Escenario de fallo:** el diseñador pone en su catálogo la 140-102 antes que la 140-101.
+  La herramienta las muestra en ese orden, y RF-21 dice que debe salir antes la 140-101. Con
+  el catálogo que trae la herramienta no se nota.
+- **Propuesta:** cambiar RF-21, su aceptación y su motivo para que digan que las órdenes
+  van en el orden del catálogo, que es lo que ya está entregado y en el glosario, y anotar
+  en H-56 que esa decisión se reemplaza.
