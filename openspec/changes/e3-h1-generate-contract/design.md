@@ -120,8 +120,9 @@ el que lleva dentro el `.odt`. Para eso, `.dockerignore` deja pasar solo ese `.o
 
 ### 4. Maquetación: qué comprueba el test y qué no
 
-Cada título, cada párrafo y cada elemento de lista lleva un `id`. Con `Page.anchors` (API pública),
-el test comprueba con 1 y con 10 entregables (C-CON-3), y con una franja de altura creciente
+El test pone un `id` a cada título, párrafo y elemento de lista del HTML compuesto, y envuelve en un
+`span` con `id` cada dato largo (cliente, proyecto y nota): la caja de un bloque no crece con una
+palabra que no cabe, y la del `span` sí. Con `Page.anchors` (API pública), comprueba con 1 y con 10 entregables (C-CON-3), y con una franja de altura creciente
 delante, que mueve los saltos de página, que:
 
 - cada título está en la página en la que empieza lo que le sigue;

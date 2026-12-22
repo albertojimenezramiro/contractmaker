@@ -1,0 +1,94 @@
+/* The look of the current contract: the fonts, sizes and spacing of its .odt. */
+@page {
+    size: A4;
+    margin: 2cm;
+}
+
+body {
+    margin: 0;
+    font-family: "Liberation Serif";
+    font-size: 12pt;
+    line-height: normal;
+    orphans: 2;
+    widows: 2;
+    /* A word longer than the line is cut: nothing goes past the margin (RNF-4). */
+    overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
+    /* A heading is never alone at the end of a page (RNF-4). WeasyPrint does it already; this does not depend on it. */
+    break-after: avoid;
+}
+
+h1 {
+    margin: 0.247cm 0 0.212cm;
+    font-family: "Liberation Sans";
+    font-size: 14pt;
+    text-decoration: underline;
+}
+
+h2 {
+    margin: 0.199cm 0;
+    font-size: 12pt;
+}
+
+p,
+ul,
+ol {
+    margin: 0 0 0.499cm;
+}
+
+ul,
+ol {
+    padding-left: 1.27cm;
+}
+
+li {
+    margin-bottom: 0.499cm;
+}
+
+li:last-child {
+    margin-bottom: 0;
+}
+
+.new-page {
+    break-before: page;
+}
+
+/* The logo at the top right, with the name and the email of the designer under it. */
+header {
+    width: 7.5cm;
+    margin: 0 0 0.499cm auto;
+}
+
+header img {
+    display: block;
+    width: 7.5cm;
+    height: auto;
+}
+
+header p {
+    margin: 0 0 0 1cm;
+}
+
+.data {
+    margin: 0;
+}
+
+.data + h1 {
+    margin-top: 1cm;
+}
+
+/* The client on the left and the designer on the right, each with room above to sign. */
+.signatures {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.signatures p {
+    display: table-cell;
+    padding-top: 1.5cm;
+    padding-bottom: 2cm;
+}

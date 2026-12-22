@@ -1,6 +1,8 @@
 """The contract in PDF: its text, its layout and what the image needs to make it."""
 
+import itertools
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -14,7 +16,10 @@ from xml.etree import ElementTree
 
 import pytest
 from jinja2 import UndefinedError
+from weasyprint import Document
+from weasyprint.urls import FatalURLFetchingError
 
+from contractmaker.configuration.loader import load_configuration
 from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract import Contract, ContractDeliverable
@@ -277,3 +282,159 @@ def test_a_missing_piece_of_data_stops_the_contract(missing: str) -> None:
 
     with pytest.raises(UndefinedError):
         ContractPdfRenderer(DESIGNER).compose(incomplete)
+
+
+# In CSS pixels, the unit of the boxes of Page.anchors: the margins of 2 cm and the width of the logo, 7.5 cm.
+MARGIN = 2 / 2.54 * 96
+LOGO_WIDTH = 7.5 / 2.54 * 96
+# A client, a project and a note of the longest sizes, as one word and with spaces.
+LONG_DATA = {
+    "with spaces": ("Estudio de Arquitectura " * 5, "Reforma integral de casa " * 5, "Vista de la zona norte " * 7),
+    "one word": ("W" * 100, "M" * 100, "N" * 140),
+}
+
+
+def _long_contract(deliverables: int, words: str) -> Contract:
+    """A contract with every document of the sample catalog and the longest names and notes."""
+    catalog = load_configuration(None, ROOT / "config-sample").catalog
+    client_name, project_name, note = LONG_DATA[words]
+    types = catalog.deliverable_types
+    return replace(
+        _reference_contract(),
+        client_name=client_name[:100],
+        project_name=project_name[:100],
+        deliverables=tuple(
+            ContractDeliverable(types[index % len(types)].description, note[:140]) for index in range(deliverables)
+        ),
+        required_documents=tuple(document.description for document in catalog.required_document_types),
+    )
+
+
+def _annotated(contract: Contract, style: str) -> str:
+    """The composed contract with an anchor in each heading, paragraph, list item and image, and in each long piece of
+    data: the box of a block does not grow with a word that does not fit in it, and that of a span does."""
+    html = ContractPdfRenderer(DESIGNER).compose(contract)
+    data = {contract.client_name, contract.project_name, *(each.note for each in contract.deliverables)} - {""}
+    for value in data:
+        html = html.replace(value, f'<span class="data-value">{value}</span>')
+    count = iter(range(len(html)))
+    html = re.sub(r'<(h1|h2|p|li|img)\b|<span class="data-value"', lambda tag: f'{tag[0]} id="a{next(count)}"', html)
+    return html.replace("</head>", f"<style>{style}</style></head>")
+
+
+def _layout(contract: Contract, style: str = "") -> Document:
+    return ContractPdfRenderer(DESIGNER).layout(_annotated(contract, style))
+
+
+def _outside_margins(document: Document) -> list[str]:
+    return [
+        f"page {number}: {name} at {box}"
+        for number, page in enumerate(document.pages, start=1)
+        for name, box in page.anchors.items()
+        if box[0] < MARGIN - 1
+        or box[1] < MARGIN - 1
+        or box[2] > page.width - MARGIN + 1
+        or box[3] > page.height - MARGIN + 1
+    ]
+
+
+def _lonely_headings(document: Document, html: str) -> list[str]:
+    """The headings whose last page is not the one where what follows them starts."""
+    blocks = re.findall(r'<(h1|h2|p|li) id="(a[0-9]+)"', html)
+    pages: dict[str, list[int]] = {}
+    for number, page in enumerate(document.pages, start=1):
+        for name in page.anchors:
+            pages.setdefault(name, []).append(number)
+    return [
+        f"{name} on page {pages[name][-1]}, what follows on {pages[following][0]}"
+        for (tag, name), (_, following) in itertools.pairwise(blocks)
+        if tag in ("h1", "h2") and pages[name][-1] != pages[following][0]
+    ]
+
+
+def _sweep(contract: Contract, style: str = "") -> tuple[list[str], list[str]]:
+    """The defects of the contract with a band of growing height over each section, which moves the page breaks."""
+    outside: list[str] = []
+    lonely: list[str] = []
+    # Up to what still leaves room, in the page where a section starts, for its two headings and two lines: with a
+    # higher band there would be nowhere to break, which no contract does.
+    for height in range(0, 860, 30):
+        band = f"{style} h1 {{ padding-top: {height}px }}"
+        html = _annotated(contract, band)
+        document = ContractPdfRenderer(DESIGNER).layout(html)
+        outside += _outside_margins(document)
+        lonely += _lonely_headings(document, html)
+    return outside, lonely
+
+
+@pytest.mark.parametrize("words", list(LONG_DATA))
+@pytest.mark.parametrize("deliverables", [1, 10])
+def test_no_text_is_outside_the_margins_and_no_heading_is_alone(deliverables: int, words: str) -> None:
+    """RNF-4: with 1 and 10 deliverables, the 6 documents and the longest names and notes, wherever the pages break."""
+    outside, lonely = _sweep(_long_contract(deliverables, words))
+
+    assert outside == []
+    assert lonely == []
+
+
+def test_the_check_of_the_layout_sees_a_heading_alone() -> None:
+    """RNF-4: the control of the test above; letting a page break after a heading leaves some alone."""
+    _, lonely = _sweep(_long_contract(10, "with spaces"), "h1, h2 { break-after: auto }")
+
+    assert lonely
+
+
+def test_the_check_of_the_layout_sees_text_outside_the_margins() -> None:
+    """RNF-4: the control of the test above; without cutting the words, a long one goes past the margin."""
+    document = _layout(_long_contract(1, "one word"), "body { overflow-wrap: normal }")
+
+    assert _outside_margins(document)
+
+
+def test_the_logo_is_that_of_the_template_whole_and_with_its_proportions() -> None:
+    """RF-24: the same file, at the top right of the first page, 7.5 cm wide and not deformed."""
+    with zipfile.ZipFile(ODT) as odt:
+        [picture] = [name for name in odt.namelist() if name.startswith("Pictures/")]
+        original = odt.read(picture)
+    assert (ROOT / "contractmaker" / "contract_pdf" / "logo.png").read_bytes() == original
+
+    html = _annotated(_reference_contract(), "")
+    [logo] = re.findall(r'<img id="(a[0-9]+)"', html)
+    document = ContractPdfRenderer(DESIGNER).layout(html)
+
+    first, *others = document.pages
+    left, top, right, bottom = first.anchors[logo]
+    assert right - left == pytest.approx(LOGO_WIDTH, abs=0.5)
+    assert (right - left) / (bottom - top) == pytest.approx(755 / 200, rel=0.01)
+    assert right == pytest.approx(first.width - MARGIN, abs=0.5)
+    assert top == pytest.approx(MARGIN, abs=0.5)
+    assert not [page for page in others if logo in page.anchors]
+    assert b"/Subtype /Image" in document.write_pdf(uncompressed_pdf=True)
+
+
+def test_the_contract_is_rendered_as_a_pdf_in_the_fonts_of_the_current_one() -> None:
+    """RF-24, ADR-0023: Liberation Serif, and Liberation Sans in the titles."""
+    renderer = ContractPdfRenderer(DESIGNER)
+
+    pdf = renderer.render(_reference_contract())
+
+    assert pdf.startswith(b"%PDF-")
+    fonts = renderer.layout(renderer.compose(_reference_contract())).write_pdf(uncompressed_pdf=True)
+    assert b"Liberation-Serif" in fonts
+    assert b"Liberation-Sans" in fonts
+    assert b"Liberation-Mono" not in fonts
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        (ROOT / "config-sample" / "firma.png").as_uri(),
+        "../../config-sample/firma.png",
+        "http://127.0.0.1:9/logo.png",
+        "data:image/png;base64,iVBORw0KGgo=",
+    ],
+)
+def test_nothing_outside_the_package_of_the_contract_is_read(address: str) -> None:
+    """ADR-0023: a second barrier behind the escaping of the data, which stops the contract."""
+    with pytest.raises(FatalURLFetchingError):
+        ContractPdfRenderer(DESIGNER).layout(f'<img src="{address}">')

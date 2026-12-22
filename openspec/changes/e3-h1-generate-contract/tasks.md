@@ -56,7 +56,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   el del `.odt` sin la cláusula «Urgencias» de las particulares; CA-1, CA-3, CA-4 y CA-8; CA-2, con
   otro diseñador y sin rastro del anterior; «García & <Hijos>» sale tal cual; un dato que falta hace
   fallar la generación (C-CON-2). Se verifica con `./tests.sh` en verde.
-- [ ] 2.3 Añadir `ContractPdfRenderer.render`, con el CSS y el logotipo del `.odt` sin cambios. Tests
+- [x] 2.3 Añadir `ContractPdfRenderer.render`, con el CSS y el logotipo del `.odt` sin cambios. Tests
   (RNF-4, RF-24): la comprobación de la decisión 4 con 1 y 10 entregables, notas de 140 caracteres,
   los 6 documentos y nombres de 100 caracteres, con espacios y sin ellos, y sus dos controles; el
   logotipo es el del `.odt`, está en la primera página y conserva su proporción; una dirección de

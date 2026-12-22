@@ -8,21 +8,23 @@
 <head>
 <meta charset="utf-8">
 <title>Contrato {{ contract.number }}</title>
+<link rel="stylesheet" href="contract.css">
 </head>
 <body>
 <header>
+<img src="logo.png" alt="3DMagister">
 <p>{{ designer.name }}</p>
 <p>email: {{ designer.email }}</p>
 </header>
-<p class="data">Cliente: {{ contract.client_name }}</p>
-<p class="data">Proyecto: {{ contract.project_name }}</p>
-<p class="number">Núm contrato: {{ contract.number }}</p>
-<p class="data">Fecha: {{ contract.contract_date | date }}</p>
-<p class="data">Documento: Contrato de servicio de renderización arquitectónica</p>
+<p class="data"><strong>Cliente:</strong> {{ contract.client_name }}</p>
+<p class="data"><strong>Proyecto:</strong> {{ contract.project_name }}</p>
+<p class="data"><strong>Núm contrato:</strong> {{ contract.number }}</p>
+<p class="data"><strong>Fecha:</strong> {{ contract.contract_date | date }}</p>
+<p class="data"><strong>Documento:</strong> Contrato de servicio de renderización arquitectónica</p>
 <h1>Condiciones particulares del contrato</h1>
 <p>El presente contrato para servicios de renderización arquitectónica servirá para detallar las condiciones de prestación del servicio pactadas y aprobadas por {{ contract.client_name }} (en adelante, el cliente) y por {{ designer.name }}, que es el diseñador detrás de la marca personal 3DMagister (en adelante, el diseñador). Dichas condiciones serán ratificadas y se dará validez al contrato mediante su firma por ambas partes en los 30 días siguientes a la fecha de redacción que figura en el encabezado. Más allá de esa fecha, el contrato carecerá de validez y deberá redactarse uno nuevo.</p>
 <h2>- Servicio contratado -</h2>
-<p>Creación de las perspectivas fotorrealistas descritas en la cláusula de “entregables” de este contrato por parte del diseñador en los plazos acordados en la cláusula de “tiempo del servicio y cambios”. Para ello, utilizará la información técnica y de especificaciones indicada en la cláusula de “documentación requerida”. Todo esto cumpliéndose lo descrito en el resto de cláusulas del contrato y en las condiciones del servicio. Para más información sobre el desarrollo del servicio, ver cláusulas de “descripción del servicio” y “proceso de prestación del servicio” en las condiciones del servicio.</p>
+<p>Creación de las perspectivas fotorrealistas descritas en la cláusula de “<em>entregables</em>” de este contrato por parte del diseñador en los plazos acordados en la cláusula de “<em>tiempo del servicio y cambios</em>”. Para ello, utilizará la información técnica y de especificaciones indicada en la cláusula de “<em>documentación requerida</em>”. Todo esto cumpliéndose lo descrito en el resto de cláusulas del contrato y en las condiciones del servicio. Para más información sobre el desarrollo del servicio, ver cláusulas de “<em>descripción del servicio</em>” y “<em>proceso de prestación del servicio</em>” en las condiciones del servicio.</p>
 <h2>- Entregables -</h2>
 <p>A continuación se detallan los productos creados por el diseñador como parte de la prestación del servicio que serán entregados al cliente al finalizar el mismo y satisfacerse el último pago:</p>
 <ul>
@@ -31,7 +33,7 @@
 {%- endfor %}
 </ul>
 <h2>- Documentación requerida -</h2>
-<p>Al final de esta cláusula se detalla la documentación técnica y gráfica requerida para desarrollar el proyecto, que tendrá que ser aportada por el cliente antes del inicio del mismo. También se incluirá cualquier detalle aportado por el cliente que sea de aplicación en el proyecto. Para más información sobre la especificación del proyecto, ver cláusula de “especificación del proyecto” en las condiciones del servicio.</p>
+<p>Al final de esta cláusula se detalla la documentación técnica y gráfica requerida para desarrollar el proyecto, que tendrá que ser aportada por el cliente antes del inicio del mismo. También se incluirá cualquier detalle aportado por el cliente que sea de aplicación en el proyecto. Para más información sobre la especificación del proyecto, ver cláusula de “<em>especificación del proyecto</em>” en las condiciones del servicio.</p>
 <ul>
 {%- for document in contract.required_documents %}
 <li>{{ document }}</li>
@@ -46,9 +48,9 @@
 <p>La forma de pago de todos los plazos será mediante transferencia bancaria a la cuenta con IBAN {{ designer.iban }}. Se emitirá factura para cada uno de los pagos realizados.</p>
 <h2>- Comienzo de la prestación del servicio -</h2>
 <p>De acuerdo a la disponibilidad del diseñador se propone la siguiente fecha de comienzo de la prestación del servicio: {{ contract.start_date | date }}.</p>
-<p>No obstante, para poder comenzar a trabajar en la fecha propuesta, el diseñador debe haber recibido la documentación indicada en la cláusula de “documentación requerida”, el contrato firmado y el abono del anticipo indicado en la cláusula “tarifa y forma de pago”. Para más información, ver la cláusula de “condiciones de comienzo del servicio” en las condiciones generales del servicio.</p>
+<p>No obstante, para poder comenzar a trabajar en la fecha propuesta, el diseñador debe haber recibido la documentación indicada en la cláusula de “<em>documentación requerida</em>”, el contrato firmado y el abono del anticipo indicado en la cláusula “<em>tarifa y forma de pago</em>”. Para más información, ver la cláusula de “<em>condiciones de comienzo del servicio</em>” en las condiciones generales del servicio.</p>
 <h2>- Tiempo del servicio y de cambios -</h2>
-<p>El tiempo de realización del proyecto es de {{ term(contract.turnaround_days) }} desde la fecha de comienzo propuesta en la cláusula de “comienzo de la prestación del servicio” si se cumplen todas sus condiciones.</p>
+<p>El tiempo de realización del proyecto es de {{ term(contract.turnaround_days) }} desde la fecha de comienzo propuesta en la cláusula de “<em>comienzo de la prestación del servicio</em>” si se cumplen todas sus condiciones.</p>
 <p>El tiempo para cambios es de {{ term(contract.revision_days) }} el mismo día que el tiempo de realización del proyecto. En este periodo, el cliente tendrá derecho a pedir hasta 3 cambios o revisiones que no contradigan la especificación del proyecto, de manera gratuita.</p>
 <h2>- Propiedad intelectual -</h2>
 <p>La propiedad intelectual de los entregables es del diseñador, que podrá reproducirlos y publicarlos según considere, siempre ocultando o anonimizando los datos personales.</p>
@@ -72,14 +74,14 @@
 <p>La especificación de la forma del espacio representado, así como de los materiales utilizados debe ser gráfica y descrita en planos técnicos. Esta especificación debe ser suficientemente precisa para que queden claras todas las características del espacio que se va a representar en las perspectivas, y debe ser aportada al diseñador antes del comienzo del trabajo.</p>
 <p>Si la especificación no está completa al comenzar el trabajo o si el cliente desea comenzarlo antes de aportar dicha documentación y el diseñador acepta, este hará una libre interpretación para completar el trabajo y rellenar los huecos en base a su criterio profesional, que no dará lugar a posibles reclamaciones ni cambios.</p>
 <p>Para corregir defectos de especificaciones o entregar documentación una vez iniciado el proyecto, se computará como trabajo adicional, con el consiguiente aumento del coste del servicio (ver cláusula de trabajo adicional).</p>
-<p>Si se produjeran modificaciones en la especificación del proyecto, imprevistas al momento de realizar el presupuesto, estas modificaciones se tratarán también como trabajo adicional, pudiendo implicar un aumento del coste del servicio (ver cláusula de “trabajo adicional”).</p>
-<p>En el caso especial de un servicio de urgencia, estas modificaciones o correcciones de la especificación se verán limitadas en la forma descrita en la cláusula de “urgencias” del presente contrato.</p>
+<p>Si se produjeran modificaciones en la especificación del proyecto, imprevistas al momento de realizar el presupuesto, estas modificaciones se tratarán también como trabajo adicional, pudiendo implicar un aumento del coste del servicio (ver cláusula de “<em>trabajo adicional</em>”).</p>
+<p>En el caso especial de un servicio de urgencia, estas modificaciones o correcciones de la especificación se verán limitadas en la forma descrita en la cláusula de “<em>urgencias</em>” del presente contrato.</p>
 <h2>- Condiciones de comienzo del servicio -</h2>
 <p>El diseñador propondrá una fecha de comienzo en base a su disponibilidad y acorde a su carga de trabajo. Para que el diseñador pueda comenzar el trabajo el día propuesto, antes deben haberse cumplido todas estas condiciones:</p>
 <ol>
-<li>El cliente habrá abonado el importe necesario para el comienzo del trabajo, detallado en la cláusula “tarifa y forma de pago” de las condiciones particulares del contrato.</li>
+<li>El cliente habrá abonado el importe necesario para el comienzo del trabajo, detallado en la cláusula “<em>tarifa y forma de pago</em>” de las condiciones particulares del contrato.</li>
 <li>El cliente habrá devuelto el presente contrato, firmado, antes de 30 días tras su fecha de redacción. Mediante su firma se declara la conformidad con todas sus cláusulas y con las condiciones generales del servicio.</li>
-<li>El cliente habrá aportado toda la documentación acordada en la cláusula de “documentación requerida” de las condiciones particulares del contrato.</li>
+<li>El cliente habrá aportado toda la documentación acordada en la cláusula de “<em>documentación requerida</em>” de las condiciones particulares del contrato.</li>
 </ol>
 <p>Si, llegada la fecha de comienzo, el cliente no ha cumplido los puntos 1 o 2, el diseñador podrá rechazar el proyecto y romper el contrato o podrá también retrasar el comienzo del proyecto hasta que se cumplan todos los puntos. En caso de retrasar el comienzo, será siempre sujeto a la disponibilidad del diseñador. En cualquier caso, ya no se cumplirán los tiempos indicados en las condiciones particulares del contrato.</p>
 <p>Si, llegada la fecha de comienzo, el cliente no ha cumplido el punto 3, el diseñador podrá elegir entre rechazar el proyecto y romper el contrato, comenzar el proyecto y rellenar los huecos dejados por la falta de documentación según su criterio profesional o retrasar el comienzo del proyecto hasta que se cumplan todos los puntos. En caso de retrasar el comienzo, será siempre sujeto a la disponibilidad del diseñador. En cualquier caso, ya no se cumplirán los tiempos indicados en las condiciones particulares del contrato.</p>
@@ -89,11 +91,11 @@
 <li>Tiempo de realización del proyecto: Se trata del tiempo estimado para la realización del trabajo, sin cambios. De manera similar a la tarifa por el servicio, este tiempo depende de cada proyecto y vendrá indicado en las condiciones particulares del contrato. Este plazo empezará a contar a partir de la fecha de comienzo propuesta si ese día ya se ha satisfecho el pago del anticipo y se ha entregado el contrato firmado y toda la documentación técnica necesaria e indicada en la especificación del proyecto.</li>
 <li>Tiempo de cambios: Es el tiempo durante el cual, una vez comenzado el trabajo, el cliente podrá pedir cambios sin coste adicional siempre que estos se ajusten a las condiciones mencionadas en el párrafo de cambios del presente contrato. Este tiempo comienza a contar con el inicio del servicio, el mismo día que el tiempo de realización.</li>
 </ul>
-<p>Al finalizar el plazo de tiempo de cambios, cualquier cambio debe ser negociado con el diseñador, que decidirá si se computa como trabajo adicional (ver cláusula de “trabajo adicional”) o como un trabajo completamente nuevo.</p>
-<p>En el caso de un servicio de urgencia, estos plazos se modifican de la forma indicada en la cláusula de “urgencias” del presente contrato.</p>
+<p>Al finalizar el plazo de tiempo de cambios, cualquier cambio debe ser negociado con el diseñador, que decidirá si se computa como trabajo adicional (ver cláusula de “<em>trabajo adicional</em>”) o como un trabajo completamente nuevo.</p>
+<p>En el caso de un servicio de urgencia, estos plazos se modifican de la forma indicada en la cláusula de “<em>urgencias</em>” del presente contrato.</p>
 <h2>- Cambios -</h2>
-<p>Siempre que el servicio no sea de urgencia (ver cláusula de urgencias), el cliente tendrá derecho a pedir un número máximo de cambios o revisiones indicado en las condiciones particulares del contrato, sin coste adicional. No obstante, estos cambios no deben contradecir la especificación del proyecto y deben pedirse dentro del tiempo de cambios (ver cláusula de “tiempo del servicio”).</p>
-<p>Una vez alcanzado el límite, cualquier nuevo cambio deberá ser negociado con el diseñador, que lo evaluará y decidirá si se trata como trabajo adicional (ver cláusula de “trabajo adicional”) o como un trabajo nuevo, sin importar en qué plazo de tiempo es pedido.</p>
+<p>Siempre que el servicio no sea de urgencia (ver cláusula de urgencias), el cliente tendrá derecho a pedir un número máximo de cambios o revisiones indicado en las condiciones particulares del contrato, sin coste adicional. No obstante, estos cambios no deben contradecir la especificación del proyecto y deben pedirse dentro del tiempo de cambios (ver cláusula de “<em>tiempo del servicio</em>”).</p>
+<p>Una vez alcanzado el límite, cualquier nuevo cambio deberá ser negociado con el diseñador, que lo evaluará y decidirá si se trata como trabajo adicional (ver cláusula de “<em>trabajo adicional</em>”) o como un trabajo nuevo, sin importar en qué plazo de tiempo es pedido.</p>
 <h2>- Trabajo adicional -</h2>
 <p>Cualquier encargo o cambio computado como trabajo adicional requerirá un presupuesto específico y un cambio en los plazos de tiempo. El diseñador elaborará un presupuesto y una propuesta de nuevos plazos de tiempo, y el cliente deberá aceptar explícitamente ambos por escrito. El presupuesto adicional deberá ser abonado en un 50% por anticipado antes de la realización del trabajo adicional.</p>
 <p>Para trabajos adicionales que requieran el aporte de documentación técnica, el trabajo no comenzará hasta que esta documentación y el anticipo del 50% sean recibidos.</p>
