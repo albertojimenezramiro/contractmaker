@@ -6,7 +6,9 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
+from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import sum_amounts, validate_quantity, work_order_amount
+from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
 
@@ -239,6 +241,30 @@ class Job:
         """The documentation, in the order of the catalog when each one was added; with the same position, the one added
         first goes first (RF-12)."""
         return tuple(sorted(self._required_documents, key=lambda document: document.catalog_position))
+
+    def subtotal(self) -> Decimal:
+        """The sum of the amounts of its deliverables, each one already rounded to the cent: the sum is not rounded
+        again. It is 0,00 € while it has no deliverables or they have no hours (RF-17)."""
+        return sum_amounts(deliverable.amount() for deliverable in self._deliverables)
+
+    def vat(self) -> Decimal:
+        """The VAT of its subtotal, rounded to the cent (RF-17)."""
+        return vat_of(self.subtotal())
+
+    def total(self) -> Decimal:
+        """Its subtotal plus its VAT, which is not rounded again. Calculated every time and never kept (RF-17,
+        ADR-0014)."""
+        subtotal = self.subtotal()
+        return sum_amounts((subtotal, vat_of(subtotal)))
+
+    def deposit(self) -> Decimal:
+        """The part of its total paid first, rounded to the cent (RF-17)."""
+        return deposit_of(self.total())
+
+    def final_payment(self) -> Decimal:
+        """What is left of its total after the deposit, exact: the two payments always add up to the total (RF-17)."""
+        total = self.total()
+        return sum_amounts((total, -deposit_of(total)))
 
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()

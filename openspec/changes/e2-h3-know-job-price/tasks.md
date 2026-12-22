@@ -24,7 +24,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   `docs/flujo actual/ejemplos/presupuestos/` (design, decisión 4), con un test que comprueba
   el importe de cada entregable (159,40 €, 117,60 €, 93,40 €, 373,50 € y 82,20 €). Se
   verifica con ese test en verde.
-- [ ] 1.3 Añadir a `Job` `subtotal()`, `vat()`, `total()`, `deposit()` y `final_payment()`
+- [x] 1.3 Añadir a `Job` `subtotal()`, `vat()`, `total()`, `deposit()` y `final_payment()`
   (design, decisión 1). Tests en `tests/domain/test_job.py` con los scenarios de
   `calculations` «Subtotal del contrato 20240024», «Subtotal de un encargo sin horas»,
   «Pagos del contrato 20240024», «Un total con céntimo impar», «Pagos de un encargo sin
