@@ -1188,3 +1188,34 @@ def test_the_total_hours_follow_a_change_of_hours() -> None:
     job = job_20240024()
     job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
     assert job.total_hours() == Decimal(32)
+
+
+def _job_of_one_hour_at_zero_rate() -> Job:
+    textures = WorkOrder("140-107", "Render - Adquisición de mapas o texturas", Decimal("0.00"), 1)
+    job = Job(ContractNumber(2026, 31))
+    deliverable = job.add_deliverable(DeliverableType("Vista", "Vista", (textures,)))
+    job.set_hours(deliverable, textures.code, Decimal(1))
+    return job
+
+
+def _job_20240024_with_32_hours() -> Job:
+    job = job_20240024()
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+    return job
+
+
+@pytest.mark.parametrize(
+    ("job", "turnaround", "revision"),
+    [
+        (job_20240024(), 5, 10),
+        (job_20230023(), 4, 8),
+        (Job(ContractNumber(2026, 31)), 0, 0),
+        (_job_of_one_hour_at_zero_rate(), 1, 2),
+        (_job_20240024_with_32_hours(), 4, 8),
+    ],
+    ids=["20240024", "20230023", "without hours", "zero rate", "32 hours"],
+)
+def test_the_deadlines_of_a_job_come_from_its_total_hours(job: Job, turnaround: int, revision: int) -> None:
+    """RF-18, RF-19, CA-1, CA-2, CA-4, CA-5, CA-7."""
+    assert job.turnaround_days() == turnaround
+    assert job.revision_days() == revision

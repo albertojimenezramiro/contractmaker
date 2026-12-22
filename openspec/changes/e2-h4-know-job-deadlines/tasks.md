@@ -31,7 +31,7 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   horas justas dan días enteros, y una centésima más da otro día», «Plazo de realización de
   un encargo sin horas», «Plazo de cambios del contrato 20240024» y «Plazo de cambios de un
   encargo sin horas». Se verifica con esos tests en verde.
-- [ ] 1.3 Añadir a `Job` `turnaround_days()` y `revision_days()`, que usan esas reglas con
+- [x] 1.3 Añadir a `Job` `turnaround_days()` y `revision_days()`, que usan esas reglas con
   su total de horas (design, decisión 1). Tests en `tests/domain/test_job.py` con los
   plazos de los encargos de CA-1 (5 y 10), CA-2 (4 y 8), CA-4 (0 y 0), CA-5 (1 y 2) y CA-7
   (4 y 8). Se verifica con esos tests en verde.
