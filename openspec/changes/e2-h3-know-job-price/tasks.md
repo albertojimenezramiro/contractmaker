@@ -128,7 +128,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   después de cada `save()`, vaya bien o mal el guardado, y también en un `retry()` que no
   guarda (design, decisión 3). Tests en `tests/ui` de los tres casos. Se verifica con esos tests
   en verde.
-- [ ] 3.2 Añadir `JobAmounts.refresh()`, que pone los cinco importes con
+- [x] 3.2 Añadir `JobAmounts.refresh()`, que pone los cinco importes con
   `Amount.set_value()` sin volver a pintar el bloque, y apuntarlo en `JobPage` con
   `on_save` (design, decisiones 2 y 3). Tests en `tests/ui` con los scenarios de
   `estimates` «Al cambiar unas horas, el precio se recalcula solo» y «Al quitar un

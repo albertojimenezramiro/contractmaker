@@ -26,10 +26,12 @@ from contractmaker.ui.estimate import (
     EstimateLineRow,
     WorkOrderPicker,
 )
+from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from tests.reference_jobs import job_20240024
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -2498,3 +2500,70 @@ async def test_adding_a_work_order_moves_it_in_the_other_deliverables_that_have_
     assert _codes(first)[2:5] == ["140-102", "150-102", "140-103"]
     assert _row(user, 0, "150-102")[2] == "0,7"
     assert [code for code, _ in _stored_lines(data_dir)[0]] == _codes(first)
+
+
+def _amounts(user: User) -> list[str]:
+    """Subtotal, VAT, total, deposit and final payment of the job, as the page shows them."""
+    [block] = user.find(JobAmounts).elements
+    # The title, and then each label with its amount.
+    return _texts(block)[2::2]
+
+
+AMOUNTS_20240024 = ["370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,09 €"]
+# With 7 hours instead of 8 in the 140-110 of the second deliverable.
+AMOUNTS_WITH_AN_HOUR_LESS = ["363,40 €", "76,31 €", "439,71 €", "219,86 €", "219,85 €"]
+
+
+async def test_changing_some_hours_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-5, RNF-7: CA-5 of E2-H3, without loading the page again."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    assert _amounts(user) == AMOUNTS_20240024
+
+    _write_hours(user, 1, "140-110", "7")
+
+    assert _amounts(user) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_removing_a_deliverable_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RF-11, RNF-7: CA-4 of E2-H3, once the removal is confirmed."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove(user, 2)
+    await user.should_see(kind=ConfirmDialog)
+    _answer(user, "Quitar")
+
+    await user.should_see("335,17 €")
+    assert _amounts(user) == ["277,00 €", "58,17 €", "335,17 €", "167,59 €", "167,58 €"]
+
+
+async def test_the_amounts_of_the_job_show_a_change_that_could_not_be_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-17, RNF-7: the hours are in the job although they are not on disk, and the amounts of the job count them."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    refused = _refuse_to_save(monkeypatch)
+
+    _write_hours(user, 1, "140-110", "7")
+
+    assert refused
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _amounts(user) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_bringing_the_amounts_up_to_date_keeps_what_is_being_written(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-7: the hours written and not taken yet are still in their field after removing a deliverable."""
+    job = job_20240024()
+    job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-100"]
+    field.value = "3"
+
+    _remove(user, 3)
+
+    assert _hours_fields(user, 0)["140-100"] is field
+    assert field.value == "3"
+    assert _amounts(user) == AMOUNTS_20240024
