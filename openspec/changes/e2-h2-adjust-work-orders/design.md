@@ -155,6 +155,10 @@ quita al momento, sin confirmación (guía de interfaz, «Confirmaciones»), y g
 abajo sube y el segundo clic la quitaría también: la expresión `_NOT_THE_SECOND_CLICK` pasa
 de `deliverable_list.py` a `ui/base.py`, que la comparten los dos.
 
+Pulsarlo con el ratón no quita el foco del campo que se está escribiendo: si sus horas no
+valen, el error saldría debajo, las filas se moverían antes de soltar el botón y el clic se
+perdería. Esas horas se toman al salir de su campo (hallazgo de la revisión de E2-H2.T4).
+
 El botón queda en el orden del tabulador, después de las horas de su fila: de unas horas a
 las de la orden siguiente hacen falta dos Tab, y no uno como en E2-H1 (decidido el
 22/12/2026, al implementar E2-H2.T4).

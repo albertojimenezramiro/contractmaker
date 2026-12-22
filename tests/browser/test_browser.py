@@ -96,6 +96,34 @@ def test_a_double_click_on_remove_takes_away_only_one_work_order(
     assert codes == ["140-100", *(f"140-{number}" for number in range(102, 112))]
 
 
+def test_a_click_on_remove_is_not_lost_when_the_field_being_written_has_hours_that_are_not_valid(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-42, RNF-7, ADR-0021, E2-H2.T4 AR-1: with "0.5" written in a field and not left, pressing the "Quitar" of a
+    work order below removes that one: the error of the field does not move the rows before the button is released, so
+    that pressing again would not remove the work order above."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    buttons = page.locator(".grid > .contents button")
+    # In sight before writing, so that the mouse is over it and the field stays where it is.
+    buttons.nth(4).scroll_into_view_if_needed()
+    page.get_by_label("Horas").nth(1).fill("0.5")
+    box = buttons.nth(4).bounding_box()
+    assert box is not None
+
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    # As long as a hand holds the button: the server has time to answer to the leaving of the field.
+    page.wait_for_timeout(120)
+    page.mouse.up()
+
+    expect(buttons).to_have_count(11)
+    page.wait_for_timeout(500)
+    codes = [line.work_order.code for line in _stored(data_dir).deliverables[-1].estimate_lines]
+    assert codes == [f"140-{number}" for number in range(100, 112) if number != 104]
+
+
 def test_the_pages_have_no_horizontal_scroll_at_1366_by_768(
     start_app: Callable[..., str], new_page: Callable[..., Page]
 ) -> None:

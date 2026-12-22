@@ -29,6 +29,9 @@ NUMERIC_COLUMNS = COLUMNS[2:]
 # text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
 _GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
 _ROW_IN_THE_GRID = "contents"
+# Pressing "Quitar" does not take the focus from the field being written. Its error, shown on leaving it, would move the
+# rows below before the button is released: the click would be lost, and a second one would remove the row above.
+_KEEP_THE_FOCUS = "(e) => e.preventDefault()"
 
 
 class EstimateLineRow(ui.element):
@@ -73,7 +76,9 @@ class EstimateLineRow(ui.element):
             self._hours.text = self._known
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
-            ui.button("Quitar").props("flat").on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
+            button = ui.button("Quitar").props("flat")
+            button.on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
+            button.on("mousedown", js_handler=_KEEP_THE_FOCUS)
 
     def bring_up_to_date(self, line: EstimateLine) -> None:
         """Show the hours and the amount of that line, which another tab may have changed, unless the field has been
