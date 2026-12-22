@@ -204,6 +204,13 @@ juntos no cambian la orden» (`estimates`; dominio e interfaz, E2-H3.T1).
 - [Poner al día el precio tarda con 10 entregables de 12 órdenes] → Se mide RNF-5 desde que
   se sale del campo de horas hasta que se ve el total nuevo, y se anota.
 
+- [Con dos pestañas, al salir sin cambios de un campo que no es de horas de un entregable
+  cambiado en la otra, como «Cliente», el precio se pone al día y los entregables de arriba
+  no, así que el subtotal no cuadra con ellos (hallazgo AR-1 de la revisión adversarial de
+  E2-H3.T3)] → Se acepta: se corrige al recargar o al tocar el entregable, y ADR-0016 ya
+  admite que otra pestaña muestre datos antiguos. Repintar los entregables en cada guardado
+  tocaría lo que se está escribiendo.
+
 ## Migration Plan
 
 No hay migración de datos: los importes no se guardan. Al abrir un encargo ya guardado,

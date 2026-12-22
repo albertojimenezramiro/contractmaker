@@ -146,16 +146,34 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   un encargo grande» (`estimates`): con 10 entregables de 12 órdenes con horas, cambiar las
   horas de una orden pone al día el precio. El tiempo se mide a mano en la tarea 3.6. Se
   verifica con ese test en verde.
-- [ ] 3.5 Añadir a `docs/interfaz.md` (§5, «Editar») el patrón «lo que la página calcula se
+- [x] 3.5 Añadir a `docs/interfaz.md` (§5, «Editar») el patrón «lo que la página calcula se
   pone al día cuando la página guarda y al salir de un campo», con la aprobación del usuario (design, decisión 3;
   C-UI-5). Se verifica con el texto aprobado en la guía.
 - [x] 3.6 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale del
   campo de horas hasta que se ve el total nuevo del encargo, en Chrome, y anotarlo en
   `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 1 segundo o menos; si no
   cumple, se para.
-- [ ] 3.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [x] 3.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-4, CA-5, CA-9 y CA-10, y el precio con dos
   pestañas; y, al terminar la historia, N-FUN-2 de E2-H3.T1.
+  - Comprobado el 22/12/2026, con 828 tests en `./tests.sh` y 16 en `./tests-browser.sh`, y todos los
+    commits con el ámbito `E2-H3.T3`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-22-adversarial-review-E2-H3.T3.md`.
+    - P-4: cada tarea con commit tiene el suyo (3.1 `affb954`, 3.2 `61e2cb9`, 3.3 `ddcb962`,
+      3.4 `c714b34`, 3.6 `bbb5f89`, y la 3.5 con la guía y estas notas).
+    - P-5: ni emails, ni IBAN ni firmas en el diff. P-6: no entra ningún término nuevo.
+    - N-FUN-1: los scenarios de CA-4, CA-5, CA-9 y CA-10 y los dos de dos pestañas tienen su test.
+    - N-FUN-2: recorrido con la herramienta arrancada con `start.sh` y Google Chrome sin interfaz a
+      1366 × 768, manejado con un script de un solo uso: CA-4 (277,00 €), CA-5 (363,40 €), CA-10
+      (366,00 €, también al volver a cargar) y, con dos pestañas, el precio al salir de un campo sin
+      tocarlo; CA-9, con la medición de la tarea 3.6. Sin errores en la consola. Con los recorridos de
+      E2-H3.T2 quedan hechos todos los criterios, también los de E2-H3.T1.
+    - C-UI-1, C-UI-3 y C-UI-4: no cambia ningún texto, disposición ni color. C-UI-2: tests en
+      `tests/ui`. C-UI-5 y C-UI-6: `JobAmounts` no gana estados, y el patrón está en la guía con la
+      aprobación del usuario.
 
 ## Workflow follow-up
 
