@@ -535,3 +535,13 @@ async def test_the_number_of_a_job_is_a_link_to_its_page(user: User, data_dir: P
     assert """<q-td :props="props">""" in template
     await user.open("/encargo/20260031")
     await user.should_see("Encargo 20260031")
+
+
+async def test_the_list_shows_the_total_calculated_for_a_job(user: User, data_dir: Path) -> None:
+    """RF-5, RF-17, RNF-10: CA-7 of E2-H3, the total with VAT of the contract 20240024."""
+    _store(data_dir, job_20240024())
+
+    await user.open("/")
+
+    [table] = user.find(ui.table).elements
+    assert [row["total"] for row in table.rows] == ["448,18 €"]

@@ -88,7 +88,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   `docs/interfaz.md`, con la aprobación del usuario (C-UI-5). Tests en `tests/ui` con el
   scenario «Los importes del encargo solo se leen» (`estimates`): en el bloque no hay ningún
   campo. Se verifica con esos tests en verde.
-- [ ] 2.3 Test en `tests/ui/test_job_list.py` con el scenario «La lista muestra el total
+- [x] 2.3 Test en `tests/ui/test_job_list.py` con el scenario «La lista muestra el total
   calculado del encargo» (`jobs`), con el encargo de la tarea 1.2. Se verifica con ese test
   en verde.
 - [ ] 2.4 Añadir al test de `tests/browser` sin desplazamiento horizontal la página de un
