@@ -212,6 +212,16 @@ def test_the_deposit_and_the_final_payment_go_each_in_its_place() -> None:
     assert "Se abonará el importe restante de 224,22 €" in text
 
 
+def test_the_conditions_to_start_are_a_numbered_list() -> None:
+    """RF-24: the text refers to them by their numbers, as in the current template."""
+    html = ContractPdfRenderer(DESIGNER).compose(_reference_contract())
+
+    [numbered] = re.findall(r"<ol>(.*?)</ol>", html, re.DOTALL)
+
+    assert numbered.count("<li>") == 3
+    assert "El cliente habrá abonado el importe necesario" in numbered
+
+
 def test_each_deliverable_goes_with_its_description_and_its_note_in_its_order() -> None:
     """RF-25: one item per deliverable, and the note at the end of the ones that have it."""
     contract = replace(
@@ -400,6 +410,19 @@ def test_the_check_of_the_layout_sees_text_outside_the_margins() -> None:
     document = _layout(_long_contract(1, "one word"), "body { overflow-wrap: normal }")
 
     assert _outside_margins(document)
+
+
+@pytest.mark.parametrize("title", ["Presupuesto", "Condiciones generales del servicio"])
+def test_a_section_of_the_current_template_starts_a_page(title: str) -> None:
+    """RF-24: the budget and the general conditions start a page, as in the current contract."""
+    html = _annotated(_reference_contract(), "")
+    [heading] = re.findall(rf'<h1 id="(a[0-9]+)"[^>]*>{title}</h1>', html)
+
+    pages = ContractPdfRenderer(DESIGNER).layout(html).pages
+
+    [page] = [page for page in pages if heading in page.anchors]
+    assert page is not pages[0]
+    assert page.anchors[heading][1] == min(box[1] for box in page.anchors.values())
 
 
 def test_the_logo_is_that_of_the_template_whole_and_with_its_proportions() -> None:
