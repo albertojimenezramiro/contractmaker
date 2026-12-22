@@ -64,6 +64,11 @@
 **CUANDO** el diseñador genera los dos contratos \
 **ENTONCES** en ninguno hay texto fuera de los márgenes ni un título de cláusula solo al final de una página
 
+**CA-19 — El contrato lleva el logotipo** \
+**DADO** el encargo de referencia \
+**CUANDO** el diseñador genera el contrato \
+**ENTONCES** la cabecera de la primera página muestra el logotipo de 3DMagister de la plantilla, entero y sin deformar
+
 ### El fichero
 
 **CA-10 — El PDF queda en el directorio de salida, con el número y el cliente** \
