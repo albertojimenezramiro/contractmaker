@@ -140,6 +140,15 @@ Cada ticket declara una o varias.
   `[revisión]`
 - **C-CFG-2** `config-sample/` incluye lo nuevo, solo con datos de ejemplo. `[revisión]`
 
+### Contrato: el módulo que convierte los datos del contrato en PDF, con su plantilla
+
+- **C-CON-1** Solo este módulo importa Jinja2 y WeasyPrint (ADR-0023). `[CI]`, con un test
+  que añade E3-H1.T2.
+- **C-CON-2** Los datos se escapan al entrar en la plantilla, y un dato que falta hace fallar
+  la generación; hay un test de cada caso. `[revisión]`
+- **C-CON-3** Un cambio de la plantilla o de su CSS pasa los tests de maquetación con 1 y con
+  10 entregables. `[CI]`
+
 ### Entorno: `Dockerfile`, `start.sh`, `tests.sh`, `ci.yml` y dependencias
 
 - **C-ENT-1** La CI solo ejecuta `./tests.sh` y `./tests-browser.sh`; una comprobación
