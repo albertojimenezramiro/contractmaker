@@ -206,7 +206,8 @@ def _deliverable_estimate(deliverable: Deliverable) -> None:
     job = Job(ContractNumber(2026, 25), deliverables=[deliverable])
     # Nothing is removed from the catalog: a removed deliverable would have no one to take its row away.
     saver = JobSaver(_open_jobs(job), job)
-    DeliverableEstimate(job, deliverable, saver, CATEGORIES, on_job_changed=lambda: None)
+    # With a single deliverable, what may have changed is only this grid.
+    estimate = DeliverableEstimate(job, deliverable, saver, CATEGORIES, on_job_changed=lambda: estimate.refresh())
 
 
 def _deliverable_picker() -> DeliverablePicker:
