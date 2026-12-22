@@ -16,12 +16,7 @@ from decimal import (
     getcontext,
     localcontext,
 )
-from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
-
-if TYPE_CHECKING:
-    # Only for the annotations: job.py imports this module.
-    from contractmaker.domain.job import Job
 
 # DefaultContext covers the contexts created from now on; getcontext(), the one already in use.
 DefaultContext.traps[FloatOperation] = True
@@ -39,7 +34,10 @@ _TOO_BIG = "es demasiado grande"
 
 
 class InvalidQuantityError(ValueError):
-    """Hours or a rate that cannot be accepted. The message is in Spanish: the designer reads it."""
+    """A quantity or an amount that cannot be accepted or calculated exactly: hours, a rate or an amount of money.
+
+    The message is in Spanish: the designer reads it.
+    """
 
 
 def round_to_cent(value: Decimal) -> Decimal:
@@ -53,10 +51,30 @@ def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
     Raises InvalidQuantityError if the amount cannot be calculated exactly: the product has more digits than a Decimal
     keeps, so rounding it would round twice, or the rounded amount does not fit with its cents.
     """
+    return _rounded_product(hours, rate)
+
+
+def vat(base: Decimal) -> Decimal:
+    """VAT of a base: its VAT_RATE, rounded to the cent (RF-17).
+
+    Raises InvalidQuantityError if the VAT cannot be calculated exactly, like work_order_amount.
+    """
+    return _rounded_product(base, VAT_RATE)
+
+
+def deposit(total: Decimal) -> Decimal:
+    """Deposit of a total: its DEPOSIT_RATE, rounded to the cent (RF-17). What is left to pay is the total minus it.
+
+    Raises InvalidQuantityError if the deposit cannot be calculated exactly, like work_order_amount.
+    """
+    return _rounded_product(total, DEPOSIT_RATE)
+
+
+def _rounded_product(factor: Decimal, other: Decimal) -> Decimal:
     with localcontext() as context:
         context.traps[Inexact] = True
         try:
-            product = hours * rate
+            product = factor * other
         except Inexact:
             raise InvalidQuantityError(_TOO_BIG) from None
     return _fit_to_cent(product)
@@ -84,14 +102,6 @@ def _fit_to_cent(value: Decimal) -> Decimal:
         return round_to_cent(value)
     except InvalidOperation:
         raise InvalidQuantityError(_TOO_BIG) from None
-
-
-def job_total(job: Job) -> Decimal:
-    """Total of a job, VAT included, calculated every time it is asked for and never stored (ADR-0014).
-
-    Until the subtotal, the VAT and the payments exist, it is always 0,00 €.
-    """
-    return round_to_cent(Decimal(0))
 
 
 def validate_quantity(value: Decimal) -> None:

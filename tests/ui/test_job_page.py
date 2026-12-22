@@ -13,15 +13,25 @@ from nicegui.testing.user_interaction import UserInteraction
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.formats import format_rate
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
-from contractmaker.ui.estimate import HOURS_TOO_BIG, NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow
+from contractmaker.ui.deliverable_picker import DeliverablePicker
+from contractmaker.ui.estimate import (
+    HOURS_TOO_BIG,
+    NO_WORK_ORDERS,
+    DeliverableEstimate,
+    EstimateLineRow,
+    WorkOrderPicker,
+)
+from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from tests.reference_jobs import job_20240024
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -99,7 +109,13 @@ def _write_note(user: User, position: int, text: str) -> None:
 def _remove(user: User, position: int) -> None:
     """Press the "Quitar" of the deliverable in that position, counting from 0."""
     [shown] = user.find(DeliverableList).elements
-    buttons = [each for each in shown.descendants() if isinstance(each, ui.button) and each.text == "Quitar"]
+    # Not those of the work orders.
+    of_rows = {each for row in shown.descendants() if isinstance(row, EstimateLineRow) for each in row.descendants()}
+    buttons = [
+        each
+        for each in shown.descendants()
+        if isinstance(each, ui.button) and each.text == "Quitar" and each not in of_rows
+    ]
     UserInteraction(user, {buttons[position]}, None).click()
 
 
@@ -112,7 +128,8 @@ def _change_first(user: User, action: str) -> None:
 
 
 def _choose(user: User, short_name: str) -> None:
-    [select] = user.find(ui.select).elements
+    [picker] = user.find(DeliverablePicker).elements
+    [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
     select.value = short_name
 
 
@@ -1221,6 +1238,14 @@ def _stored_lines(data_dir: Path) -> list[list[tuple[str, Decimal]]]:
     return [[(line.work_order.code, line.hours) for line in each.estimate_lines] for each in job.deliverables]
 
 
+def _stored_rate(data_dir: Path, code: str) -> Decimal:
+    """The rate on disk of the work order with that code in the first deliverable of the job 20260031."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return next(line.work_order.rate for line in job.deliverables[0].estimate_lines if line.work_order.code == code)
+
+
 def _deliverable_with_hours(hours: dict[str, str]) -> Job:
     """The job 20260031 with an interior perspective of the example catalog, with those hours."""
     job = Job(ContractNumber(2026, 31))
@@ -1371,6 +1396,24 @@ async def test_the_deliverable_that_was_already_there_follows_the_new_place_of_t
     assert all(row[2] == "" for row in second)
     await user.open("/encargo/20260031")
     assert _shown_estimates(user) == [first, second]
+
+
+async def test_adding_a_deliverable_moves_the_rows_of_the_others_keeping_what_is_being_written(
+    swapped_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-41, RNF-7, ADR-0016: the rows of the deliverable that was there move to the place of the catalog of now, and
+    what was written in one of them, without leaving its field, is still there."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-101"]
+    field.value = "3"
+
+    _add(user, INTERIOR)
+
+    first, _ = _shown_estimates(user)
+    assert _codes(first)[:4] == ["140-100", "140-102", "140-101", "140-103"]
+    assert _hours_fields(user, 0)["140-101"] is field
+    assert field.value == "3"
 
 
 def _total(user: User, deliverable: int) -> str:
@@ -1547,6 +1590,44 @@ async def test_hours_whose_amount_cannot_be_calculated_show_an_error_and_change_
     assert dict(_stored_lines(data_dir)[0])["140-100"] == Decimal(8)
 
 
+async def test_hours_whose_job_total_cannot_be_calculated_show_an_error_and_the_list_still_opens(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-17, RNF-3, RNF-10: a 4 followed by 24 zeros makes an amount at 22,00 €/h that fits, but not the total
+    of the job with the VAT: an error in the field, the work order keeps its 8 hours, and the list shows the total."""
+    _store(data_dir, _deliverable_with_hours({"140-100": "8"}))
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 0, "140-100", "4" + "0" * 24)
+
+    field = _hours_fields(user, 0)["140-100"]
+    assert (field.props["error"], field.props["error-message"]) == (True, HOURS_TOO_BIG)
+    assert _row(user, 0, "140-100")[4] == "176,00 €"
+    assert dict(_stored_lines(data_dir)[0])["140-100"] == Decimal(8)
+    await user.open("/")
+    [job_list] = user.find(JobList).elements
+    [table] = [element for element in job_list if isinstance(element, ui.table)]
+    assert [row["total"] for row in table.rows] == ["212,96 €"]
+
+
+async def test_hours_with_which_two_deliverables_do_not_fit_together_show_an_error_and_change_nothing(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-17, RNF-3, RNF-10: each deliverable of 7·10^25 € fits, but the subtotal of both would not: an error in
+    the field of the second, which stays without hours, also when the job is opened again."""
+    job = _deliverable_with_hours({"140-110": "1" + "0" * 25})
+    job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 1, "140-110", "1" + "0" * 25)
+
+    field = _hours_fields(user, 1)["140-110"]
+    assert (field.props["error"], field.props["error-message"]) == (True, HOURS_TOO_BIG)
+    assert _row(user, 1, "140-110")[4] == "0,00 €"
+    assert dict(_stored_lines(data_dir)[1])["140-110"] == Decimal(0)
+
+
 @pytest.mark.parametrize("text", ["", "   ", "0", "0,00"])
 async def test_clearing_the_hours_or_writing_zero_leaves_the_work_order_without_hours(
     user: User, data_dir: Path, text: str
@@ -1620,6 +1701,24 @@ async def test_the_designer_is_told_when_the_hours_are_not_saved_and_they_stay_o
     assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(0)
 
 
+@pytest.mark.parametrize("text", ["abc", "1" + "0" * 25], ids=["not hours", "too many hours"])
+async def test_a_change_not_saved_is_tried_again_on_leaving_hours_that_are_not_valid(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """RNF-7: leaving any field tries again, also a field of hours that shows an error."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _write_hours(user, 0, "140-110", "8")
+
+    _write_hours(user, 0, "140-100", text)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+    assert _hours_fields(user, 0)["140-100"].props["error"] is True
+
+
 async def test_leaving_the_hours_of_any_work_order_saves_what_was_pending(
     user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1638,22 +1737,6 @@ async def test_leaving_the_hours_of_any_work_order_saves_what_was_pending(
     assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
     await user.open("/encargo/20260031")
     assert _row(user, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
-
-
-async def test_hours_that_are_not_valid_do_not_try_to_save_what_was_pending(
-    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """RNF-7: an error in the field is not a save: the notice of a change that could not be saved stays."""
-    _store(data_dir, _job_with_deliverables(1))
-    await user.open("/encargo/20260031")
-    with monkeypatch.context() as failing:
-        _refuse_to_save(failing)
-        _write_hours(user, 0, "140-110", "8")
-
-    _write_hours(user, 0, "140-102", "abc")
-
-    await user.should_see(CHANGE_NOT_SAVED)
-    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(0)
 
 
 async def test_hours_written_in_two_tabs_in_different_work_orders_are_both_kept(
@@ -1925,3 +2008,634 @@ async def test_a_deliverable_with_hours_removed_in_another_tab_while_asking_does
     assert len(_shown_estimates(user)) == 1
     [stored] = _stored_lines(data_dir)
     assert not any(hours for _, hours in stored)
+
+
+def _work_order_pickers(user: User) -> list[WorkOrderPicker]:
+    """The picker of each deliverable, from top to bottom."""
+    [shown] = user.find(DeliverableList).elements
+    return [each for each in shown.descendants() if isinstance(each, WorkOrderPicker)]
+
+
+def _add_work_order(user: User, deliverable: int, code: str) -> None:
+    """Choose the work order in the picker of the deliverable in that position, counting from 0, and press its button."""
+    picker = _work_order_pickers(user)[deliverable]
+    picker.choose(code)
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    UserInteraction(user, {button}, None).click()
+
+
+def _can_add(user: User, deliverable: int, code: str) -> bool:
+    """Whether choosing that work order in the deliverable in that position lets it be added."""
+    picker = _work_order_pickers(user)[deliverable]
+    picker.choose(code)
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    return button.enabled
+
+
+# The hours of the deliverable of CA-1 of E2-H2, which amounts to 137,40 €.
+INTERIOR_137 = {
+    "140-100": "1",
+    "140-102": "0.3",
+    "140-103": "0.3",
+    "140-104": "0.2",
+    "140-105": "0.5",
+    "140-108": "0.7",
+    "140-109": "0.2",
+    "140-110": "8",
+    "140-111": "0.5",
+}
+
+
+async def test_work_orders_of_other_categories_are_added_to_a_deliverable(user: User, data_dir: Path) -> None:
+    """RF-14, RF-21, RNF-7: CA-1 of E2-H2, the 130-100, the 130-102 and the 150-102 with their hours give 2,20, 4,40 and
+    15,40 €, and the deliverable goes from 137,40 to 159,40 €, also on disk."""
+    _store(data_dir, _deliverable_with_hours(INTERIOR_137))
+    await user.open("/encargo/20260031")
+    assert _total(user, 0) == "137,40 €"
+
+    for code, hours in (("130-100", "0,1"), ("130-102", "0,2"), ("150-102", "0,7")):
+        _add_work_order(user, 0, code)
+        _write_hours(user, 0, code, hours)
+
+    assert [_row(user, 0, code)[4] for code in ("130-100", "130-102", "150-102")] == ["2,20 €", "4,40 €", "15,40 €"]
+    assert _total(user, 0) == "159,40 €"
+    stored = dict(_stored_lines(data_dir)[0])
+    assert (stored["130-100"], stored["130-102"], stored["150-102"]) == (Decimal("0.1"), Decimal("0.2"), Decimal("0.7"))
+
+
+async def test_an_added_work_order_comes_without_hours_with_the_description_and_rate_of_the_catalog(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-39, RNF-7: CA-2 of E2-H2, the 150-102 is shown and saved."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _add_work_order(user, 0, "150-102")
+
+    assert _row(user, 0, "150-102")[1:] == ["Modelado mobiliario – Modelado ortogonal", "", "22,00 €/h", "0,00 €"]
+    assert ("150-102", Decimal(0)) in _stored_lines(data_dir)[0]
+    await user.open("/encargo/20260031")
+    assert "150-102" in _codes(_shown_estimates(user)[0])
+
+
+async def test_the_added_work_orders_are_shown_in_the_order_of_the_catalog(user: User, data_dir: Path) -> None:
+    """RF-14, RF-41: CA-3 of E2-H2, the 130-102 comes first and the 150-102 last, though it was added before."""
+    _store(data_dir, _deliverable_with_hours({}))
+    await user.open("/encargo/20260031")
+
+    _add_work_order(user, 0, "150-102")
+    _add_work_order(user, 0, "130-102")
+
+    codes = [f"140-{number}" for number in range(100, 112)]
+    assert _codes(_shown_estimates(user)[0]) == ["130-102", *codes, "150-102"]
+    assert [code for code, _ in _stored_lines(data_dir)[0]] == ["130-102", *codes, "150-102"]
+
+
+async def test_the_work_orders_of_the_sample_catalog_can_be_chosen_in_every_deliverable(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-32: CA-4 of E2-H2, with nothing configured, each deliverable offers the 29 work orders under the 7
+    categories."""
+    _store(data_dir, _job_with_deliverables(2))
+
+    await user.open("/encargo/20260031")
+
+    for picker in _work_order_pickers(user):
+        [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
+        assert len(select.options) == 29 + 7
+
+
+async def test_a_category_cannot_be_added(user: User, data_dir: Path) -> None:
+    """RF-14: CA-5 of E2-H2, choosing the 140 "Imagen estática, render" leaves the button disabled."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+
+    assert not _can_add(user, 0, "140")
+
+
+async def test_a_work_order_is_only_once_in_a_deliverable_but_may_be_in_another(user: User, data_dir: Path) -> None:
+    """RF-14, RNF-7: CA-6 of E2-H2, the first has the 140-110 and cannot take it again; the second, without it, can."""
+    job = _job_with_deliverables(2)
+    job.remove_work_order(job.deliverables[1], "140-110")
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+
+    assert not _can_add(user, 0, "140-110")
+    _add_work_order(user, 1, "140-110")
+
+    assert [code for code, _ in _stored_lines(data_dir)[1]].count("140-110") == 1
+    assert not _can_add(user, 1, "140-110")
+
+
+async def test_adding_a_work_order_keeps_what_is_being_written_in_another_row(user: User, data_dir: Path) -> None:
+    """RF-14, RNF-7: the hours written and not taken yet are still in their field after adding a work order above it."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-110"]
+    field.value = "8"
+
+    _add_work_order(user, 0, "130-102")
+
+    assert _hours_fields(user, 0)["140-110"] is field
+    assert field.value == "8"
+
+
+async def test_two_tabs_adding_the_same_work_order_leave_it_once(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the second tab, which does not show the 150-102 yet, adds it: it is shown once, with no
+    error, and saved once."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _add_work_order(user, 0, "150-102")
+
+    _add_work_order(other, 0, "150-102")
+
+    assert _codes(_shown_estimates(other)[0]).count("150-102") == 1
+    assert [code for code, _ in _stored_lines(data_dir)[0]].count("150-102") == 1
+
+
+async def test_a_work_order_not_saved_in_another_tab_is_saved_or_told_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the first tab adds the 150-102 and it cannot be saved. The second, which does not show it
+    yet, adds it too: it is shown there, so it has to be told as well; once it can be saved, adding again saves it."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _add_work_order(user, 0, "150-102")
+        await other.should_not_see(CHANGE_NOT_SAVED)
+
+        _add_work_order(other, 0, "150-102")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+        assert "150-102" not in [code for code, _ in _stored_lines(data_dir)[0]]
+
+    _leave_hours(other, 0, "150-102")
+
+    await other.should_not_see(CHANGE_NOT_SAVED)
+    assert "150-102" in [code for code, _ in _stored_lines(data_dir)[0]]
+
+
+@pytest.mark.parametrize("action", ["adding a work order", "writing other hours"])
+async def test_a_tab_shows_the_hours_written_in_another_keeping_what_is_being_written(
+    user: User, create_user: Callable[[], User], data_dir: Path, action: str
+) -> None:
+    """RF-14, RF-21, RNF-7, ADR-0016: the second tab, which shows the 140-110 without hours, shows the 8 of the first once
+    it changes something in the deliverable, so that its amount is the sum of its rows; what it has written in another
+    field, without leaving it, stays."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 0, "140-110", "8")
+    _hours_fields(other, 0)["140-100"].value = "3"
+
+    if action == "adding a work order":
+        _add_work_order(other, 0, "150-102")
+        total = "56,00 €"
+    else:
+        _write_hours(other, 0, "140-111", "1")
+        total = "78,00 €"
+
+    assert _row(other, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
+    assert _total(other, 0) == total
+    assert _hours_fields(other, 0)["140-100"].value == "3"
+
+
+async def test_a_row_brought_up_to_date_does_not_bring_back_its_hours_later(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RNF-7, ADR-0016: the second tab shows the 8 hours of the first after adding a work order; the first changes
+    them to 7, and leaving the field of the second untouched does not bring the 8 back."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 0, "140-110", "8")
+    _add_work_order(other, 0, "150-102")
+    _write_hours(user, 0, "140-110", "7")
+
+    _leave_hours(other, 0, "140-110")
+
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(7)
+
+
+async def test_a_field_left_as_it_was_shows_the_hours_written_in_another_tab(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-14, RF-21, RNF-7, ADR-0016: the second tab writes 3 without leaving the field, so the 8 of the first are not
+    shown when it adds a work order; once it empties the field and leaves it, the row shows them, as the amount of the
+    deliverable counts them, and nothing is saved over them."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    _hours_fields(other, 0)["140-110"].value = "3"
+    _write_hours(user, 0, "140-110", "8")
+    _add_work_order(other, 0, "150-102")
+
+    _write_hours(other, 0, "140-110", "")
+
+    assert _row(other, 0, "140-110")[2:] == ["8", "7,00 €/h", "56,00 €"]
+    assert _total(other, 0) == "56,00 €"
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+
+
+@pytest.mark.parametrize("action", ["adding a work order", "removing a work order", "writing hours"])
+async def test_a_deliverable_removal_not_saved_in_another_tab_is_told_when_it_is_changed_here(
+    user: User,
+    create_user: Callable[[], User],
+    data_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    action: str,
+) -> None:
+    """RF-11, RF-14, RNF-7, ADR-0016: the first tab removes a deliverable and it cannot be saved. The second changes it:
+    its block goes there too, so it has to be told as well, and no deleted element is used."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove(user, 0)
+
+        if action == "adding a work order":
+            _add_work_order(other, 0, "150-102")
+        elif action == "removing a work order":
+            _remove_work_order(other, 0, "140-109")
+        else:
+            _write_hours(other, 0, "140-110", "8")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+    assert len(_shown_estimates(other)) == 1
+    assert "has been deleted" not in caplog.text
+
+
+async def test_adding_a_work_order_to_a_deliverable_removed_in_another_tab_takes_it_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-11, RF-14, RNF-7, ADR-0016: its block goes, and the other deliverable stays without the work order."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove(user, 0)
+
+    _add_work_order(other, 0, "150-102")
+
+    assert len(_shown_estimates(other)) == 1
+    assert "150-102" not in [code for code, _ in _stored_lines(data_dir)[0]]
+
+
+def _remove_work_order(user: User, deliverable: int, code: str) -> None:
+    """Press the "Quitar" of that work order of the deliverable in that position, counting from 0."""
+    [shown] = user.find(DeliverableList).elements
+    estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
+    [row] = [each for each in estimate.descendants() if isinstance(each, EstimateLineRow) and _texts(each)[0] == code]
+    [button] = [each for each in row.descendants() if isinstance(each, ui.button)]
+    UserInteraction(user, {button}, None).click()
+
+
+DEFAULT_CODES = [f"140-{number}" for number in range(100, 112)]
+
+
+async def test_removing_a_work_order_takes_its_hours_and_amount_without_asking(user: User, data_dir: Path) -> None:
+    """RF-42, RF-21, RNF-7: CA-7 of E2-H2, the 140-109 with 0,2 hours goes at once and the deliverable goes down
+    4,40 €, also on disk and when the job is opened again."""
+    _store(data_dir, _deliverable_with_hours(INTERIOR_137))
+    await user.open("/encargo/20260031")
+
+    _remove_work_order(user, 0, "140-109")
+
+    await user.should_not_see(kind=ConfirmDialog)
+    assert "140-109" not in _codes(_shown_estimates(user)[0])
+    assert _total(user, 0) == "133,00 €"
+    assert "140-109" not in dict(_stored_lines(data_dir)[0])
+    await user.open("/encargo/20260031")
+    assert "140-109" not in _codes(_shown_estimates(user)[0])
+    assert _total(user, 0) == "133,00 €"
+
+
+async def test_a_removed_work_order_can_be_added_again_without_hours_and_in_its_place(
+    user: User, data_dir: Path
+) -> None:
+    """RF-42, RF-41, RNF-7: CA-8 of E2-H2, the 140-109 comes back between the 140-108 and the 140-110 at 0,00 €."""
+    _store(data_dir, _deliverable_with_hours(INTERIOR_137))
+    await user.open("/encargo/20260031")
+    _remove_work_order(user, 0, "140-109")
+
+    _add_work_order(user, 0, "140-109")
+
+    assert _codes(_shown_estimates(user)[0]) == DEFAULT_CODES
+    assert _row(user, 0, "140-109")[2:] == ["", "22,00 €/h", "0,00 €"]
+    assert dict(_stored_lines(data_dir)[0])["140-109"] == Decimal(0)
+
+
+async def test_a_deliverable_can_be_left_without_work_orders_and_takes_new_ones(user: User, data_dir: Path) -> None:
+    """RF-42, RNF-7: CA-9 of E2-H2, with all its work orders removed the deliverable stays, says it has none, amounts
+    to 0,00 € and one can be added again."""
+    _store(data_dir, _deliverable_with_hours(INTERIOR_137))
+    await user.open("/encargo/20260031")
+
+    for code in DEFAULT_CODES:
+        _remove_work_order(user, 0, code)
+
+    await user.should_see(NO_WORK_ORDERS)
+    assert _shown_estimates(user) == [[]]
+    assert _total(user, 0) == "0,00 €"
+    assert _stored_deliverables(data_dir) == [(INTERIOR, "")]
+    assert _stored_lines(data_dir) == [[]]
+
+    _add_work_order(user, 0, "140-110")
+
+    await user.should_not_see(NO_WORK_ORDERS)
+    assert _stored_lines(data_dir) == [[("140-110", Decimal(0))]]
+
+
+@pytest.fixture
+def rate_of_the_140_109_at_25(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer, changed after the job was saved: the 140-109 is charged at 25,00 €/h."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    start = text.index('codigo = "140-109"')
+    rate = text.index("tarifa = 22.00", start)
+    text = text[:rate] + "tarifa = 25.00" + text[rate + len("tarifa = 22.00") :]
+    own_dir = tmp_path / "config"
+    own_dir.mkdir()
+    (own_dir / "catalogos.toml").write_text(text, encoding="utf-8")
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(own_dir))
+
+
+@pytest.mark.parametrize(
+    ("removed_from", "rate"), [((0,), "22,00 €/h"), ((0, 1), "25,00 €/h")], ids=["the other keeps it", "none has it"]
+)
+async def test_a_work_order_added_again_takes_the_rate_another_deliverable_keeps_or_that_of_the_catalog(
+    rate_of_the_140_109_at_25: None, user: User, data_dir: Path, removed_from: tuple[int, ...], rate: str
+) -> None:
+    """RF-39, RF-42: CA-11 of E2-H2, with the catalog at 25,00 €/h and the job saved at 22,00 €/h, the 140-109 comes
+    back at 22,00 €/h while the second deliverable has it, and at 25,00 €/h once no deliverable does."""
+    _store(data_dir, _job_with_deliverables(2))
+    await user.open("/encargo/20260031")
+    for deliverable in removed_from:
+        _remove_work_order(user, deliverable, "140-109")
+
+    _add_work_order(user, 0, "140-109")
+
+    assert _row(user, 0, "140-109")[3] == rate
+    # From disk: opening the page again would show the job that is already in memory.
+    assert format_rate(_stored_rate(data_dir, "140-109")) == rate
+
+
+async def test_removing_a_work_order_keeps_what_is_being_written_in_another_row(user: User, data_dir: Path) -> None:
+    """RF-42, RNF-7: the hours written and not taken yet are still in their field after removing a work order above."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-110"]
+    field.value = "8"
+
+    _remove_work_order(user, 0, "140-100")
+
+    assert _hours_fields(user, 0)["140-110"] is field
+    assert field.value == "8"
+
+
+async def test_two_tabs_removing_the_same_work_order_leave_the_others(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-42, RNF-7, ADR-0016: the second tab, which still shows the 140-109, removes it: it goes there too, with no
+    error, and the others keep their hours."""
+    _store(data_dir, _deliverable_with_hours(INTERIOR_137))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+
+    _remove_work_order(other, 0, "140-109")
+
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+    stored = _stored_lines(data_dir)[0]
+    assert stored == [(code, Decimal(INTERIOR_137.get(code, "0"))) for code in DEFAULT_CODES if code != "140-109"]
+
+
+async def test_a_work_order_removal_not_saved_in_another_tab_is_saved_or_told_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 and it cannot be saved. The second removes it too: it
+    goes there, so it has to be told as well, and once it can be saved, leaving a field saves it."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove_work_order(user, 0, "140-109")
+        await other.should_not_see(CHANGE_NOT_SAVED)
+
+        _remove_work_order(other, 0, "140-109")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+        assert "140-109" in dict(_stored_lines(data_dir)[0])
+
+    _leave_hours(other, 0, "140-110")
+
+    await other.should_not_see(CHANGE_NOT_SAVED)
+    assert "140-109" not in dict(_stored_lines(data_dir)[0])
+
+
+async def test_writing_hours_in_a_work_order_removed_in_another_tab_takes_its_row_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RF-42, RF-14, RNF-7, ADR-0016: the second tab writes hours in the 140-109, which the first has removed: its row
+    goes with no error, and the other work orders keep their hours, also on disk."""
+    _store(data_dir, _deliverable_with_hours({"140-111": "0.5"}))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+
+    _write_hours(other, 0, "140-109", "0,2")
+
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+    assert _row(other, 0, "140-111")[2] == "0,5"
+    stored = dict(_stored_lines(data_dir)[0])
+    assert "140-109" not in stored
+    assert stored["140-111"] == Decimal("0.5")
+    assert "Traceback" not in caplog.text
+    assert "has been deleted" not in caplog.text
+
+
+async def test_a_removal_not_saved_in_another_tab_is_told_when_its_hours_are_written_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 and it cannot be saved. The second writes hours in it:
+    its row goes there too, so it has to be told as well."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove_work_order(user, 0, "140-109")
+
+        _write_hours(other, 0, "140-109", "0,2")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+
+
+@pytest.fixture
+def furniture_first_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer, where the category 150 is before the 140."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    header = '[[categoria]]\ncodigo = "{code}"'
+    start_140, start_150, start_160 = (text.index(header.format(code=code)) for code in ("140", "150", "160"))
+    moved = text[:start_140] + text[start_150:start_160] + text[start_140:start_150] + text[start_160:]
+    own_dir = tmp_path / "config"
+    own_dir.mkdir()
+    (own_dir / "catalogos.toml").write_text(moved, encoding="utf-8")
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(own_dir))
+
+
+async def test_adding_a_work_order_moves_it_in_the_other_deliverables_that_have_it(
+    furniture_first_catalog: None, user: User, data_dir: Path
+) -> None:
+    """RF-39, RF-41, RNF-7: the first has the 150-102, with 0,7 hours, after the 140; with the 150 now before the 140,
+    adding it to the second shows it in both between the 140-102 and the 140-103, the place the catalog gives it now,
+    and the first keeps its hours."""
+    job = _job_with_deliverables(2)
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    furniture = next(order for each in categories for order in each.work_orders if order.code == "150-102")
+    job.add_work_order(job.deliverables[0], furniture)
+    job.set_hours(job.deliverables[0], "150-102", Decimal("0.7"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert _codes(_shown_estimates(user)[0])[-1] == "150-102"
+
+    _add_work_order(user, 1, "150-102")
+
+    first, second = _shown_estimates(user)
+    assert _codes(first) == _codes(second)
+    assert _codes(first)[2:5] == ["140-102", "150-102", "140-103"]
+    assert _row(user, 0, "150-102")[2] == "0,7"
+    assert [code for code, _ in _stored_lines(data_dir)[0]] == _codes(first)
+
+
+def _amounts(user: User) -> list[str]:
+    """Subtotal, VAT, total, deposit and final payment of the job, as the page shows them."""
+    [block] = user.find(JobAmounts).elements
+    # The title, and then each label with its amount.
+    return _texts(block)[2::2]
+
+
+AMOUNTS_20240024 = ["370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,09 €"]
+# With 7 hours instead of 8 in the 140-110 of the second deliverable.
+AMOUNTS_WITH_AN_HOUR_LESS = ["363,40 €", "76,31 €", "439,71 €", "219,86 €", "219,85 €"]
+
+
+async def test_changing_some_hours_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-5, RNF-7: CA-5 of E2-H3, without loading the page again."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    assert _amounts(user) == AMOUNTS_20240024
+
+    _write_hours(user, 1, "140-110", "7")
+
+    assert _amounts(user) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_removing_a_deliverable_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RF-11, RNF-7: CA-4 of E2-H3, once the removal is confirmed."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove(user, 2)
+    await user.should_see(kind=ConfirmDialog)
+    _answer(user, "Quitar")
+
+    await user.should_see("335,17 €")
+    assert _amounts(user) == ["277,00 €", "58,17 €", "335,17 €", "167,59 €", "167,58 €"]
+
+
+async def test_the_amounts_of_the_job_show_a_change_that_could_not_be_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-17, RNF-7: the hours are in the job although they are not on disk, and the amounts of the job count them."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    refused = _refuse_to_save(monkeypatch)
+
+    _write_hours(user, 1, "140-110", "7")
+
+    assert refused
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert _amounts(user) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_bringing_the_amounts_up_to_date_keeps_what_is_being_written(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-7: the hours written and not taken yet are still in their field after removing a deliverable."""
+    job = job_20240024()
+    job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    field = _hours_fields(user, 0)["140-100"]
+    field.value = "3"
+
+    _remove(user, 3)
+
+    assert _hours_fields(user, 0)["140-100"] is field
+    assert field.value == "3"
+    assert _amounts(user) == AMOUNTS_20240024
+
+
+async def test_removing_a_work_order_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RF-42, RNF-7: CA-10 of E2-H3, the 140-109 with 0,2 hours of the second deliverable."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove_work_order(user, 1, "140-109")
+
+    assert _amounts(user) == ["366,00 €", "76,86 €", "442,86 €", "221,43 €", "221,43 €"]
+
+
+async def test_the_amounts_brought_up_to_date_count_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-17, RNF-7, ADR-0016: the second tab removes a work order after the first has changed some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+
+    _remove_work_order(other, 1, "140-109")
+
+    assert _amounts(other) == ["359,00 €", "75,39 €", "434,39 €", "217,20 €", "217,19 €"]
+
+
+async def test_leaving_a_field_unchanged_shows_the_amounts_with_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-17, RNF-7, ADR-0016: the second tab shows the new hours and amount of the deliverable, and the amounts of the
+    job agree with them."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+    assert _amounts(other) == AMOUNTS_20240024
+
+    _leave_hours(other, 1, "140-100")
+
+    assert _total(other, 1) == "110,60 €"
+    assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+@pytest.mark.parametrize("label", ["Cliente", "Fecha de comienzo"])
+async def test_leaving_a_datum_of_the_job_unchanged_shows_the_amounts_with_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path, label: str
+) -> None:
+    """RF-17, RNF-7, ADR-0016, E2-H3.T3 AR-2: any field left unchanged brings the amounts up to date, not only that of
+    some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+
+    _leave(other, label)
+
+    assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS
+
+
+async def test_the_amounts_of_a_large_job_are_brought_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RNF-5: CA-9 of E2-H3, with 10 deliverables of 12 work orders with 1,50 hours each. The time is measured
+    by hand (docs/prd/mediciones-rnf.md)."""
+    job = _job_with_deliverables(10)
+    for deliverable in job.deliverables:
+        for line in deliverable.estimate_lines:
+            job.set_hours(deliverable, line.work_order.code, Decimal("1.5"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert _amounts(user)[2] == "4.120,05 €"
+
+    _write_hours(user, 9, "140-100", "2,5")
+
+    assert _amounts(user) == ["3.427,00 €", "719,67 €", "4.146,67 €", "2.073,34 €", "2.073,33 €"]

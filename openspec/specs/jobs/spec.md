@@ -55,7 +55,8 @@ número sin buscarlo (RF-1, RF-2).
 La página de inicio SHALL mostrar todos los encargos con su número de contrato, cliente,
 proyecto, importe total («1.234,56 €»), la fecha del último PDF («dd/mm/aaaa», o «sin
 generar» si no hay) y su estado, del número más alto al más bajo, sin paginar. Un dato
-vacío MUST verse en blanco y un texto largo MUST verse entero (RF-5, RNF-6, RNF-10).
+vacío MUST verse en blanco y un texto largo MUST verse entero. El importe total es el que
+calcula el dominio con el IVA (RF-5, RF-17, RNF-6, RNF-10).
 
 #### Scenario: Cada encargo muestra sus seis datos sin abrirlo
 - **GIVEN** que existe el encargo 20260031 de «Interiorismos García», con el proyecto «Reforma para baño estrecho», sin entregables y sin PDF generado
@@ -97,6 +98,11 @@ vacío MUST verse en blanco y un texto largo MUST verse entero (RF-5, RNF-6, RNF
 - **GIVEN** que existe un encargo cuyo proyecto tiene 150 caracteres
 - **WHEN** el diseñador abre la lista de encargos
 - **THEN** el proyecto se ve entero, en varias líneas si hace falta, sin recortar
+
+#### Scenario: La lista muestra el total calculado del encargo
+- **GIVEN** que el encargo 20260031 tiene las horas del contrato 20240024 en tres entregables, que importan 159,40 €, 117,60 € y 93,40 €
+- **WHEN** el diseñador vuelve a la lista de encargos
+- **THEN** la fila del 20260031 muestra 448,18 €
 
 ### Requirement: Bloqueo con «PDF generado»
 Un encargo con «PDF generado» MUST rechazar cualquier cambio, venga de donde venga la

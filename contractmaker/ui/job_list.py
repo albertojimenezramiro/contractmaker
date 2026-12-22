@@ -2,7 +2,6 @@
 
 from nicegui import events, ui
 
-from contractmaker.domain.calculation import job_total
 from contractmaker.domain.formats import format_amount, format_date
 from contractmaker.domain.job import Job
 from contractmaker.open_jobs import OpenJobs
@@ -48,7 +47,7 @@ def job_row(job: Job) -> dict[str, str | int]:
         "contract_number": int(job.contract_number),
         "client": job.client_name,
         "project": job.project_name,
-        "total": format_amount(job_total(job)),
+        "total": format_amount(job.total()),
         "last_pdf": NOT_GENERATED if job.last_pdf_date is None else format_date(job.last_pdf_date),
         "status": STATUS_LABELS[job.status],
     }

@@ -40,7 +40,7 @@ El motivo está en `proposal.md`. Lo que dejaron E2-H1 y E2-H2 y condiciona el e
 - El recargo por urgencia (RF-37): llega con E4. Las reglas quedan de forma que el recargo
   se sume al subtotal antes del IVA sin cambiar las de esta historia.
 - Que una pestaña muestre al momento lo que se cambia en otra: cada pestaña pone al día su
-  precio con sus propios cambios, como el resto de la página (RNF-7 y ADR-0016 no lo
+  precio con sus propios cambios y al salir de un campo, como el resto de la página (RNF-7 y ADR-0016 no lo
   piden).
 - Un precio distinto con «PDF generado»: la página en solo lectura llega con E3 y E5.
 
@@ -60,6 +60,13 @@ Resuelve la pregunta que E2-H1 (decisión 4) dejó a esta historia, con el mismo
   Los nombres son los de «En código» del glosario (`subtotal`, `vat`, `total`, `deposit`,
   `final_payment`): no entra ningún término nuevo.
 - `JobList` pinta `job.total()`.
+
+Para que la lista de encargos y el bloque del precio se puedan pintar siempre, `Job.set_hours`
+rechaza con `InvalidQuantityError`, sin cambiar nada, unas horas con las que el subtotal, el
+IVA, el total o los pagos del encargo no se podrían calcular, además de las que no caben en
+la orden o en el entregable. Sin esa comprobación, un encargo guardado con esas horas dejaría
+la lista sin abrir, también tras reiniciar (hallazgo AR-1 de la revisión adversarial de
+E2-H3.T1). El campo ya muestra ese error con el aviso de las horas demasiado grandes.
 
 Cada método vuelve a calcular lo que necesita: con 120 líneas son microsegundos, y así no
 hay nada que guardar ni que se quede antiguo (ADR-0014). En E4, `vat()` y `total()`
@@ -104,7 +111,9 @@ Estados en el catálogo: «sin horas» (todo a 0,00 €) y «con importes» (los
 `JobSaver` gana `on_save(callback)`, que apunta una función a la que llama después de
 cada `save()`, vaya bien o mal el guardado: el cambio ya está en el encargo aunque no se
 haya podido escribir en disco, y el precio tiene que mostrarlo, como lo muestra el importe
-de la orden. `retry()` solo llama si guarda. `JobPage` apunta `JobAmounts.refresh`.
+de la orden. `retry()` llama siempre, guarde o no: al salir de un campo sin cambios, la
+página puede repintar lo confirmado en otra pestaña, y el precio tiene que cuadrar con
+ello. `JobPage` apunta `JobAmounts.refresh`.
 
 Así, cualquier cambio confirmado pone al día el precio, venga de donde venga, incluidos
 los de E2-H2 y los que lleguen después, sin que cada componente tenga que acordarse. Un
@@ -163,6 +172,14 @@ sale en todos a la vez y no deja pasar un test por el dato (nota de riesgo de E2
 Sin criterio propio, de la nota de riesgo de E2-H3.T3: «El precio recalculado incluye lo
 confirmado en otra pestaña» (`estimates`, interfaz con dos pestañas).
 
+Sin criterio propio, de lo que trajo E2-H2 (una pestaña repinta sus órdenes al salir de un
+campo sin tocarlo): «Al salir de un campo sin tocarlo, el precio incluye lo confirmado en
+otra pestaña» (`estimates`, interfaz con dos pestañas, E2-H3.T3).
+
+Sin criterio propio, del hallazgo AR-1 de E2-H3.T1: «Unas horas cuyo total del encargo no se
+puede calcular no cambian la orden» y «Unas horas con las que dos entregables no caben
+juntos no cambian la orden» (`estimates`; dominio e interfaz, E2-H3.T1).
+
 ## Risks / Trade-offs
 
 - [Un error de redondeo solo cambia un céntimo, y no salta] → Los casos de 21,525 →
@@ -186,6 +203,13 @@ confirmado en otra pestaña» (`estimates`, interfaz con dos pestañas).
   `docs/prd/mediciones-rnf.md`, y se anota.
 - [Poner al día el precio tarda con 10 entregables de 12 órdenes] → Se mide RNF-5 desde que
   se sale del campo de horas hasta que se ve el total nuevo, y se anota.
+
+- [Con dos pestañas, al salir sin cambios de un campo que no es de horas de un entregable
+  cambiado en la otra, como «Cliente», el precio se pone al día y los entregables de arriba
+  no, así que el subtotal no cuadra con ellos (hallazgo AR-1 de la revisión adversarial de
+  E2-H3.T3)] → Se acepta: se corrige al recargar o al tocar el entregable, y ADR-0016 ya
+  admite que otra pestaña muestre datos antiguos. Repintar los entregables en cada guardado
+  tocaría lo que se está escribiendo.
 
 ## Migration Plan
 

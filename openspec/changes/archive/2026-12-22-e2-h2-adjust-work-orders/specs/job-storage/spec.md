@@ -155,6 +155,12 @@ modo que un cambio en una pestaña MUST NOT deshacer al guardar el cambio hecho 
 - **THEN** ese entregable desaparece también de la segunda pestaña
 - **AND** al leer el encargo del directorio de datos, solo tiene el otro entregable, con las horas que tenía
 
+#### Scenario: Una pestaña se pone al día con las horas escritas en otra
+- **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior» sin horas, abierto en dos pestañas, y que en la primera se han puesto 8 horas en la 140-110
+- **WHEN** en la segunda, que todavía la muestra sin horas, el diseñador añade la 150-102 o escribe las horas de otra orden
+- **THEN** la segunda muestra en la 140-110 8 horas y 56,00 €, y un importe del entregable que es la suma de sus filas
+- **AND** lo que tiene escrito sin guardar en otra fila no cambia
+
 #### Scenario: Dos pestañas añaden la misma orden
 - **GIVEN** el encargo 20260031, con una «Perspectiva peatonal interior», abierto en dos pestañas, y que en la primera se le ha añadido la 150-102
 - **WHEN** en la segunda, que todavía no la muestra, el diseñador le añade la 150-102

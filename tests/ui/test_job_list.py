@@ -2,7 +2,6 @@
 
 from collections.abc import Callable
 from datetime import date, datetime
-from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -15,6 +14,7 @@ from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState, Notice
 from contractmaker.ui.job_list import JobList, job_row
+from tests.reference_jobs import job_20240024
 
 
 def _first_number_of_this_year() -> int:
@@ -479,12 +479,9 @@ async def test_a_job_created_in_another_tab_is_there_when_the_list_is_opened_aga
     assert [row["contract_number"] for row in _table(other).rows] == [existing + 1, existing]
 
 
-def test_the_row_writes_the_total_the_domain_calculates(monkeypatch: pytest.MonkeyPatch) -> None:
-    """RF-5, RNF-10: every job totals 0,00 € until its deliverables have work orders, so another total is given to the
-    row: the one of the domain is what it writes."""
-    # In the globals of job_row and not by module name: the NiceGUI tests unload the modules of the application.
-    monkeypatch.setitem(job_row.__globals__, "job_total", lambda job: Decimal("1234.56"))
-    assert job_row(Job(ContractNumber(2026, 31)))["total"] == "1.234,56 €"
+def test_the_row_writes_the_total_the_domain_calculates() -> None:
+    """RF-5, RF-17, RNF-10: the total of the contract 20240024, with its VAT, written as the designer reads it."""
+    assert job_row(job_20240024())["total"] == "448,18 €"
 
 
 async def test_the_date_of_the_last_pdf_is_never_split_in_lines(user: User, data_dir: Path) -> None:
@@ -538,3 +535,13 @@ async def test_the_number_of_a_job_is_a_link_to_its_page(user: User, data_dir: P
     assert """<q-td :props="props">""" in template
     await user.open("/encargo/20260031")
     await user.should_see("Encargo 20260031")
+
+
+async def test_the_list_shows_the_total_calculated_for_a_job(user: User, data_dir: Path) -> None:
+    """RF-5, RF-17, RNF-10: CA-7 of E2-H3, the total with VAT of the contract 20240024."""
+    _store(data_dir, job_20240024())
+
+    await user.open("/")
+
+    [table] = user.find(ui.table).elements
+    assert [row["total"] for row in table.rows] == ["448,18 €"]

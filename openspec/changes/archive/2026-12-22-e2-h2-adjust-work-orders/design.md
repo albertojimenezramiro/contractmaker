@@ -46,7 +46,9 @@ El motivo está en `proposal.md`. Lo que dejó E2-H1 y condiciona el enfoque:
 - Buscar una orden escribiendo en el desplegable: con 29 órdenes no hace falta, y ningún
   criterio lo pide.
 - Poner al día el lugar de las órdenes que no se añaden: como en E2-H1, solo se pone al día
-  la orden que entra (límite conocido de la decisión 2 de E2-H1).
+  la orden que entra (límite conocido de la decisión 2 de E2-H1). Tras reordenar categorías,
+  la orden que entra puede quedar entre órdenes de otra: se acepta (decidido el 22/12/2026,
+  al revisar E2-H2.T3).
 - Añadir o quitar órdenes con «PDF generado» en la página: el dominio lo rechaza
   (`JobLockedError`), y la página en solo lectura llega con E3 y E5.
 
@@ -103,6 +105,9 @@ orden», deshabilitado hasta que se elige una orden. Elegir no añade nada.
 - Además, una cabecera no corresponde a ningún `WorkOrder`: aunque el navegador la
   enviara, el botón no se habilita y no se añade nada. Una orden repetida la rechaza el
   dominio.
+- La tarifa de cada opción es la del catálogo. Si otro entregable del encargo ya tiene la
+  orden, entra con la tarifa fijada (RF-39), que puede ser otra: la fila muestra la que se
+  aplica. Es un límite aceptado (decidido el 22/12/2026, al revisar E2-H2.T3).
 - Después de añadir, la elección se vacía y el botón se deshabilita, porque la orden
   elegida ya no se puede elegir. Es lo único que cambia respecto al patrón, donde el tipo
   se queda elegido para repetirlo.
@@ -137,6 +142,11 @@ campo de horas que se estaba escribiendo en otra sigue ahí cuando llega su sali
   fila si el clic de «Quitar» o de «Añadir orden» llega antes que su salida del campo, que es
   la nota de riesgo de E2-H2.T4.
 
+Las filas que siguen se ponen al día con las horas del encargo, que otra pestaña puede haber
+cambiado, salvo las que tienen algo escrito que el encargo aún no tiene. También después de
+escribir unas horas, para que el importe del entregable sea la suma de las filas que se ven
+(decidido el 22/12/2026, al revisar E2-H2.T3).
+
 ### 5. «Quitar» en cada orden
 
 `EstimateLineRow` gana una sexta celda con el botón secundario «Quitar», sin cabecera. Lo
@@ -144,6 +154,18 @@ quita al momento, sin confirmación (guía de interfaz, «Confirmaciones»), y g
 «Quitar» de un entregable, solo responde al primer clic de un doble clic, porque la fila de
 abajo sube y el segundo clic la quitaría también: la expresión `_NOT_THE_SECOND_CLICK` pasa
 de `deliverable_list.py` a `ui/base.py`, que la comparten los dos.
+
+Pulsarlo con el ratón no quita el foco del campo que se está escribiendo: si sus horas no
+valen, el error saldría debajo, las filas se moverían antes de soltar el botón y el clic se
+perdería. Esas horas se toman al salir de su campo (hallazgo de la revisión de E2-H2.T4).
+
+El botón queda en el orden del tabulador, después de las horas de su fila: de unas horas a
+las de la orden siguiente hacen falta dos Tab, y no uno como en E2-H1 (decidido el
+22/12/2026, al implementar E2-H2.T4).
+
+- **Alternativa:** sacarlo del orden del tabulador. Sin ratón no se podría quitar una orden.
+- **Alternativa:** que Tab salte de unas horas a las siguientes. Pide código propio en el
+  navegador y deja un orden de foco que no es el de la pantalla.
 
 ### 6. Dos pestañas
 
