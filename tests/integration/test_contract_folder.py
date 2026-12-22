@@ -50,6 +50,16 @@ def test_the_previous_one_with_another_name_is_removed(tmp_path: Path) -> None:
     assert _files(tmp_path) == {OTHER_NAME: b"%PDF-new", "another.pdf": b"%PDF-another"}
 
 
+def test_a_previous_name_that_is_the_same_file_as_the_new_one_is_not_removed(tmp_path: Path) -> None:
+    """RF-23, ADR-0023: a directory that does not tell capitals apart gives one file two names, and removing the
+    previous one would remove the contract just written. A link gives the two names here."""
+    previous = "20260031 - interiorismos garcía.pdf"
+    (tmp_path / previous).symlink_to(NAME)
+    ContractFolder(tmp_path).save(NUMBER, NAME, b"%PDF-new", previous)
+    assert (tmp_path / NAME).read_bytes() == b"%PDF-new"
+    assert (tmp_path / previous).read_bytes() == b"%PDF-new"
+
+
 def test_a_previous_one_that_is_no_longer_there_is_not_an_error(tmp_path: Path) -> None:
     """RF-23: the designer can have deleted or moved it."""
     ContractFolder(tmp_path).save(NUMBER, OTHER_NAME, b"%PDF-new", NAME)

@@ -19,10 +19,17 @@ class ContractFolder:
         the job if it had another name. Raises ContractNotSavedError if any step fails (RF-23)."""
         try:
             self._replace(number, file_name, pdf)
-            if previous_file_name is not None and previous_file_name != file_name:
-                (self._directory / previous_file_name).unlink(missing_ok=True)
+            if previous_file_name is not None:
+                self._remove_previous(previous_file_name, file_name)
         except OSError as error:
             raise ContractNotSavedError from error
+
+    def _remove_previous(self, previous_file_name: str, file_name: str) -> None:
+        previous = self._directory / previous_file_name
+        # Compared as files and not as texts: in a directory that does not tell capitals apart, two names that differ
+        # only in them are one file, the one just written.
+        if previous.exists() and not previous.samefile(self._directory / file_name):
+            previous.unlink(missing_ok=True)
 
     def _replace(self, number: ContractNumber, file_name: str, pdf: bytes) -> None:
         # One name per job, so a temporary left by a forced stop is overwritten the next time. Opened like any new file,
