@@ -46,7 +46,9 @@ El motivo está en `proposal.md`. Lo que dejó E2-H1 y condiciona el enfoque:
 - Buscar una orden escribiendo en el desplegable: con 29 órdenes no hace falta, y ningún
   criterio lo pide.
 - Poner al día el lugar de las órdenes que no se añaden: como en E2-H1, solo se pone al día
-  la orden que entra (límite conocido de la decisión 2 de E2-H1).
+  la orden que entra (límite conocido de la decisión 2 de E2-H1). Tras reordenar categorías,
+  la orden que entra puede quedar entre órdenes de otra: se acepta (decidido el 22/12/2026,
+  al revisar E2-H2.T3).
 - Añadir o quitar órdenes con «PDF generado» en la página: el dominio lo rechaza
   (`JobLockedError`), y la página en solo lectura llega con E3 y E5.
 

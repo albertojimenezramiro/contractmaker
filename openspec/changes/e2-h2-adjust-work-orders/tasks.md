@@ -107,7 +107,12 @@ que cambien ficheros.
   órdenes abierto (RNF-9, C-UI-3), y medir RNF-5 al añadir una orden en un encargo de 10
   entregables con 12 órdenes, anotándolo en `docs/prd/mediciones-rnf.md`. Se verifica con
   `./tests-browser.sh` en verde y la medición anotada.
-- [ ] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
+- [ ] 3.5 Poner el test de dominio del cambio de lugar al añadir una orden con las posiciones
+  de un catálogo reordenado de verdad, y añadir el de la página (RF-39, RF-41): con la
+  categoría 150 antes de la 140, añadir la 150-102 al segundo entregable la deja en los dos
+  entre la 140-102 y la 140-103, y el primero conserva sus horas. Se verifica con
+  `./tests.sh` en verde.
+- [ ] 3.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-6, y con el teclado solo, elegir y añadir
   una orden; con `./components.sh`, los estados de `WorkOrderPicker`, `DeliverableEstimate`,
   `DeliverableList` y `JobPage`.
