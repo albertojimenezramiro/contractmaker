@@ -2567,3 +2567,42 @@ async def test_bringing_the_amounts_up_to_date_keeps_what_is_being_written(user:
     assert _hours_fields(user, 0)["140-100"] is field
     assert field.value == "3"
     assert _amounts(user) == AMOUNTS_20240024
+
+
+async def test_removing_a_work_order_brings_the_amounts_of_the_job_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-17, RF-42, RNF-7: CA-10 of E2-H3, the 140-109 with 0,2 hours of the second deliverable."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+
+    _remove_work_order(user, 1, "140-109")
+
+    assert _amounts(user) == ["366,00 €", "76,86 €", "442,86 €", "221,43 €", "221,43 €"]
+
+
+async def test_the_amounts_brought_up_to_date_count_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-17, RNF-7, ADR-0016: the second tab removes a work order after the first has changed some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+
+    _remove_work_order(other, 1, "140-109")
+
+    assert _amounts(other) == ["359,00 €", "75,39 €", "434,39 €", "217,20 €", "217,19 €"]
+
+
+async def test_leaving_a_field_unchanged_shows_the_amounts_with_what_another_tab_confirmed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-17, RNF-7, ADR-0016: the second tab shows the new hours and amount of the deliverable, and the amounts of the
+    job agree with them."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _write_hours(user, 1, "140-110", "7")
+    assert _amounts(other) == AMOUNTS_20240024
+
+    _leave_hours(other, 1, "140-100")
+
+    assert _total(other, 1) == "110,60 €"
+    assert _amounts(other) == AMOUNTS_WITH_AN_HOUR_LESS

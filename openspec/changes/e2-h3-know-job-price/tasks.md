@@ -136,7 +136,7 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   guardado que falla, en el que el precio muestra el cambio; y uno que escribe horas en una
   orden y, sin salir del campo, quita un entregable, y comprueba que lo escrito sigue. Se
   verifica con esos tests en verde.
-- [ ] 3.3 Con el código de E2-H2.T4 ya traído, tests en `tests/ui` con los scenarios de
+- [x] 3.3 Con el código de E2-H2.T4 ya traído, tests en `tests/ui` con los scenarios de
   `estimates` «Al quitar una orden con horas, el precio se recalcula solo», «El precio
   recalculado incluye lo confirmado en otra pestaña» y «Al salir de un campo sin tocarlo,
   el precio incluye lo confirmado en otra pestaña», los dos últimos con dos pestañas. Se
