@@ -152,7 +152,7 @@ que cambien ficheros.
 
 ## 4. E2-H2.T4 · Quitar una orden en la página
 
-- [ ] 4.1 Añadir «Quitar» a `EstimateLineRow`, que quita la orden y guarda, y pasar
+- [x] 4.1 Añadir «Quitar» a `EstimateLineRow`, que quita la orden y guarda, y pasar
   `_NOT_THE_SECOND_CLICK` a `ui/base.py` (decisiones 5 y 6). Tests en
   `tests/ui/test_estimate.py` y `tests/ui/test_job_page.py`, leyendo la base de datos
   (RF-42, RF-39, RNF-7): CA-7, sin ningún diálogo; CA-8; CA-9, con «Este entregable no tiene

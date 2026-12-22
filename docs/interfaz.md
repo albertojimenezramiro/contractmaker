@@ -1,6 +1,6 @@
 # Guía de interfaz
 
-Actualizado: 20/12/2026.
+Actualizado: 22/12/2026.
 
 Cómo se ven y se comportan las pantallas de *ContractMaker*: el tema, el catálogo de
 componentes, los patrones, el tono y cómo se prueba. Se aplica a `contractmaker/ui/` y la
@@ -243,10 +243,13 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
 - Una lista larga de solo lectura, como la de encargos, es un solo `ui.table`, con las
   filas como datos y no como un componente por fila (H-6, RNF-6).
 - Las filas que se editan, como las órdenes de un entregable, son un componente por fila.
-- Las órdenes de un entregable son una rejilla de cinco columnas (`grid`) con una
+- Las órdenes de un entregable son una rejilla de seis columnas (`grid`) con una
   `EstimateLineRow` por fila, que se pinta con `contents` para que sus celdas caigan en las
   columnas de la rejilla; la cabecera va en `text-muted` y la descripción larga se parte en
-  varias líneas.
+  varias líneas. La última columna, sin cabecera, es el botón secundario «Quitar», que quita
+  la orden al momento y guarda. Solo responde al primer clic de un doble clic, porque la
+  fila de abajo sube bajo el puntero. Con el teclado, de unas horas a las de la orden
+  siguiente hay dos Tab: el primero pasa por «Quitar».
 - Se muestran todas las filas, sin paginar, con la cabecera fija. Si la lista de 500
   encargos pasa de 2 segundos, se activa el desplazamiento virtual de Quasar.
 - El texto largo se parte en varias líneas (`wrap-cells`), nunca se recorta ni obliga a
