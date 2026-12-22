@@ -45,9 +45,34 @@ antes de cerrar E2-H3.T2 (el recorrido a mano de CA-1 y CA-2) y antes de la tare
   y «Unas horas con las que dos entregables no caben juntos no cambian la orden»
   (`estimates`), con la lista de encargos abriéndose después. Se verifica con esos tests en
   verde.
-- [ ] 1.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1,
+- [x] 1.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1,
   C-DOM-2, C-DOM-3 y la condición propia del ticket (el design decide quién da los importes
   del encargo: decisión 1).
+  - Comprobado el 22/12/2026, con 745 tests en `./tests.sh` y todos los commits con el ámbito
+    `E2-H3.T1`:
+    - P-1: `./tests.sh` en verde en local (Ruff, formato, los tres niveles y la prueba de humo);
+      la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF, RNF o ADR.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-22-adversarial-review-E2-H3.T1.md`. Sus tres hallazgos (AR-1 y AR-2, Major,
+      y AR-3, Minor) están corregidos con la aprobación del usuario. AR-1 añadió un scenario a
+      `estimates` y esta tarea 1.5; las correcciones no pasaron por otra revisión.
+    - P-4: cada tarea tiene su commit (1.1 `e54ddbf`, 1.2 `64f0525`, 1.3 `143090b`, 1.4 `d266d28`,
+      1.5 `68db75b`); los arreglos de AR-2 y AR-3 y el cambio de los artefactos de AR-1 tienen los
+      suyos (`27ab7f2`, `190fb69` y `f43e268`).
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: `subtotal`, `vat`, `total`, `deposit` y `final_payment` son los de «En código» del
+      glosario; no entra ningún término nuevo.
+    - N-FUN-1: cada scenario de `calculations` de T1 tiene su test: los de las reglas, en
+      `tests/domain/test_calculation.py`, y los del encargo, en `tests/domain/test_job.py` con los
+      encargos de `tests/reference_jobs.py`; los dos scenarios de AR-1, en `tests/domain/test_job.py`
+      y en `tests/ui/test_job_page.py`.
+    - N-FUN-2: queda para el final de la historia (tarea 3.7), junto con los criterios de T2 y T3.
+    - C-DOM-1: `tests/domain/test_layers.py` pasa. C-DOM-2: los importes son `Decimal` y solo
+      `calculation.py` redondea, con `ROUND_HALF_UP`. C-DOM-3: no entra ninguna fecha.
+    - Condición propia: el encargo da sus importes (`subtotal()`, `vat()`, `total()`, `deposit()` y
+      `final_payment()`) y `calculation.py` solo tiene las reglas que redondean (decisión 1);
+      `job_total` ya no existe.
 
 ## 2. E2-H3.T2 · Ver el precio del encargo
 
