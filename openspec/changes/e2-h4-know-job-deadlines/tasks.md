@@ -35,8 +35,28 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   su total de horas (design, decisión 1). Tests en `tests/domain/test_job.py` con los
   plazos de los encargos de CA-1 (5 y 10), CA-2 (4 y 8), CA-4 (0 y 0), CA-5 (1 y 2) y CA-7
   (4 y 8). Se verifica con esos tests en verde.
-- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1,
+- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1,
   C-DOM-2 y C-DOM-3.
+  - Comprobado el 22/12/2026, con 849 tests en `./tests.sh` y todos los commits con el ámbito
+    `E2-H4.T1`:
+    - P-1: `./tests.sh` en verde en local (Ruff, formato, los tres niveles y la prueba de humo);
+      la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa; los tests nuevos citan su RF.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-22-adversarial-review-E2-H4.T1.md`. AR-1 (Major) está corregido y AR-2
+      (Minor) aceptado, con la aprobación del usuario.
+    - P-4: cada tarea tiene su commit (1.1 `f7a503c`, 1.2 `427e5a2`, 1.3 `9868ef2`); los arreglos
+      de AR-1 y AR-2 tienen los suyos (`20dbbcf` y `a991db5`).
+    - P-5: ni emails, ni IBAN ni firmas en el diff.
+    - P-6: `total_hours` entra en el glosario como «Total de horas»; `turnaround_days` y
+      `revision_days` son los de «En código».
+    - N-FUN-1: cada scenario de `calculations` tiene su test, en
+      `tests/domain/test_calculation.py` y `tests/domain/test_job.py`, con los encargos de
+      `tests/reference_jobs.py`.
+    - N-FUN-2: queda para el final de la historia (tarea 3.5).
+    - C-DOM-1: `tests/domain/test_layers.py` pasa. C-DOM-2: las horas son `Decimal` y solo
+      `calculation.py` redondea; el plazo, hacia arriba como dicen RF-18 y ADR-0012. C-DOM-3: no
+      entra ninguna fecha.
 
 ## 2. E2-H4.T2 · Ver los plazos del encargo
 
