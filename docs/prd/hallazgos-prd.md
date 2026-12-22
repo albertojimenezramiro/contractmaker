@@ -1302,7 +1302,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   motivo aparte. Vale para cualquier dato que se escriba en la página del encargo, también
   los que añadan E4 y E6. RF-43 no cambia: sigue diciendo qué fecha es válida.
 
-### H-66 — Qué caracteres se sustituyen en el nombre del PDF y qué pasa si no cabe
+### H-66 — Qué caracteres se sustituyen en el nombre del PDF y qué pasa si no cabe [RESUELTO]
 
 - **Clasificación:** regla nueva. Surge al escribir los criterios de E3-H1.
 - **Qué regla:** en el nombre del fichero se sustituyen por «-» los caracteres
@@ -1313,6 +1313,9 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   por su nombre.
 - **Propuesta:** decir en RF-23 cuáles son esos caracteres y que el cliente se recorta en
   el nombre del fichero si no cabe.
+- **Decisión (22/12/2026):** se recoge en RF-23, con la lista de caracteres y tres
+  ejemplos en su aceptación. El límite de 255 bytes no va al PRD, porque es del sistema de
+  ficheros: allí se dice que el cliente se recorta si el nombre es demasiado largo.
 
 ### H-67 — Un plazo de un solo día se escribe en singular
 

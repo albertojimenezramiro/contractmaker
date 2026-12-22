@@ -674,8 +674,9 @@ indicar qué falla.
 El sistema debe permitir generar el contrato del encargo como un fichero PDF, que queda
 guardado automáticamente en el directorio de salida del equipo del diseñador con el
 nombre «<número> - <cliente>.pdf». Los caracteres del nombre del cliente que no valen en
-un nombre de fichero se sustituyen por «-». Si ya existe un PDF con ese nombre, se
-sobrescribe. Si el PDF anterior del encargo tenía otro nombre, porque cambió el
+un nombre de fichero, que son `/ \ : * ? " < > |`, se sustituyen por «-». Si el nombre es
+demasiado largo para un fichero, se recorta el cliente. Si ya existe un PDF con ese
+nombre, se sobrescribe. Si el PDF anterior del encargo tenía otro nombre, porque cambió el
 cliente, se borra, para que en el directorio de salida quede solo el último PDF de cada
 encargo. Después, el diseñador puede copiarlo donde quiera, fuera de la herramienta.
 
@@ -684,8 +685,13 @@ encargo. Después, el diseñador puede copiarlo donde quiera, fuera de la herram
   García.pdf», accesible fuera de la herramienta. Si se genera otra vez, ese mismo
   fichero se sustituye por el nuevo. Si se cambia el cliente a «García Interiorismo» y
   se genera otra vez, queda solo «20260025 - García Interiorismo.pdf». Con el cliente
-  «Pérez/Hijos», el fichero se llama «20260025 - Pérez-Hijos.pdf».
+  «Pérez/Hijos», el fichero se llama «20260025 - Pérez-Hijos.pdf», y con «Estudio:
+  Norte?», «20260025 - Estudio- Norte-.pdf». Con un cliente de 300 letras, el nombre del
+  fichero empieza por «20260025 - », sigue con el principio del cliente y acaba en «.pdf».
+  En los tres casos, el contrato muestra el cliente tal como se escribió.
 - **Traza:** Sirve a: JTBD-1.
+- **Motivo:** el PDF se envía a clientes que pueden usar Windows, donde hay más caracteres
+  no válidos que en Linux.
 
 ### RF-24 — Datos del encargo y del diseñador en el contrato
 
