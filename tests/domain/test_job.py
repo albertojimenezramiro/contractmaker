@@ -1167,10 +1167,12 @@ def test_the_hours_of_a_work_order_at_zero_rate_count() -> None:
     assert job.total() == Decimal("0.00")
 
 
-def test_the_total_hours_of_a_job_without_hours_is_an_exact_zero() -> None:
+@pytest.mark.parametrize("deliverables", [(), (INTERIOR,)], ids=["no deliverables", "no hours"])
+def test_the_total_hours_of_a_job_without_hours_is_an_exact_zero(deliverables: tuple[DeliverableType, ...]) -> None:
     """RF-18, RNF-3, CA-4: a Decimal, and not an int or a float."""
     job = Job(ContractNumber(2026, 31))
-    job.add_deliverable(INTERIOR)
+    for deliverable_type in deliverables:
+        job.add_deliverable(deliverable_type)
     total = job.total_hours()
     assert isinstance(total, Decimal)
     assert total == 0
