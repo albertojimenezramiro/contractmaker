@@ -165,7 +165,7 @@ que cambien ficheros.
   quiten su fila (decisión 6). Test en `tests/ui/test_job_page.py` (RNF-7, ADR-0016): la fila
   se va sin error y las demás órdenes conservan sus horas, también en la base de datos. Se
   verifica con `./tests.sh` en verde.
-- [ ] 4.3 Test de CA-10 en `tests/integration/test_durability.py` (RNF-7, RF-14, RF-42, ADR-0016): un proceso añade la
+- [x] 4.3 Test de CA-10 en `tests/integration/test_durability.py` (RNF-7, RF-14, RF-42, ADR-0016): un proceso añade la
   130-102 con 0,2 h y quita la 140-109, confirma que se ha guardado y se mata con `SIGKILL`;
   al abrir de nuevo el directorio de datos, el entregable tiene la 130-102 con 0,2 h y no
   tiene la 140-109. Se verifica con `./tests.sh` en verde.
