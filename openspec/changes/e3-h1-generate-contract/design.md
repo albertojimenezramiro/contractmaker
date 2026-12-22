@@ -134,7 +134,8 @@ sin `overflow-wrap`, texto fuera. La medida de RNF-4 sigue siendo la revisión v
 ### 5. Migración 6: dos columnas en `jobs`
 
 `last_pdf_date TEXT`, en ISO (ADR-0019), y `last_pdf_file_name TEXT`, las dos `NULL` sin PDF. Van en
-la fila del encargo, así que se guardan en la misma transacción que el estado (ADR-0016).
+la fila del encargo, así que se guardan en la misma transacción que el estado (ADR-0016). Un
+`CHECK` obliga a que las dos estén vacías o llenas a la vez.
 
 ### 6. `OpenJobs.generate_contract(job)`
 

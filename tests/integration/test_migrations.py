@@ -302,6 +302,27 @@ def test_a_database_before_the_last_pdf_keeps_its_jobs_with_no_pdf(tmp_path: Pat
         assert copy.execute("SELECT hours FROM estimate_lines").fetchall() == [("8",)]
 
 
+@pytest.mark.parametrize(
+    ("last_pdf_date", "last_pdf_file_name"),
+    [("2027-02-01", None), (None, "20260025.pdf")],
+    ids=["a date without a name", "a name without a date"],
+)
+def test_the_database_keeps_the_date_and_the_name_of_the_last_pdf_together(
+    tmp_path: Path, last_pdf_date: str | None, last_pdf_file_name: str | None
+) -> None:
+    """RF-5, ADR-0016: the schema itself rejects one of the two without the other."""
+    SqliteJobRepository(tmp_path).close()
+    insert = (
+        "INSERT INTO jobs (contract_number, client_name, project_name, status, last_pdf_date, last_pdf_file_name) "
+        "VALUES (?, ?, ?, ?, ?, ?)"
+    )
+    with (
+        closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database,
+        pytest.raises(sqlite3.IntegrityError, match="CHECK"),
+    ):
+        database.execute(insert, (20260025, "", "", "draft", last_pdf_date, last_pdf_file_name))
+
+
 def test_the_hours_refer_to_their_deliverable_and_to_the_work_order_of_the_job(tmp_path: Path) -> None:
     """ADR-0022, ADR-0016: the lines refer to their deliverable and to the work order pinned in their job, and the
     second reference has an index, so that checking it does not go through the whole table."""
