@@ -261,8 +261,8 @@ class Job:
         return tuple(sorted(self._required_documents, key=lambda document: document.catalog_position))
 
     def total_hours(self) -> Decimal:
-        """The hours of all the work orders of all its deliverables, also of those at 0,00 €/h. Exact, without rounding
-        (RF-18, RF-21)."""
+        """The hours of all the work orders of all its deliverables, also of those at 0,00 €/h (RF-18, RF-21). Not
+        rounded on purpose, and exact up to the 28 digits of a Decimal, far beyond the hours of any job."""
         lines = (line for deliverable in self._deliverables for line in deliverable.estimate_lines)
         return sum((line.hours for line in lines), Decimal(0))
 
