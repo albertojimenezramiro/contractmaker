@@ -119,6 +119,10 @@ E2-H4.T1 usa los datos de prueba de E2-H3 (tarea 1.2 de su cambio).
   en un encargo grande» (`estimates`): con 10 entregables de 12 órdenes con horas, cambiar
   las horas de una orden pone al día los plazos. El tiempo se mide a mano en la tarea 3.4.
   Se verifica con ese test en verde.
+- [x] 3.6 E2-H4 es la última historia de E2 (N-FUN-3, que la propuesta no recogió):
+  `tests/ui/test_e2_journey.py` recorre el «Terminada cuando» de E2 desde la pantalla de
+  inicio hasta lo que hay en disco, con las horas del contrato 20240024. Se verifica con ese
+  test en verde.
 - [ ] 3.4 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se sale del
   campo de horas hasta que se ven el total de horas y los plazos nuevos, en Chrome, y
   anotarlo en `docs/prd/mediciones-rnf.md`. Se verifica con un resultado de 1 segundo o
