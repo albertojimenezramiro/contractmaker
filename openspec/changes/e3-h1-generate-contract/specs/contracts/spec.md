@@ -132,7 +132,8 @@ herramienta MUST NOT enviarlo ni ofrecer un enlace para compartirlo (RF-23, RF-3
 En el nombre del fichero, cada uno de los caracteres `/ \ : * ? " < > |` del cliente MUST
 sustituirse por «-». Si el nombre no cabe en 255 bytes, SHALL recortarse el final del
 cliente, sin partir ningún carácter. En el contrato, el cliente MUST salir entero y tal como
-se escribió (RF-23).
+se escribió (RF-23). Límite: un carácter que sus fuentes no tienen (chino, emoji) sale en
+blanco, sin aviso.
 
 #### Scenario: Caracteres que no valen en un nombre de fichero
 - **GIVEN** que el cliente del encargo 20260031 es «Pérez/Hijos» o «Estudio: Norte?»

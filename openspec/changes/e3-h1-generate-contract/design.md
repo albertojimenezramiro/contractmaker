@@ -294,6 +294,9 @@ al que compone el PDF, y con él, el texto del HTML. El recorrido a mano abre lo
   cambio desde una ventana pintada antes del bloqueo.
 - [Entre esta historia y E3-H2 y E3-H3, el contrato sale sin la tabla del presupuesto y sin firma] →
   Es una versión intermedia: el diseñador no la usa para enviar ofertas hasta terminar E3.
+- [Un carácter que las fuentes Liberation no tienen (chino, emoji) sale en blanco, sin aviso] →
+  Aceptado: no se añade una fuente de respaldo, que agranda la imagen, ni se impide generar. La spec
+  lo recoge como límite.
 - [Las librerías de Debian no tienen la versión fijada] → Aceptado en ADR-0023; los tests de
   maquetación corren en cada cambio.
 
