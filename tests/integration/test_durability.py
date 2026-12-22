@@ -8,6 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -146,6 +147,27 @@ time.sleep(60)
 """
 
 
+# Marks the PDF of the job 20260031, already stored, as generated. Only the storage: no PDF file is written.
+GENERATING_CHILD = """
+import sys
+import time
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from contractmaker.domain.contract import GeneratedPdf
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+job = open_jobs.get(ContractNumber(2026, 31))
+job.mark_pdf_generated(GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf"))
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
 def _kill_once_saved(script: str, data_dir: Path) -> None:
     """Run the script in a process of its own and kill it with SIGKILL as soon as it says it has saved."""
     with subprocess.Popen(
@@ -267,3 +289,21 @@ def test_added_and_removed_work_orders_survive_sigkill(tmp_path: Path) -> None:
         ("130-102", Decimal("0.2")),
         ("140-110", Decimal(0)),
     ]
+
+
+def test_a_saved_last_pdf_survives_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-5, ADR-0016: killing the process right after saving 20260031 with its PDF generated keeps its status,
+    the date of the PDF and the name of its file."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(Job(ContractNumber(2026, 31), "Interiorismos García"))
+    repository.close()
+
+    _kill_once_saved(GENERATING_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (job.status, job.last_pdf) == (
+        JobStatus.PDF_GENERATED,
+        GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf"),
+    )
