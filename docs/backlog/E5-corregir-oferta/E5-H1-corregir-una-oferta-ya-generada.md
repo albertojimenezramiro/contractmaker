@@ -104,3 +104,81 @@
 **DADO** que el encargo de referencia está abierto en dos ventanas con «PDF generado», y que en la primera el diseñador lo pone en preparación y cambia el proyecto a «Reforma de baño y aseo» \
 **CUANDO** en la segunda lo pone en preparación \
 **ENTONCES** no aparece ningún error, y la segunda ventana muestra el encargo «en preparación», con el proyecto «Reforma de baño y aseo», y deja editarlo
+
+## Tickets
+
+### E5-H1.T1 - Poner en preparación un encargo con PDF generado
+
+**Naturaleza:** Funcionalidad · **Capas:** Aplicación, Interfaz \
+**Entrega:** desde la página de un encargo con «PDF generado», el diseñador lo devuelve a «en preparación» con una sola acción, que se guarda, y puede volver a editarlo todo; si no se puede guardar, se avisa y sigue bloqueado. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-14. \
+**Depende de:** E3-H1.T7 \
+**Talla:** M. Seis criterios y dos capas, pero con una sola operación, un botón y un texto; E3-H1.T7 deja hechos el aviso y volver a pintar la página. Menor que E3-H1.T7 (L), que toca casi todos los componentes. Si volver a pintar la página no sirve para pasar de solo lectura a edición, sube a L. \
+**Riesgo:** medio \
+**Nota de riesgo:** las ventanas comparten el mismo encargo en memoria: si falla el guardado, quedaría editable en pantalla y bloqueado en disco, y solo se notaría al reiniciar; probar el fallo mirando también desde otra ventana y con un repositorio nuevo. Un campo que siga en solo lectura no da ningún error: CA-2 tiene que recorrerlos todos. La segunda ventana se pintó antes del cambio: probar que muestra lo corregido en la primera. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-APP-1, C-APP-2 + C-UI-1, C-UI-2, C-UI-3, C-UI-4, C-UI-5, C-UI-6
+- Las notas del bloqueo y del aviso, en «Pendiente de las historias de E3», se quitan del README de E5. *(propia)*
+
+### E5-H1.T2 - Generar de nuevo el contrato corregido
+
+**Naturaleza:** Funcionalidad · **Capas:** Aplicación \
+**Entrega:** un encargo que ya tenía PDF se genera otra vez con sus datos y la fecha del momento; en el directorio de salida queda solo el PDF nuevo, aunque falte el anterior, y si no se puede generar, se conservan el anterior y las correcciones. Cierra CA-6, CA-7, CA-8, CA-9, CA-10. \
+**Depende de:** E5-H1.T1 \
+**Talla:** M. Cinco criterios con varios casos cada uno: tres nombres en CA-8, seis combinaciones en CA-9 y dos causas en CA-10. Apenas debería haber código nuevo, porque la escritura y el borrado llegan de E3-H1.T4. Entre S y M, la mayor. \
+**Riesgo:** medio \
+**Nota de riesgo:** borrar el PDF que no es no se puede deshacer ni avisa: de «Pérez/Hijos» a «Pérez-Hijos» el nombre del fichero no cambia, y comparar clientes en vez de ficheros borraría el PDF recién generado; los tests tienen que mirar todo el contenido del directorio, no solo si está el nuevo. Que el fichero exista no demuestra que se haya sustituido: comprobar su contenido. Si aparece un fallo en lo que entregó E3, se corrige aquí. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-APP-1, C-APP-2
+- La nota sobre el nombre del fichero (RF-23), en «Pendiente de las historias de E3», se quita del README de E5. *(propia)*
+
+### E5-H1.T3 - Corregir un encargo después de cambiar los ficheros del diseñador
+
+**Naturaleza:** Funcionalidad · **Capas:** Aplicación \
+**Entrega:** el encargo y su contrato nuevo conservan lo que tenían aunque cambie el catálogo, y llevan los datos actuales del diseñador; un test recorre la épica entera. Cierra CA-11, CA-12, CA-13. \
+**Depende de:** E5-H1.T1; E5-H1.T2 (solo impide cerrar: el recorrido de la épica genera de nuevo); E3-H2 y E3-H3 (solo impiden cerrar: la épica se recorre con el contrato completo) \
+**Talla:** M. Tres criterios y seguramente nada de código de producción, pero cada uno pide reiniciar la herramienta con otros ficheros, y se añade el recorrido de la épica. Como E3-H3.T3 (M), que también cierra su épica. \
+**Riesgo:** bajo \
+**Nota de riesgo:** si el catálogo cambiado no llega a cargarse, el test pasa sin probar nada: comprobar en el mismo test que un encargo nuevo sí toma la tarifa de 25 €/h. La orden borrada del catálogo es el caso menos probado hasta ahora: si la página buscara la orden en el catálogo, fallaría al abrir el encargo o al cambiar sus horas. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2, N-FUN-3 + C-APP-1, C-APP-2
+
+### Cobertura
+
+| Criterio | Lo cierra | Contribuyen |
+|---|---|---|
+| CA-1 | E5-H1.T1 | — |
+| CA-2 | E5-H1.T1 | — |
+| CA-3 | E5-H1.T1 | — |
+| CA-4 | E5-H1.T1 | — |
+| CA-5 | E5-H1.T1 | — |
+| CA-6 | E5-H1.T2 | E5-H1.T1 |
+| CA-7 | E5-H1.T2 | E5-H1.T1 |
+| CA-8 | E5-H1.T2 | E5-H1.T1 |
+| CA-9 | E5-H1.T2 | E5-H1.T1 |
+| CA-10 | E5-H1.T2 | E5-H1.T1 |
+| CA-11 | E5-H1.T3 | E5-H1.T1 |
+| CA-12 | E5-H1.T3 | E5-H1.T1 |
+| CA-13 | E5-H1.T3 | E5-H1.T1 |
+| CA-14 | E5-H1.T1 | — |
+
+### Dependencias
+
+```mermaid
+flowchart LR
+  EXT1(["E3-H1.T7 - El encargo con «PDF generado», en solo lectura"]) --> T1
+  EXT2(["E3-H2 - Detallar el precio en el contrato"]) -.-> T3
+  EXT3(["E3-H3 - Tener el contrato ya firmado"]) -.-> T3
+  T1["E5-H1.T1 - Poner en preparación un encargo con PDF generado"]
+  T2["E5-H1.T2 - Generar de nuevo el contrato corregido"]
+  T3["E5-H1.T3 - Corregir un encargo después de cambiar los ficheros del diseñador"]
+  T1 --> T2
+  T1 --> T3
+  T2 -.-> T3
+```
+
+Línea continua: impide empezar. Discontinua: solo impide cerrar.
+
+### Orden de implementación
+
+| Orden | Ticket | Motivo | En paralelo con |
+|---|---|---|---|
+| 1 | E5-H1.T1 | E5-H1.T2 y E5-H1.T3 no pueden empezar sin él | — |
+| 2 | E5-H1.T2 | Más riesgo que E5-H1.T3, que no se puede cerrar sin él | E5-H1.T3 (hasta cerrar) |
+| 3 | E5-H1.T3 | Recorre la épica entera, así que va el último | E5-H1.T2 (hasta cerrar) |
