@@ -20,7 +20,9 @@ El repositorio y la imagen SHALL incluir un directorio de configuración de ejem
 
 #### Scenario: Catálogo de ejemplo
 - **WHEN** se carga el `catalogos.toml` de ejemplo
-- **THEN** contiene la categoría 140 «Imagen estática, render» con sus órdenes de la 140-100 a la 140-111 y sus tarifas, los 8 tipos de entregable con esas órdenes como órdenes habituales, y los 6 tipos de documentación
+- **THEN** contiene las 29 órdenes de la plantilla de presupuesto, en sus 7 categorías y en este orden: la 100 «Misc», con la 100-100; la 110 «Presupuestos y contratos», con la 110-100 y la 110-101; la 120 «Reuniones, citas, llamadas con clientes», de la 120-100 a la 120-102; la 130 «Modelado arquitectónico e interiorismo», de la 130-100 a la 130-103; la 140 «Imagen estática, render», de la 140-100 a la 140-111; la 150 «Modelado de mobiliario», de la 150-100 a la 150-104, y la 160 «Documentación técnica», con la 160-100 y la 160-101
+- **AND** cada orden tiene el código, la descripción y la tarifa de la plantilla
+- **AND** contiene los 8 tipos de entregable, con las órdenes de la 140-100 a la 140-111 como órdenes habituales, y los 6 tipos de documentación
 
 #### Scenario: Los 8 tipos de entregable de la plantilla
 - **WHEN** se carga el `catalogos.toml` de ejemplo

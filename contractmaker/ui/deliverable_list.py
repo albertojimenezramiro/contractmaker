@@ -5,23 +5,21 @@ from contextlib import suppress
 
 from nicegui import ui
 
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import Category, DeliverableType
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, UnknownDeliverableError
-from contractmaker.ui.base import ConfirmDialog, EmptyState
+from contractmaker.ui.base import NOT_THE_SECOND_CLICK, ConfirmDialog, EmptyState
 from contractmaker.ui.estimate import DeliverableEstimate
 from contractmaker.ui.job_saver import JobSaver, saved_field
 
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
 REMOVAL_QUESTION = "¿Quitar «{name}» y sus horas? Se pierde su estimación."
-# When a row goes, the one below moves under the pointer: the second click of a double click would remove it too. The
-# browser counts the clicks in "detail", which is 0 with the keyboard.
-_NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 
 
 class DeliverableList(ui.column):
     """The deliverables of a job, in the order in which they were added, or that it has none (RF-9). Each has its note,
-    saved on leaving its field (RF-10), the button that removes it (RF-11, which asks first if it has hours) and, below, its work orders with their
-    amounts (RF-21).
+    saved on leaving its field (RF-10), the button that removes it (RF-11, which asks first if it
+    has hours) and, below, its work orders with their amounts (RF-21) and the picker that adds another one (RF-14),
+    chosen from `categories`, those of the catalog.
 
     A row already drawn is never drawn again: those of the deliverables that are gone are deleted and the new ones are
     added at the end. The click on "Quitar" may arrive before the leaving of the note that was being written in another
@@ -30,10 +28,11 @@ class DeliverableList(ui.column):
     States (in the state catalog): "sin entregables", "con entregables".
     """
 
-    def __init__(self, job: Job, saver: JobSaver) -> None:
+    def __init__(self, job: Job, saver: JobSaver, categories: tuple[Category, ...]) -> None:
         super().__init__()
         self._job = job
         self._saver = saver
+        self._categories = categories
         # Two deliverables with the same data are different keys: they are compared by identity.
         self._row_of: dict[Deliverable, ui.column] = {}
         self._estimate_of: dict[Deliverable, DeliverableEstimate] = {}
@@ -113,9 +112,9 @@ class DeliverableList(ui.column):
                     # The browser does not let more be written or pasted.
                 ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
                 ui.button("Quitar").props("flat").on(
-                    "click", lambda: self._ask_to_remove(deliverable), js_handler=_NOT_THE_SECOND_CLICK
+                    "click", lambda: self._ask_to_remove(deliverable), js_handler=NOT_THE_SECOND_CLICK
                 )
             self._estimate_of[deliverable] = DeliverableEstimate(
-                self._job, deliverable, self._saver, on_removed=self._update_rows
+                self._job, deliverable, self._saver, self._categories, on_job_changed=self._update_rows
             )
         return block

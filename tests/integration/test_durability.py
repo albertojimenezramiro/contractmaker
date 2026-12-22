@@ -118,6 +118,34 @@ time.sleep(60)
 """
 
 
+# Adds the work order 130-102 with 0.2 hours to the deliverable of the job 20260031, already stored, and removes its
+# 140-109, as the page of a job does: with OpenJobs, saving each change.
+WORK_ORDERS_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from contractmaker.domain.catalog import WorkOrder
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(SqliteJobRepository(Path(sys.argv[1])), clock=lambda: datetime.now(UTC))
+job = open_jobs.get(ContractNumber(2026, 31))
+deliverable = job.deliverables[0]
+job.add_work_order(deliverable, WorkOrder("130-102", "Modelado de la maqueta", Decimal("22.00"), 4))
+open_jobs.save(job)
+job.set_hours(deliverable, "130-102", Decimal("0.2"))
+open_jobs.save(job)
+job.remove_work_order(deliverable, "140-109")
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
 def _kill_once_saved(script: str, data_dir: Path) -> None:
     """Run the script in a process of its own and kill it with SIGKILL as soon as it says it has saved."""
     with subprocess.Popen(
@@ -214,4 +242,28 @@ def test_saved_hours_survive_sigkill(tmp_path: Path) -> None:
     assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [
         ("140-108", Decimal(0)),
         ("140-110", Decimal(8)),
+    ]
+
+
+def test_added_and_removed_work_orders_survive_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-14, RF-42, ADR-0016: CA-10 of E2-H2, killing the process right after adding the 130-102 with 0,2 hours
+    and removing the 140-109 keeps both changes."""
+    modeling = WorkOrder("140-109", "Modelado – Mobiliario", Decimal("22.00"), 20)
+    rendering = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 21)
+    job = Job(ContractNumber(2026, 31), "Interiorismos García")
+    job.add_deliverable(
+        DeliverableType("Perspectiva peatonal interior", "Perspectiva interior.", (modeling, rendering))
+    )
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(job)
+    repository.close()
+
+    _kill_once_saved(WORK_ORDERS_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    [deliverable] = repository.get(ContractNumber(2026, 31)).deliverables
+    repository.close()
+    assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [
+        ("130-102", Decimal("0.2")),
+        ("140-110", Decimal(0)),
     ]

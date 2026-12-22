@@ -36,25 +36,101 @@ def test_sample_designer_data_and_signature_are_loaded() -> None:
     assert configuration.warnings == ()
 
 
-def test_sample_catalog_has_category_140_with_its_exact_rates() -> None:
-    """ADR-0009, RF-32, RF-33: the 12 work orders of the template, with their texts and rates."""
-    [category] = load_configuration(None, SAMPLE_DIR).catalog.categories
+def test_sample_catalog_has_the_7_categories_of_the_template_in_order() -> None:
+    """ADR-0009, RF-32: the categories 100 to 160 of the budget template, with their names starting with a capital."""
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
 
-    assert (category.code, category.name) == ("140", "Imagen estática, render")
-    assert [(order.code, order.description, order.rate) for order in category.work_orders] == [
-        ("140-100", "Render - Dirección creativa", Decimal("22.00")),
-        ("140-101", "Render – Opciones de perspectiva", Decimal("22.00")),
-        ("140-102", "Render – Creación y configuración de escena", Decimal("22.00")),
-        ("140-103", "Render – Configuración de iluminación", Decimal("22.00")),
-        ("140-104", "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles", Decimal("22.00")),
-        ("140-105", "Render – Búsqueda y ubicación de complementos de decoración interior", Decimal("22.00")),
-        ("140-106", "Render – Complementos de ambientación exterior", Decimal("22.00")),
-        ("140-107", "Render – Adquisición de mapas o texturas", Decimal("0.00")),
-        ("140-108", "Render – Configuración de materiales", Decimal("22.00")),
-        ("140-109", "Render – Configuración de efectos", Decimal("22.00")),
-        ("140-110", "Render – Renderizado", Decimal("7.00")),
-        ("140-111", "Render – Postproducción y generación de entregables", Decimal("22.00")),
+    assert [(category.code, category.name) for category in categories] == [
+        ("100", "Misc"),
+        ("110", "Presupuestos y contratos"),
+        ("120", "Reuniones, citas, llamadas con clientes"),
+        ("130", "Modelado arquitectónico e interiorismo"),
+        ("140", "Imagen estática, render"),
+        ("150", "Modelado de mobiliario"),
+        ("160", "Documentación técnica"),
     ]
+
+
+def test_sample_catalog_has_the_29_work_orders_of_the_template_with_their_exact_rates() -> None:
+    """ADR-0009, RF-32, RF-33: one by one, the code, the description and the rate of the template. The template gives
+    the 110-101 to "Presupuestos – presupuesto para futuro cliente"; only the copy of the sheet of the example 20240024
+    repeats the 110-100 (H-57)."""
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+
+    assert [
+        (category.code, [(order.code, order.description, order.rate) for order in category.work_orders])
+        for category in categories
+    ] == [
+        ("100", [("100-100", "Misc – Costes fijos de negocio", Decimal("0.00"))]),
+        (
+            "110",
+            [
+                ("110-100", "Presupuestos – misc", Decimal("0.00")),
+                ("110-101", "Presupuestos – presupuesto para futuro cliente", Decimal("0.00")),
+            ],
+        ),
+        (
+            "120",
+            [
+                ("120-100", "Reuniones – llamada telefónica de/a cliente", Decimal("22.00")),
+                ("120-101", "Reuniones – reunión en persona con cliente", Decimal("22.00")),
+                ("120-102", "Reuniones – reunión/presentación telemática con cliente", Decimal("22.00")),
+            ],
+        ),
+        (
+            "130",
+            [
+                ("130-100", "Modelado arquitectónico – Dirección creativa", Decimal("22.00")),
+                ("130-101", "Modelado arquitectónico - Toma de medidas, planos, bocetos, fotos", Decimal("22.00")),
+                ("130-102", "Modelado arquitectónico – Modelado ortogonal", Decimal("22.00")),
+                ("130-103", "Modelado arquitectónico – Modelado orgánico", Decimal("22.00")),
+            ],
+        ),
+        (
+            "140",
+            [
+                ("140-100", "Render - Dirección creativa", Decimal("22.00")),
+                ("140-101", "Render – Opciones de perspectiva", Decimal("22.00")),
+                ("140-102", "Render – Creación y configuración de escena", Decimal("22.00")),
+                ("140-103", "Render – Configuración de iluminación", Decimal("22.00")),
+                ("140-104", "Render – Búsqueda y ubicación de mobiliario/sanitarios imprescindibles", Decimal("22.00")),
+                ("140-105", "Render – Búsqueda y ubicación de complementos de decoración interior", Decimal("22.00")),
+                ("140-106", "Render – Complementos de ambientación exterior", Decimal("22.00")),
+                ("140-107", "Render – Adquisición de mapas o texturas", Decimal("0.00")),
+                ("140-108", "Render – Configuración de materiales", Decimal("22.00")),
+                ("140-109", "Render – Configuración de efectos", Decimal("22.00")),
+                ("140-110", "Render – Renderizado", Decimal("7.00")),
+                ("140-111", "Render – Postproducción y generación de entregables", Decimal("22.00")),
+            ],
+        ),
+        (
+            "150",
+            [
+                ("150-100", "Modelado mobiliario – Dirección creativa", Decimal("22.00")),
+                ("150-101", "Modelado mobiliario – Toma de medidas, planos, bocetos, fotos", Decimal("22.00")),
+                ("150-102", "Modelado mobiliario – Modelado ortogonal", Decimal("22.00")),
+                ("150-103", "Modelado mobiliario – Modelado orgánico", Decimal("22.00")),
+                ("150-104", "Modelado mobiliario – Adquisición de modelos 3D", Decimal("0.00")),
+            ],
+        ),
+        (
+            "160",
+            [
+                ("160-100", "Doc técnica - Creación de plantas y alzados simples", Decimal("22.00")),
+                ("160-101", "Doc técnica – Creación de plantas y alzados acotados", Decimal("22.00")),
+            ],
+        ),
+    ]
+
+
+def test_sample_work_order_codes_are_not_repeated() -> None:
+    """ADR-0009, RF-32: the 29 codes are different and each one starts with the code of its category."""
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+
+    codes = [order.code for category in categories for order in category.work_orders]
+    assert len(codes) == 29
+    assert len(set(codes)) == 29
+    assert all(order.code.startswith(f"{category.code}-") for category in categories for order in category.work_orders)
 
 
 def test_sample_catalog_has_the_8_deliverable_types_of_the_template() -> None:
@@ -127,7 +203,7 @@ def test_sample_short_names_are_the_start_of_their_descriptions() -> None:
 def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
     """ADR-0009, RF-32, RF-33, RF-41: the default work orders of each type go from 140-100 to 140-111, complete."""
     catalog = load_configuration(None, SAMPLE_DIR).catalog
-    [category] = catalog.categories
+    category = next(each for each in catalog.categories if each.code == "140")
 
     assert len(catalog.deliverable_types) == 8
     for deliverable_type in catalog.deliverable_types:
@@ -138,10 +214,14 @@ def test_sample_deliverable_types_have_all_the_work_orders_as_default() -> None:
 
 
 def test_sample_work_orders_know_their_place_in_the_catalog() -> None:
-    """ADR-0009, RF-41: from the 140-100 to the 140-111, their positions are 1 to 12, counted from 1."""
-    [category] = load_configuration(None, SAMPLE_DIR).catalog.categories
+    """ADR-0009, RF-41: the 29 work orders are in the places 1 to 29, counted from 1, so the 140-100 is the 11th and
+    the 140-111 the 22nd."""
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
 
-    assert [order.position for order in category.work_orders] == list(range(1, 13))
+    work_orders = [order for category in categories for order in category.work_orders]
+    assert [order.position for order in work_orders] == list(range(1, 30))
+    category_140 = next(each for each in categories if each.code == "140")
+    assert [order.position for order in category_140.work_orders] == list(range(11, 23))
 
 
 def test_the_default_work_orders_of_a_type_are_the_ones_of_the_file(example_dir: Path) -> None:
@@ -168,28 +248,35 @@ def test_positions_follow_the_file_across_categories_and_not_the_codes(example_d
     catalog = example_dir / "catalogos.toml"
     parts = catalog.read_text(encoding="utf-8").split("[[categoria.orden]]\n")
     # Swaps the 140-101 and the 140-102.
-    parts[2], parts[3] = parts[3], parts[2]
+    first, second = (
+        next(index for index, part in enumerate(parts) if f'"{code}"' in part) for code in ("140-101", "140-102")
+    )
+    parts[first], parts[second] = parts[second], parts[first]
     text = "[[categoria.orden]]\n".join(parts)
     other_category = (
-        '[[categoria]]\ncodigo = "150"\nnombre = "Otra"\n\n'
-        '[[categoria.orden]]\ncodigo = "150-100"\ndescripcion = "Otra orden"\ntarifa = 1.00\n\n[[entregable]]\n'
+        '[[categoria]]\ncodigo = "170"\nnombre = "Otra"\n\n'
+        '[[categoria.orden]]\ncodigo = "170-100"\ndescripcion = "Otra orden"\ntarifa = 1.00\n\n[[entregable]]\n'
     )
     catalog.write_text(text.replace("[[entregable]]\n", other_category, 1), encoding="utf-8")
 
     catalog_read = load_configuration(None, example_dir).catalog
 
     work_orders = [order for category in catalog_read.categories for order in category.work_orders]
-    assert [(order.code, order.position) for order in work_orders][:4] == [
-        ("140-100", 1),
-        ("140-102", 2),
-        ("140-101", 3),
-        ("140-103", 4),
+    assert [(order.code, order.position) for order in work_orders][9:13] == [
+        ("130-103", 10),
+        ("140-100", 11),
+        ("140-102", 12),
+        ("140-101", 13),
     ]
-    assert work_orders[-1].code == "150-100"
-    assert work_orders[-1].position == 13
+    assert work_orders[-1].code == "170-100"
+    assert work_orders[-1].position == 30
     # A type brings them as its list says, each with the position it has in the catalog.
     brought = catalog_read.deliverable_types[0].default_work_orders
-    assert [(order.code, order.position) for order in brought][:3] == [("140-100", 1), ("140-101", 3), ("140-102", 2)]
+    assert [(order.code, order.position) for order in brought][:3] == [
+        ("140-100", 11),
+        ("140-101", 13),
+        ("140-102", 12),
+    ]
 
 
 def test_sample_catalog_has_the_6_kinds_of_documentation_of_the_template() -> None:
@@ -242,7 +329,9 @@ def test_rates_are_read_as_exact_decimals(example_dir: Path, written: str, rate:
     """ADR-0009, ADR-0012: neither a rate with decimals nor a whole one goes through a float."""
     _replace(example_dir / "catalogos.toml", "tarifa = 22.00", f"tarifa = {written}")
 
-    order = load_configuration(None, example_dir).catalog.categories[0].work_orders[0]
+    categories = load_configuration(None, example_dir).catalog.categories
+    # The first rate of 22.00 in the file is the one of the 120-100.
+    order = next(each for category in categories for each in category.work_orders if each.code == "120-100")
 
     assert isinstance(order.rate, Decimal)
     assert order.rate == Decimal(rate)
@@ -298,7 +387,7 @@ def test_syntax_error_names_the_file_and_the_line(example_dir: Path) -> None:
 
     [error] = _errors(example_dir)
 
-    assert "catalogos.toml, línea 12, columna" in error
+    assert "catalogos.toml, línea 35, columna" in error
     assert error.endswith("error de sintaxis")
     assert "punto" not in error
 
@@ -309,7 +398,7 @@ def test_decimal_comma_explains_that_decimals_use_a_point(example_dir: Path) -> 
 
     [error] = _errors(example_dir)
 
-    assert "catalogos.toml, línea 12" in error
+    assert "catalogos.toml, línea 35" in error
     assert error.endswith("error de sintaxis; los decimales se escriben con punto: 22.10, no 22,10")
 
 
@@ -388,49 +477,49 @@ def test_content_that_cannot_be_interpreted_is_explained(example_dir: Path, cont
             "catalogos.toml",
             "tarifa = 22.00",
             "tarifa = -1",
-            "orden 140-100: la tarifa -1 no puede ser negativa",
+            "orden 120-100: la tarifa -1 no puede ser negativa",
             id="negative rate",
         ),
         pytest.param(
             "catalogos.toml",
             "tarifa = 22.00",
             "tarifa = 22.105",
-            "orden 140-100: la tarifa 22.105 admite como mucho 2 decimales",
+            "orden 120-100: la tarifa 22.105 admite como mucho 2 decimales",
             id="too many decimals",
         ),
         pytest.param(
             "catalogos.toml",
             "tarifa = 22.00",
             "tarifa = nan",
-            "orden 140-100: la tarifa NaN tiene que ser un número",
+            "orden 120-100: la tarifa NaN tiene que ser un número",
             id="not a number",
         ),
         pytest.param(
             "catalogos.toml",
             "tarifa = 22.00",
             'tarifa = "22.00"',
-            "orden 140-100: «tarifa» tiene que ser un número, sin comillas",
+            "orden 120-100: «tarifa» tiene que ser un número, sin comillas",
             id="rate between quotes",
         ),
         pytest.param(
             "catalogos.toml",
             "tarifa = 22.00",
             "tarifa = true",
-            "orden 140-100: «tarifa» tiene que ser un número",
+            "orden 120-100: «tarifa» tiene que ser un número",
             id="boolean rate",
         ),
         pytest.param(
             "catalogos.toml",
             "tarifa = 22.00\n",
             "",
-            "orden 140-100: falta «tarifa»",
+            "orden 120-100: falta «tarifa»",
             id="missing rate",
         ),
         pytest.param(
             "catalogos.toml",
             'codigo = "140"',
             "codigo = 140",
-            "categoría n.º 1: «codigo» tiene que ser un texto entre comillas",
+            "categoría n.º 5: «codigo» tiene que ser un texto entre comillas",
             id="number as category code",
         ),
         pytest.param(
@@ -571,7 +660,9 @@ def _write_own_catalog(own_dir: Path) -> None:
 
 
 def _first_rate(configuration: Configuration) -> Decimal:
-    return configuration.catalog.categories[0].work_orders[0].rate
+    """The rate of the 120-100, the first work order of the sample catalog with a rate of 22.00."""
+    categories = configuration.catalog.categories
+    return next(each for category in categories for each in category.work_orders if each.code == "120-100").rate
 
 
 def _designer_fallback_warning(own_dir: Path) -> str:

@@ -84,11 +84,11 @@
 ### E2-H2.T2 - Las 29 órdenes de la plantilla en el catálogo
 
 **Naturaleza:** Funcionalidad · **Capas:** Configuración \
-**Entrega:** el catálogo que trae la herramienta pasa de 1 categoría con 12 órdenes a las 7 categorías y 29 órdenes de la plantilla de presupuesto, con sus códigos, descripciones y tarifas, y la 110-101 para «Presupuestos – presupuesto para futuro cliente» (H-57). No cierra ningún criterio: contribuye a CA-1, CA-2 y CA-4, que se comprueban en pantalla. \
+**Entrega:** el catálogo que trae la herramienta pasa de 1 categoría con 12 órdenes a las 7 categorías y 29 órdenes de la plantilla de presupuesto, con sus códigos, descripciones y tarifas. No cierra ningún criterio: contribuye a CA-1, CA-2 y CA-4, que se comprueban en pantalla. \
 **Depende de:** — \
-**Talla:** S. 17 órdenes y 6 categorías más en un fichero que ya se carga y se valida, y la corrección de H-57. Algo mayor que E1-H4.T3 (XS) por el número de textos que comparar. \
+**Talla:** S. 17 órdenes y 6 categorías más en un fichero que ya se carga y se valida. Algo mayor que E1-H4.T3 (XS) por el número de textos que comparar. \
 **Riesgo:** bajo \
-**Nota de riesgo:** una errata en una descripción o una tarifa llegaría al contrato sin que nada fallara: comparar las 29 con la plantilla, salvo el código 110-101. \
+**Nota de riesgo:** una errata en una descripción o una tarifa llegaría al contrato sin que nada fallara: comparar las 29 con la plantilla. \
 **Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-CFG-1, C-CFG-2
 
 ### E2-H2.T3 - Añadir una orden en la página

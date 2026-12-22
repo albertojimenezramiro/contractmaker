@@ -104,8 +104,9 @@ SHALL tomar las del catálogo (RF-39, RF-42).
 Al contrario que la descripción y la tarifa, el lugar de una orden en el catálogo no queda
 fijado: al entrar un entregable con una orden que el encargo ya tiene, o al añadir a un
 entregable una orden que el encargo ya tiene, SHALL ponerse al día su lugar en todos los
-entregables del encargo, sin tocar sus horas, para que sigan el orden del catálogo actual
-(RF-39, RF-41).
+entregables del encargo que la tienen, sin tocar sus horas. Las órdenes que no entran
+conservan el lugar que tenían, así que, después de reordenar el catálogo, un entregable
+MAY no seguir el orden actual (RF-39, RF-41).
 
 #### Scenario: Un cambio de lugar en el catálogo se aplica al añadir otro entregable
 - **GIVEN** que el encargo 20260031 tiene una «Perspectiva peatonal interior» con 8 horas en la 140-110, y que después la 140-102 se ha puesto antes de la 140-101 en el fichero del catálogo y se ha reiniciado la herramienta
@@ -116,5 +117,5 @@ entregables del encargo, sin tocar sus horas, para que sigan el orden del catál
 #### Scenario: Un cambio de lugar en el catálogo se aplica al añadir esa orden a otro entregable
 - **GIVEN** que el encargo 20260031 tiene dos «Perspectiva peatonal interior»; la primera tiene la 150-102 con 0,7 horas, y que después la categoría 150 se ha puesto antes de la 140 en el fichero del catálogo y se ha reiniciado la herramienta
 - **WHEN** el diseñador añade la 150-102 a la segunda
-- **THEN** los dos entregables muestran la 150-102 antes de la 140-100
+- **THEN** los dos entregables muestran la 150-102 en el mismo sitio, entre la 140-102 y la 140-103, porque toma el lugar que ahora le da el catálogo y las órdenes de la 140 conservan el suyo
 - **AND** la 150-102 del primero conserva sus 0,7 horas
