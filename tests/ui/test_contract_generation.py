@@ -134,6 +134,14 @@ def _notices(user: User) -> list[str]:
     return [each.text for notice in notices for each in notice.descendants() if isinstance(each, ui.label)]
 
 
+def _button_texts(user: User) -> set[str]:
+    """The texts of the buttons in sight: once the contract is generated there is none."""
+    try:
+        return {each.text for each in user.find(kind=ui.button).elements}
+    except AssertionError:
+        return set()
+
+
 def _fields(user: User, label: str) -> list[ui.input]:
     return sorted(user.find(kind=ui.input, content=label).elements, key=lambda each: each.id)
 
@@ -209,7 +217,7 @@ async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_
     for _ in ("before generating", "after generating"):
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
         assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
-        buttons = {each.text for each in user.find(kind=ui.button).elements}
+        buttons = _button_texts(user)
         assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
         if "Generar contrato" in buttons:

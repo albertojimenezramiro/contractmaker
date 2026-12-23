@@ -25,6 +25,8 @@ class DeliverableList(ui.column):
     added at the end. The click on "Quitar" may arrive before the leaving of the note that was being written in another
     row, which would be lost with its field.
 
+    Those of a locked job only show their data: the note is read only and there is no "Quitar" (RF-40).
+
     States (in the state catalog): "sin entregables", "con entregables".
     """
 
@@ -33,6 +35,7 @@ class DeliverableList(ui.column):
         self._job = job
         self._saver = saver
         self._categories = categories
+        self._read_only = job.is_locked
         # Two deliverables with the same data are different keys: they are compared by identity.
         self._row_of: dict[Deliverable, ui.column] = {}
         self._estimate_of: dict[Deliverable, DeliverableEstimate] = {}
@@ -109,11 +112,13 @@ class DeliverableList(ui.column):
                     self._saver,
                     change=lambda note: self._set_note(deliverable, note),
                     current=lambda: deliverable.note,
+                    read_only=self._read_only,
                     # The browser does not let more be written or pasted.
                 ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
-                ui.button("Quitar").props("flat").on(
-                    "click", lambda: self._ask_to_remove(deliverable), js_handler=NOT_THE_SECOND_CLICK
-                )
+                if not self._read_only:
+                    ui.button("Quitar").props("flat").on(
+                        "click", lambda: self._ask_to_remove(deliverable), js_handler=NOT_THE_SECOND_CLICK
+                    )
             self._estimate_of[deliverable] = DeliverableEstimate(
                 self._job, deliverable, self._saver, self._categories, on_job_changed=self._update_rows
             )

@@ -235,7 +235,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 7. E3-H1.T7 · El encargo con «PDF generado», en solo lectura
 
-- [ ] 7.1 Añadir el estado «solo lectura» a `DateField` y `HoursField`, y pintar en solo lectura los
+- [x] 7.1 Añadir el estado «solo lectura» a `DateField` y `HoursField`, y pintar en solo lectura los
   datos, los entregables con sus órdenes y la documentación (decisión 9). Tests en `tests/ui` (RF-7,
   RF-40): cada componente bloqueado muestra sus datos, sin botones ni desplegables; salir de un campo
   no guarda. Se verifica con `./tests.sh` en verde.

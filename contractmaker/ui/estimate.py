@@ -55,6 +55,8 @@ class EstimateLineRow(ui.element):
     page that still shows old hours never undoes a change made in another one (ADR-0016). Leaving it tries again a save
     that failed (RNF-7).
 
+    A read only row has its hours in a field that cannot be written in, and no "Quitar" (RF-40).
+
     Its states are those of the rows of DeliverableEstimate.
     """
 
@@ -66,6 +68,8 @@ class EstimateLineRow(ui.element):
         on_left_unchanged: Callable[[], None],
         on_remove: Callable[[], None],
         correction: Callable[[], Correction],
+        *,
+        read_only: bool = False,
     ) -> None:
         super().__init__()
         self._work_order = line.work_order
@@ -80,19 +84,24 @@ class EstimateLineRow(ui.element):
             ui.label(line.work_order.code)
             ui.label(line.work_order.description)
             # No hours is an empty field, like any empty datum (docs/interfaz.md, §5).
-            self._hours = HoursField(on_commit=self._leave)
+            self._hours = HoursField(on_commit=self._leave, read_only=read_only)
             self._hours.text = self._known
-            saver.fields.add(
-                self._hours,
-                lambda: self._hours.text != self._known,
-                self._leave,
-                lambda: correction() if self._needs_correction else None,
-            )
+            if not read_only:
+                saver.fields.add(
+                    self._hours,
+                    lambda: self._hours.text != self._known,
+                    self._leave,
+                    lambda: correction() if self._needs_correction else None,
+                )
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
-            button = ui.button("Quitar").props("flat")
-            button.on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
-            button.on("mousedown", js_handler=KEEP_THE_FOCUS)
+            if read_only:
+                # The cell of the column of "Quitar" has to be there.
+                ui.element()
+            else:
+                button = ui.button("Quitar").props("flat")
+                button.on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
+                button.on("mousedown", js_handler=KEEP_THE_FOCUS)
 
     def bring_up_to_date(self, line: EstimateLine) -> None:
         """Show the hours and the amount of that line, which another tab may have changed, unless the field has been
@@ -247,6 +256,8 @@ class DeliverableEstimate(ui.element):
     `on_job_changed` is called when other deliverables may have to be shown again: when a work order is added, which
     may move it in all of them (RF-41), and when another tab has removed this one.
 
+    That of a locked job only shows its work orders: its rows are read only and it has no picker (RF-40).
+
     States (in the state catalog): "con horas", "sin horas", "sin órdenes".
     """
 
@@ -264,6 +275,7 @@ class DeliverableEstimate(ui.element):
         self._deliverable = deliverable
         self._saver = saver
         self._on_job_changed = on_job_changed
+        self._read_only = job.is_locked
         # By the code of their work order.
         self._rows: dict[str, EstimateLineRow] = {}
         with self:
@@ -277,8 +289,10 @@ class DeliverableEstimate(ui.element):
             self._empty = EmptyState(NO_WORK_ORDERS).classes("col-span-6")
             ui.label("Importe del entregable").classes("col-span-4 text-right")
             self._amount = Amount(deliverable.amount(), bold=True)
-            self._picker = WorkOrderPicker(categories, on_add=self._add_work_order)
-            self._picker.classes("col-span-6")
+            self._picker: WorkOrderPicker | None = None
+            if not self._read_only:
+                self._picker = WorkOrderPicker(categories, on_add=self._add_work_order)
+                self._picker.classes("col-span-6")
         self.refresh()
 
     @property
@@ -305,6 +319,7 @@ class DeliverableEstimate(ui.element):
                         on_left_unchanged=self.refresh,
                         on_remove=partial(self._remove_work_order, code),
                         correction=partial(self._hours_correction, code),
+                        read_only=self._read_only,
                     )
             else:
                 self._rows[code].bring_up_to_date(line)
@@ -314,7 +329,8 @@ class DeliverableEstimate(ui.element):
             label.set_visibility(bool(lines))
         self._empty.set_visibility(not lines)
         self._amount.set_value(self._deliverable.amount())
-        self._picker.set_taken(lines)
+        if self._picker is not None:
+            self._picker.set_taken(lines)
 
     def _hours_correction(self, code: str) -> Correction:
         """What the notice says of the hours of that work order while they are not valid."""

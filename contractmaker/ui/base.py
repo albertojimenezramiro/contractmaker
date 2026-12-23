@@ -79,14 +79,18 @@ class DateField(ui.element):
     The mask only helps in the browser; the date is checked by parse_date in the domain.
 
     `on_commit` is called when what the field has is to be taken: on leaving it and on choosing a day in the calendar.
+    A read only one only shows its date: it has no calendar and `on_commit` is never called (RF-40).
 
     States (in the state catalog): "vacía", "con fecha", "no válida".
     """
 
-    def __init__(self, label: str, on_commit: Callable[[], None] | None = None) -> None:
+    def __init__(self, label: str, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
         super().__init__()
         with self:
             self._input = ui.input(label).props('mask="##/##/####"')
+            if read_only:
+                self._input.props("readonly")
+                return
             with self._input.add_slot("append"), ui.icon("event").classes("cursor-pointer"), ui.menu() as menu:
                 # The calendar speaks the language of the tool (Spanish) and starts on Monday.
                 calendar = ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
@@ -120,18 +124,21 @@ class HoursField(ui.element):
     The format is checked by parse_hours in the domain, not here. The text is aligned to the right with figures of the
     same width, like the amounts, and a phone or a tablet shows its numeric keyboard.
 
-    `on_commit` is called when what the field has is to be taken: on leaving it.
+    `on_commit` is called when what the field has is to be taken: on leaving it. A read only one only shows its hours:
+    `on_commit` is never called (RF-40).
 
     States (in the state catalog): "vacías", "con horas", "no válidas".
     """
 
-    def __init__(self, on_commit: Callable[[], None] | None = None) -> None:
+    def __init__(self, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
         super().__init__()
         with self:
             self._input = ui.input("Horas").props('inputmode="decimal" input-class="text-right tabular-nums"')
             # Wide enough for its error to take few lines: it goes below the field, in the width of the field.
             self._input.classes("w-48")
-            if on_commit is not None:
+            if read_only:
+                self._input.props("readonly")
+            elif on_commit is not None:
                 self._input.on("blur", on_commit)
 
     @property

@@ -93,14 +93,20 @@ class JobSaver(ui.element):
         self.set_visibility(visible)
 
 
-def saved_field(label: str, saver: JobSaver, change: Callable[[str], None], current: Callable[[], str]) -> ui.input:
+def saved_field(
+    label: str, saver: JobSaver, change: Callable[[str], None], current: Callable[[], str], *, read_only: bool = False
+) -> ui.input:
     """A text field that takes what is changed in it to the job, with `change`, and saves it on being left. `current`
     tells the text the job has.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows an old value never undoes a change made in another one (ADR-0016). Leaving it tries again a
     save that failed (RNF-7).
+
+    A read only field only shows the text: nothing is taken from it (RF-40).
     """
+    if read_only:
+        return ui.input(label, value=current()).props("readonly")
     # The last text the field took from the job or gave to it, which tells whether it has been changed here. The value
     # of the job would not tell: another page may have changed it since.
     known = current()

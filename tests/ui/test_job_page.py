@@ -33,7 +33,8 @@ from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.page_fields import PageFields
 from contractmaker.ui.required_document_list import RequiredDocumentList
-from tests.reference_jobs import SOME_PDF, job_20240024
+from contractmaker.ui.theme import READ_ONLY_CLASS
+from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -2797,3 +2798,86 @@ async def test_the_fields_of_a_removed_row_no_longer_count(user: User, data_dir:
     _remove(user, 0)
 
     assert _page_fields_of(user).take_pending()
+
+
+def _locked_job() -> Job:
+    """The reference job of E3-H1 with its PDF generated, and a note in its second deliverable."""
+    job = reference_job()
+    job.set_deliverable_note(job.deliverables[1], BATHROOM)
+    job.mark_pdf_generated(SOME_PDF)
+    return job
+
+
+async def _open_locked(user: User, data_dir: Path) -> None:
+    _store(data_dir, _locked_job())
+    await user.open("/encargo/20260031")
+
+
+def _inputs(user: User) -> list[ui.input]:
+    return sorted(user.find(ui.input).elements, key=lambda each: each.id)
+
+
+def _is_read_only(element: ui.element) -> bool:
+    return "readonly" in element.props and element.props["readonly"] is not False
+
+
+async def test_a_job_with_a_pdf_shows_its_data_in_read_only_fields(user: User, data_dir: Path) -> None:
+    """RF-7, RF-40: the client, the project, the start date, the notes and the hours are shown in read only fields, not
+    disabled ones, and there is no calendar."""
+    await _open_locked(user, data_dir)
+
+    values = [field.value for field in _inputs(user)]
+    for value in ("Interiorismos García", "Reforma para baño estrecho", "05/02/2027", BATHROOM):
+        assert value in values
+    hours = [field.value for field in _inputs(user) if field.props["label"] == "Horas" and field.value]
+    assert len(hours) > 1
+    assert all(_is_read_only(field) and field.enabled for field in _inputs(user))
+    await user.should_not_see(kind=ui.date)
+    await user.should_not_see(kind=ui.menu)
+
+
+async def test_a_job_with_a_pdf_has_no_buttons_and_no_lists_to_choose_from(user: User, data_dir: Path) -> None:
+    """RF-40: its deliverables and work orders are shown with their amounts, without anything to add or remove."""
+    await _open_locked(user, data_dir)
+
+    await user.should_see(DeliverableList)
+    for short_name in (each.short_name for each in _locked_job().deliverables):
+        await user.should_see(short_name)
+    await user.should_see("448,18 €")
+    await user.should_not_see(kind=ui.button)
+    await user.should_not_see(kind=ui.select)
+    await user.should_not_see(kind=DeliverablePicker)
+    await user.should_not_see(kind=WorkOrderPicker)
+
+
+async def test_the_documentation_of_a_job_with_a_pdf_cannot_be_checked_or_unchecked(user: User, data_dir: Path) -> None:
+    """RF-12, RF-40: every kind of documentation is shown, checked or not, out of the reach of the keyboard and of the
+    pointer, and without being disabled."""
+    await _open_locked(user, data_dir)
+
+    boxes = list(user.find(ui.checkbox).elements)
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    offered = {each.description for each in catalog.required_document_types}
+    asked = {each.description for each in _locked_job().required_documents}
+    assert len(boxes) == len(offered | asked)
+    assert {box.text for box in boxes if box.value} == asked
+    for box in boxes:
+        assert box.enabled
+        assert box.props["tabindex"] == -1
+        assert READ_ONLY_CLASS in box.classes
+
+
+async def test_leaving_a_field_of_a_job_with_a_pdf_saves_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-40, RNF-7: leaving a read only field, even with another text in it, does not try to save."""
+    await _open_locked(user, data_dir)
+    saved: list[Job] = []
+    monkeypatch.setattr(SqliteJobRepository, "save", lambda _, job: saved.append(job))
+
+    for field in _inputs(user):
+        field.value = "1"
+        UserInteraction(user, {field}, None).trigger("blur")
+
+    assert saved == []
+    await user.should_not_see(Notice)

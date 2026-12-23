@@ -77,7 +77,8 @@ class JobPage(ui.column):
             JobDataForm(job, saver)
             with ui.column().classes("gap-4"):
                 deliverables = DeliverableList(job, saver, self._catalog.categories)
-                DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
+                if not job.is_locked:
+                    DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
             RequiredDocumentList(job, self._catalog.required_document_types, saver)
             saver.on_save(JobAmounts(job).refresh)
             saver.on_save(JobDeadlines(job).refresh)
