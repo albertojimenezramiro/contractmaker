@@ -205,13 +205,19 @@ def _complete_job() -> Job:
     return job
 
 
-def _contract_generation() -> ContractGeneration:
-    job = _complete_job()
+def _contract_generation(job: Job | None = None) -> ContractGeneration:
+    job = job or _complete_job()
     open_jobs = _open_jobs(job)
     # Nothing is generated in the catalog and there is no other window, so there is nothing to draw again.
     return ContractGeneration(
         open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None, on_behind=lambda: None
     )
+
+
+def _contract_generation_not_ready() -> None:
+    # A job without documentation and with a deliverable without hours, so that the notice says several things.
+    deliverable = _deliverable(INTERIOR, "Vista de zona de baño")
+    _contract_generation(Job(ContractNumber(2026, 25), deliverables=[deliverable])).generate()
 
 
 def _contract_generation_not_saved() -> None:
@@ -408,6 +414,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     },
     "ContractGeneration": {
         "lista para generar": _contract_generation,
+        "falta algo": _contract_generation_not_ready,
         "no se ha podido guardar": _contract_generation_not_saved,
         "cambiado en otra ventana": _contract_generation_changed_elsewhere,
     },
