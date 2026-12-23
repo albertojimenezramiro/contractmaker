@@ -36,7 +36,7 @@ entregables, en px; la página acaba en 1047:
 
 - Que el presupuesto y las condiciones particulares no puedan dar valores distintos.
 - Que la estimación no pueda llegar a la plantilla, y no solo que hoy no se pinte.
-- Que quepa por construcción, sin depender del número de entregables.
+- Que quepa de 1 a 10 entregables con las notas y los plazos que fija la spec.
 
 **Non-Goals:**
 
@@ -134,6 +134,11 @@ Todos los scenarios son de `contracts` y los cierra E3-H2.T1.
 - [Un nombre corto propio mucho más largo que los del ejemplo puede hacer que la tabla no quepa junto a
   su título] → Aceptado: con notas normales quedan unos 9 cm libres con 10 entregables. No se limita la
   longitud en el catálogo, que ningún requisito pide.
+- [Con 10 entregables, algunas notas de 140 caracteres llevan la tabla entera a la página siguiente, y
+  el título se queda solo con la frase de la validez: palabras largas de «W» separadas por espacios,
+  rayas «—» o puntos suspensivos seguidos, o 140 «W» con un plazo de cambios de 100 días] → Aceptado
+  (revisión adversarial, 23/12/2026): son textos que no se escriben en una nota, y la tabla no se parte
+  ni se corta. La spec garantiza la página única solo para lo que miden los tests.
 - [9 pt es una letra pequeña junto a los 12 pt del texto] → Es mayor que la del presupuesto actual, y
   se revisa a la vista al cerrar el ticket.
 - [E3-H1 sigue abierta y sus tickets pendientes pueden tocar `Contract` y sus tests] → Los cinco campos

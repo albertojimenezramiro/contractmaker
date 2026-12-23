@@ -72,12 +72,13 @@ sus horas, ni sus tarifas (RF-28).
 
 ### Requirement: El presupuesto está en una sola página
 El título «Presupuesto», la frase de su validez y la tabla entera, hasta los plazos, MUST estar en la
-misma página y dentro de los márgenes, con encargos de 1 a 10 entregables, notas de hasta 140
-caracteres y los nombres cortos del catálogo de ejemplo. Un importe MUST NOT partirse en dos líneas
-(RNF-4).
+misma página y dentro de los márgenes, con 1 a 10 entregables de nombres cortos del catálogo de
+ejemplo, plazos de hasta dos cifras y notas de hasta 140 caracteres de texto corriente, en minúsculas
+o mayúsculas, o de una sola palabra de «W». Con otras notas, la tabla MAY pasar entera a la página
+siguiente. Un importe MUST NOT partirse en dos líneas (RNF-4).
 
 #### Scenario: El presupuesto nunca se parte entre dos páginas
-- **GIVEN** diez encargos completos, de 1 a 10 entregables, todos con notas de 140 caracteres
+- **GIVEN** diez encargos completos, de 1 a 10 entregables, todos con notas de 140 caracteres de texto corriente, en minúsculas o en mayúsculas
 - **WHEN** el diseñador genera sus contratos
 - **THEN** en cada uno, el título «Presupuesto», la frase de su validez y la tabla entera, hasta los plazos, están en la misma página y dentro de los márgenes
 

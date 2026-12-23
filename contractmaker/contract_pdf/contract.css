@@ -56,7 +56,7 @@ li:last-child {
     break-before: page;
 }
 
-/* Small enough for 10 deliverables with the widest notes to fit in the page of the quote, and never split (RNF-4). */
+/* Small enough for 10 deliverables to fit in the page of the quote with ordinary notes or a 140-letter word; never split (RNF-4). */
 .quote {
     width: 100%;
     border-collapse: collapse;
