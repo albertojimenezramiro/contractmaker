@@ -27,6 +27,7 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
+from contractmaker.ui.estimate import WorkOrderPicker
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
@@ -836,13 +837,20 @@ async def test_a_value_written_again_and_not_left_is_not_told_to_be_corrected(
 async def test_every_value_to_correct_comes_after_what_is_missing_in_the_order_of_the_page(
     user: User, data_dir: Path
 ) -> None:
-    """RF-22: all at once. The second field of hours is written first."""
+    """RF-22: all at once. A work order added from the page is shown above the ones its deliverable had, and it is told
+    in that place."""
     job = reference_job()
     _without_project(job)
     _store(data_dir, job)
     await user.open("/encargo/20260031")
     hours = _fields(user, "Horas")
-    _fields(user, "Horas")[-1].value = "1,234"
+    picker = sorted(user.find(WorkOrderPicker).elements, key=lambda each: each.id)[-1]
+    picker.choose("130-100")
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    UserInteraction(user, {button}, None).click()
+    [added] = [each for each in _fields(user, "Horas") if each not in hours]
+    added.value = "y"
+    hours[-1].value = "1,234"
     hours[0].value = "x"
     _fields(user, "Fecha de comienzo")[0].value = "31/02/2027"
 
@@ -851,6 +859,7 @@ async def test_every_value_to_correct_comes_after_what_is_missing_in_the_order_o
     assert _notices(user) == [
         f"{NOT_READY} Falta el proyecto. Corrige la fecha de comienzo. "
         f"Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}». "
+        "Corrige las horas de la orden 130-100 del entregable 3, «Perspectiva inodoro 4K». "
         "Corrige las horas de la orden 140-111 del entregable 3, «Perspectiva inodoro 4K»."
     ]
 
