@@ -363,7 +363,7 @@ del contrato, que conserva esa forma), *duración*.
 [Urgente](#urgente)
 
 ### Presupuesto simplificado
-**En código:** `QuoteSummary`
+**En código:** `QuoteSummary`; cada una de sus líneas, `QuoteLine`
 
 Parte del contrato que muestra el precio al cliente: una línea por entregable, con el
 nombre corto de su tipo seguido de la nota, y el importe; el subtotal, el recargo por
