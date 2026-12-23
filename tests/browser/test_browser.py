@@ -469,6 +469,35 @@ def test_hours_written_just_before_generating_come_in_the_contract(
     assert [each.name for each in output_dir.iterdir()] == ["20260031 - Interiorismos García.pdf"]
 
 
+def test_a_double_click_on_generate_does_not_generate_the_page_drawn_again(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, ADR-0021: with an earlier notice over the button, the page left behind is drawn again with another one of
+    the same height, so the button comes under the pointer; the second click must not generate the contract."""
+    url = start_app(_job_ready_to_generate()) + "/encargo/20260031"
+    first, second = new_page(), new_page()
+    for page in (first, second):
+        page.goto(url)
+        page.wait_for_load_state("networkidle")
+    button = second.get_by_role("button", name="Generar contrato")
+    output_dir.rmdir()
+    button.click()
+    expect(second.get_by_text("no se ha podido guardar el PDF")).to_be_visible()
+    output_dir.mkdir()
+    client = first.get_by_label("Cliente")
+    client.fill("Otro cliente")
+    client.press("Tab")
+    first.wait_for_timeout(600)
+
+    button.scroll_into_view_if_needed()
+    _double_click(second, button)
+
+    expect(second.get_by_text("ha cambiado en otra ventana")).to_be_visible()
+    second.wait_for_timeout(1500)
+    assert _stored(data_dir).status is JobStatus.DRAFT
+    assert list(output_dir.iterdir()) == []
+
+
 def test_the_notice_of_a_contract_that_cannot_be_saved_does_not_make_the_page_scroll_sideways(
     start_app: Callable[..., str], new_page: Callable[..., Page], output_dir: Path
 ) -> None:

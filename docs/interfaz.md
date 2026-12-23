@@ -215,7 +215,7 @@ la interfaz lo llama.
   pendiente y cómo tomarlo. Si algo sigue pendiente porque no es válido, la acción no se
   hace y se dice en un aviso en pantalla junto a su botón. Si otra ventana ha cambiado el
   encargo desde que se pintó la página, la acción tampoco se hace: la página se vuelve a
-  pintar y se avisa.
+  pintar y se avisa. «Generar contrato» solo responde al primer clic de un doble clic.
 
 ### Avisos
 

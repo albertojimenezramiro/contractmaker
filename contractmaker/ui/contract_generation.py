@@ -8,7 +8,7 @@ from nicegui import ui
 from contractmaker.domain.contract import ContractNotReadyError, ContractNotSavedError
 from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import Notice
+from contractmaker.ui.base import NOT_THE_SECOND_CLICK, Notice
 from contractmaker.ui.job_saver import JobSaver
 
 GENERATE = "Generar contrato"
@@ -56,7 +56,8 @@ class ContractGeneration(ui.column):
         self.classes("gap-2")
         with self:
             self._notice_area = ui.element()
-            ui.button(GENERATE, on_click=self.generate)
+            # A double click would reach the button of the page drawn again, without the job having been read.
+            ui.button(GENERATE).on("click", lambda: self.generate(), js_handler=NOT_THE_SECOND_CLICK)
 
     def generate(self) -> None:
         """What the button does."""
