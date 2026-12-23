@@ -126,7 +126,22 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   `tests/browser` ganan un directorio de salida. Tests en `tests/integration/test_start_script.py` y
   `test_startup.py` (RF-23, ADR-0015). Poner al día la §1.4 del `README.md` si cambia lo que dice de
   la salida. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-ENT-1, C-ENT-2, C-ENT-3.
+- [x] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-ENT-1, C-ENT-2, C-ENT-3.
+  - Comprobado el 23/12/2026, con 995 tests en `./tests.sh`, 16 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T4`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS WITH GAPS; informe en
+      `reports/2026-12-23-adversarial-review-E3-H1.T4.md`. Los dos Major están corregidos
+      (`4c185a2`, `efb182a`), un Minor también (`d923074`) y el otro queda para T5.
+    - P-4: cada tarea con commit tiene el suyo (4.1 `fd1126c`, 4.2 `618aac0` y 4.3 `c97ee6b`).
+    - P-5: en el diff, solo el email y el IBAN de ejemplo; ninguna firma. P-6: sin términos nuevos
+      del dominio.
+    - N-FUN-1: el ticket no cierra ningún criterio. N-FUN-2: se recorre al terminar la historia.
+    - C-APP-1: `tests/domain/test_layers.py` pasa. C-APP-2: `test_open_jobs.py` prueba la generación
+      con dos pestañas.
+    - C-ENT-1: `ci.yml` no cambia. C-ENT-2: sin dependencias nuevas. C-ENT-3: `start.sh` pasa el
+      directorio de salida; la §1.4 del `README.md` y «Comandos» de `CLAUDE.md` ya lo describen.
 
 ## 5. E3-H1.T5 · Generar el contrato desde la página
 
