@@ -166,7 +166,10 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   interfaz. Tests en `tests/ui/test_contract_generation.py` (RF-22): un cambio en otra ventana impide
   generar y el segundo intento genera; lo escrito sin salir se guarda antes; los cambios de la
   propia página no la dejan atrasada. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 5.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: generar un
+- [ ] 5.5 No volver a pintar una página atrasada mientras tenga un dato no válido (decisión 7).
+  Test en `tests/ui/test_contract_generation.py` (RF-22): se avisa de que no se puede generar y el
+  campo conserva lo escrito. Se verifica con `./tests.sh` en verde.
+- [ ] 5.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: generar un
   PDF de madrugada, hora de España, lleva esa fecha y es del usuario del equipo; después, quitar la
   nota «Comprobación técnica que viene de I0» del README de E3. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-1 a CA-12 y CA-19, abriendo los PDF.

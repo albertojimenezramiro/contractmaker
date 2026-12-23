@@ -187,7 +187,8 @@ deja de contar.
 Otra ventana puede haber cambiado el encargo sin que esta lo muestre (ADR-0016). `OpenJobs` cuenta
 los cambios de cada encargo, se guarden o no, y el `JobSaver` de cada página recuerda los que ha
 visto: los suyos no la dejan atrasada. Al pulsar «Generar contrato», después de tomar lo pendiente,
-si la página está atrasada no se genera: se vuelve a pintar (decisión 9) y se avisa.
+si la página está atrasada no se genera: se vuelve a pintar (decisión 9) y se avisa. Si algo de lo
+pendiente no vale, no se repinta, porque se perdería lo escrito: se avisa de que no se puede generar.
 
 - **Alternativa:** comparar lo pintado en cada campo, casilla y fila con el encargo. Habría que
   registrar también lo que no se escribe, y un olvido pasaría sin notarse.
