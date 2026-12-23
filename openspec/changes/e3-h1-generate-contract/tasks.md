@@ -209,7 +209,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   válido junto a otro que falta; el no válido no se nombra además como que falta; el aviso desaparece
   al corregirlo, también al valor que tenía, y al quitar esa orden o ese entregable. Se verifica con
   `./tests.sh` en verde.
-- [ ] 6.3 Añadir el estado «falta algo» al catálogo y, con la aprobación del usuario, el aviso de lo que
+- [x] 6.3 Añadir el estado «falta algo» al catálogo y, con la aprobación del usuario, el aviso de lo que
   impide generar a la guía de interfaz (C-UI-5). Se verifica con `./tests.sh` en verde.
 - [ ] 6.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-13 a CA-15.
