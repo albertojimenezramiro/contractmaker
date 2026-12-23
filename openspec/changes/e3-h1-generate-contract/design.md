@@ -209,6 +209,11 @@ aviso, junto a lo que se acaba de pulsar.
   zona de baño»). Corrige la fecha de comienzo.». El lugar en la lista distingue dos entregables
   iguales y sin nota. Una vez mostrado, se pone al día con `JobSaver.on_save` y desaparece cuando no
   queda ningún motivo. No sale antes del primer intento.
+  El lugar es el del encargo, no el de las filas pintadas. En una página atrasada que no se repinta
+  porque tiene un dato no válido, puede no coincidir con lo que se ve, y un entregable quitado en
+  otra ventana se nombra sin número. Se acepta como límite: hacen falta a la vez dos ventanas, un
+  dato no válido y entregables que el nombre no distinga, no sale ningún contrato erróneo y el
+  campo sigue marcado.
 - **Un dato no válido no se nombra además como dato que falta:** cada campo dice a qué motivos
   sustituye (la fecha, a que falte o sea anterior; las horas, a que su entregable no tenga).
 - **Hecho:** la notificación de la guía, «PDF generado: 20260031 - Interiorismos García.pdf».
