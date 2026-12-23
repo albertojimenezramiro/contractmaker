@@ -787,6 +787,52 @@ async def test_the_notice_says_which_value_has_to_be_corrected(
     assert _pdfs(output_dir) == []
 
 
+@pytest.mark.parametrize(
+    ("label", "first", "second", "notice"),
+    [
+        ("Fecha de comienzo", "31/02/2027", "32/01/2027", FIX_DATE),
+        ("Horas", "1,234", "1,2345", FIX_HOURS),
+        # Hours by their form, with an amount that cannot be calculated.
+        ("Horas", "1,234", "99999999999999999999999999", FIX_HOURS),
+    ],
+    ids=["date", "hours", "hours too big"],
+)
+async def test_the_notice_stays_while_what_is_written_and_not_left_is_not_valid(
+    user: User, data_dir: Path, label: str, first: str, second: str, notice: str
+) -> None:
+    """RF-22, RF-43, RF-14: the field no longer shows its error once its text changes."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, label, first)
+    _press_generate(user)
+    _fields(user, label)[0].value = second
+
+    # Saving another datum brings the notice up to date.
+    _write(user, "Cliente", "Otro cliente")
+
+    assert _notices(user) == [notice]
+
+
+@pytest.mark.parametrize(
+    ("label", "invalid", "valid"),
+    [("Fecha de comienzo", "31/02/2027", "08/02/2027"), ("Horas", "1,234", "9")],
+    ids=["date", "hours"],
+)
+async def test_a_value_written_again_and_not_left_is_not_told_to_be_corrected(
+    user: User, data_dir: Path, label: str, invalid: str, valid: str
+) -> None:
+    """RF-22, RF-43, RF-14: it is valid, although the job has not taken it yet."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, label, invalid)
+    _press_generate(user)
+    _fields(user, label)[0].value = valid
+
+    _write(user, "Cliente", "Otro cliente")
+
+    assert _notices(user) == []
+
+
 async def test_every_value_to_correct_comes_after_what_is_missing_in_the_order_of_the_page(
     user: User, data_dir: Path
 ) -> None:

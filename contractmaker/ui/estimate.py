@@ -7,7 +7,7 @@ from functools import partial
 
 from nicegui import ui
 
-from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.calculation import InvalidQuantityError, work_order_amount
 from contractmaker.domain.catalog import Category, WorkOrder
 from contractmaker.domain.contract import ContractObstacle, ObstacleReason
 from contractmaker.domain.formats import InvalidHoursError, format_hours, format_rate, parse_hours
@@ -89,7 +89,7 @@ class EstimateLineRow(ui.element):
                 self._hours,
                 lambda: self._hours.text != self._known,
                 self._leave,
-                lambda: correction() if self._hours.has_error else None,
+                lambda: correction() if self._needs_correction else None,
             )
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
@@ -122,6 +122,19 @@ class EstimateLineRow(ui.element):
         except InvalidQuantityError:
             # Too many to take, but written.
             return True
+
+    @property
+    def _needs_correction(self) -> bool:
+        """Whether the hours written cannot be taken. The text tells it, not only the error shown, which goes as soon as
+        the text changes. The error still tells what the text alone does not: that the totals of the job cannot be
+        calculated with them."""
+        if self._hours.has_error:
+            return True
+        try:
+            work_order_amount(parse_hours(self._hours.text), self._work_order.rate)
+        except InvalidHoursError, InvalidQuantityError:
+            return True
+        return False
 
     def _leave(self) -> None:
         try:

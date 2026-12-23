@@ -55,8 +55,17 @@ class JobDataForm(ui.column):
                 self._start_date,
                 lambda: self._start_date.text != self._known_start_date,
                 self._commit_start_date,
-                lambda: _START_DATE_CORRECTION if self._start_date.has_error else None,
+                self._start_date_correction,
             )
+
+    def _start_date_correction(self) -> Correction | None:
+        """What to correct if what is written is not a date. The text tells it, not the error shown, which goes as soon
+        as the text changes."""
+        try:
+            parse_date(self._start_date.text)
+        except InvalidDateError:
+            return _START_DATE_CORRECTION
+        return None
 
     def _commit_start_date(self) -> None:
         """Give the job the date written, if it is one and it has been changed here, and save it."""
