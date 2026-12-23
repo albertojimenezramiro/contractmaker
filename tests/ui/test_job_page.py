@@ -3053,6 +3053,12 @@ async def _generate_with_two_windows(user: User, create_user: Callable[[], User]
     return other
 
 
+def _shown(window: User) -> tuple[list[str], list[tuple[str, bool]]]:
+    """What the fields and the checkboxes of a window show, in order."""
+    boxes = sorted(window.find(ui.checkbox).elements, key=lambda each: each.id)
+    return [field.value for field in _inputs(window)], [(box.text, box.value) for box in boxes]
+
+
 def _pdfs_of(output_dir: Path) -> dict[str, bytes]:
     return {each.name: each.read_bytes() for each in output_dir.iterdir()}
 
@@ -3064,6 +3070,10 @@ async def _assert_left_as_generated(
     assert _everything_of(data_dir) == job
     assert _pdfs_of(output_dir) == pdfs
     assert all(_is_read_only(field) for field in _inputs(window))
+    # What it shows is what a page opened now shows: the data with which the contract went out.
+    shown = _shown(window)
+    await window.open("/encargo/20260031")
+    assert shown == _shown(window)
 
 
 @pytest.mark.parametrize("change", CHANGES)
