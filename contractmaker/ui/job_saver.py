@@ -8,6 +8,7 @@ from nicegui import ui
 from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.ui.base import Notice
+from contractmaker.ui.page_fields import PageFields
 
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 
@@ -16,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 class JobSaver(ui.element):
     """Saves a job for all the components of its page, which share this one and its notice.
+
+    It also keeps the register of the fields of the page, `fields`, where each one that saves on being left adds itself.
 
     What the page calculates from the job is told with on_save() when it may have changed.
 
@@ -32,6 +35,7 @@ class JobSaver(ui.element):
         self._open_jobs = open_jobs
         self._job = job
         self._callbacks: list[Callable[[], None]] = []
+        self.fields = PageFields()
         # Above the fields, which would otherwise be drawn over it when they scroll under it.
         self.classes("sticky top-0 z-10")
         with self:
@@ -96,5 +100,6 @@ def saved_field(label: str, saver: JobSaver, change: Callable[[str], None], curr
         field.value = known = current()
         saver.save()
 
+    saver.fields.add(field, lambda: field.value != known, leave)
     field.on("blur", leave)
     return field

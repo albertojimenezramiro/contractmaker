@@ -40,6 +40,11 @@ class JobDataForm(ui.column):
             self._start_date = DateField("Fecha de comienzo", on_commit=self._commit_start_date)
             # As with the other fields, what tells whether it has been changed here.
             self._start_date.text = self._known_start_date = _written(job.start_date)
+            saver.fields.add(
+                self._start_date,
+                lambda: self._start_date.text != self._known_start_date,
+                self._commit_start_date,
+            )
 
     def _commit_start_date(self) -> None:
         """Give the job the date written, if it is one and it has been changed here, and save it."""

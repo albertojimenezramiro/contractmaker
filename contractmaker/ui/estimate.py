@@ -74,6 +74,7 @@ class EstimateLineRow(ui.element):
             # No hours is an empty field, like any empty datum (docs/interfaz.md, §5).
             self._hours = HoursField(on_commit=self._leave)
             self._hours.text = self._known
+            saver.fields.add(self._hours, lambda: self._hours.text != self._known, self._leave)
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
             button = ui.button("Quitar").props("flat")

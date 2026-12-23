@@ -145,7 +145,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 5. E3-H1.T5 · Generar el contrato desde la página
 
-- [ ] 5.1 Añadir `PageFields` y registrar en él los campos de la página (decisión 7), sin cambiar lo
+- [x] 5.1 Añadir `PageFields` y registrar en él los campos de la página (decisión 7), sin cambiar lo
   que hacen al salir de ellos. Tests en `tests/ui/test_page_fields.py` y `test_job_page.py` (RNF-7,
   RF-22): solo se toman los campos con algo pendiente; un dato no válido sigue pendiente; una fila
   borrada deja de contar. Se verifica con `./tests.sh` en verde.
