@@ -56,18 +56,18 @@ class JobPage(ui.column):
                 return
             self._draw(job)
 
-    def _redraw(self, job: Job) -> ContractGeneration | None:
+    def _redraw(self, job: Job, has_unsaved_change: bool = False) -> ContractGeneration | None:
         self.clear()
         with self:
-            return self._draw(job)
+            return self._draw(job, has_unsaved_change)
 
-    def _redraw_left_behind(self, job: Job) -> None:
-        generation = self._redraw(job)
+    def _redraw_left_behind(self, job: Job, has_unsaved_change: bool) -> None:
+        generation = self._redraw(job, has_unsaved_change)
         # A locked job no longer offers to generate.
         if generation is not None:
             generation.show_changed_elsewhere()
 
-    def _draw(self, job: Job) -> ContractGeneration | None:
+    def _draw(self, job: Job, has_unsaved_change: bool = False) -> ContractGeneration | None:
         """Draw the job, and return what generates its contract, if it is offered."""
         PageHeader(f"Encargo {job.contract_number}", back=True)
         # A direct child of the page, so that its notice stays in sight when the page scrolls.
@@ -81,6 +81,9 @@ class JobPage(ui.column):
             RequiredDocumentList(job, self._catalog.required_document_types, saver)
             saver.on_save(JobAmounts(job).refresh)
             saver.on_save(JobDeadlines(job).refresh)
+            # Drawing again must not lose the notice of a change that is not saved: trying again shows it if it fails.
+            if has_unsaved_change:
+                saver.save()
             if job.is_locked:
                 return None
             return ContractGeneration(
@@ -88,5 +91,5 @@ class JobPage(ui.column):
                 job,
                 saver,
                 on_generated=lambda: self._redraw(job),
-                on_behind=lambda: self._redraw_left_behind(job),
+                on_behind=lambda: self._redraw_left_behind(job, saver.has_unsaved_change),
             )

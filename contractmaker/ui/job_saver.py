@@ -47,6 +47,10 @@ class JobSaver(ui.element):
             self._not_saved = Notice(CHANGE_NOT_SAVED, "negative")
         self._show_notice(False)
 
+    @property
+    def has_unsaved_change(self) -> bool:
+        return bool(self._not_saved.visible)
+
     def on_save(self, callback: Callable[[], None]) -> None:
         """Call `callback` after each save(), whether it goes well or not, since the change is in the job either way,
         and on each retry(), since the page may then show what another tab has confirmed."""
@@ -74,7 +78,7 @@ class JobSaver(ui.element):
 
     def retry(self) -> None:
         """Save if the last attempt failed. For leaving a field unchanged."""
-        if self._not_saved.visible:
+        if self.has_unsaved_change:
             self.save()
         else:
             self._tell()

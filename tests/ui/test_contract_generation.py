@@ -41,6 +41,7 @@ JOB_NOT_SAVED = (
     "El contrato no se ha generado, porque no se ha podido guardar el encargo. "
     "Comprueba que se puede escribir en el directorio de datos."
 )
+CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
 # 01/02/2027 at noon in Spain.
 TODAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
@@ -404,6 +405,66 @@ async def test_a_job_that_cannot_be_saved_is_told_and_is_not_locked(
 
     await user.should_see("PDF generado: 20260031 - Otro cliente.pdf")
     assert _stored(data_dir).status is JobStatus.PDF_GENERATED
+
+
+def _refuse_saves(monkeypatch: pytest.MonkeyPatch) -> Callable[[bool], None]:
+    """Make the data directory refuse to save jobs until the function returned is told that it can be written."""
+    save = SqliteJobRepository.save
+    writable = False
+
+    def save_if_writable(self: SqliteJobRepository, job: Job) -> None:
+        if not writable:
+            raise JobNotSavedError
+        save(self, job)
+
+    def allow(value: bool) -> None:
+        nonlocal writable
+        writable = value
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save_if_writable)
+    return allow
+
+
+async def test_a_change_of_its_own_that_cannot_be_saved_does_not_leave_the_page_behind(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-23, RNF-7: with one window, a change that was not saved is not told as one made in another window."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    _refuse_saves(monkeypatch)
+    _write(user, "Cliente", "Otro cliente")
+
+    _press_generate(user)
+
+    assert sorted(_notices(user)) == sorted([CHANGE_NOT_SAVED, JOB_NOT_SAVED])
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["already told", "not left yet"])
+async def test_a_change_that_cannot_be_saved_is_still_told_when_the_page_is_drawn_again(
+    user: User,
+    create_user: Callable[[], User],
+    data_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    left: bool,
+) -> None:
+    """RF-22, RNF-7: drawing again a window left behind keeps the notice, and leaving a field tries to save again."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _write(other, "Cliente", "Otro cliente")
+    allow = _refuse_saves(monkeypatch)
+    if left:
+        _write(user, "Proyecto", "Otra reforma")
+    else:
+        _fields(user, "Proyecto")[0].value = "Otra reforma"
+
+    _press_generate(user)
+
+    assert sorted(_notices(user)) == sorted([CHANGE_NOT_SAVED, CHANGED_ELSEWHERE])
+
+    allow(True)
+    user.find(kind=ui.input, content="Cliente").trigger("blur")
+
+    assert _notices(user) == [CHANGED_ELSEWHERE]
+    assert _stored(data_dir).project_name == "Otra reforma"
 
 
 async def test_each_attempt_leaves_only_its_own_notice(user: User, data_dir: Path, output_dir: Path) -> None:
