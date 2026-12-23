@@ -250,7 +250,7 @@ class _FailingSaveRepository(InMemoryJobRepository):
 
     def __init__(self) -> None:
         super().__init__()
-        self.failure: Exception | None = None
+        self.failure: BaseException | None = None
 
     def save(self, job: Job) -> None:
         if self.failure is not None:
@@ -284,10 +284,12 @@ class _Failing:
         ("save", JobNotSavedError),
         # Any error, not only the expected one: the other tabs share the job.
         ("save", RuntimeError),
+        # Nor only an Exception: an interrupted save does not leave the job locked either.
+        ("save", KeyboardInterrupt),
     ],
 )
 def test_a_failure_in_any_step_leaves_the_job_in_draft_and_it_can_be_generated_again(
-    output_dir: Path, step: str, failure: type[Exception]
+    output_dir: Path, step: str, failure: type[BaseException]
 ) -> None:
     """RF-23, RF-40, ADR-0023: the job is not locked, for another tab or where it is stored, and keeps the PDF it had."""
     previous = GeneratedPdf(date(2026, 12, 1), "20260031 - Estudio Norte.pdf")
