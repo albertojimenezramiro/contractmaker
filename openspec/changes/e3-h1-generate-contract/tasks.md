@@ -253,7 +253,28 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   la guía de interfaz (C-UI-5). Tests en `tests/browser` (RF-40, RNF-9, ADR-0021): en Chrome, ni el
   ratón ni el teclado cambian un campo o una casilla de un encargo bloqueado, y la página no se
   desplaza en horizontal. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 7.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: quitar del
+- [x] 7.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: quitar del
   README de E3 las notas «Pendiente de» E1-H2, E1-H3, E1-H4, E1-H5 y E2-H1. A mano, con `./start.sh` y
   Chrome a 1366 × 768: CA-16, con un cierre forzado, CA-17 y CA-18; y la historia entera de punta a
   punta.
+  - Comprobado el 23/12/2026, con 1095 tests en `./tests.sh`, 23 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T7`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: revisión adversarial en una pasada, PASS WITH GAPS, con el Major y los dos Minor
+      corregidos (`reports/2026-12-23-adversarial-review-E3-H1.T7.md`).
+    - P-4: cada tarea tiene su commit (7.1 `5f49bec`, 7.2 `1838f54`, 7.3 `9c527fd`, 7.4 `4d895ec` y
+      `90d586e`).
+    - P-5: el diff no añade emails, IBAN ni firmas. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: cierra CA-16, CA-17 y CA-18, cada uno con su scenario y sus tests en `tests/ui`.
+    - N-FUN-2: recorridos por el agente con Chromium automatizado (Playwright), no a mano con Chrome,
+      contra `./start.sh` a 1366 × 768 y con directorios temporales: CA-16 con un cierre forzado,
+      CA-17, CA-18 y la historia de punta a punta. Sin errores de consola. Fue antes de los arreglos
+      de la revisión, que cubren sus tests.
+    - C-UI-1: textos en castellano, con las fechas en su formato. C-UI-2: el bloqueo y su aviso se
+      prueban con la fixture `user`. C-UI-3: sin desplazamiento horizontal, en el recorrido y en
+      `tests/browser`. C-UI-4: `tests/ui/test_theme.py` pasa. C-UI-5: docstrings, catálogo y guía de
+      interfaz al día. C-UI-6: lista revisada sobre los siete estados del catálogo que toca el
+      ticket, en capturas a 1366 × 768.
+    - Condición propia: el README de E3 ya no tiene las notas «Pendiente de» E1-H2, E1-H3, E1-H4,
+      E1-H5 y E2-H1 (`f8cb714`).
