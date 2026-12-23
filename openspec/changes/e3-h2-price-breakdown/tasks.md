@@ -20,15 +20,13 @@ el backlog) se trae con un merge, nunca con un rebase de esta rama una vez subid
   tabla, comparadas enteras, con CA-1, CA-2, CA-3 y CA-6; una nota con caracteres especiales sale tal
   como se escribió; nada de la estimación en el HTML (CA-4); el presupuesto, en una página con 1 a 10
   entregables, con notas normales, en mayúsculas y de 140 «W», y cada importe en una línea (CA-7), con
-  su control a 12 pt; los tests de maquetación de E3-H1, con las líneas del presupuesto. Se verifica
-  con `./tests.sh` en verde.
-- [ ] 1.3 Test en `tests/integration` de CA-5 (RF-33, RF-39): un encargo guardado con un catálogo se lee
-  con un repositorio nuevo y el nombre corto cambiado en el fichero, se le añade otro entregable de ese
-  tipo, y el presupuesto muestra los dos nombres. Se verifica con `./tests.sh` en verde.
-- [ ] 1.4 Con E3-H1.T5 traído con un merge, tests en `tests/ui` que generan el contrato desde la página
+  su control a 12 pt; con un nombre corto propio tan largo que la tabla no quepa junto a su título,
+  la tabla pasa entera a la página siguiente; los tests de maquetación de E3-H1, con las líneas del
+  presupuesto. Se verifica con `./tests.sh` en verde.
+- [ ] 1.3 Con E3-H1.T5 traído con un merge, tests en `tests/ui` que generan el contrato desde la página
   (RF-28, RF-33): CA-1 a CA-6, comparando las filas de la tabla del contrato que se ha generado; en
   CA-5, con la herramienta reiniciada sobre los mismos datos. Se verifica con `./tests.sh` en verde.
-- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3, C-CON-1, C-CON-2,
+- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3, C-CON-1, C-CON-2,
   C-CON-3. A mano, con `./start.sh` y Chrome: CA-1 a CA-7, abriendo los PDF; en CA-7, con 1, 5 y 10
   entregables, y mirando que la tabla se lee bien a 9 pt.
 

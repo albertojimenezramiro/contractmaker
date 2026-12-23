@@ -106,7 +106,8 @@ una. La columna del importe lleva `white-space: nowrap` y va a la derecha.
   con coma y con punto.
 - **Una página.** Con `Page.anchors`, de 1 a 10 entregables: el título, la frase, la tabla y su última
   fila están en una sola página, la misma, y dentro de los márgenes. Un control con la letra a 12 pt
-  demuestra que el test puede fallar. Los tests de maquetación de E3-H1 pasan a llevar también las
+  demuestra que el test puede fallar. Otro test, con un nombre corto propio que no cabe junto al
+  título, comprueba que la tabla no se parte (decisión 3). Los tests de maquetación de E3-H1 pasan a llevar también las
   líneas del presupuesto.
 
 ### Comprobación de las decisiones (`/arch-decisions:map-decisions`)
@@ -124,7 +125,7 @@ Todos los scenarios son de `contracts` y los cierra E3-H2.T1.
 | CA-2 | «De las líneas se llega al total» | dominio; integración; interfaz |
 | CA-3 | «El presupuesto muestra los pagos y los plazos» y «El anticipo y el último pago no se intercambian» | dominio; integración; interfaz el primero |
 | CA-4 | «El cliente no ve cómo se ha estimado el precio» | integración; interfaz |
-| CA-5 | «Un nombre corto cambiado en el catálogo solo afecta a los entregables nuevos» | integración, con dos catálogos y los mismos datos; interfaz |
+| CA-5 | «Un nombre corto cambiado en el catálogo solo afecta a los entregables nuevos» | interfaz, con la herramienta reiniciada y el catálogo cambiado |
 | CA-6 | «Un entregable de 0 € también tiene su línea» | dominio; integración; interfaz |
 | CA-7 | «El presupuesto nunca se parte entre dos páginas» y «Las notas más anchas tampoco parten el presupuesto» | integración; revisión visual |
 
