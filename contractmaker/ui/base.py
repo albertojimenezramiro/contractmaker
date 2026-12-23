@@ -65,7 +65,9 @@ class Notice(ui.element):
         with self.add_slot("avatar"):
             ui.icon(_NOTICE_ICONS[tone])
         with self:
-            self._label = ui.label(text)
+            # A notice may carry what the designer has written: a word that does not fit is split, and does not widen
+            # the page (RNF-9).
+            self._label = ui.label(text).classes("[overflow-wrap:anywhere]")
 
     def set_text(self, text: str) -> None:
         self._label.text = text

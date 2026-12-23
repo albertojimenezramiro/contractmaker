@@ -531,6 +531,27 @@ def test_a_double_click_on_generate_does_not_generate_the_page_drawn_again(
     assert list(output_dir.iterdir()) == []
 
 
+def test_a_long_word_in_a_notice_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-22, RNF-9, C-UI-3: the notice of the hours that are missing names the note of the deliverable, which may be
+    a single long word."""
+    note = "M" * 140
+    job = _job_ready_to_generate()
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    interior = next(each for each in catalog.deliverable_types if each.short_name == INTERIOR)
+    job.set_deliverable_note(job.add_deliverable(interior), note)
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    page.get_by_role("button", name="Generar contrato").click()
+
+    expect(page.get_by_text("Faltan las horas del entregable")).to_contain_text(note)
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
 def test_the_notice_of_a_contract_that_cannot_be_saved_does_not_make_the_page_scroll_sideways(
     start_app: Callable[..., str], new_page: Callable[..., Page], output_dir: Path
 ) -> None:
