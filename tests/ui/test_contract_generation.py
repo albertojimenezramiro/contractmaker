@@ -484,6 +484,29 @@ async def test_each_attempt_leaves_only_its_own_notice(user: User, data_dir: Pat
     assert _notices(user) == [f"{NOT_READY} Falta el cliente."]
 
 
+async def test_a_notice_of_a_failure_is_not_taken_off_by_leaving_a_field(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-23, RNF-10: CA-12, once the job lacked nothing more, the notice of the PDF not saved stays until the next
+    attempt."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    [date_field] = _fields(user, "Fecha de comienzo")
+    written = date_field.value
+    date_field.value = "31/02/2027"
+    _press_generate(user)
+    assert _notices(user) == [FIX_DATE]
+    # The text the job has, written again and not left: nothing to take.
+    date_field.value = written
+    output_dir.rmdir()
+    _press_generate(user)
+    assert _notices(user) == [PDF_NOT_SAVED]
+
+    user.find(kind=ui.input, content="Fecha de comienzo").trigger("blur")
+
+    assert _notices(user) == [PDF_NOT_SAVED]
+
+
 async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_dir: Path, composed: _Composed) -> None:
     """RF-22, RNF-7: the click may arrive before the leaving of the field, and the hours written count all the same."""
     _store(data_dir, _job_with(_one_deliverable("8")))
