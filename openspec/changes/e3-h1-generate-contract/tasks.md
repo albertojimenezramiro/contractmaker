@@ -249,7 +249,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   un entregable, también al confirmar, añadir y quitar una orden, marcar y desmarcar un documento) y
   con «Generar contrato»; ni el encargo ni el PDF cambian y sale el aviso. Se verifica con
   `./tests.sh` en verde.
-- [ ] 7.4 Añadir los estados al catálogo y, con la aprobación del usuario, las casillas en solo lectura a
+- [x] 7.4 Añadir los estados al catálogo y, con la aprobación del usuario, las casillas en solo lectura a
   la guía de interfaz (C-UI-5). Tests en `tests/browser` (RF-40, RNF-9, ADR-0021): en Chrome, ni el
   ratón ni el teclado cambian un campo o una casilla de un encargo bloqueado, y la página no se
   desplaza en horizontal. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
