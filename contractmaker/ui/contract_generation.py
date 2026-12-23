@@ -21,6 +21,7 @@ JOB_NOT_SAVED = (
     "El contrato no se ha generado, porque no se ha podido guardar el encargo. "
     "Comprueba que se puede escribir en el directorio de datos."
 )
+CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
 GENERATED = "PDF generado: {file_name}"
 
 logger = logging.getLogger(__name__)
@@ -31,17 +32,26 @@ class ContractGeneration(ui.column):
     the last attempt did not generate it, which stays until the next one.
 
     What has been written in a field and not left counts too: it is taken before generating, and if it is not valid the
-    contract is not generated. `on_generated` is called once it is, to show the job as it has been left.
+    contract is not generated. `on_generated` is called once it is, to show the job as it has been left. Nor is it
+    generated from a page left behind by another one: `on_behind` is called instead, to draw it again.
 
-    States (in the state catalog): "lista para generar", "no se ha podido guardar".
+    States (in the state catalog): "lista para generar", "no se ha podido guardar", "cambiado en otra ventana".
     """
 
-    def __init__(self, open_jobs: OpenJobs, job: Job, saver: JobSaver, on_generated: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        open_jobs: OpenJobs,
+        job: Job,
+        saver: JobSaver,
+        on_generated: Callable[[], None],
+        on_behind: Callable[[], None],
+    ) -> None:
         super().__init__()
         self._open_jobs = open_jobs
         self._job = job
         self._saver = saver
         self._on_generated = on_generated
+        self._on_behind = on_behind
         self.classes("gap-2")
         with self:
             self._notice_area = ui.element()
@@ -50,7 +60,13 @@ class ContractGeneration(ui.column):
     def generate(self) -> None:
         """What the button does."""
         self._notice_area.clear()
-        if not self._saver.fields.take_pending():
+        # A locked job takes nothing more.
+        all_taken = self._job.is_locked or self._saver.fields.take_pending()
+        if self._saver.is_behind:
+            # Last: it takes this component off the page.
+            self._on_behind()
+            return
+        if not all_taken:
             self._show_failure(NOT_READY)
             return
         try:
@@ -68,6 +84,10 @@ class ContractGeneration(ui.column):
             ui.notify(GENERATED.format(file_name=file_name), type="positive")
             # Last: it takes this component off the page.
             self._on_generated()
+
+    def show_changed_elsewhere(self) -> None:
+        """Tell that the contract was not generated because another page had changed the job."""
+        self._show_failure(CHANGED_ELSEWHERE)
 
     def _show_failure(self, text: str) -> None:
         with self._notice_area:

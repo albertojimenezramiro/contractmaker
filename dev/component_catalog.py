@@ -208,14 +208,21 @@ def _complete_job() -> Job:
 def _contract_generation() -> ContractGeneration:
     job = _complete_job()
     open_jobs = _open_jobs(job)
-    # Nothing is generated in the catalog, so there is nothing to draw again.
-    return ContractGeneration(open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None)
+    # Nothing is generated in the catalog and there is no other window, so there is nothing to draw again.
+    return ContractGeneration(
+        open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None, on_behind=lambda: None
+    )
 
 
 def _contract_generation_not_saved() -> None:
     generation = _contract_generation()
     # What the button does; the catalog has no one to press it.
     generation.generate()
+
+
+def _contract_generation_changed_elsewhere() -> None:
+    # What the page does after drawing itself again; the catalog has no other window.
+    _contract_generation().show_changed_elsewhere()
 
 
 def _job_data_form(job: Job) -> JobDataForm:
@@ -402,6 +409,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "ContractGeneration": {
         "lista para generar": _contract_generation,
         "no se ha podido guardar": _contract_generation_not_saved,
+        "cambiado en otra ventana": _contract_generation_changed_elsewhere,
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,

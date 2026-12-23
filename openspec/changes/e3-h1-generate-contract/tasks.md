@@ -161,7 +161,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   ADR-0021): escribir horas y pulsar «Generar contrato» sin salir del campo, con el ratón y con el
   teclado; la página no se desplaza en horizontal. Se verifica con `./tests.sh` y
   `./tests-browser.sh` en verde.
-- [ ] 5.4 Contar en `OpenJobs` los cambios de cada encargo y, si la página está atrasada al generar,
+- [x] 5.4 Contar en `OpenJobs` los cambios de cada encargo y, si la página está atrasada al generar,
   volver a pintarla y avisar sin generar (decisión 7). Añadir el estado al catálogo y a la guía de
   interfaz. Tests en `tests/ui/test_contract_generation.py` (RF-22): un cambio en otra ventana impide
   generar y el segundo intento genera; lo escrito sin salir se guarda antes; los cambios de la

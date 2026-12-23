@@ -38,7 +38,8 @@ def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
 class JobPage(ui.column):
     """A job, from the number in its address: its contract number, its status, its data, its deliverables, the
     documentation it asks for, its amounts and its deadlines, with the way back and, while it has no PDF, the button
-    that generates its contract. Once generated, the page is drawn again as the job has been left.
+    that generates its contract. Once generated, the page is drawn again as the job has been left, and also when that
+    button finds that another page has changed the job.
 
     States (in the state catalog): "con datos", "sin datos", "encargo que no existe".
     """
@@ -55,12 +56,19 @@ class JobPage(ui.column):
                 return
             self._draw(job)
 
-    def _redraw(self, job: Job) -> None:
+    def _redraw(self, job: Job) -> ContractGeneration | None:
         self.clear()
         with self:
-            self._draw(job)
+            return self._draw(job)
 
-    def _draw(self, job: Job) -> None:
+    def _redraw_left_behind(self, job: Job) -> None:
+        generation = self._redraw(job)
+        # A locked job no longer offers to generate.
+        if generation is not None:
+            generation.show_changed_elsewhere()
+
+    def _draw(self, job: Job) -> ContractGeneration | None:
+        """Draw the job, and return what generates its contract, if it is offered."""
         PageHeader(f"Encargo {job.contract_number}", back=True)
         # A direct child of the page, so that its notice stays in sight when the page scrolls.
         saver = JobSaver(self._open_jobs, job)
@@ -73,5 +81,12 @@ class JobPage(ui.column):
             RequiredDocumentList(job, self._catalog.required_document_types, saver)
             saver.on_save(JobAmounts(job).refresh)
             saver.on_save(JobDeadlines(job).refresh)
-            if not job.is_locked:
-                ContractGeneration(self._open_jobs, job, saver, on_generated=lambda: self._redraw(job))
+            if job.is_locked:
+                return None
+            return ContractGeneration(
+                self._open_jobs,
+                job,
+                saver,
+                on_generated=lambda: self._redraw(job),
+                on_behind=lambda: self._redraw_left_behind(job),
+            )

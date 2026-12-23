@@ -337,3 +337,21 @@ def test_a_second_tab_cannot_change_the_job_or_its_pdf(
     assert _files(output_dir) == generated
     stored = _stored(tmp_path)
     assert (stored.client_name, stored.last_pdf) == ("Interiorismos García", first_tab.last_pdf)
+
+
+def test_the_changes_of_a_job_are_counted_even_if_they_cannot_be_saved(
+    open_jobs: OpenJobs, repository: SqliteJobRepository, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-22, ADR-0016: a change that cannot be saved is in the shared job too, so another page is behind."""
+    repository.add(reference_job())
+    job = open_jobs.get(ContractNumber(2026, 31))
+    assert open_jobs.changes_of(job) == 0
+
+    def refuse(job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(repository, "save", refuse)
+    with pytest.raises(JobNotSavedError):
+        open_jobs.save(job)
+
+    assert open_jobs.changes_of(job) == 1

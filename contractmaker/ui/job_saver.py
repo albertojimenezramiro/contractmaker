@@ -20,6 +20,8 @@ class JobSaver(ui.element):
 
     It also keeps the register of the fields of the page, `fields`, where each one that saves on being left adds itself.
 
+    It knows whether the page is behind, `is_behind`, because another one has changed the job since it was drawn.
+
     What the page calculates from the job is told with on_save() when it may have changed.
 
     If a change cannot be saved, the notice says so until a save goes well, whichever component asks for it: the whole
@@ -36,6 +38,8 @@ class JobSaver(ui.element):
         self._job = job
         self._callbacks: list[Callable[[], None]] = []
         self.fields = PageFields()
+        # The changes of the job that this page shows: those made before drawing it and its own ones.
+        self._seen_changes = open_jobs.changes_of(job)
         # Above the fields, which would otherwise be drawn over it when they scroll under it.
         self.classes("sticky top-0 z-10")
         with self:
@@ -48,7 +52,13 @@ class JobSaver(ui.element):
         and on each retry(), since the page may then show what another tab has confirmed."""
         self._callbacks.append(callback)
 
+    @property
+    def is_behind(self) -> bool:
+        return self._seen_changes != self._open_jobs.changes_of(self._job)
+
     def save(self) -> None:
+        # A change of its own does not bring a page left behind up to date.
+        was_behind = self.is_behind
         try:
             self._open_jobs.save(self._job)
         except JobNotSavedError:
@@ -58,6 +68,8 @@ class JobSaver(ui.element):
             self._show_notice(True)
         else:
             self._show_notice(False)
+        if not was_behind:
+            self._seen_changes = self._open_jobs.changes_of(self._job)
         self._tell()
 
     def retry(self) -> None:

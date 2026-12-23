@@ -99,3 +99,11 @@ async def test_the_not_saved_state_of_the_contract_generation_shows_its_notice(u
 
     await user.should_see("El contrato no se ha generado, porque no se ha podido guardar el PDF.")
     await user.should_see(kind=ui.button, content="Generar contrato")
+
+
+async def test_the_changed_elsewhere_state_of_the_contract_generation_shows_its_notice(user: User) -> None:
+    """ADR-0017, C-UI-5: "cambiado en otra ventana" shows the notice of a page left behind."""
+    await user.open("/contractgeneration/cambiado-en-otra-ventana")
+
+    await user.should_see("El encargo ha cambiado en otra ventana.")
+    await user.should_see(kind=ui.button, content="Generar contrato")

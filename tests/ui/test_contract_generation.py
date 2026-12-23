@@ -41,6 +41,7 @@ JOB_NOT_SAVED = (
     "El contrato no se ha generado, porque no se ha podido guardar el encargo. "
     "Comprueba que se puede escribir en el directorio de datos."
 )
+CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
 # 01/02/2027 at noon in Spain.
 TODAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
 INTERIOR = "Perspectiva peatonal interior"
@@ -426,3 +427,72 @@ async def test_an_incomplete_job_or_a_value_that_is_not_valid_is_not_generated(
     assert _notices(user) == [NOT_READY]
     assert _pdfs(output_dir) == []
     assert _stored(data_dir).status is JobStatus.DRAFT
+
+
+def _write(user: User, label: str, text: str) -> None:
+    """Write in the field of that label and leave it."""
+    written = _fields(user, label)[0]
+    written.value = text
+    UserInteraction(user, {written}, None).trigger("blur")
+
+
+async def _open_in_two_windows(user: User, create_user: Callable[[], User], data_dir: Path) -> User:
+    """The reference job in two windows: `user` and the one returned."""
+    _store(data_dir, reference_job())
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    return other
+
+
+async def test_a_job_changed_in_another_window_is_shown_and_not_generated(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22: the window left behind shows the job as it is and tells so; pressing again generates it."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _write(other, "Cliente", "Otro cliente")
+    assert _fields(user, "Cliente")[0].value == "Interiorismos García"
+
+    _press_generate(user)
+
+    assert _notices(user) == [CHANGED_ELSEWHERE]
+    assert _fields(user, "Cliente")[0].value == "Otro cliente"
+    assert _pdfs(output_dir) == []
+    assert _stored(data_dir).status is JobStatus.DRAFT
+
+    _press_generate(user)
+
+    await user.should_see("PDF generado: 20260031 - Otro cliente.pdf")
+    assert _pdfs(output_dir) == ["20260031 - Otro cliente.pdf"]
+
+
+async def test_what_is_written_in_a_window_left_behind_is_taken_before_showing_the_job_again(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, RNF-7: the project written and not left is saved, and saving it does not bring the window up to date."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _write(other, "Cliente", "Otro cliente")
+    _fields(user, "Proyecto")[0].value = "Otra reforma"
+
+    _press_generate(user)
+
+    stored = _stored(data_dir)
+    assert (stored.client_name, stored.project_name, stored.status) == ("Otro cliente", "Otra reforma", JobStatus.DRAFT)
+    assert _fields(user, "Proyecto")[0].value == "Otra reforma"
+    assert _notices(user) == [CHANGED_ELSEWHERE]
+    assert _pdfs(output_dir) == []
+
+
+async def test_a_job_generated_in_another_window_is_not_generated_again(
+    user: User, create_user: Callable[[], User], data_dir: Path, composed: _Composed
+) -> None:
+    """RF-40: the window left behind is drawn again, without the button, and no second contract is composed."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _press_generate(other)
+
+    _press_generate(user)
+
+    await user.should_see("PDF generado")
+    await user.should_not_see(kind=ui.button, content="Generar contrato")
+    assert len(composed.contracts) == 1
