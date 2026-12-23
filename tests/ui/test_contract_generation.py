@@ -175,12 +175,13 @@ async def test_the_contract_has_the_data_of_the_job(
         "Interiorismos García",
         "Reforma para baño estrecho",
     )
-    assert (contract.total, contract.deposit, contract.final_payment) == (
+    quote = contract.quote_summary
+    assert (quote.total, quote.deposit, quote.final_payment) == (
         Decimal("448.18"),
         Decimal("224.09"),
         Decimal("224.09"),
     )
-    assert (contract.turnaround_days, contract.revision_days) == (5, 10)
+    assert (quote.turnaround_days, quote.revision_days) == (5, 10)
     for text in ("20260031", "Interiorismos García", "Reforma para baño estrecho", "01/02/2027", "05/02/2027"):
         assert text in composed.text
     for text in ("448,18 €", "224,09 €", "5 días laborables", "10 días laborables"):
@@ -517,7 +518,7 @@ async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_
     _press_generate(user)
 
     # 9 h at 7 €/h and the tax.
-    assert composed.contract.total == Decimal("76.23")
+    assert composed.contract.quote_summary.total == Decimal("76.23")
     assert _stored(data_dir).deliverables[0].estimate_lines[0].hours == Decimal(9)
 
 

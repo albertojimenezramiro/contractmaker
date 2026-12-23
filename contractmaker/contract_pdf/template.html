@@ -40,18 +40,18 @@
 {%- endfor %}
 </ul>
 <h2>- Tarifa y forma de pago -</h2>
-<p>El importe total del servicio es de {{ contract.total | amount }} (ver presupuesto para más detalle), impuestos incluidos. El cliente abonará este importe en dos plazos:</p>
+<p>El importe total del servicio es de {{ contract.quote_summary.total | amount }} (ver presupuesto para más detalle), impuestos incluidos. El cliente abonará este importe en dos plazos:</p>
 <ul>
-<li>- Anticipo: Con un importe de {{ contract.deposit | amount }}, que será abonado antes de la fecha de comienzo del servicio, con la firma del contrato y la entrega de la documentación de especificación del proyecto.</li>
-<li>Último pago: Se abonará el importe restante de {{ contract.final_payment | amount }} al finalizar el servicio, antes de que el diseñador envíe los entregables al cliente. Los entregables no serán enviados sin el abono de este pago.</li>
+<li>- Anticipo: Con un importe de {{ contract.quote_summary.deposit | amount }}, que será abonado antes de la fecha de comienzo del servicio, con la firma del contrato y la entrega de la documentación de especificación del proyecto.</li>
+<li>Último pago: Se abonará el importe restante de {{ contract.quote_summary.final_payment | amount }} al finalizar el servicio, antes de que el diseñador envíe los entregables al cliente. Los entregables no serán enviados sin el abono de este pago.</li>
 </ul>
 <p>La forma de pago de todos los plazos será mediante transferencia bancaria a la cuenta con IBAN {{ designer.iban }}. Se emitirá factura para cada uno de los pagos realizados.</p>
 <h2>- Comienzo de la prestación del servicio -</h2>
 <p>De acuerdo a la disponibilidad del diseñador se propone la siguiente fecha de comienzo de la prestación del servicio: {{ contract.start_date | date }}.</p>
 <p>No obstante, para poder comenzar a trabajar en la fecha propuesta, el diseñador debe haber recibido la documentación indicada en la cláusula de “<em>documentación requerida</em>”, el contrato firmado y el abono del anticipo indicado en la cláusula “<em>tarifa y forma de pago</em>”. Para más información, ver la cláusula de “<em>condiciones de comienzo del servicio</em>” en las condiciones generales del servicio.</p>
 <h2>- Tiempo del servicio y de cambios -</h2>
-<p>El tiempo de realización del proyecto es de {{ term(contract.turnaround_days) }} desde la fecha de comienzo propuesta en la cláusula de “<em>comienzo de la prestación del servicio</em>” si se cumplen todas sus condiciones.</p>
-<p>El tiempo para cambios es de {{ term(contract.revision_days) }} el mismo día que el tiempo de realización del proyecto. En este periodo, el cliente tendrá derecho a pedir hasta 3 cambios o revisiones que no contradigan la especificación del proyecto, de manera gratuita.</p>
+<p>El tiempo de realización del proyecto es de {{ term(contract.quote_summary.turnaround_days) }} desde la fecha de comienzo propuesta en la cláusula de “<em>comienzo de la prestación del servicio</em>” si se cumplen todas sus condiciones.</p>
+<p>El tiempo para cambios es de {{ term(contract.quote_summary.revision_days) }} el mismo día que el tiempo de realización del proyecto. En este periodo, el cliente tendrá derecho a pedir hasta 3 cambios o revisiones que no contradigan la especificación del proyecto, de manera gratuita.</p>
 <h2>- Propiedad intelectual -</h2>
 <p>La propiedad intelectual de los entregables es del diseñador, que podrá reproducirlos y publicarlos según considere, siempre ocultando o anonimizando los datos personales.</p>
 <p>El diseñador autoriza al cliente a reproducir las imágenes, pero no podrá transferirlas a terceros ni comerciar con ellas, salvo autorización explícita del diseñador por escrito.</p>

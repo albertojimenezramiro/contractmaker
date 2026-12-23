@@ -8,7 +8,7 @@ el backlog) se trae con un merge, nunca con un rebase de esta rama una vez subid
 
 ## 1. E3-H2.T1 · El presupuesto en el contrato
 
-- [ ] 1.1 Añadir `QuoteLine` y `QuoteSummary` a `domain/contract.py`, pasar a `QuoteSummary` el total,
+- [x] 1.1 Añadir `QuoteLine` y `QuoteSummary` a `domain/contract.py`, pasar a `QuoteSummary` el total,
   los pagos y los plazos de `Contract`, rellenarlo en `Job.contract` y leerlos de ahí en las
   condiciones particulares (decisión 1). Añadir `QuoteLine` a «Presupuesto simplificado» en el
   glosario, con la aprobación del usuario. Tests en `tests/domain/test_contract.py` (RF-28, RF-17): las

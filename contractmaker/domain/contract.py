@@ -84,6 +84,31 @@ class ContractDeliverable:
 
 
 @dataclass(frozen=True)
+class QuoteLine:
+    """The line of a deliverable in the quote of its contract (RF-28)."""
+
+    # The one its type had in the catalog when the deliverable was added.
+    short_name: str
+    note: str
+    # Without VAT.
+    amount: Decimal
+
+
+@dataclass(frozen=True)
+class QuoteSummary:
+    """The price as the client sees it: nothing of the estimate, neither work orders nor hours nor rates (RF-28)."""
+
+    lines: tuple[QuoteLine, ...]
+    subtotal: Decimal
+    vat: Decimal
+    total: Decimal
+    deposit: Decimal
+    final_payment: Decimal
+    turnaround_days: int
+    revision_days: int
+
+
+@dataclass(frozen=True)
 class Contract:
     """Everything the PDF says of a job, already calculated. They are data, not texts: the template gives them their
     format."""
@@ -94,11 +119,7 @@ class Contract:
     contract_date: date
     valid_until: date
     start_date: date
-    total: Decimal
-    deposit: Decimal
-    final_payment: Decimal
-    turnaround_days: int
-    revision_days: int
+    quote_summary: QuoteSummary
     deliverables: tuple[ContractDeliverable, ...]
     # The descriptions of the documents, in the order of the catalog.
     required_documents: tuple[str, ...]

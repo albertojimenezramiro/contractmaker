@@ -24,7 +24,7 @@ from weasyprint.urls import FatalURLFetchingError
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain.catalog import DeliverableType
-from contractmaker.domain.contract import Contract, ContractDeliverable
+from contractmaker.domain.contract import Contract, ContractDeliverable, QuoteSummary
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer
 from contractmaker.domain.job import Job
@@ -295,13 +295,25 @@ def test_a_name_with_special_characters_goes_as_it_was_written() -> None:
     assert " ".join(_blocks(contract)).count("García & <Hijos>") == 4
 
 
+def _without(data: Contract | QuoteSummary, missing: str) -> SimpleNamespace:
+    return SimpleNamespace(**{field.name: getattr(data, field.name) for field in fields(data) if field.name != missing})
+
+
 @pytest.mark.parametrize("missing", [field.name for field in fields(Contract)])
 def test_a_missing_piece_of_data_stops_the_contract(missing: str) -> None:
     """RF-24, ADR-0023: the contract is not composed with a gap."""
+    incomplete = _without(_reference_contract(), missing)
+
+    with pytest.raises(UndefinedError):
+        ContractPdfRenderer(DESIGNER).compose(incomplete)
+
+
+@pytest.mark.parametrize("missing", ["total", "deposit", "final_payment", "turnaround_days", "revision_days"])
+def test_a_missing_value_of_the_quote_stops_the_contract(missing: str) -> None:
+    """RF-24, RF-28, ADR-0023: nor with a gap in its quote."""
     contract = _reference_contract()
-    incomplete = SimpleNamespace(
-        **{field.name: getattr(contract, field.name) for field in fields(Contract) if field.name != missing}
-    )
+    values = {field.name: getattr(contract, field.name) for field in fields(Contract)}
+    incomplete = SimpleNamespace(**{**values, "quote_summary": _without(contract.quote_summary, missing)})
 
     with pytest.raises(UndefinedError):
         ContractPdfRenderer(DESIGNER).compose(incomplete)
