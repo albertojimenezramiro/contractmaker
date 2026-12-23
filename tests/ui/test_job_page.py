@@ -31,6 +31,7 @@ from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.page_fields import PageFields
 from contractmaker.ui.required_document_list import RequiredDocumentList
 from tests.reference_jobs import SOME_PDF, job_20240024
 
@@ -2741,3 +2742,58 @@ async def test_the_deadlines_of_a_large_job_are_brought_up_to_date(user: User, d
     _write_hours(user, 9, "140-100", "10")
 
     assert _deadlines(user) == ["188,5 horas", "24 días laborables", "48 días laborables"]
+
+
+def _page_fields_of(user: User) -> PageFields:
+    """The register of the fields of the job page, which its JobSaver keeps. Looked up from the page, as a JobSaver
+    with nothing to say is hidden and find() does not see it."""
+    [page] = user.find(JobPage).elements
+    [saver] = [each for each in page.descendants() if isinstance(each, JobSaver)]
+    return saver.fields
+
+
+async def test_what_is_written_in_any_field_is_taken_without_leaving_it(user: User, data_dir: Path) -> None:
+    """RF-22, RNF-7: the client, the project, the start date, a note and some hours, written and not left, are all taken
+    to the job and saved."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    for label, text in zip(FIELDS, ("Interiorismos García", "Reforma", "05/02/2027"), strict=True):
+        _field(user, label).value = text
+    _note_fields(user)[0].value = BATHROOM
+    _hours_fields(user, 0)["140-110"].value = "8"
+
+    assert _page_fields_of(user).take_pending()
+
+    assert _stored(data_dir) == ("Interiorismos García", "Reforma", date(2027, 2, 5))
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM)]
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+
+
+@pytest.mark.parametrize(("field", "text"), [("date", "31/02/2027"), ("hours", "1,234")])
+async def test_what_is_not_valid_stays_pending_and_shows_its_error(
+    user: User, data_dir: Path, field: str, text: str
+) -> None:
+    """RF-22, RF-43, RF-14: a date that does not exist or hours that are not valid are not taken, and their field says
+    what is wrong, as on leaving it."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    written = _field(user, "Fecha de comienzo") if field == "date" else _hours_fields(user, 0)["140-110"]
+    written.value = text
+
+    assert not _page_fields_of(user).take_pending()
+
+    assert written.error is not None
+    assert _stored(data_dir)[2] is None
+
+
+async def test_the_fields_of_a_removed_row_no_longer_count(user: User, data_dir: Path) -> None:
+    """RF-22: hours that are not valid stop counting when their work order is removed, and so does the note of a removed
+    deliverable."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    _hours_fields(user, 0)["140-110"].value = "1,234"
+    _note_fields(user)[0].value = BATHROOM
+
+    _remove(user, 0)
+
+    assert _page_fields_of(user).take_pending()

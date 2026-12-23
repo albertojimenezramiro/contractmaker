@@ -8,6 +8,7 @@ from nicegui import ui
 from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.ui.base import Notice
+from contractmaker.ui.page_fields import PageFields
 
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 
@@ -16,6 +17,10 @@ logger = logging.getLogger(__name__)
 
 class JobSaver(ui.element):
     """Saves a job for all the components of its page, which share this one and its notice.
+
+    It also keeps the register of the fields of the page, `fields`, where each one that saves on being left adds itself.
+
+    It knows whether the page is behind, `is_behind`, because another one has changed the job since it was drawn.
 
     What the page calculates from the job is told with on_save() when it may have changed.
 
@@ -32,6 +37,9 @@ class JobSaver(ui.element):
         self._open_jobs = open_jobs
         self._job = job
         self._callbacks: list[Callable[[], None]] = []
+        self.fields = PageFields()
+        # The changes of the job that this page shows: those made before drawing it and its own ones.
+        self._seen_changes = open_jobs.changes_of(job)
         # Above the fields, which would otherwise be drawn over it when they scroll under it.
         self.classes("sticky top-0 z-10")
         with self:
@@ -39,12 +47,22 @@ class JobSaver(ui.element):
             self._not_saved = Notice(CHANGE_NOT_SAVED, "negative")
         self._show_notice(False)
 
+    @property
+    def has_unsaved_change(self) -> bool:
+        return bool(self._not_saved.visible)
+
     def on_save(self, callback: Callable[[], None]) -> None:
         """Call `callback` after each save(), whether it goes well or not, since the change is in the job either way,
         and on each retry(), since the page may then show what another tab has confirmed."""
         self._callbacks.append(callback)
 
+    @property
+    def is_behind(self) -> bool:
+        return self._seen_changes != self._open_jobs.changes_of(self._job)
+
     def save(self) -> None:
+        # A change of its own does not bring a page left behind up to date.
+        was_behind = self.is_behind
         try:
             self._open_jobs.save(self._job)
         except JobNotSavedError:
@@ -54,11 +72,13 @@ class JobSaver(ui.element):
             self._show_notice(True)
         else:
             self._show_notice(False)
+        if not was_behind:
+            self._seen_changes = self._open_jobs.changes_of(self._job)
         self._tell()
 
     def retry(self) -> None:
         """Save if the last attempt failed. For leaving a field unchanged."""
-        if self._not_saved.visible:
+        if self.has_unsaved_change:
             self.save()
         else:
             self._tell()
@@ -96,5 +116,6 @@ def saved_field(label: str, saver: JobSaver, change: Callable[[str], None], curr
         field.value = known = current()
         saver.save()
 
+    saver.fields.add(field, lambda: field.value != known, leave)
     field.on("blur", leave)
     return field

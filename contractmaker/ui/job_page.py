@@ -7,6 +7,7 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.ui.base import EmptyState, PageHeader, StatusBadge
+from contractmaker.ui.contract_generation import ContractGeneration
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.job_amounts import JobAmounts
@@ -36,27 +37,59 @@ def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
 
 class JobPage(ui.column):
     """A job, from the number in its address: its contract number, its status, its data, its deliverables, the
-    documentation it asks for, its amounts and its deadlines, with the way back.
+    documentation it asks for, its amounts and its deadlines, with the way back and, while it has no PDF, the button
+    that generates its contract. Once generated, the page is drawn again as the job has been left, and also when that
+    button finds that another page has changed the job.
 
     States (in the state catalog): "con datos", "sin datos", "encargo que no existe".
     """
 
     def __init__(self, open_jobs: OpenJobs, catalog: Catalog, number: str) -> None:
         super().__init__()
+        self._open_jobs = open_jobs
+        self._catalog = catalog
         job = _find_job(open_jobs, number)
         with self:
             if job is None:
                 PageHeader("Encargo", back=True)
                 EmptyState(NO_SUCH_JOB.format(number=number))
                 return
-            PageHeader(f"Encargo {job.contract_number}", back=True)
-            saver = JobSaver(open_jobs, job)
-            StatusBadge(job.status)
-            with ui.column().classes("gap-8"):
-                JobDataForm(job, saver)
-                with ui.column().classes("gap-4"):
-                    deliverables = DeliverableList(job, saver, catalog.categories)
-                    DeliverablePicker(catalog.deliverable_types, on_add=deliverables.add)
-                RequiredDocumentList(job, catalog.required_document_types, saver)
-                saver.on_save(JobAmounts(job).refresh)
-                saver.on_save(JobDeadlines(job).refresh)
+            self._draw(job)
+
+    def _redraw(self, job: Job, has_unsaved_change: bool = False) -> ContractGeneration | None:
+        self.clear()
+        with self:
+            return self._draw(job, has_unsaved_change)
+
+    def _redraw_left_behind(self, job: Job, has_unsaved_change: bool) -> None:
+        generation = self._redraw(job, has_unsaved_change)
+        # A locked job no longer offers to generate.
+        if generation is not None:
+            generation.show_changed_elsewhere()
+
+    def _draw(self, job: Job, has_unsaved_change: bool = False) -> ContractGeneration | None:
+        """Draw the job, and return what generates its contract, if it is offered."""
+        PageHeader(f"Encargo {job.contract_number}", back=True)
+        # A direct child of the page, so that its notice stays in sight when the page scrolls.
+        saver = JobSaver(self._open_jobs, job)
+        StatusBadge(job.status)
+        with ui.column().classes("gap-8"):
+            JobDataForm(job, saver)
+            with ui.column().classes("gap-4"):
+                deliverables = DeliverableList(job, saver, self._catalog.categories)
+                DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
+            RequiredDocumentList(job, self._catalog.required_document_types, saver)
+            saver.on_save(JobAmounts(job).refresh)
+            saver.on_save(JobDeadlines(job).refresh)
+            # Drawing again must not lose the notice of a change that is not saved: trying again shows it if it fails.
+            if has_unsaved_change:
+                saver.save()
+            if job.is_locked:
+                return None
+            return ContractGeneration(
+                self._open_jobs,
+                job,
+                saver,
+                on_generated=lambda: self._redraw(job),
+                on_behind=lambda: self._redraw_left_behind(job, saver.has_unsaved_change),
+            )

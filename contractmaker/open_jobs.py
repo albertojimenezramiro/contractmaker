@@ -3,6 +3,7 @@
 NiceGUI runs the pages and their handlers on one event loop thread, so two calls never interleave.
 """
 
+from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime
 from typing import Protocol
@@ -39,6 +40,7 @@ class OpenJobs:
         self._compose_pdf = compose_pdf
         self._contract_store = contract_store
         self._jobs: dict[ContractNumber, Job] = {}
+        self._changes: Counter[ContractNumber] = Counter()
 
     def get(self, contract_number: ContractNumber) -> Job:
         if contract_number not in self._jobs:
@@ -55,7 +57,13 @@ class OpenJobs:
         return job
 
     def save(self, job: Job) -> None:
+        # Counted before saving: the change is in the shared job even if it cannot be saved.
+        self._changes[job.contract_number] += 1
         self._repository.save(job)
+
+    def changes_of(self, job: Job) -> int:
+        """How many times that job has been changed, so that a page can tell whether another one has done it."""
+        return self._changes[job.contract_number]
 
     def contract_obstacles(self, job: Job) -> tuple[ContractObstacle, ...]:
         """Everything that keeps the contract of that job from being generated today (RF-22)."""
@@ -82,6 +90,7 @@ class OpenJobs:
             # Whatever the error: every tab shares this instance, and it must not stay locked only in memory.
             job.undo_pdf_generated(previous)
             raise
+        self._changes[job.contract_number] += 1
         return contract.file_name
 
     def list_jobs(self) -> list[Job]:

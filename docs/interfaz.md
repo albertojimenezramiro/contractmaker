@@ -116,7 +116,7 @@ su nombre y su comportamiento.
 | Pieza | Para qué | Estados | Primera vez |
 |---|---|---|---|
 | `DateField` | Fecha «dd/mm/aaaa», escrita con máscara o elegida en un calendario | vacía, con fecha, no válida | E1-1.3 |
-| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto | uno por tono, texto largo | E1-1.3 |
+| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto; una palabra que no cabe se parte | uno por tono, texto largo | E1-1.3 |
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
@@ -145,6 +145,7 @@ con su texto.
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
+| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, no se ha podido guardar, cambiado en otra ventana |
 
 ### Botones
 
@@ -207,6 +208,22 @@ la interfaz lo llama.
 - **Etiquetas.** Cada campo lleva como etiqueta el término del glosario. No se usa un
   texto de ejemplo dentro del campo en su lugar. Solo hay ayuda debajo cuando el formato
   no es obvio.
+- **Acciones de toda la página.** Una acción que usa todo el encargo, como generar el
+  contrato, toma antes lo escrito en los campos de los que aún no se ha salido, porque
+  el navegador puede enviar el clic antes que la salida del campo. Cada campo que guarda
+  al salir se apunta en `JobSaver.fields` (`PageFields`) con cómo saber si tiene algo
+  pendiente y cómo tomarlo. Si algo sigue pendiente porque no es válido, la acción no se
+  hace y se dice en un aviso en pantalla junto a su botón. Si otra ventana ha cambiado el
+  encargo desde que se pintó la página, la acción tampoco se hace: la página se vuelve a
+  pintar y se avisa. «Generar contrato» solo responde al primer clic de un doble clic. El
+  botón de la acción no quita el foco al campo que se está escribiendo (`KEEP_THE_FOCUS`): si
+  al salir del campo se quitara un aviso o saliera un error, el botón se movería y el clic se
+  perdería.
+- **Lo que impide una acción.** El aviso va en `negative` junto a su botón y dice a la vez todo
+  lo que impide hacerla, con una frase por motivo: primero lo que falta y después «Corrige …»
+  por cada dato no válido, en el orden de la página. Un dato no válido no se nombra además como
+  que falta. Cada entregable se nombra por su lugar, su nombre corto y su nota. No sale antes
+  del primer intento, se pone al día al guardar y desaparece cuando no queda ningún motivo.
 
 ### Avisos
 

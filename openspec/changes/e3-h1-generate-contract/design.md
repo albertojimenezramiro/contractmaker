@@ -184,6 +184,15 @@ Así da igual en qué orden lleguen el clic y la salida del campo, que es la not
 la salida llega después, su campo ya no existe y NiceGUI la ignora. Un campo borrado con su fila
 deja de contar.
 
+Otra ventana puede haber cambiado el encargo sin que esta lo muestre (ADR-0016). `OpenJobs` cuenta
+los cambios de cada encargo, se guarden o no, y el `JobSaver` de cada página recuerda los que ha
+visto: los suyos no la dejan atrasada. Al pulsar «Generar contrato», después de tomar lo pendiente,
+si la página está atrasada no se genera: se vuelve a pintar (decisión 9) y se avisa. Si algo de lo
+pendiente no vale, no se repinta, porque se perdería lo escrito: se avisa de que no se puede generar.
+
+- **Alternativa:** comparar lo pintado en cada campo, casilla y fila con el encargo. Habría que
+  registrar también lo que no se escribe, y un olvido pasaría sin notarse.
+
 - **Alternativa:** que el botón no quite el foco o espere un momento. Depende del navegador y no
   resuelve los datos no válidos (CA-15).
 
@@ -194,11 +203,17 @@ acaba el recorrido. Lleva «Generar contrato», el único botón principal de la
 aviso, junto a lo que se acaba de pulsar.
 
 - **No se ha podido guardar:** los dos textos de la spec, en `negative`, hasta el siguiente intento.
+- **Cambiado en otra ventana:** el texto de la spec, en `negative`, hasta el siguiente intento.
 - **No se puede generar:** en `negative`, una frase por motivo: «No se puede generar el contrato.
   Falta el proyecto. Faltan las horas del entregable 2, «Perspectiva peatonal interior» («Vista de
   zona de baño»). Corrige la fecha de comienzo.». El lugar en la lista distingue dos entregables
   iguales y sin nota. Una vez mostrado, se pone al día con `JobSaver.on_save` y desaparece cuando no
   queda ningún motivo. No sale antes del primer intento.
+  El lugar es el del encargo, no el de las filas pintadas. En una página atrasada que no se repinta
+  porque tiene un dato no válido, puede no coincidir con lo que se ve, y un entregable quitado en
+  otra ventana se nombra sin número. Se acepta como límite: hacen falta a la vez dos ventanas, un
+  dato no válido y entregables que el nombre no distinga, no sale ningún contrato erróneo y el
+  campo sigue marcado.
 - **Un dato no válido no se nombra además como dato que falta:** cada campo dice a qué motivos
   sustituye (la fecha, a que falte o sea anterior; las horas, a que su entregable no tenga).
 - **Hecho:** la notificación de la guía, «PDF generado: 20260031 - Interiorismos García.pdf».
@@ -231,7 +246,8 @@ que se había escrito se pierde, y se ven los datos con los que salió el contra
 
 ### 10. Catálogo de estados
 
-- `ContractGeneration`: «lista para generar», «falta algo», «no se ha podido guardar».
+- `ContractGeneration`: «lista para generar», «falta algo», «no se ha podido guardar», «cambiado en
+  otra ventana».
 - `JobPage`: «con PDF generado». `DateField`, `HoursField`, `JobDataForm`, `DeliverableList`,
   `DeliverableEstimate` y `RequiredDocumentList`: «solo lectura».
 
@@ -268,6 +284,7 @@ Todos los scenarios son de `contracts`, salvo donde se dice otra cosa.
 | CA-13 | «A un encargo incompleto no se le genera el contrato…» | interfaz; dominio | T6 |
 | CA-14 | Los dos de «El comienzo no es anterior a la fecha del contrato» | interfaz; dominio | T6 |
 | CA-15 | «Con una fecha no válida…» y «Con unas horas no válidas en pantalla no se genera» | interfaz | T6 |
+| — | «Con el encargo cambiado en otra ventana no se genera» | interfaz | T5 |
 | CA-16 | «El encargo queda con «PDF generado» y la fecha del PDF» (`jobs`) | interfaz, con otro repositorio; integración, con `SIGKILL` | T7 |
 | CA-17 | «Un encargo con «PDF generado» se puede leer, pero no cambiar» (`jobs`) | interfaz; navegador real | T7 |
 | CA-18 | Los tres de «Otra ventana no cambia un encargo con «PDF generado»» (`jobs`) | interfaz; integración | T7 |

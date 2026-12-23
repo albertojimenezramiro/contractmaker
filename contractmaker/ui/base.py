@@ -27,6 +27,11 @@ NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 # With Ctrl, Shift or Command the browser is left to open the link its own way.
 _NAVIGATE_FROM_THE_SERVER = "(e) => { if (!e.ctrlKey && !e.shiftKey && !e.metaKey) { e.preventDefault(); emit(); } }"
 
+# The mousedown handler of a button that does not take the focus from the field being written. Leaving it shows an error
+# or takes a notice off, which moves the button before it is released: the click would be lost, and in a list of rows a
+# second one would act on the row above. Whatever the button does has to count what is written and not left.
+KEEP_THE_FOCUS = "(e) => e.preventDefault()"
+
 STATUS_LABELS = {JobStatus.DRAFT: "en preparación", JobStatus.PDF_GENERATED: "PDF generado"}
 STATUS_COLORS = {JobStatus.DRAFT: "primary", JobStatus.PDF_GENERATED: "positive"}
 _COLORS_BY_LABEL = ", ".join(f"'{STATUS_LABELS[status]}': '{color}'" for status, color in STATUS_COLORS.items())
@@ -47,7 +52,7 @@ def job_path(number: int | str) -> str:
 class Notice(ui.element):
     """A strip in the page that stays while its cause lasts, in the color of its tone and always with a text (RNF-2).
 
-    It is hidden and shown again with set_visibility().
+    It is hidden and shown again with set_visibility(), and its text changes with set_text() while it stays.
 
     States (in the state catalog): "negative", "warning", "positive", "texto largo".
     """
@@ -60,7 +65,12 @@ class Notice(ui.element):
         with self.add_slot("avatar"):
             ui.icon(_NOTICE_ICONS[tone])
         with self:
-            ui.label(text)
+            # A notice may carry what the designer has written: a word that does not fit is split, and does not widen
+            # the page (RNF-9).
+            self._label = ui.label(text).classes("[overflow-wrap:anywhere]")
+
+    def set_text(self, text: str) -> None:
+        self._label.text = text
 
 
 class DateField(ui.element):
@@ -132,6 +142,11 @@ class HoursField(ui.element):
     @text.setter
     def text(self, text: str) -> None:
         self._input.value = text
+
+    @property
+    def has_error(self) -> bool:
+        """Whether it shows that what was written is not valid."""
+        return self._input.error is not None
 
     def show_error(self, message: str) -> None:
         """Show the message below the field, which keeps what was written so that it can be corrected."""
