@@ -169,18 +169,18 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 - [x] 5.5 No volver a pintar una página atrasada mientras tenga un dato no válido (decisión 7).
   Test en `tests/ui/test_contract_generation.py` (RF-22): se avisa de que no se puede generar y el
   campo conserva lo escrito. Se verifica con `./tests.sh` en verde.
-- [ ] 5.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: generar un
+- [x] 5.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: generar un
   PDF de madrugada, hora de España, lleva esa fecha y es del usuario del equipo; después, quitar la
   nota «Comprobación técnica que viene de I0» del README de E3. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-1 a CA-12 y CA-19, abriendo los PDF.
-  - Comprobado el 23/12/2026, con 1031 tests en `./tests.sh`, 19 en `./tests-browser.sh` y todos los
+  - Comprobado el 23/12/2026, con 1036 tests en `./tests.sh`, 20 en `./tests-browser.sh` y todos los
     commits con el ámbito `E3-H1.T5`:
     - P-1: en verde en local; la integración continua se mira tras el push.
     - P-2: `tests/domain/test_test_citations.py` pasa.
-    - P-3: revisión adversarial, PASS WITH GAPS, con un Major. Está corregido (5.4; `1043d05`), y
-      también los dos Minor (`32814d3`).
+    - P-3: revisión adversarial en dos pasadas, PASS WITH GAPS, con todos los hallazgos resueltos
+      (`reports/2026-12-23-adversarial-review-E3-H1.T5.md`).
     - P-4: cada tarea con código tiene su commit (5.1 `2211650`, 5.2 `65d9e81`, 5.3 `da53cf6` y
-      `9e1a3f6`, 5.4 `1043d05`).
+      `9e1a3f6`, 5.4 `1043d05`, 5.5 `16d2c25`).
     - P-5: en el diff, solo emails e IBAN de ejemplo; ninguna firma. P-6: sin términos nuevos del
       dominio.
     - N-FUN-1: cierra CA-1 a CA-12 y CA-19, cada uno con su scenario y su test en
