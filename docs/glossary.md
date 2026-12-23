@@ -262,7 +262,7 @@ en el fichero, categoría tras categoría. Es el que da el orden en que se ven l
 un entregable y la documentación de un encargo. Ejemplo: en el catálogo de ejemplo, la
 140-100 ocupa el lugar 1 y la 140-111, el 12. El de la documentación queda fijado al
 añadirla al encargo; el de una orden de trabajo se pone al día con el del catálogo cuando
-entra un entregable con esa orden.
+entra un entregable con esa orden, o cuando esa orden se añade a un entregable.
 
 **No confundir con:** [orden de trabajo](#orden-de-trabajo), que es la tarea que se cobra;
 el lugar solo dice dónde va en la lista. **No usar:** *orden* a secas, que se confunde con

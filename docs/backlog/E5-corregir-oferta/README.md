@@ -25,3 +25,11 @@ hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de
 - El aviso del encargo con PDF generado solo dice la fecha. E5 le añade «Para cambiar algo,
   vuelve a ponerlo en preparación.» y el botón «Poner en preparación» (guía de interfaz,
   §5).
+
+## Historias
+
+En orden de entrega. El id no indica el orden.
+
+| Orden | Historia | Depende de |
+|---|---|---|
+| 1 | [E5-H1 · Corregir una oferta ya generada](E5-H1-corregir-una-oferta-ya-generada.md) | E3-H1, E3-H2, E3-H3 |
