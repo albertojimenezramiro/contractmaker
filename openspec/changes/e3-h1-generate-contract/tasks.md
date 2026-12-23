@@ -204,7 +204,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   cambiarlo (decisión 8). Tests en `tests/ui/test_contract_generation.py` (RF-22): cada fila de CA-13,
   con el texto exacto; CA-14; dos entregables iguales sin nota se distinguen; el aviso no sale antes
   del primer intento, mengua al completar y desaparece. Se verifica con `./tests.sh` en verde.
-- [ ] 6.2 Añadir al aviso los datos no válidos que hay en pantalla (decisiones 7 y 8). Tests (RF-22,
+- [x] 6.2 Añadir al aviso los datos no válidos que hay en pantalla (decisiones 7 y 8). Tests (RF-22,
   RF-43, RF-14): CA-15 con la fecha y con las horas, habiendo salido del campo y sin salir; un dato no
   válido junto a otro que falta; el no válido no se nombra además como que falta; el aviso desaparece
   al corregirlo, también al valor que tenía, y al quitar esa orden o ese entregable. Se verifica con

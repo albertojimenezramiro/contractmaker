@@ -47,8 +47,8 @@ class ContractGeneration(ui.column):
     """The button that generates the contract of a job, the only primary one of its page, and above it the notice of why
     the last attempt did not generate it, which stays until the next one.
 
-    The notice of a job that cannot be generated says at once everything it lacks. It follows the job as it is saved and
-    goes when nothing is missing.
+    The notice of a job that cannot be generated says at once everything it lacks and every value of the page that is not
+    valid. It follows the job as it is saved and goes when nothing is left to complete or correct.
 
     What has been written in a field and not left counts too: it is taken before generating, and if it is not valid the
     contract is not generated. `on_generated` is called once it is, to show the job as it has been left. Nor is it
@@ -88,7 +88,7 @@ class ContractGeneration(ui.column):
         # A locked job takes nothing more.
         all_taken = self._job.is_locked or self._saver.fields.take_pending()
         if not all_taken:
-            self._show_not_ready(self._open_jobs.contract_obstacles(self._job))
+            self._show_not_ready()
             return
         # Only now: drawing the page again would lose what is written and could not be taken.
         if self._saver.is_behind:
@@ -97,8 +97,8 @@ class ContractGeneration(ui.column):
             return
         try:
             file_name = self._open_jobs.generate_contract(self._job)
-        except ContractNotReadyError as error:
-            self._show_not_ready(error.obstacles)
+        except ContractNotReadyError:
+            self._show_not_ready()
         except ContractNotSavedError:
             # The technical detail, chained to the error, goes only to the log (ADR-0018).
             logger.warning("The PDF of the contract could not be saved", exc_info=True)
@@ -119,23 +119,33 @@ class ContractGeneration(ui.column):
         with self._notice_area:
             return Notice(text, "negative")
 
-    def _show_not_ready(self, obstacles: tuple[ContractObstacle, ...]) -> None:
-        self._not_ready = self._show_failure(self._not_ready_text(obstacles))
+    def _show_not_ready(self) -> None:
+        self._not_ready = self._show_failure(self._not_ready_text() or NOT_READY)
 
     def _bring_up_to_date(self) -> None:
         """Make the notice of what keeps the contract from being generated say what does now, and take it off if
         nothing does."""
         if self._not_ready is None:
             return
-        obstacles = self._open_jobs.contract_obstacles(self._job)
-        if obstacles:
-            self._not_ready.set_text(self._not_ready_text(obstacles))
-        else:
+        text = self._not_ready_text()
+        if text is None:
             self._notice_area.clear()
             self._not_ready = None
+        else:
+            self._not_ready.set_text(text)
 
-    def _not_ready_text(self, obstacles: tuple[ContractObstacle, ...]) -> str:
-        return " ".join([NOT_READY, *map(self._obstacle_text, obstacles)])
+    def _not_ready_text(self) -> str | None:
+        """Everything to complete or correct, in one text, or None if there is nothing. A value that is not valid is not
+        also told as missing."""
+        corrections = self._saver.fields.corrections()
+        replaced = {obstacle for correction in corrections for obstacle in correction.replaces}
+        sentences = [
+            self._obstacle_text(obstacle)
+            for obstacle in self._open_jobs.contract_obstacles(self._job)
+            if obstacle not in replaced
+        ]
+        sentences += [f"Corrige {correction.what}." for correction in corrections]
+        return " ".join([NOT_READY, *sentences]) if sentences else None
 
     def _obstacle_text(self, obstacle: ContractObstacle) -> str:
         if obstacle.deliverable is None:

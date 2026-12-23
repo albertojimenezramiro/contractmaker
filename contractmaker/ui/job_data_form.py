@@ -4,10 +4,21 @@ from datetime import date
 
 from nicegui import ui
 
+from contractmaker.domain.contract import ContractObstacle, ObstacleReason
 from contractmaker.domain.formats import InvalidDateError, format_date, parse_date
 from contractmaker.domain.job import Job
 from contractmaker.ui.base import DateField
 from contractmaker.ui.job_saver import JobSaver, saved_field
+from contractmaker.ui.page_fields import Correction
+
+_START_DATE_CORRECTION = Correction(
+    "la fecha de comienzo",
+    (
+        ContractObstacle(ObstacleReason.MISSING_START_DATE),
+        ContractObstacle(ObstacleReason.START_DATE_BEFORE_CONTRACT),
+    ),
+    (0,),
+)
 
 
 def _written(day: date | None) -> str:
@@ -44,6 +55,7 @@ class JobDataForm(ui.column):
                 self._start_date,
                 lambda: self._start_date.text != self._known_start_date,
                 self._commit_start_date,
+                lambda: _START_DATE_CORRECTION if self._start_date.has_error else None,
             )
 
     def _commit_start_date(self) -> None:

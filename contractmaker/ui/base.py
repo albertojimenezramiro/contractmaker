@@ -99,6 +99,11 @@ class DateField(ui.element):
     def text(self, text: str) -> None:
         self._input.value = text
 
+    @property
+    def has_error(self) -> bool:
+        """Whether it shows that what was written is not valid."""
+        return self._input.error is not None
+
     def show_error(self, message: str) -> None:
         """Show the message below the field, which keeps what was written so that it can be corrected."""
         self._input.error = message
@@ -135,6 +140,11 @@ class HoursField(ui.element):
     @text.setter
     def text(self, text: str) -> None:
         self._input.value = text
+
+    @property
+    def has_error(self) -> bool:
+        """Whether it shows that what was written is not valid."""
+        return self._input.error is not None
 
     def show_error(self, message: str) -> None:
         """Show the message below the field, which keeps what was written so that it can be corrected."""

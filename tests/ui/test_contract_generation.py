@@ -46,6 +46,11 @@ CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos
 # 01/02/2027 at noon in Spain.
 TODAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
 INTERIOR = "Perspectiva peatonal interior"
+FRONTAL = "Perspectiva frontal desde la puerta 4K"
+BATHROOM = "Perspectiva baño 4K"
+FIX_DATE = f"{NOT_READY} Corrige la fecha de comienzo."
+# The first field of hours of the reference job.
+FIX_HOURS = f"{NOT_READY} Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}»."
 
 
 @dataclass
@@ -494,7 +499,11 @@ async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_
 
 @pytest.mark.parametrize(
     ("label", "text", "missing"),
-    [("Cliente", "", " Falta el cliente."), ("Fecha de comienzo", "31/02/2027", ""), ("Horas", "1,234", "")],
+    [
+        ("Cliente", "", " Falta el cliente."),
+        ("Fecha de comienzo", "31/02/2027", " Corrige la fecha de comienzo."),
+        ("Horas", "1,234", FIX_HOURS.removeprefix(NOT_READY)),
+    ],
     ids=["incomplete", "invalid date", "invalid hours"],
 )
 async def test_an_incomplete_job_or_a_value_that_is_not_valid_is_not_generated(
@@ -579,7 +588,7 @@ async def test_a_window_left_behind_keeps_a_value_that_is_not_valid_to_be_correc
 
     _press_generate(user)
 
-    assert _notices(user) == [NOT_READY]
+    assert _notices(user) == [FIX_DATE]
     assert _fields(user, "Fecha de comienzo")[0].value == "31/02/2027"
     assert _pdfs(output_dir) == []
 
@@ -730,3 +739,151 @@ async def test_the_notice_shrinks_as_the_job_is_completed_and_goes(user: User, d
     user.find(kind=ui.checkbox, content="Plano arquitectónico ortogonal de planta").click()
 
     assert _notices(user) == []
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+@pytest.mark.parametrize(
+    ("label", "text", "notice"),
+    [("Fecha de comienzo", "31/02/2027", FIX_DATE), ("Horas", "1,234", FIX_HOURS)],
+    ids=["date", "hours"],
+)
+async def test_the_notice_says_which_value_has_to_be_corrected(
+    user: User, data_dir: Path, output_dir: Path, label: str, text: str, notice: str, left: bool
+) -> None:
+    """RF-22, RF-43, RF-14: CA-15, whether the field has been left or not."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, label, text)
+    else:
+        _fields(user, label)[0].value = text
+
+    _press_generate(user)
+
+    assert _notices(user) == [notice]
+    assert _pdfs(output_dir) == []
+
+
+async def test_every_value_to_correct_comes_after_what_is_missing_in_the_order_of_the_page(
+    user: User, data_dir: Path
+) -> None:
+    """RF-22: all at once. The second field of hours is written first."""
+    job = reference_job()
+    _without_project(job)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    hours = _fields(user, "Horas")
+    _fields(user, "Horas")[-1].value = "1,234"
+    hours[0].value = "x"
+    _fields(user, "Fecha de comienzo")[0].value = "31/02/2027"
+
+    _press_generate(user)
+
+    assert _notices(user) == [
+        f"{NOT_READY} Falta el proyecto. Corrige la fecha de comienzo. "
+        f"Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}». "
+        "Corrige las horas de la orden 140-111 del entregable 3, «Perspectiva inodoro 4K»."
+    ]
+
+
+@pytest.mark.parametrize("start", [None, date(2027, 1, 31)], ids=["without date", "date before the contract"])
+async def test_a_date_that_is_not_valid_is_not_named_as_missing_nor_as_too_early(
+    user: User, data_dir: Path, start: date | None
+) -> None:
+    """RF-22, RF-43."""
+    job = reference_job()
+    job.set_start_date(start)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    _write(user, "Fecha de comienzo", "31/02/2027")
+
+    _press_generate(user)
+
+    assert _notices(user) == [FIX_DATE]
+
+
+async def test_hours_that_are_not_valid_are_not_also_named_as_missing(user: User, data_dir: Path) -> None:
+    """RF-22, RF-14: the only field of hours of a deliverable without hours."""
+    await _generate(user, data_dir, _job_with(_one_deliverable("0")))
+    _write(user, "Horas", "1,234")
+
+    assert _notices(user) == [f"{NOT_READY} Corrige las horas de la orden 140-110 del entregable 1, «{INTERIOR}»."]
+
+
+@pytest.mark.parametrize(
+    ("label", "wrong", "right"),
+    [
+        ("Fecha de comienzo", "31/02/2027", "08/02/2027"),
+        ("Fecha de comienzo", "31/02/2027", "05/02/2027"),
+        ("Horas", "1,234", "2"),
+        ("Horas", "1,234", "0,1"),
+    ],
+    ids=["another date", "the date it had", "other hours", "the hours it had"],
+)
+async def test_the_notice_goes_when_the_value_is_corrected(
+    user: User, data_dir: Path, output_dir: Path, label: str, wrong: str, right: str
+) -> None:
+    """RF-22: CA-15, and then the contract can be generated."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, label, wrong)
+    _press_generate(user)
+
+    _write(user, label, right)
+
+    assert _notices(user) == []
+    _press_generate(user)
+    assert _pdfs(output_dir) == [FILE_NAME]
+
+
+def _click(user: User, button: ui.button) -> None:
+    UserInteraction(user, {button}, None).click()
+
+
+def _remove_buttons(user: User) -> list[ui.button]:
+    """The "Quitar" buttons: that of a deliverable comes before those of its work orders."""
+    return sorted(user.find(kind=ui.button, content="Quitar").elements, key=lambda each: each.id)
+
+
+async def test_the_notice_goes_when_the_work_order_is_removed(user: User, data_dir: Path) -> None:
+    """RF-22: CA-15, the deliverable keeps hours in other work orders."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, "Horas", "1,234")
+    _press_generate(user)
+
+    _click(user, _remove_buttons(user)[1])
+
+    assert _notices(user) == []
+
+
+async def test_the_notice_goes_when_the_deliverable_is_removed(user: User, data_dir: Path) -> None:
+    """RF-22, RF-11: CA-15."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, "Horas", "1,234")
+    _press_generate(user)
+
+    _click(user, _remove_buttons(user)[0])
+    await user.should_see("¿Quitar")
+    _click(user, _remove_buttons(user)[-1])
+    await user.should_not_see("¿Quitar")
+
+    assert _notices(user) == []
+
+
+async def test_a_value_of_a_deliverable_removed_in_another_window_is_still_told(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22: it has no place in the list any more, and the window is not drawn again over what is written."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _click(other, _remove_buttons(other)[0])
+    await other.should_see("¿Quitar")
+    _click(other, _remove_buttons(other)[-1])
+    await other.should_not_see("¿Quitar")
+    _fields(user, "Horas")[0].value = "1,234"
+
+    _press_generate(user)
+
+    assert _notices(user) == [f"{NOT_READY} Corrige las horas de la orden 130-100 del entregable «{FRONTAL}»."]
+    assert _pdfs(output_dir) == []
