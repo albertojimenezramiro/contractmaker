@@ -10,6 +10,7 @@ import zipfile
 from dataclasses import fields, replace
 from datetime import date
 from decimal import Decimal
+from html import unescape
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -23,8 +24,8 @@ from weasyprint.urls import FatalURLFetchingError
 
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.contract_pdf import ContractPdfRenderer
-from contractmaker.domain.catalog import DeliverableType
-from contractmaker.domain.contract import Contract, ContractDeliverable, QuoteSummary
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
+from contractmaker.domain.contract import Contract, ContractDeliverable, QuoteLine, QuoteSummary
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer
 from contractmaker.domain.job import Job
@@ -109,20 +110,28 @@ class _Blocks(HTMLParser):
         self.blocks: list[str] = []
         self.loose: list[str] = []
         self._in_body = False
+        self._in_table = False
         self._open = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "body":
             self._in_body = True
+        elif tag == "table":
+            self._in_table = True
         elif tag in self.BLOCKS:
             self.blocks.append("")
             self._open = True
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in self.BLOCKS:
+        if tag == "table":
+            self._in_table = False
+        elif tag in self.BLOCKS:
             self._open = False
 
     def handle_data(self, data: str) -> None:
+        # The table of the quote is not in the .odt: its rows are compared apart.
+        if self._in_table:
+            return
         if self._open:
             self.blocks[-1] += data
         elif self._in_body and data.strip():
@@ -308,7 +317,7 @@ def test_a_missing_piece_of_data_stops_the_contract(missing: str) -> None:
         ContractPdfRenderer(DESIGNER).compose(incomplete)
 
 
-@pytest.mark.parametrize("missing", ["total", "deposit", "final_payment", "turnaround_days", "revision_days"])
+@pytest.mark.parametrize("missing", [field.name for field in fields(QuoteSummary)])
 def test_a_missing_value_of_the_quote_stops_the_contract(missing: str) -> None:
     """RF-24, RF-28, ADR-0023: nor with a gap in its quote."""
     contract = _reference_contract()
@@ -317,6 +326,91 @@ def test_a_missing_value_of_the_quote_stops_the_contract(missing: str) -> None:
 
     with pytest.raises(UndefinedError):
         ContractPdfRenderer(DESIGNER).compose(incomplete)
+
+
+@pytest.mark.parametrize("missing", [field.name for field in fields(QuoteLine)])
+def test_a_missing_piece_of_a_line_of_the_quote_stops_the_contract(missing: str) -> None:
+    """RF-28, ADR-0023: nor with a gap in one of its lines."""
+    contract = _reference_contract()
+    first, *others = contract.quote_summary.lines
+    quote = replace(contract.quote_summary, lines=(_without(first, missing), *others))
+
+    with pytest.raises(UndefinedError):
+        ContractPdfRenderer(DESIGNER).compose(replace(contract, quote_summary=quote))
+
+
+def _quote_rows(contract: Contract) -> list[tuple[str, ...]]:
+    """Every row of the table of the quote, from its header, with the text of each cell."""
+    [table] = re.findall(r"<table[^>]*>(.*?)</table>", ContractPdfRenderer(DESIGNER).compose(contract), re.DOTALL)
+    return [
+        tuple(_normalized(unescape(cell)) for cell in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.DOTALL))
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.DOTALL)
+    ]
+
+
+def test_the_quote_has_a_line_per_deliverable_and_from_them_reaches_the_total() -> None:
+    """RF-28, RF-17: the whole table of the reference job, with its payments and deadlines and no rush surcharge."""
+    interior = DeliverableType(
+        "Perspectiva peatonal interior",
+        "Perspectiva peatonal interior a una resolución de 2160 px de alto",
+        (WORK_ORDERS["140-110"],),
+    )
+    job = reference_job()
+    added = job.add_deliverable(interior)
+    job.set_deliverable_note(added, "Vista de zona de baño")
+    job.set_hours(added, "140-110", Decimal(1))
+
+    rows = _quote_rows(job.contract(date(2027, 2, 1)))
+
+    assert rows == [
+        ("Concepto", "Importe"),
+        ("Perspectiva frontal desde la puerta 4K", "159,40 €"),
+        ("Perspectiva baño 4K", "117,60 €"),
+        ("Perspectiva inodoro 4K", "93,40 €"),
+        ("Perspectiva peatonal interior. Vista de zona de baño", "7,00 €"),
+        ("Subtotal", "377,40 €"),
+        ("IVA (21 %)", "79,25 €"),
+        ("Total", "456,65 €"),
+        ("Anticipo", "228,33 €"),
+        ("Último pago", "228,32 €"),
+        ("Plazo de realización", "5 días laborables"),
+        ("Plazo de cambios", "10 días laborables"),
+    ]
+
+
+def test_a_deliverable_of_no_amount_has_its_row() -> None:
+    """RF-28: its amount is written as 0,00 €."""
+    job = reference_job()
+    free = WorkOrder("140-107", "Sin coste", Decimal("0.00"), 11)
+    added = job.add_deliverable(DeliverableType("Sin coste", "Sin coste.", (free,)))
+    job.set_hours(added, "140-107", Decimal(1))
+
+    assert ("Sin coste", "0,00 €") in _quote_rows(job.contract(date(2027, 2, 1)))
+
+
+def test_a_note_with_special_characters_goes_in_the_quote_as_it_was_written() -> None:
+    """RF-28, ADR-0023: the note cannot change the table."""
+    job = reference_job()
+    job.set_deliverable_note(job.deliverables[0], 'Baño & <aseo> "A"')
+
+    rows = _quote_rows(job.contract(date(2027, 2, 1)))
+
+    assert rows[1] == ('Perspectiva frontal desde la puerta 4K. Baño & <aseo> "A"', "159,40 €")
+
+
+def test_the_contract_shows_nothing_of_the_estimate() -> None:
+    """RF-28: no code, description, hours nor rate of a work order, anywhere in the HTML."""
+    secret = WorkOrder("987-654", "Trabajo reservado", Decimal("23.71"), 99)
+    job = reference_job()
+    for deliverable in job.deliverables:
+        job.remove_deliverable(deliverable)
+    added = job.add_deliverable(DeliverableType("Perspectiva", "Perspectiva.", (secret,)))
+    job.set_hours(added, "987-654", Decimal("3.37"))
+
+    html = ContractPdfRenderer(DESIGNER).compose(job.contract(date(2027, 2, 1)))
+
+    for hidden in ("987-654", "Trabajo reservado", "3,37", "3.37", "23,71", "23.71"):
+        assert hidden not in html
 
 
 # In CSS pixels, the unit of the boxes of Page.anchors: the margins of 2 cm and the width of the logo, 7.5 cm.
@@ -329,18 +423,24 @@ LONG_DATA = {
 }
 
 
+def _quote_of(contract: Contract, short_names: list[str], note: str) -> QuoteSummary:
+    """The quote of that contract with those lines, all of them with the same note and a long amount."""
+    lines = tuple(QuoteLine(name, note, Decimal("1234.56")) for name in short_names)
+    return replace(contract.quote_summary, lines=lines)
+
+
 def _long_contract(deliverables: int, words: str) -> Contract:
     """A contract with every document of the sample catalog and the longest names and notes."""
     catalog = load_configuration(None, ROOT / "config-sample").catalog
     client_name, project_name, note = LONG_DATA[words]
-    types = catalog.deliverable_types
+    types = [catalog.deliverable_types[index % len(catalog.deliverable_types)] for index in range(deliverables)]
+    reference = _reference_contract()
     return replace(
-        _reference_contract(),
+        reference,
         client_name=client_name[:100],
         project_name=project_name[:100],
-        deliverables=tuple(
-            ContractDeliverable(types[index % len(types)].description, note[:140]) for index in range(deliverables)
-        ),
+        quote_summary=_quote_of(reference, [each.short_name for each in types], note[:140]),
+        deliverables=tuple(ContractDeliverable(each.description, note[:140]) for each in types),
         required_documents=tuple(document.description for document in catalog.required_document_types),
     )
 
@@ -353,7 +453,9 @@ def _annotated(contract: Contract, style: str) -> str:
     for value in data:
         html = html.replace(value, f'<span class="data-value">{value}</span>')
     count = iter(range(len(html)))
-    html = re.sub(r'<(h1|h2|p|li|img)\b|<span class="data-value"', lambda tag: f'{tag[0]} id="a{next(count)}"', html)
+    html = re.sub(
+        r'<(h1|h2|p|li|img|table|tr|td)\b|<span class="data-value"', lambda tag: f'{tag[0]} id="a{next(count)}"', html
+    )
     return html.replace("</head>", f"<style>{style}</style></head>")
 
 
@@ -514,3 +616,84 @@ def test_an_address_of_another_protocol_is_not_requested_even_with_a_path_of_the
             thread.join()
 
     assert requested == []
+
+
+NOTES = {
+    "normal": "Vista de la zona norte " * 7,
+    "capitals": "VISTA DE LA ZONA NORTE " * 7,
+    "one word": "W" * 140,
+}
+
+
+def _quote_contract(deliverables: int, note: str, short_name: str | None = None) -> Contract:
+    """A contract whose lines all have that note and, by default, the longest short name of the sample catalog."""
+    catalog = load_configuration(None, ROOT / "config-sample").catalog
+    name = short_name or max((each.short_name for each in catalog.deliverable_types), key=len)
+    reference = _reference_contract()
+    return replace(reference, quote_summary=_quote_of(reference, [name] * deliverables, note[:140]))
+
+
+def _quote_pages(document: Document, html: str) -> dict[str, list[int]]:
+    """The pages of the title of the quote, of the sentence of its validity and of its table."""
+    [start] = re.findall(r'<h1 id="(a[0-9]+)"[^>]*>Presupuesto</h1>\s*<p id="(a[0-9]+)"', html)
+    [table] = re.findall(r'<table id="(a[0-9]+)"', html)
+    return {
+        part: [number for number, page in enumerate(document.pages) if name in page.anchors]
+        for part, name in zip(("title", "validity", "table"), (*start, table), strict=True)
+    }
+
+
+def _laid_out(contract: Contract, style: str = "") -> tuple[Document, str]:
+    html = _annotated(contract, style)
+    return ContractPdfRenderer(DESIGNER).layout(html), html
+
+
+def _texts(document: Document) -> list[str]:
+    """Each piece of text as it is laid out: one that is cut into two lines comes as two."""
+    return [box.text for page in document.pages for box in page._page_box.descendants() if hasattr(box, "text")]
+
+
+@pytest.mark.parametrize("note", list(NOTES))
+@pytest.mark.parametrize("deliverables", range(1, 11))
+def test_the_quote_is_whole_in_one_page(deliverables: int, note: str) -> None:
+    """RNF-4: its title, its validity and its table in the same page, within the margins, and no amount cut."""
+    document, html = _laid_out(_quote_contract(deliverables, NOTES[note]))
+
+    pages = _quote_pages(document, html)
+    assert len(pages["table"]) == 1
+    assert pages["title"] == pages["validity"] == pages["table"]
+    assert _outside_margins(document) == []
+    assert _texts(document).count("1.234,56 €") == deliverables
+
+
+def test_the_check_of_the_quote_sees_one_that_does_not_fit_its_page() -> None:
+    """RNF-4: the control of the test above; with the size of the text of the contract it does not fit."""
+    document, html = _laid_out(_quote_contract(10, NOTES["one word"]), ".quote { font-size: 12pt }")
+
+    pages = _quote_pages(document, html)
+    assert pages["table"] != pages["title"]
+
+
+def test_an_amount_is_not_cut_even_next_to_a_very_wide_concept() -> None:
+    """RNF-4: with a short name of the designer far longer than the sample ones and a note that is one word."""
+    contract = _quote_contract(1, NOTES["one word"], short_name="Perspectiva peatonal interior " * 9)
+
+    document, _ = _laid_out(contract)
+    assert "1.234,56 €" in _texts(document)
+    # Without the rule it would be cut: the concept is wide enough for the test to mean something.
+    cut, _ = _laid_out(contract, ".quote td { white-space: normal !important }")
+    assert "1.234,56 €" not in _texts(cut)
+
+
+def test_a_table_that_does_not_fit_under_its_title_is_not_split() -> None:
+    """RNF-4: with a short name of the designer far longer than the sample ones, the table goes whole to the next
+    page."""
+    contract = _quote_contract(10, NOTES["normal"], short_name="Perspectiva peatonal interior " * 12)
+
+    document, html = _laid_out(contract)
+    pages = _quote_pages(document, html)
+    assert len(pages["table"]) == 1
+    assert pages["table"] == [pages["title"][0] + 1]
+    # Without the rule it would be split: the name is long enough for the test to mean something.
+    split, html = _laid_out(contract, ".quote { break-inside: auto !important }")
+    assert len(_quote_pages(split, html)["table"]) == 2

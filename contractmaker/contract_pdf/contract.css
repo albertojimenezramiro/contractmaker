@@ -56,6 +56,31 @@ li:last-child {
     break-before: page;
 }
 
+/* Small enough for 10 deliverables with the widest notes to fit in the page of the quote, and never split (RNF-4). */
+.quote {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    break-inside: avoid;
+}
+
+.quote th,
+.quote td {
+    padding: 0.1cm;
+    border: 1px solid black;
+    text-align: left;
+    vertical-align: top;
+}
+
+.quote .amount {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.quote .total {
+    font-weight: bold;
+}
+
 /* The logo at the top right, with the name and the email of the designer under it. */
 header {
     width: 7.5cm;

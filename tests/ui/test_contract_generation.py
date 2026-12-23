@@ -326,7 +326,8 @@ async def test_a_long_job_is_generated_whole(
 
     await _generate(user, data_dir, _job_with(add, client="c" * 100))
 
-    assert composed.text.count("n" * 140) == count
+    # Once in the clause of the deliverables and once in the quote.
+    assert composed.text.count("n" * 140) == 2 * count
     assert _pdfs(output_dir) == [f"20260031 - {'c' * 100}.pdf"]
 
 

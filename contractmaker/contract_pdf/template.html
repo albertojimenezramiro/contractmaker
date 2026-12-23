@@ -57,6 +57,24 @@
 <p>El diseñador autoriza al cliente a reproducir las imágenes, pero no podrá transferirlas a terceros ni comerciar con ellas, salvo autorización explícita del diseñador por escrito.</p>
 <h1 class="new-page">Presupuesto</h1>
 <p>Este presupuesto tendrá validez hasta la fecha {{ contract.valid_until | date }}. Pasada esta fecha sin aceptar el contrato, los costes podrían variar y habrá que presupuestar de nuevo.</p>
+{%- set quote = contract.quote_summary %}
+<table class="quote">
+<thead>
+<tr><th>Concepto</th><th class="amount">Importe</th></tr>
+</thead>
+<tbody>
+{%- for line in quote.lines %}
+<tr><td>{{ line.short_name }}{% if line.note %}. {{ line.note }}{% endif %}</td><td class="amount">{{ line.amount | amount }}</td></tr>
+{%- endfor %}
+<tr><td>Subtotal</td><td class="amount">{{ quote.subtotal | amount }}</td></tr>
+<tr><td>IVA (21 %)</td><td class="amount">{{ quote.vat | amount }}</td></tr>
+<tr class="total"><td>Total</td><td class="amount">{{ quote.total | amount }}</td></tr>
+<tr><td>Anticipo</td><td class="amount">{{ quote.deposit | amount }}</td></tr>
+<tr><td>Último pago</td><td class="amount">{{ quote.final_payment | amount }}</td></tr>
+<tr><td>Plazo de realización</td><td class="amount">{{ quote.turnaround_days | working_days }}</td></tr>
+<tr><td>Plazo de cambios</td><td class="amount">{{ quote.revision_days | working_days }}</td></tr>
+</tbody>
+</table>
 <h1 class="new-page">Condiciones generales del servicio</h1>
 <h2>- Descripción del servicio -</h2>
 <p>La prestación de este servicio consiste en la realización de perspectivas renderizadas fotorrealistas peatonales de un espacio interior bajo techo (oficinas, recepciones, casas, baños, salones, dormitorios…) o de un exterior arquitectónico (fachada). Una perspectiva renderizada fotorrealista peatonal es una imagen en color generada por ordenador, de alta calidad y equivalente en realismo a una fotografía, tomada de tal manera que simula el punto de vista de un peatón sentado o de pie, con una iluminación lógica y realista.</p>

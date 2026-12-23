@@ -15,7 +15,7 @@ el backlog) se trae con un merge, nunca con un rebase de esta rama una vez subid
   líneas del encargo de referencia, en su orden, con el nombre corto y no la descripción; el subtotal
   es la suma de las líneas; un entregable de 0 €; el anticipo y el último pago distintos. El test del
   dato que falta recorre también los campos del presupuesto. Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Añadir la tabla a la plantilla y su CSS (decisiones 2 y 3). Tests en
+- [x] 1.2 Añadir la tabla a la plantilla y su CSS (decisiones 2 y 3). Tests en
   `tests/integration/test_contract_pdf.py` (RF-28, RNF-4, RNF-10; decisión 4): todas las filas de la
   tabla, comparadas enteras, con CA-1, CA-2, CA-3 y CA-6; una nota con caracteres especiales sale tal
   como se escribió; nada de la estimación en el HTML (CA-4); el presupuesto, en una página con 1 a 10
