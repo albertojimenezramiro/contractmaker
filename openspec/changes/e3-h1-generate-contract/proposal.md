@@ -29,7 +29,8 @@ Agrupado por ticket, en su orden de implementación:
   Si falla un paso, el encargo no se bloquea. `start.sh` pasa a la aplicación el directorio
   de salida, que hoy solo monta.
 - **E3-H1.T5 · Generar el contrato desde la página.** Botón «Generar contrato», confirmación
-  con el nombre del fichero y aviso si no se ha podido guardar.
+  con el nombre del fichero y aviso si no se ha podido guardar. Si otra ventana ha cambiado el
+  encargo, no se genera: la página se vuelve a pintar y lo avisa.
 - **E3-H1.T6 · Decir por qué no se puede generar.** Un aviso dice a la vez todo lo que falta
   en el encargo y todo dato no válido que haya en pantalla.
 - **E3-H1.T7 · El encargo con «PDF generado», en solo lectura.** Su página muestra todos los
