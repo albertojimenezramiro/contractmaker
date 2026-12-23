@@ -469,6 +469,39 @@ def test_hours_written_just_before_generating_come_in_the_contract(
     assert [each.name for each in output_dir.iterdir()] == ["20260031 - Interiorismos García.pdf"]
 
 
+def test_a_click_on_generate_is_not_lost_when_the_datum_being_written_takes_the_notice_off(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-22, RNF-9, ADR-0021: in a tall window, where the page does not fill it, the notice going would move the button
+    up before it is released. With the project written and not left, one click generates the contract."""
+    job = Job(JOB_NUMBER, "Interiorismos García", "", start_date=date.today() + timedelta(days=30))
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    interior = next(each for each in catalog.deliverable_types if each.short_name == INTERIOR)
+    job.set_hours(job.add_deliverable(interior), "140-110", Decimal(8))
+    job.add_required_document(catalog.required_document_types[0])
+    page = new_page()
+    page.set_viewport_size({"width": 3840, "height": 2160})
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    button = page.get_by_role("button", name="Generar contrato")
+    button.click()
+    expect(page.get_by_text("Falta el proyecto.")).to_be_visible()
+    page.get_by_label("Proyecto").fill("Reforma para baño estrecho")
+    box = button.bounding_box()
+    assert box is not None
+    # All of the page in sight: otherwise the browser would scroll, and the button would not move.
+    assert page.evaluate("document.documentElement.scrollHeight <= window.innerHeight")
+
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    # As long as a hand holds the button: the server has time to answer to the leaving of the field.
+    page.wait_for_timeout(120)
+    page.mouse.up()
+
+    expect(page.get_by_text("PDF generado: 20260031 - Interiorismos García.pdf")).to_be_visible()
+    assert _stored(data_dir).status is JobStatus.PDF_GENERATED
+
+
 def test_a_double_click_on_generate_does_not_generate_the_page_drawn_again(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path, output_dir: Path
 ) -> None:

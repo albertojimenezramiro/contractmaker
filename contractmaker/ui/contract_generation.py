@@ -13,7 +13,7 @@ from contractmaker.domain.contract import (
 )
 from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import NOT_THE_SECOND_CLICK, Notice
+from contractmaker.ui.base import KEEP_THE_FOCUS, NOT_THE_SECOND_CLICK, Notice
 from contractmaker.ui.estimate import deliverable_name
 from contractmaker.ui.job_saver import JobSaver
 
@@ -79,7 +79,9 @@ class ContractGeneration(ui.column):
         with self:
             self._notice_area = ui.element()
             # A double click would reach the button of the page drawn again, without the job having been read.
-            ui.button(GENERATE).on("click", lambda: self.generate(), js_handler=NOT_THE_SECOND_CLICK)
+            button = ui.button(GENERATE)
+            button.on("click", lambda: self.generate(), js_handler=NOT_THE_SECOND_CLICK)
+            button.on("mousedown", js_handler=KEEP_THE_FOCUS)
 
     def generate(self) -> None:
         """What the button does."""

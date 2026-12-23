@@ -19,7 +19,7 @@ from contractmaker.domain.job import (
     UnknownDeliverableError,
     UnknownWorkOrderError,
 )
-from contractmaker.ui.base import AMOUNT_CLASSES, NOT_THE_SECOND_CLICK, Amount, EmptyState, HoursField
+from contractmaker.ui.base import AMOUNT_CLASSES, KEEP_THE_FOCUS, NOT_THE_SECOND_CLICK, Amount, EmptyState, HoursField
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.page_fields import Correction
 
@@ -31,9 +31,6 @@ NUMERIC_COLUMNS = COLUMNS[2:]
 # text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
 _GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
 _ROW_IN_THE_GRID = "contents"
-# Pressing "Quitar" does not take the focus from the field being written. Its error, shown on leaving it, would move the
-# rows below before the button is released: the click would be lost, and a second one would remove the row above.
-_KEEP_THE_FOCUS = "(e) => e.preventDefault()"
 
 
 def deliverable_name(job: Job, deliverable: Deliverable) -> str:
@@ -95,7 +92,7 @@ class EstimateLineRow(ui.element):
             self._amount = Amount(line.amount())
             button = ui.button("Quitar").props("flat")
             button.on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
-            button.on("mousedown", js_handler=_KEEP_THE_FOCUS)
+            button.on("mousedown", js_handler=KEEP_THE_FOCUS)
 
     def bring_up_to_date(self, line: EstimateLine) -> None:
         """Show the hours and the amount of that line, which another tab may have changed, unless the field has been

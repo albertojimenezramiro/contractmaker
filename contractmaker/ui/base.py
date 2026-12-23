@@ -27,6 +27,11 @@ NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 # With Ctrl, Shift or Command the browser is left to open the link its own way.
 _NAVIGATE_FROM_THE_SERVER = "(e) => { if (!e.ctrlKey && !e.shiftKey && !e.metaKey) { e.preventDefault(); emit(); } }"
 
+# The mousedown handler of a button that does not take the focus from the field being written. Leaving it shows an error
+# or takes a notice off, which moves the button before it is released: the click would be lost, and in a list of rows a
+# second one would act on the row above. Whatever the button does has to count what is written and not left.
+KEEP_THE_FOCUS = "(e) => e.preventDefault()"
+
 STATUS_LABELS = {JobStatus.DRAFT: "en preparación", JobStatus.PDF_GENERATED: "PDF generado"}
 STATUS_COLORS = {JobStatus.DRAFT: "primary", JobStatus.PDF_GENERATED: "positive"}
 _COLORS_BY_LABEL = ", ".join(f"'{STATUS_LABELS[status]}': '{color}'" for status, color in STATUS_COLORS.items())
