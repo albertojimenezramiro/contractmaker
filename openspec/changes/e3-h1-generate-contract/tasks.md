@@ -170,6 +170,30 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   PDF de madrugada, hora de España, lleva esa fecha y es del usuario del equipo; después, quitar la
   nota «Comprobación técnica que viene de I0» del README de E3. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-1 a CA-12 y CA-19, abriendo los PDF.
+  - Comprobado el 23/12/2026, con 1031 tests en `./tests.sh`, 19 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T5`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: revisión adversarial, PASS WITH GAPS, con un Major. Está corregido (5.4; `1043d05`), y
+      también los dos Minor (`32814d3`).
+    - P-4: cada tarea con código tiene su commit (5.1 `2211650`, 5.2 `65d9e81`, 5.3 `da53cf6` y
+      `9e1a3f6`, 5.4 `1043d05`).
+    - P-5: en el diff, solo emails e IBAN de ejemplo; ninguna firma. P-6: sin términos nuevos del
+      dominio.
+    - N-FUN-1: cierra CA-1 a CA-12 y CA-19, cada uno con su scenario y su test en
+      `tests/ui/test_contract_generation.py`.
+    - N-FUN-2: recorridos por el agente con Chromium automatizado (Playwright), no a mano con Chrome,
+      contra `./start.sh` a 1366 × 768 y con directorios temporales, abriendo los PDF. Sin errores de
+      consola. También el caso de las dos ventanas.
+    - C-UI-1: textos en castellano, con importes y fechas en su formato. C-UI-2:
+      `ContractGeneration` se prueba con la fixture `user`. C-UI-3: sin desplazamiento horizontal, en
+      `tests/browser` y en el recorrido. C-UI-4: `tests/ui/test_theme.py` pasa. C-UI-5:
+      docstring, catálogo y guía de interfaz al día. C-UI-6: lista revisada sobre los tres estados
+      de `ContractGeneration`.
+    - Condición propia: generados a las 02:27 de España (01:27 UTC), los PDF llevan el 23/12/2026 y
+      son del usuario y del grupo del equipo (1000:1000). A esa hora la fecha UTC es la misma; que
+      manda la de España lo prueba CA-6 con el reloj fijado. La nota de I0 está quitada del README de
+      E3 (`29c5b02`).
 
 ## 6. E3-H1.T6 · Decir por qué no se puede generar
 
