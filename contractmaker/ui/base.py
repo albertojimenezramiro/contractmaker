@@ -81,7 +81,7 @@ class DateField(ui.element):
     `on_commit` is called when what the field has is to be taken: on leaving it and on choosing a day in the calendar.
     A read only one only shows its date: it has no calendar and `on_commit` is never called (RF-40).
 
-    States (in the state catalog): "vacía", "con fecha", "no válida".
+    States (in the state catalog): "vacía", "con fecha", "no válida", "solo lectura".
     """
 
     def __init__(self, label: str, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
@@ -127,7 +127,7 @@ class HoursField(ui.element):
     `on_commit` is called when what the field has is to be taken: on leaving it. A read only one only shows its hours:
     `on_commit` is never called (RF-40).
 
-    States (in the state catalog): "vacías", "con horas", "no válidas".
+    States (in the state catalog): "vacías", "con horas", "no válidas", "solo lectura".
     """
 
     def __init__(self, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:

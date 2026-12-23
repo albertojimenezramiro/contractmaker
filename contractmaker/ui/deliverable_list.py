@@ -27,7 +27,7 @@ class DeliverableList(ui.column):
 
     Those of a locked job only show their data: the note is read only and there is no "Quitar" (RF-40).
 
-    States (in the state catalog): "sin entregables", "con entregables".
+    States (in the state catalog): "sin entregables", "con entregables", "solo lectura".
     """
 
     def __init__(self, job: Job, saver: JobSaver, categories: tuple[Category, ...]) -> None:

@@ -45,7 +45,7 @@ class JobPage(ui.column):
 
     A job with a PDF is shown in read only, with a notice of the day it was generated (RF-40).
 
-    States (in the state catalog): "con datos", "sin datos", "encargo que no existe".
+    States (in the state catalog): "con datos", "sin datos", "encargo que no existe", "con PDF generado".
     """
 
     def __init__(self, open_jobs: OpenJobs, catalog: Catalog, number: str) -> None:

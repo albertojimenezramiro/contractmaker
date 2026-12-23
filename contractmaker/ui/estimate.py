@@ -259,7 +259,7 @@ class DeliverableEstimate(ui.element):
 
     That of a locked job only shows its work orders: its rows are read only and it has no picker (RF-40).
 
-    States (in the state catalog): "con horas", "sin horas", "sin órdenes".
+    States (in the state catalog): "con horas", "sin horas", "sin órdenes", "solo lectura".
     """
 
     def __init__(

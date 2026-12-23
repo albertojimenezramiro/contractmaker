@@ -22,7 +22,7 @@ class RequiredDocumentList(ui.column):
 
     Those of a locked job only show what it asks for: neither the keyboard nor the pointer reaches them (RF-40).
 
-    States (in the state catalog): "sin documentación", "con documentación", "documento que ya no está en el catálogo".
+    States (in the state catalog): "sin documentación", "con documentación", "documento que ya no está en el catálogo", "solo lectura".
     """
 
     def __init__(self, job: Job, document_types: tuple[RequiredDocumentType, ...], saver: JobSaver) -> None:

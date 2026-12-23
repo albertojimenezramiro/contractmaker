@@ -40,7 +40,7 @@ class JobDataForm(ui.column):
 
     Those of a locked job are read only (RF-40).
 
-    States (in the state catalog): "con datos", "vacío", "fecha no válida".
+    States (in the state catalog): "con datos", "vacío", "fecha no válida", "solo lectura".
     """
 
     def __init__(self, job: Job, saver: JobSaver) -> None:
