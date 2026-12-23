@@ -380,18 +380,42 @@ async def test_a_pdf_that_cannot_be_saved_is_told_and_can_be_tried_again(
 async def test_a_job_that_cannot_be_saved_is_told_and_is_not_locked(
     user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RF-23, RF-40, RNF-10: CA-12, when the data directory cannot be written."""
+    """RF-23, RF-40, RNF-10: CA-12, when the data directory cannot be written the job stays "en preparación" and can be
+    edited; once it can, generating again works."""
+    save = SqliteJobRepository.save
+    writable = False
 
-    def refuse(self: SqliteJobRepository, job: Job) -> None:
-        raise JobNotSavedError
+    def save_if_writable(self: SqliteJobRepository, job: Job) -> None:
+        if not writable:
+            raise JobNotSavedError
+        save(self, job)
 
-    monkeypatch.setattr(SqliteJobRepository, "save", refuse)
+    monkeypatch.setattr(SqliteJobRepository, "save", save_if_writable)
     await _generate(user, data_dir, reference_job())
 
     assert _notices(user) == [JOB_NOT_SAVED]
     await user.should_see("en preparación")
-    await user.should_see(kind=ui.button, content="Generar contrato")
     assert _stored(data_dir).status is JobStatus.DRAFT
+
+    writable = True
+    _write(user, "Cliente", "Otro cliente")
+    assert _stored(data_dir).client_name == "Otro cliente"
+    _press_generate(user)
+
+    await user.should_see("PDF generado: 20260031 - Otro cliente.pdf")
+    assert _stored(data_dir).status is JobStatus.PDF_GENERATED
+
+
+async def test_each_attempt_leaves_only_its_own_notice(user: User, data_dir: Path, output_dir: Path) -> None:
+    """RF-22, RF-23, RNF-10: a second failed attempt, for another reason, replaces the notice of the first."""
+    output_dir.rmdir()
+    await _generate(user, data_dir, reference_job())
+    assert _notices(user) == [PDF_NOT_SAVED]
+
+    _write(user, "Cliente", "")
+    _press_generate(user)
+
+    assert _notices(user) == [NOT_READY]
 
 
 async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_dir: Path, composed: _Composed) -> None:
