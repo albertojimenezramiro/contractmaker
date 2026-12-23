@@ -482,6 +482,27 @@ async def test_a_change_that_cannot_be_saved_is_still_told_when_the_page_is_draw
     assert _stored(data_dir).project_name == "Otra reforma"
 
 
+async def test_a_window_with_a_change_not_saved_says_nothing_of_it_once_the_job_has_its_pdf(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-40, RNF-7: the change went with the job when its contract was generated in another window, so there is nothing
+    left to save, although the data directory fails again when the window is drawn as the job has been left."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    allow = _refuse_saves(monkeypatch)
+    _write(user, "Proyecto", "Otra reforma")
+    allow(True)
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await other.open("/encargo/20260031")
+    _press_generate(other)
+    allow(False)
+
+    _press_generate(user)
+
+    assert _notices(user) == [GENERATED_ON]
+
+
 async def test_each_attempt_leaves_only_its_own_notice(user: User, data_dir: Path, output_dir: Path) -> None:
     """RF-22, RF-23, RNF-10: a second failed attempt, for another reason, replaces the notice of the first."""
     output_dir.rmdir()
