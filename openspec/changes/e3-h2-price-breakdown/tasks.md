@@ -23,7 +23,7 @@ el backlog) se trae con un merge, nunca con un rebase de esta rama una vez subid
   su control a 12 pt; con un nombre corto propio tan largo que la tabla no quepa junto a su título,
   la tabla pasa entera a la página siguiente; los tests de maquetación de E3-H1, con las líneas del
   presupuesto. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Con E3-H1.T5 traído con un merge, tests en `tests/ui` que generan el contrato desde la página
+- [x] 1.3 Con E3-H1.T5 traído con un merge, tests en `tests/ui` que generan el contrato desde la página
   (RF-28, RF-33): CA-1 a CA-6, comparando las filas de la tabla del contrato que se ha generado; en
   CA-5, con la herramienta reiniciada sobre los mismos datos. Se verifica con `./tests.sh` en verde.
 - [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3, C-CON-1, C-CON-2,
