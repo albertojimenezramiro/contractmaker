@@ -2840,6 +2840,86 @@ async def test_a_job_with_a_pdf_shows_its_data_in_read_only_fields(user: User, d
     await user.should_not_see(kind=ui.menu)
 
 
+def _reference_line(code: str, hours: str, amount: str) -> list[str]:
+    """A work order as the page shows it: the 140-110 is charged at 7 €/h and the others at 22 €/h."""
+    rate = "7,00 €/h" if code == "140-110" else "22,00 €/h"
+    return [code, f"Orden {code}", hours, rate, f"{amount} €"]
+
+
+# What the reference job shows, written by hand: 159,40 €, 117,60 € and 93,40 € in its three deliverables.
+REFERENCE_ESTIMATES = [
+    [
+        _reference_line("130-100", "0,1", "2,20"),
+        _reference_line("130-102", "0,2", "4,40"),
+        _reference_line("140-100", "1", "22,00"),
+        _reference_line("140-102", "0,3", "6,60"),
+        _reference_line("140-103", "0,3", "6,60"),
+        _reference_line("140-104", "0,2", "4,40"),
+        _reference_line("140-105", "0,5", "11,00"),
+        _reference_line("140-108", "0,7", "15,40"),
+        _reference_line("140-109", "0,2", "4,40"),
+        _reference_line("140-110", "8", "56,00"),
+        _reference_line("140-111", "0,5", "11,00"),
+        _reference_line("150-102", "0,7", "15,40"),
+    ],
+    [
+        _reference_line("140-100", "0,5", "11,00"),
+        _reference_line("140-102", "0,3", "6,60"),
+        _reference_line("140-103", "0,2", "4,40"),
+        _reference_line("140-104", "0,5", "11,00"),
+        _reference_line("140-105", "0,4", "8,80"),
+        _reference_line("140-108", "0,2", "4,40"),
+        _reference_line("140-109", "0,2", "4,40"),
+        _reference_line("140-110", "8", "56,00"),
+        _reference_line("140-111", "0,5", "11,00"),
+    ],
+    [
+        _reference_line("140-100", "0,2", "4,40"),
+        _reference_line("140-102", "0,3", "6,60"),
+        _reference_line("140-103", "0,2", "4,40"),
+        _reference_line("140-104", "0,2", "4,40"),
+        _reference_line("140-108", "0,1", "2,20"),
+        _reference_line("140-109", "0,2", "4,40"),
+        _reference_line("140-110", "8", "56,00"),
+        _reference_line("140-111", "0,5", "11,00"),
+    ],
+]
+
+
+def _reference_hours() -> list[str]:
+    return [row[2] for rows in REFERENCE_ESTIMATES for row in rows]
+
+
+async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RF-35, RF-40: CA-17, each work order with its code, description, hours, rate and amount, and the
+    totals and deadlines of the job."""
+    await _open_locked(user, data_dir)
+
+    assert _shown_estimates(user) == REFERENCE_ESTIMATES
+    [amounts] = user.find(JobAmounts).elements
+    assert _texts(amounts)[1:] == [
+        "Subtotal",
+        "370,40 €",
+        "IVA (21 %)",
+        "77,78 €",
+        "Total",
+        "448,18 €",
+        "Anticipo (50 %)",
+        "224,09 €",
+        "Último pago",
+        "224,09 €",
+    ]
+    [deadlines] = user.find(JobDeadlines).elements
+    assert _texts(deadlines)[1:] == [
+        "Total de horas",
+        "33,2 horas",
+        "Plazo de realización",
+        "5 días laborables",
+        "Plazo de cambios",
+        "10 días laborables",
+    ]
+
+
 async def test_a_job_with_a_pdf_has_no_buttons_and_no_lists_to_choose_from(user: User, data_dir: Path) -> None:
     """RF-40: its deliverables and work orders are shown with their amounts, without anything to add or remove."""
     await _open_locked(user, data_dir)
@@ -3074,6 +3154,7 @@ async def _assert_left_as_generated(
     assert _everything_of(data_dir) == job
     assert _pdfs_of(output_dir) == pdfs
     assert all(_is_read_only(field) for field in _inputs(window))
+    assert [row[2] for rows in _shown_estimates(window) for row in rows] == _reference_hours()
     # What it shows is what a page opened now shows: the data with which the contract went out.
     shown = _shown(window)
     await window.open("/encargo/20260031")
