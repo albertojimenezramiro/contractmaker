@@ -24,50 +24,6 @@ qué falta. (recorrido: genero el contrato en PDF, firmado y listo para enviar)
   contrato y decir en castellano qué pasa con `firma.png` (RF-30, RNF-10). Viene de AR-6
   de la revisión adversarial de I0-T2.
 
-## Pendiente de E1-H2
-
-- La fecha del último PDF solo existe en el dominio: E1-H2 no la guarda, porque hasta E3
-  ningún encargo tiene PDF. Al generar el PDF, el encargo debe quedarse con esa fecha, y
-  el repositorio, guardarla y recuperarla con su migración (C-DAT-1). Si no se guarda, la
-  lista la mostraría mientras la herramienta siga abierta, porque usa el encargo que
-  tiene cargado, y volvería a «sin generar» al reiniciarla: hay que comprobar la fecha
-  con un repositorio nuevo sobre la misma base de datos. Al guardarla, comprobar en la
-  lista que una fecha real se ve como «dd/mm/aaaa» (RF-5), que E1-H2 no pudo probar.
-
-## Pendiente de E1-H3
-
-- La página del encargo deja editar el cliente y el proyecto aunque el encargo tenga «PDF
-  generado»: el cambio se pierde sin avisar. Hoy no puede pasar, porque ningún encargo
-  llega a ese estado. Desde que se genere el primer PDF, los campos de la página tienen
-  que ir en solo lectura (guía de interfaz, §5; RF-40). Viene de AR-1 de la revisión
-  adversarial de E1-H3.T2.
-
-## Pendiente de E1-H4
-
-- Con «PDF generado», los entregables no se pueden añadir, quitar ni anotar desde la
-  página. Hoy los botones y el campo de la nota seguirían ahí: el encargo rechaza el
-  cambio, pero la página no dice nada. No puede pasar, porque ningún encargo llega a ese
-  estado. Desde que se genere el primer PDF, la página no muestra los botones de añadir y
-  quitar, ni el desplegable de tipos, y la nota va en solo lectura (guía de interfaz, §5;
-  RF-40).
-
-## Pendiente de E1-H5
-
-- Con «PDF generado», la documentación no se puede añadir ni quitar desde la página. Hoy
-  las casillas seguirían activas: el encargo rechaza el cambio, pero la página no dice
-  nada, y la casilla quedaría distinta de lo que pide el encargo. No puede pasar, porque
-  ningún encargo llega a ese estado. Desde que se genere el primer PDF, las casillas van en
-  solo lectura (guía de interfaz, §5; RF-40).
-
-## Pendiente de E2-H1
-
-- Con «PDF generado», las horas de las órdenes no se pueden escribir desde la página. Hoy
-  los campos de horas seguirían activos: el encargo rechaza el cambio con `JobLockedError`,
-  que la fila no captura, y la página muestra lo que se escribió sin decir nada. No puede
-  pasar, porque ningún encargo llega a ese estado. Desde que se genere el primer PDF, los
-  campos de horas de todos los entregables van en solo lectura (guía de interfaz, §5;
-  RF-40). Viene de la revisión adversarial de E2-H1.T4.
-
 ## Historias
 
 En orden de entrega. El id no indica el orden.
