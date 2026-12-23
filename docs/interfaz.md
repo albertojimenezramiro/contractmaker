@@ -215,9 +215,10 @@ la interfaz lo llama.
   pendiente y cómo tomarlo. Si algo sigue pendiente porque no es válido, la acción no se
   hace y se dice en un aviso en pantalla junto a su botón. Si otra ventana ha cambiado el
   encargo desde que se pintó la página, la acción tampoco se hace: la página se vuelve a
-  pintar y se avisa. «Generar contrato» solo responde al primer clic de un doble clic. El botón de la acción no
-  quita el foco al campo que se está escribiendo (`KEEP_THE_FOCUS`): si al salir del campo se
-  quitara un aviso o saliera un error, el botón se movería y el clic se perdería.
+  pintar y se avisa. «Generar contrato» solo responde al primer clic de un doble clic. El
+  botón de la acción no quita el foco al campo que se está escribiendo (`KEEP_THE_FOCUS`): si
+  al salir del campo se quitara un aviso o saliera un error, el botón se movería y el clic se
+  perdería.
 - **Lo que impide una acción.** El aviso va en `negative` junto a su botón y dice a la vez todo
   lo que impide hacerla, con una frase por motivo: primero lo que falta y después «Corrige …»
   por cada dato no válido, en el orden de la página. Un dato no válido no se nombra además como

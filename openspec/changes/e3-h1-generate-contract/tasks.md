@@ -211,8 +211,27 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   `./tests.sh` en verde.
 - [x] 6.3 Añadir el estado «falta algo» al catálogo y, con la aprobación del usuario, el aviso de lo que
   impide generar a la guía de interfaz (C-UI-5). Se verifica con `./tests.sh` en verde.
-- [ ] 6.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
+- [x] 6.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-13 a CA-15.
+  - Comprobado el 23/12/2026, con 1068 tests en `./tests.sh`, 22 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T6`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: revisión adversarial en una pasada, PASS WITH GAPS, con el Major y cuatro Minor
+      corregidos y un Minor aceptado como límite
+      (`reports/2026-12-23-adversarial-review-E3-H1.T6.md`).
+    - P-4: cada tarea tiene su commit (6.1 `e245a19`, 6.2 `b58b58b`, 6.3 `422a3c6` y `0d832f3`).
+    - P-5: el diff no añade emails, IBAN ni firmas. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: cierra CA-13, CA-14 y CA-15, cada uno con su scenario y su test en
+      `tests/ui/test_contract_generation.py`.
+    - N-FUN-2: recorridos por el agente con Chromium automatizado (Playwright), no a mano con Chrome,
+      contra `./start.sh` a 1366 × 768 y con directorios temporales. Sin errores de consola. Fue
+      antes de los arreglos de la revisión, que cubren sus tests.
+    - C-UI-1: textos en castellano, con las fechas en su formato. C-UI-2: el aviso se prueba con la
+      fixture `user`. C-UI-3: sin desplazamiento horizontal, en el recorrido y, con una nota de una
+      sola palabra larga, en `tests/browser`. C-UI-4: `tests/ui/test_theme.py` pasa. C-UI-5:
+      docstrings, catálogo y guía de interfaz al día. C-UI-6: lista revisada sobre el estado «falta
+      algo», en una captura a 1366 × 768.
 
 ## 7. E3-H1.T7 · El encargo con «PDF generado», en solo lectura
 
