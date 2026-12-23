@@ -149,7 +149,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   que hacen al salir de ellos. Tests en `tests/ui/test_page_fields.py` y `test_job_page.py` (RNF-7,
   RF-22): solo se toman los campos con algo pendiente; un dato no válido sigue pendiente; una fila
   borrada deja de contar. Se verifica con `./tests.sh` en verde.
-- [ ] 5.2 Añadir `ContractGeneration` a la página, con el botón, la notificación y los avisos de que
+- [x] 5.2 Añadir `ContractGeneration` a la página, con el botón, la notificación y los avisos de que
   no se ha podido guardar, y volver a pintar la página al generar (decisiones 8 y 9). Un encargo
   incompleto o con un dato no válido da un aviso sin detalle. Tests en
   `tests/ui/test_contract_generation.py` (RF-22 a RF-26, RF-29, RF-33, RF-34, RF-36, RNF-10): CA-1 a
