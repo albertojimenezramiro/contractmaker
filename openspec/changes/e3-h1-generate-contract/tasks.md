@@ -156,7 +156,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   CA-12 y CA-19 desde la página, sin campos para la fecha, la validez ni el texto, y sin forma de
   enviarlo; el fallo de cada directorio deja el encargo editable, y se puede volver a intentar; unas
   horas escritas sin salir del campo salen en el contrato. Se verifica con `./tests.sh` en verde.
-- [ ] 5.3 Añadir los estados al catálogo y, con la aprobación del usuario, el componente y el patrón de
+- [x] 5.3 Añadir los estados al catálogo y, con la aprobación del usuario, el componente y el patrón de
   tomar lo pendiente a la guía de interfaz (C-UI-5). Tests en `tests/browser` (RF-22, RNF-7, RNF-9,
   ADR-0021): escribir horas y pulsar «Generar contrato» sin salir del campo, con el ratón y con el
   teclado; la página no se desplaza en horizontal. Se verifica con `./tests.sh` y

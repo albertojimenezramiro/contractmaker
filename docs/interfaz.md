@@ -145,6 +145,7 @@ con su texto.
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
+| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, no se ha podido guardar |
 
 ### Botones
 
@@ -207,6 +208,12 @@ la interfaz lo llama.
 - **Etiquetas.** Cada campo lleva como etiqueta el término del glosario. No se usa un
   texto de ejemplo dentro del campo en su lugar. Solo hay ayuda debajo cuando el formato
   no es obvio.
+- **Acciones de toda la página.** Una acción que usa todo el encargo, como generar el
+  contrato, toma antes lo escrito en los campos de los que aún no se ha salido, porque
+  el navegador puede enviar el clic antes que la salida del campo. Cada campo que guarda
+  al salir se apunta en `JobSaver.fields` (`PageFields`) con cómo saber si tiene algo
+  pendiente y cómo tomarlo. Si algo sigue pendiente porque no es válido, la acción no se
+  hace y se dice en un aviso en pantalla junto a su botón.
 
 ### Avisos
 
