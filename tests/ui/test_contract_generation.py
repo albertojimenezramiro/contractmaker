@@ -590,6 +590,20 @@ async def test_a_window_left_behind_keeps_a_value_that_is_not_valid_to_be_correc
     assert _pdfs(output_dir) == []
 
 
+async def test_drawing_again_a_window_left_behind_does_not_leave_the_other_one_behind(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22: with nothing left to save, showing the job again changes nothing, and the window that was up to date
+    generates it at once."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _write(other, "Cliente", "Otro cliente")
+    _press_generate(user)
+
+    _press_generate(other)
+
+    assert _pdfs(output_dir) == ["20260031 - Otro cliente.pdf"]
+
+
 async def test_a_job_generated_in_another_window_is_not_generated_again(
     user: User, create_user: Callable[[], User], data_dir: Path, composed: _Composed
 ) -> None:
