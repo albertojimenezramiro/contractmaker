@@ -508,6 +508,27 @@ async def test_what_is_written_in_a_window_left_behind_is_taken_before_showing_t
     assert _pdfs(output_dir) == []
 
 
+async def test_a_window_left_behind_keeps_a_value_that_is_not_valid_to_be_corrected(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22: the window is not drawn again over what is written; once it is corrected, the change is told."""
+    other = await _open_in_two_windows(user, create_user, data_dir)
+    _write(other, "Cliente", "Otro cliente")
+    _fields(user, "Fecha de comienzo")[0].value = "31/02/2027"
+
+    _press_generate(user)
+
+    assert _notices(user) == [NOT_READY]
+    assert _fields(user, "Fecha de comienzo")[0].value == "31/02/2027"
+    assert _pdfs(output_dir) == []
+
+    _write(user, "Fecha de comienzo", "08/02/2027")
+    _press_generate(user)
+
+    assert _notices(user) == [CHANGED_ELSEWHERE]
+    assert _pdfs(output_dir) == []
+
+
 async def test_a_job_generated_in_another_window_is_not_generated_again(
     user: User, create_user: Callable[[], User], data_dir: Path, composed: _Composed
 ) -> None:

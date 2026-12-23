@@ -33,7 +33,8 @@ class ContractGeneration(ui.column):
 
     What has been written in a field and not left counts too: it is taken before generating, and if it is not valid the
     contract is not generated. `on_generated` is called once it is, to show the job as it has been left. Nor is it
-    generated from a page left behind by another one: `on_behind` is called instead, to draw it again.
+    generated from a page left behind by another one: `on_behind` is called instead, to draw it again, unless
+    something written in it is not valid, which would be lost.
 
     States (in the state catalog): "lista para generar", "no se ha podido guardar", "cambiado en otra ventana".
     """
@@ -62,12 +63,13 @@ class ContractGeneration(ui.column):
         self._notice_area.clear()
         # A locked job takes nothing more.
         all_taken = self._job.is_locked or self._saver.fields.take_pending()
+        if not all_taken:
+            self._show_failure(NOT_READY)
+            return
+        # Only now: drawing the page again would lose what is written and could not be taken.
         if self._saver.is_behind:
             # Last: it takes this component off the page.
             self._on_behind()
-            return
-        if not all_taken:
-            self._show_failure(NOT_READY)
             return
         try:
             file_name = self._open_jobs.generate_contract(self._job)
