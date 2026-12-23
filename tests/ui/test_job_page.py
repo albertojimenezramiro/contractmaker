@@ -1,5 +1,6 @@
 """The page of a job: its data, the changes made to them and the way back to the list."""
 
+import asyncio
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -2952,3 +2953,147 @@ async def test_the_list_keeps_the_job_generated_after_closing_the_tool(user: Use
     repository.close()
 
     assert (job.status, job.last_pdf_date) == (JobStatus.PDF_GENERATED, contract_date(datetime.now(UTC)))
+
+
+def _everything_of(data_dir: Path) -> tuple[object, ...]:
+    """Everything of the job 20260031 that a page can change, as it is on disk."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return (
+        job.client_name,
+        job.project_name,
+        job.start_date,
+        [
+            (each.short_name, each.note, [(line.work_order.code, line.hours) for line in each.estimate_lines])
+            for each in job.deliverables
+        ],
+        [each.description for each in job.required_documents],
+        job.status,
+        job.last_pdf,
+    )
+
+
+def _write_and_leave(window: User, field: ui.input, text: str) -> None:
+    field.value = text
+    UserInteraction(window, {field}, None).trigger("blur")
+
+
+def _first_field(window: User, label: str) -> ui.input:
+    """The first field with that label."""
+    return min((each for each in window.find(ui.input).elements if each.props["label"] == label), key=lambda f: f.id)
+
+
+def _press_first(window: User, text: str, *, of_work_order: bool) -> None:
+    """Press the first button with that text, among those of the rows of the work orders or among the others."""
+    [page] = window.find(JobPage).elements
+    in_rows = {each for row in page.descendants() if isinstance(row, EstimateLineRow) for each in row.descendants()}
+    buttons = [
+        each
+        for each in page.descendants()
+        if isinstance(each, ui.button) and each.text == text and (each in in_rows) == of_work_order
+    ]
+    UserInteraction(window, {min(buttons, key=lambda each: each.id)}, None).click()
+
+
+def _add_a_deliverable(window: User) -> None:
+    [picker] = window.find(DeliverablePicker).elements
+    picker.choose(INTERIOR)
+    window.find(kind=ui.button, content="Añadir entregable").click()
+
+
+def _add_a_work_order(window: User) -> None:
+    [page] = window.find(JobPage).elements
+    pickers = [each for each in page.descendants() if isinstance(each, WorkOrderPicker)]
+    picker = min(pickers, key=lambda each: each.id)
+    [shown] = [each for each in picker.descendants() if isinstance(each, ui.select)]
+    taken = {line.work_order.code for line in reference_job().deliverables[0].estimate_lines}
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    code = next(order.code for each in categories for order in each.work_orders if order.code not in taken)
+    assert code in shown.options
+    picker.choose(code)
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    UserInteraction(window, {button}, None).click()
+
+
+def _toggle_document(window: User, *, checked: bool) -> None:
+    boxes = sorted(window.find(ui.checkbox).elements, key=lambda each: each.id)
+    UserInteraction(window, {next(box for box in boxes if box.value is checked)}, None).click()
+
+
+async def _remove_a_deliverable(window: User) -> None:
+    _press_first(window, "Quitar", of_work_order=False)
+    await window.should_see("Cancelar")
+    _answer(window, "Quitar")
+
+
+CHANGES: dict[str, Callable[[User], object]] = {
+    "client": lambda window: _write_and_leave(window, _first_field(window, "Cliente"), "Otro"),
+    "project": lambda window: _write_and_leave(window, _first_field(window, "Proyecto"), "Otro"),
+    "start date": lambda window: _write_and_leave(window, _first_field(window, "Fecha de comienzo"), "01/03/2030"),
+    "note": lambda window: _write_and_leave(window, _first_field(window, "Nota"), "Otra"),
+    "hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "99"),
+    "add a deliverable": _add_a_deliverable,
+    "remove a deliverable": _remove_a_deliverable,
+    "add a work order": _add_a_work_order,
+    "remove a work order": lambda window: _press_first(window, "Quitar", of_work_order=True),
+    "check a document": lambda window: _toggle_document(window, checked=False),
+    "uncheck a document": lambda window: _toggle_document(window, checked=True),
+    "generate": lambda window: window.find(kind=ui.button, content="Generar contrato").click(),
+}
+
+
+async def _generate_with_two_windows(user: User, create_user: Callable[[], User], data_dir: Path) -> User:
+    """The reference job in two windows, drawn before generating its contract in `user`. The other one is returned."""
+    _store(data_dir, reference_job())
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    return other
+
+
+def _pdfs_of(output_dir: Path) -> dict[str, bytes]:
+    return {each.name: each.read_bytes() for each in output_dir.iterdir()}
+
+
+async def _assert_left_as_generated(
+    window: User, data_dir: Path, output_dir: Path, job: tuple[object, ...], pdfs: dict[str, bytes]
+) -> None:
+    await window.should_see(f"PDF generado el {format_date(contract_date(datetime.now(UTC)))}.")
+    assert _everything_of(data_dir) == job
+    assert _pdfs_of(output_dir) == pdfs
+    assert all(_is_read_only(field) for field in _inputs(window))
+
+
+@pytest.mark.parametrize("change", CHANGES)
+async def test_another_window_cannot_change_a_job_with_a_pdf(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path, change: str
+) -> None:
+    """RF-40, RNF-7: CA-18, a window drawn before generating changes neither the job nor its PDF, says that it has the
+    PDF generated and shows the job as it went out."""
+    other = await _generate_with_two_windows(user, create_user, data_dir)
+    user.find(kind=ui.button, content="Generar contrato").click()
+    job, pdfs = _everything_of(data_dir), _pdfs_of(output_dir)
+    assert pdfs
+
+    done = CHANGES[change](other)
+    if asyncio.iscoroutine(done):
+        await done
+
+    await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)
+
+
+async def test_a_removal_confirmed_after_generating_in_another_window_removes_nothing(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-40, RF-11: CA-18, the question was open before the contract was generated."""
+    other = await _generate_with_two_windows(user, create_user, data_dir)
+    _press_first(other, "Quitar", of_work_order=False)
+    await other.should_see("Cancelar")
+    user.find(kind=ui.button, content="Generar contrato").click()
+    job, pdfs = _everything_of(data_dir), _pdfs_of(output_dir)
+
+    _answer(other, "Quitar")
+
+    await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)

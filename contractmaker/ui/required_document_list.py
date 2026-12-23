@@ -54,15 +54,16 @@ class RequiredDocumentList(ui.column):
     def _toggle(self, description: str, checked: bool) -> None:
         if self._updating:
             return
-        # Already done in another tab, it is saved all the same: if that tab could not, this one has to say so too.
-        if checked:
-            with suppress(DuplicateRequiredDocumentError):
-                self._job.add_required_document(self._types[description])
-        else:
-            with suppress(UnknownRequiredDocumentError):
-                self._job.remove_required_document(description)
-        self._update_boxes()
-        self._saver.save()
+        with self._saver.unless_locked():
+            # Already done in another tab, it is saved all the same: if that tab could not, this one has to say so too.
+            if checked:
+                with suppress(DuplicateRequiredDocumentError):
+                    self._job.add_required_document(self._types[description])
+            else:
+                with suppress(UnknownRequiredDocumentError):
+                    self._job.remove_required_document(description)
+            self._update_boxes()
+            self._saver.save()
 
     def _update_boxes(self) -> None:
         """Make the checkboxes those of the job, which may also have been changed in another tab."""

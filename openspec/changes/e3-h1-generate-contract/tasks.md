@@ -243,7 +243,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   `tests/ui/test_job_page.py` (RF-5, RF-40): CA-17, recorriendo todos los elementos de la página que
   admiten un cambio; al generar, la misma página pasa a solo lectura; CA-16, generando y leyendo la
   lista con una herramienta nueva sobre los mismos datos. Se verifica con `./tests.sh` en verde.
-- [ ] 7.3 Añadir `JobSaver.unless_locked` y usarlo en todos los manejadores que cambian el encargo
+- [x] 7.3 Añadir `JobSaver.unless_locked` y usarlo en todos los manejadores que cambian el encargo
   (decisión 9). Tests en `tests/ui/test_job_page.py`, con dos ventanas pintadas antes de generar
   (RF-40, RNF-7): CA-18 con cada tipo de cambio (cliente, proyecto, fecha, nota, horas, añadir y quitar
   un entregable, también al confirmar, añadir y quitar una orden, marcar y desmarcar un documento) y

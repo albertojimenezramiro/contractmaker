@@ -75,7 +75,7 @@ class JobPage(ui.column):
         """Draw the job, and return what generates its contract, if it is offered."""
         PageHeader(f"Encargo {job.contract_number}", back=True)
         # A direct child of the page, so that its notice stays in sight when the page scrolls.
-        saver = JobSaver(self._open_jobs, job)
+        saver = JobSaver(self._open_jobs, job, on_locked=lambda: self._redraw(job))
         if job.last_pdf is not None and job.is_locked:
             # In sight when the page scrolls, like the notice of the saver.
             with ui.element().classes("sticky top-0 z-10"):

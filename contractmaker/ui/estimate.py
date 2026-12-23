@@ -143,16 +143,17 @@ class EstimateLineRow(ui.element):
         return False
 
     def _leave(self) -> None:
-        try:
-            self._take(self._hours.text)
-        except InvalidHoursError as error:
-            self._hours.show_error(str(error))
-            self._saver.retry()
-        except InvalidQuantityError:
-            # What gets here is only too big: the text has already the form of hours, without sign, and not too many
-            # decimals.
-            self._hours.show_error(HOURS_TOO_BIG)
-            self._saver.retry()
+        with self._saver.unless_locked():
+            try:
+                self._take(self._hours.text)
+            except InvalidHoursError as error:
+                self._hours.show_error(str(error))
+                self._saver.retry()
+            except InvalidQuantityError:
+                # What gets here is only too big: the text has already the form of hours, without sign, and not too
+                # many decimals.
+                self._hours.show_error(HOURS_TOO_BIG)
+                self._saver.retry()
 
     def _take(self, text: str) -> None:
         """Take the hours written to the job and save it, if they are not those the field had. Raises InvalidHoursError
@@ -348,34 +349,36 @@ class DeliverableEstimate(ui.element):
 
     def _add_work_order(self, work_order: WorkOrder) -> None:
         """Add that work order to the deliverable and save it. If it cannot be saved, it is shown all the same."""
-        try:
-            self._job.add_work_order(self._deliverable, work_order)
-        except UnknownDeliverableError:
-            # Removed in another tab: saved all the same, in case that tab could not.
+        with self._saver.unless_locked():
+            try:
+                self._job.add_work_order(self._deliverable, work_order)
+            except UnknownDeliverableError:
+                # Removed in another tab: saved all the same, in case that tab could not.
+                self._on_job_changed()
+                self._saver.save()
+                return
+            except DuplicateWorkOrderError:
+                # Added in another tab: the page is brought up to date, and saved all the same, in case that tab could not.
+                pass
+            # It refreshes this grid and those of the other deliverables, where the work order may have moved.
             self._on_job_changed()
             self._saver.save()
-            return
-        except DuplicateWorkOrderError:
-            # Added in another tab: the page is brought up to date, and saved all the same, in case that tab could not.
-            pass
-        # It refreshes this grid and those of the other deliverables, where the work order may have moved.
-        self._on_job_changed()
-        self._saver.save()
 
     def _remove_work_order(self, code: str) -> None:
         """Remove that work order from the deliverable and save it. If it cannot be saved, it is not shown all the same."""
-        try:
-            self._job.remove_work_order(self._deliverable, code)
-        except UnknownDeliverableError:
-            # Removed in another tab: saved all the same, in case that tab could not.
-            self._on_job_changed()
+        with self._saver.unless_locked():
+            try:
+                self._job.remove_work_order(self._deliverable, code)
+            except UnknownDeliverableError:
+                # Removed in another tab: saved all the same, in case that tab could not.
+                self._on_job_changed()
+                self._saver.save()
+                return
+            except UnknownWorkOrderError:
+                # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
+                pass
+            self.refresh()
             self._saver.save()
-            return
-        except UnknownWorkOrderError:
-            # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
-            pass
-        self.refresh()
-        self._saver.save()
 
     def _change_hours(self, code: str, hours: Decimal) -> EstimateLine | None:
         try:

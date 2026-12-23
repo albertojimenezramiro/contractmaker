@@ -47,9 +47,10 @@ class DeliverableList(ui.column):
 
     def add(self, deliverable_type: DeliverableType) -> None:
         """Add a deliverable of that type to the job and save it. If it cannot be saved, it is shown all the same."""
-        self._job.add_deliverable(deliverable_type)
-        self._update_rows()
-        self._saver.save()
+        with self._saver.unless_locked():
+            self._job.add_deliverable(deliverable_type)
+            self._update_rows()
+            self._saver.save()
 
     def _ask_to_remove(self, deliverable: Deliverable) -> Coroutine[None, None, None] | None:
         """What the button does. One without hours goes at once: the removal is not left for later. One with hours asks
@@ -72,11 +73,13 @@ class DeliverableList(ui.column):
 
     def _remove(self, deliverable: Deliverable) -> None:
         """Remove that deliverable from the job and save it. If it cannot be saved, it is not shown all the same."""
-        # Already removed in another tab, it is saved all the same: if that tab could not, this one has to say so too.
-        with suppress(UnknownDeliverableError):
-            self._job.remove_deliverable(deliverable)
-        self._update_rows()
-        self._saver.save()
+        with self._saver.unless_locked():
+            # Already removed in another tab, it is saved all the same: if that tab could not, this one has to say so
+            # too.
+            with suppress(UnknownDeliverableError):
+                self._job.remove_deliverable(deliverable)
+            self._update_rows()
+            self._saver.save()
 
     def _set_note(self, deliverable: Deliverable, note: str) -> None:
         try:

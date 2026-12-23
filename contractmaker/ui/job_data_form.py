@@ -77,17 +77,18 @@ class JobDataForm(ui.column):
 
     def _commit_start_date(self) -> None:
         """Give the job the date written, if it is one and it has been changed here, and save it."""
-        try:
-            start_date = parse_date(self._start_date.text)
-        except InvalidDateError as error:
-            # Neither the job nor the known text change: the job keeps the date it had.
-            self._start_date.show_error(str(error))
-            self._saver.retry()
-            return
-        self._start_date.hide_error()
-        if self._start_date.text == self._known_start_date:
-            self._saver.retry()
-            return
-        self._job.set_start_date(start_date)
-        self._start_date.text = self._known_start_date = _written(self._job.start_date)
-        self._saver.save()
+        with self._saver.unless_locked():
+            try:
+                start_date = parse_date(self._start_date.text)
+            except InvalidDateError as error:
+                # Neither the job nor the known text change: the job keeps the date it had.
+                self._start_date.show_error(str(error))
+                self._saver.retry()
+                return
+            self._start_date.hide_error()
+            if self._start_date.text == self._known_start_date:
+                self._saver.retry()
+                return
+            self._job.set_start_date(start_date)
+            self._start_date.text = self._known_start_date = _written(self._job.start_date)
+            self._saver.save()
