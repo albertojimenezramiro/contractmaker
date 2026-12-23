@@ -490,6 +490,8 @@ async def test_a_job_generated_in_another_window_is_not_generated_again(
     """RF-40: the window left behind is drawn again, without the button, and no second contract is composed."""
     other = await _open_in_two_windows(user, create_user, data_dir)
     _press_generate(other)
+    # Written and not left: a locked job cannot take it.
+    _fields(user, "Proyecto")[0].value = "Otra reforma"
 
     _press_generate(user)
 
