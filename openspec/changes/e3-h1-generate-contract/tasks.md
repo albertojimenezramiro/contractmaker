@@ -239,7 +239,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
   datos, los entregables con sus órdenes y la documentación (decisión 9). Tests en `tests/ui` (RF-7,
   RF-40): cada componente bloqueado muestra sus datos, sin botones ni desplegables; salir de un campo
   no guarda. Se verifica con `./tests.sh` en verde.
-- [ ] 7.2 Añadir a `JobPage` el aviso «PDF generado el dd/mm/aaaa.». Tests en
+- [x] 7.2 Añadir a `JobPage` el aviso «PDF generado el dd/mm/aaaa.». Tests en
   `tests/ui/test_job_page.py` (RF-5, RF-40): CA-17, recorriendo todos los elementos de la página que
   admiten un cambio; al generar, la misma página pasa a solo lectura; CA-16, generando y leyendo la
   lista con una herramienta nueva sobre los mismos datos. Se verifica con `./tests.sh` en verde.

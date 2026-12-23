@@ -1,20 +1,22 @@
 """The page of a job: its data, the changes made to them and the way back to the list."""
 
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from nicegui import ui
+from nicegui.elements.mixins.value_element import ValueElement
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
 from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.calculation import contract_date
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import format_rate
-from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
+from contractmaker.domain.formats import format_date, format_rate
+from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
@@ -39,6 +41,7 @@ from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
+GENERATED_ON = "PDF generado el 01/02/2027."
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
 EXTERIOR = "Perspectiva peatonal exterior"
@@ -2880,4 +2883,72 @@ async def test_leaving_a_field_of_a_job_with_a_pdf_saves_nothing(
         UserInteraction(user, {field}, None).trigger("blur")
 
     assert saved == []
+    await user.should_not_see(CHANGE_NOT_SAVED)
+
+
+async def test_a_job_with_a_pdf_says_the_day_it_was_generated(user: User, data_dir: Path) -> None:
+    """RF-5, RF-40, RNF-10: CA-17, a warning notice says "PDF generado el 01/02/2027." and stays in sight when the page
+    scrolls."""
+    await _open_locked(user, data_dir)
+
+    [notice] = user.find(Notice).elements
+    assert [each.text for each in notice.descendants() if isinstance(each, ui.label)] == [GENERATED_ON]
+    assert "bg-warning" in notice.classes
+    holder = notice.parent_slot.parent
+    assert "sticky" in holder.classes
+    assert isinstance(holder.parent_slot.parent, JobPage)
+
+
+async def test_a_job_without_a_pdf_has_no_such_notice(user: User, data_dir: Path) -> None:
+    """RF-40: a job that can be changed says nothing about a PDF."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+
     await user.should_not_see(Notice)
+
+
+async def test_a_job_with_a_pdf_offers_no_element_that_changes_it(user: User, data_dir: Path) -> None:
+    """RF-40: CA-17, of all the elements of the page, none that takes a value or an action can be used."""
+    await _open_locked(user, data_dir)
+
+    [page] = user.find(JobPage).elements
+    elements = list(page.descendants())
+    assert [each for each in elements if isinstance(each, ui.button)] == []
+    values = [each for each in elements if isinstance(each, ValueElement)]
+    assert values
+    for element in values:
+        if isinstance(element, ui.input):
+            assert _is_read_only(element), element.props.get("label")
+        else:
+            assert isinstance(element, ui.checkbox), element
+            assert READ_ONLY_CLASS in element.classes
+            assert element.props["tabindex"] == -1
+
+
+async def test_the_page_of_a_job_just_generated_says_so_and_cannot_change_it(user: User, data_dir: Path) -> None:
+    """RF-5, RF-40: CA-17, the same page passes to read only, with the day of the PDF, without being loaded again."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    [page] = user.find(JobPage).elements
+
+    user.find(kind=ui.button, content="Generar contrato").click()
+
+    today = format_date(contract_date(datetime.now(UTC)))
+    await user.should_see(f"PDF generado el {today}.")
+    assert list(user.find(JobPage).elements) == [page]
+    assert [each for each in page.descendants() if isinstance(each, ui.button)] == []
+    assert all(_is_read_only(field) for field in _inputs(user))
+
+
+async def test_the_list_keeps_the_job_generated_after_closing_the_tool(user: User, data_dir: Path) -> None:
+    """RF-4, RF-5: CA-16, a new repository on the same data lists the job with "PDF generado" and the date."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    user.find(kind=ui.button, content="Generar contrato").click()
+    await user.should_see("PDF generado")
+
+    repository = SqliteJobRepository(data_dir)
+    [job] = repository.list_jobs()
+    repository.close()
+
+    assert (job.status, job.last_pdf_date) == (JobStatus.PDF_GENERATED, contract_date(datetime.now(UTC)))

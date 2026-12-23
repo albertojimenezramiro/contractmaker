@@ -32,6 +32,7 @@ from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, refere
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
+GENERATED_ON = "PDF generado el 01/02/2027."
 GENERATED = f"PDF generado: {FILE_NAME}"
 NOT_READY = "No se puede generar el contrato."
 PDF_NOT_SAVED = (
@@ -388,7 +389,7 @@ async def test_a_pdf_that_cannot_be_saved_is_told_and_can_be_tried_again(
     _press_generate(user)
 
     await user.should_see("PDF generado: 20260031 - Otro cliente.pdf")
-    assert _notices(user) == []
+    assert _notices(user) == [GENERATED_ON]
     assert _stored(data_dir).status is JobStatus.PDF_GENERATED
 
 
@@ -751,7 +752,7 @@ async def test_the_start_date_cannot_be_before_the_date_of_the_contract(
 
     assert _pdfs(output_dir) == ([FILE_NAME] if generated else [])
     before = f"{NOT_READY} La fecha de comienzo es anterior a la fecha del contrato."
-    assert _notices(user) == ([] if generated else [before])
+    assert _notices(user) == ([GENERATED_ON] if generated else [before])
 
 
 async def test_the_notice_shrinks_as_the_job_is_completed_and_goes(user: User, data_dir: Path) -> None:
