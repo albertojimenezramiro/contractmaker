@@ -47,7 +47,7 @@ def job_path(number: int | str) -> str:
 class Notice(ui.element):
     """A strip in the page that stays while its cause lasts, in the color of its tone and always with a text (RNF-2).
 
-    It is hidden and shown again with set_visibility().
+    It is hidden and shown again with set_visibility(), and its text changes with set_text() while it stays.
 
     States (in the state catalog): "negative", "warning", "positive", "texto largo".
     """
@@ -60,7 +60,10 @@ class Notice(ui.element):
         with self.add_slot("avatar"):
             ui.icon(_NOTICE_ICONS[tone])
         with self:
-            ui.label(text)
+            self._label = ui.label(text)
+
+    def set_text(self, text: str) -> None:
+        self._label.text = text
 
 
 class DateField(ui.element):

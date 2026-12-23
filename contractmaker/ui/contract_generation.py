@@ -5,10 +5,16 @@ from collections.abc import Callable
 
 from nicegui import ui
 
-from contractmaker.domain.contract import ContractNotReadyError, ContractNotSavedError
+from contractmaker.domain.contract import (
+    ContractNotReadyError,
+    ContractNotSavedError,
+    ContractObstacle,
+    ObstacleReason,
+)
 from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.ui.base import NOT_THE_SECOND_CLICK, Notice
+from contractmaker.ui.estimate import deliverable_name
 from contractmaker.ui.job_saver import JobSaver
 
 GENERATE = "Generar contrato"
@@ -23,6 +29,16 @@ JOB_NOT_SAVED = (
 )
 CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
 GENERATED = "PDF generado: {file_name}"
+# What the notice says of each thing the job lacks, but for the hours, which name their deliverable.
+_OBSTACLE_TEXTS = {
+    ObstacleReason.MISSING_CLIENT: "Falta el cliente.",
+    ObstacleReason.MISSING_PROJECT: "Falta el proyecto.",
+    ObstacleReason.MISSING_START_DATE: "Falta la fecha de comienzo.",
+    ObstacleReason.START_DATE_BEFORE_CONTRACT: "La fecha de comienzo es anterior a la fecha del contrato.",
+    ObstacleReason.MISSING_DELIVERABLES: "Faltan los entregables.",
+    ObstacleReason.MISSING_DOCUMENTS: "Falta la documentación requerida.",
+}
+_MISSING_HOURS = "Faltan las horas del {deliverable}."
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +46,9 @@ logger = logging.getLogger(__name__)
 class ContractGeneration(ui.column):
     """The button that generates the contract of a job, the only primary one of its page, and above it the notice of why
     the last attempt did not generate it, which stays until the next one.
+
+    The notice of a job that cannot be generated says at once everything it lacks. It follows the job as it is saved and
+    goes when nothing is missing.
 
     What has been written in a field and not left counts too: it is taken before generating, and if it is not valid the
     contract is not generated. `on_generated` is called once it is, to show the job as it has been left. Nor is it
@@ -53,6 +72,9 @@ class ContractGeneration(ui.column):
         self._saver = saver
         self._on_generated = on_generated
         self._on_behind = on_behind
+        # Only while the last attempt has left something to complete.
+        self._not_ready: Notice | None = None
+        saver.on_save(self._bring_up_to_date)
         self.classes("gap-2")
         with self:
             self._notice_area = ui.element()
@@ -62,10 +84,11 @@ class ContractGeneration(ui.column):
     def generate(self) -> None:
         """What the button does."""
         self._notice_area.clear()
+        self._not_ready = None
         # A locked job takes nothing more.
         all_taken = self._job.is_locked or self._saver.fields.take_pending()
         if not all_taken:
-            self._show_failure(NOT_READY)
+            self._show_not_ready(self._open_jobs.contract_obstacles(self._job))
             return
         # Only now: drawing the page again would lose what is written and could not be taken.
         if self._saver.is_behind:
@@ -74,8 +97,8 @@ class ContractGeneration(ui.column):
             return
         try:
             file_name = self._open_jobs.generate_contract(self._job)
-        except ContractNotReadyError:
-            self._show_failure(NOT_READY)
+        except ContractNotReadyError as error:
+            self._show_not_ready(error.obstacles)
         except ContractNotSavedError:
             # The technical detail, chained to the error, goes only to the log (ADR-0018).
             logger.warning("The PDF of the contract could not be saved", exc_info=True)
@@ -92,6 +115,29 @@ class ContractGeneration(ui.column):
         """Tell that the contract was not generated because another page had changed the job."""
         self._show_failure(CHANGED_ELSEWHERE)
 
-    def _show_failure(self, text: str) -> None:
+    def _show_failure(self, text: str) -> Notice:
         with self._notice_area:
-            Notice(text, "negative")
+            return Notice(text, "negative")
+
+    def _show_not_ready(self, obstacles: tuple[ContractObstacle, ...]) -> None:
+        self._not_ready = self._show_failure(self._not_ready_text(obstacles))
+
+    def _bring_up_to_date(self) -> None:
+        """Make the notice of what keeps the contract from being generated say what does now, and take it off if
+        nothing does."""
+        if self._not_ready is None:
+            return
+        obstacles = self._open_jobs.contract_obstacles(self._job)
+        if obstacles:
+            self._not_ready.set_text(self._not_ready_text(obstacles))
+        else:
+            self._notice_area.clear()
+            self._not_ready = None
+
+    def _not_ready_text(self, obstacles: tuple[ContractObstacle, ...]) -> str:
+        return " ".join([NOT_READY, *map(self._obstacle_text, obstacles)])
+
+    def _obstacle_text(self, obstacle: ContractObstacle) -> str:
+        if obstacle.deliverable is None:
+            return _OBSTACLE_TEXTS[obstacle.reason]
+        return _MISSING_HOURS.format(deliverable=deliverable_name(self._job, obstacle.deliverable))

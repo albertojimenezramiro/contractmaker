@@ -200,7 +200,7 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 6. E3-H1.T6 · Decir por qué no se puede generar
 
-- [ ] 6.1 Decir en el aviso todo lo que falta en el encargo, con `Notice.set_text`, y ponerlo al día al
+- [x] 6.1 Decir en el aviso todo lo que falta en el encargo, con `Notice.set_text`, y ponerlo al día al
   cambiarlo (decisión 8). Tests en `tests/ui/test_contract_generation.py` (RF-22): cada fila de CA-13,
   con el texto exacto; CA-14; dos entregables iguales sin nota se distinguen; el aviso no sale antes
   del primer intento, mengua al completar y desaparece. Se verifica con `./tests.sh` en verde.

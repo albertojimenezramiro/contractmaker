@@ -34,6 +34,12 @@ _ROW_IN_THE_GRID = "contents"
 _KEEP_THE_FOCUS = "(e) => e.preventDefault()"
 
 
+def deliverable_name(job: Job, deliverable: Deliverable) -> str:
+    """What tells a deliverable apart in a notice: its place in the list, its short name and its note, if it has one."""
+    name = f"entregable {job.deliverables.index(deliverable) + 1}, «{deliverable.short_name}»"
+    return f"{name} («{deliverable.note}»)" if deliverable.note else name
+
+
 class EstimateLineRow(ui.element):
     """A work order of a deliverable, with its code, description, hours, rate, amount and the button that removes it, in
     the grid of its DeliverableEstimate. Its hours are written in a field and saved on leaving it, like the note of a

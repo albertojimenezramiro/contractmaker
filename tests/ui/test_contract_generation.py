@@ -476,7 +476,7 @@ async def test_each_attempt_leaves_only_its_own_notice(user: User, data_dir: Pat
     _write(user, "Cliente", "")
     _press_generate(user)
 
-    assert _notices(user) == [NOT_READY]
+    assert _notices(user) == [f"{NOT_READY} Falta el cliente."]
 
 
 async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_dir: Path, composed: _Composed) -> None:
@@ -493,12 +493,12 @@ async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_
 
 
 @pytest.mark.parametrize(
-    ("label", "text"),
-    [("Cliente", ""), ("Fecha de comienzo", "31/02/2027"), ("Horas", "1,234")],
+    ("label", "text", "missing"),
+    [("Cliente", "", " Falta el cliente."), ("Fecha de comienzo", "31/02/2027", ""), ("Horas", "1,234", "")],
     ids=["incomplete", "invalid date", "invalid hours"],
 )
 async def test_an_incomplete_job_or_a_value_that_is_not_valid_is_not_generated(
-    user: User, data_dir: Path, output_dir: Path, label: str, text: str
+    user: User, data_dir: Path, output_dir: Path, label: str, text: str, missing: str
 ) -> None:
     """RF-22: the notice says that it cannot be generated, there is no PDF and the job stays "en preparación"."""
     _store(data_dir, reference_job())
@@ -509,7 +509,7 @@ async def test_an_incomplete_job_or_a_value_that_is_not_valid_is_not_generated(
 
     _press_generate(user)
 
-    assert _notices(user) == [NOT_READY]
+    assert _notices(user) == [NOT_READY + missing]
     assert _pdfs(output_dir) == []
     assert _stored(data_dir).status is JobStatus.DRAFT
 
@@ -618,3 +618,115 @@ async def test_a_job_generated_in_another_window_is_not_generated_again(
     await user.should_see("PDF generado")
     await user.should_not_see(kind=ui.button, content="Generar contrato")
     assert len(composed.contracts) == 1
+
+
+def _without_client(job: Job) -> None:
+    job.set_client_name("")
+
+
+def _without_project(job: Job) -> None:
+    job.set_project_name("")
+
+
+def _without_start_date(job: Job) -> None:
+    job.set_start_date(None)
+
+
+def _without_deliverables(job: Job) -> None:
+    for deliverable in job.deliverables:
+        job.remove_deliverable(deliverable)
+
+
+def _without_documents(job: Job) -> None:
+    for document in job.required_documents:
+        job.remove_required_document(document.description)
+
+
+def _without_the_hours_of_the_second_deliverable(job: Job) -> None:
+    second = job.deliverables[1]
+    job.set_deliverable_note(second, "Vista de zona de baño")
+    for line in second.estimate_lines:
+        job.set_hours(second, line.work_order.code, Decimal(0))
+
+
+def _without_project_and_documents(job: Job) -> None:
+    _without_project(job)
+    _without_documents(job)
+
+
+@pytest.mark.parametrize(
+    ("take_away", "missing"),
+    [
+        (_without_client, "Falta el cliente."),
+        (_without_project, "Falta el proyecto."),
+        (_without_start_date, "Falta la fecha de comienzo."),
+        (_without_deliverables, "Faltan los entregables."),
+        (_without_documents, "Falta la documentación requerida."),
+        (
+            _without_the_hours_of_the_second_deliverable,
+            "Faltan las horas del entregable 2, «Perspectiva baño 4K» («Vista de zona de baño»).",
+        ),
+        (_without_project_and_documents, "Falta el proyecto. Falta la documentación requerida."),
+    ],
+    ids=["client", "project", "start date", "deliverables", "documentation", "hours", "project and documentation"],
+)
+async def test_the_notice_says_everything_the_job_lacks(
+    user: User, data_dir: Path, output_dir: Path, take_away: Callable[[Job], None], missing: str
+) -> None:
+    """RF-22: CA-13, each row of its table, with no PDF and the job "en preparación"."""
+    job = reference_job()
+    take_away(job)
+
+    await _generate(user, data_dir, job)
+
+    assert _notices(user) == [f"{NOT_READY} {missing}"]
+    assert _pdfs(output_dir) == []
+    assert _stored(data_dir).status is JobStatus.DRAFT
+
+
+async def test_two_equal_deliverables_without_hours_are_told_apart(user: User, data_dir: Path) -> None:
+    """RF-22: two deliverables of the same type and without note are named by their place in the list."""
+
+    def add(job: Job) -> None:
+        for _ in range(2):
+            job.add_deliverable(_types()[INTERIOR])
+
+    await _generate(user, data_dir, _job_with(add))
+
+    assert _notices(user) == [
+        f"{NOT_READY} Faltan las horas del entregable 1, «{INTERIOR}». Faltan las horas del entregable 2, «{INTERIOR}»."
+    ]
+
+
+@pytest.mark.parametrize(("start", "generated"), [(date(2027, 1, 31), False), (date(2027, 2, 1), True)])
+async def test_the_start_date_cannot_be_before_the_date_of_the_contract(
+    user: User, data_dir: Path, output_dir: Path, start: date, generated: bool
+) -> None:
+    """RF-22: CA-14, the same day is valid."""
+    job = reference_job()
+    job.set_start_date(start)
+
+    await _generate(user, data_dir, job)
+
+    assert _pdfs(output_dir) == ([FILE_NAME] if generated else [])
+    before = f"{NOT_READY} La fecha de comienzo es anterior a la fecha del contrato."
+    assert _notices(user) == ([] if generated else [before])
+
+
+async def test_the_notice_shrinks_as_the_job_is_completed_and_goes(user: User, data_dir: Path) -> None:
+    """RF-22: it is not shown before the first attempt; then it follows the job and goes when nothing is missing."""
+    job = reference_job()
+    _without_project_and_documents(job)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    _write(user, "Cliente", "Otro cliente")
+    assert _notices(user) == []
+
+    _press_generate(user)
+    _write(user, "Proyecto", "Otra reforma")
+
+    assert _notices(user) == [f"{NOT_READY} Falta la documentación requerida."]
+
+    user.find(kind=ui.checkbox, content="Plano arquitectónico ortogonal de planta").click()
+
+    assert _notices(user) == []
