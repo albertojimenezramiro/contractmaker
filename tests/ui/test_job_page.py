@@ -3033,6 +3033,10 @@ CHANGES: dict[str, Callable[[User], object]] = {
     "start date": lambda window: _write_and_leave(window, _first_field(window, "Fecha de comienzo"), "01/03/2030"),
     "note": lambda window: _write_and_leave(window, _first_field(window, "Nota"), "Otra"),
     "hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "99"),
+    "invalid start date": lambda window: _write_and_leave(
+        window, _first_field(window, "Fecha de comienzo"), "31/02/2027"
+    ),
+    "invalid hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "1,234"),
     "add a deliverable": _add_a_deliverable,
     "remove a deliverable": _remove_a_deliverable,
     "add a work order": _add_a_work_order,

@@ -84,14 +84,18 @@ class JobSaver(ui.element):
 
     @contextmanager
     def unless_locked(self) -> Iterator[None]:
-        """Make a change to the job. If it is locked, what is left of the change is not done and `on_locked` is called."""
+        """Make a change to the job. If it is locked, `on_locked` is called: whether the job refuses what is left of the
+        change, which is not done, or nothing gets to it because what was written is not valid."""
         try:
             yield
         except JobLockedError:
             if self._on_locked is None:
                 raise
-            # Last thing the handler does: it takes its component off the page.
-            self._on_locked()
+        else:
+            if self._on_locked is None or not self._job.is_locked:
+                return
+        # Last thing the handler does: it takes its component off the page.
+        self._on_locked()
 
     def retry(self) -> None:
         """Save if the last attempt failed. For leaving a field unchanged."""
