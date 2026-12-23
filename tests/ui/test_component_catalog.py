@@ -91,3 +91,11 @@ async def test_the_open_state_of_the_confirm_dialog_shows_its_question_and_its_t
     # The simulated user also sees the text of a dialog that is closed: it has to be open.
     [dialog] = user.find(ConfirmDialog).elements
     assert dialog._dialog.value
+
+
+async def test_the_not_saved_state_of_the_contract_generation_shows_its_notice(user: User) -> None:
+    """ADR-0017, C-UI-5: "no se ha podido guardar" shows the notice of a PDF that could not be saved."""
+    await user.open("/contractgeneration/no-se-ha-podido-guardar")
+
+    await user.should_see("El contrato no se ha generado, porque no se ha podido guardar el PDF.")
+    await user.should_see(kind=ui.button, content="Generar contrato")

@@ -2,16 +2,18 @@
 
 import re
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Deliverable, Job
+from contractmaker.domain.job import Deliverable, Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.reference_jobs import reference_job
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 INTERIOR = "Perspectiva peatonal interior"
@@ -420,3 +422,64 @@ def test_the_amounts_of_the_job_are_beside_their_labels_and_below_the_documentat
     assert abs(label_box["y"] - amount_box["y"]) < 4, "the total is not on the line of its label"
     assert amount_box["x"] > label_box["x"] + label_box["width"], "the total is not to the right of its label"
     assert title_box["y"] > last_document["y"] + last_document["height"], "the amounts are not below the documentation"
+
+
+def _job_ready_to_generate() -> Job:
+    """The reference job, with a start date that the clock of the application has not passed."""
+    job = reference_job()
+    job.set_start_date(date.today() + timedelta(days=30))
+    return job
+
+
+@pytest.mark.parametrize("pressed_with", ["mouse", "keyboard"])
+def test_hours_written_just_before_generating_come_in_the_contract(
+    start_app: Callable[..., str],
+    new_page: Callable[..., Page],
+    data_dir: Path,
+    output_dir: Path,
+    pressed_with: str,
+) -> None:
+    """RF-22, RNF-7, ADR-0021: with 9 written in a field of hours, "Generar contrato" is pressed: with the mouse, without
+    leaving the field, so that the browser sends the click before the leaving; with the keyboard, going to the button
+    with Tab. The job is generated with the 9 hours."""
+    page = new_page()
+    page.goto(start_app(_job_ready_to_generate()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    button = page.get_by_role("button", name="Generar contrato")
+    # In sight before writing, so that nothing moves under the pointer.
+    button.scroll_into_view_if_needed()
+    field = page.get_by_label("Horas").last
+    field.fill("9")
+
+    if pressed_with == "mouse":
+        button.click()
+    else:
+        for _ in range(40):
+            page.keyboard.press("Tab")
+            if button.evaluate("(element) => element === document.activeElement"):
+                break
+        expect(button).to_be_focused()
+        page.keyboard.press("Enter")
+
+    expect(page.get_by_text("PDF generado: 20260031 - Interiorismos García.pdf")).to_be_visible()
+    expect(button).to_have_count(0)
+    stored = _stored(data_dir)
+    assert stored.status is JobStatus.PDF_GENERATED
+    assert stored.deliverables[-1].estimate_lines[-1].hours == Decimal(9)
+    assert [each.name for each in output_dir.iterdir()] == ["20260031 - Interiorismos García.pdf"]
+
+
+def test_the_notice_of_a_contract_that_cannot_be_saved_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page], output_dir: Path
+) -> None:
+    """RF-23, RNF-9, C-UI-3: with the long notice over the button, there is no horizontal scroll at 1366 x 768."""
+    page = new_page()
+    page.goto(start_app(_job_ready_to_generate()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    output_dir.rmdir()
+
+    page.get_by_role("button", name="Generar contrato").click()
+
+    expect(page.get_by_text("no se ha podido guardar el PDF")).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"

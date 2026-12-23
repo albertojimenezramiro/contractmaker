@@ -32,6 +32,8 @@ class ContractGeneration(ui.column):
 
     What has been written in a field and not left counts too: it is taken before generating, and if it is not valid the
     contract is not generated. `on_generated` is called once it is, to show the job as it has been left.
+
+    States (in the state catalog): "lista para generar", "no se ha podido guardar".
     """
 
     def __init__(self, open_jobs: OpenJobs, job: Job, saver: JobSaver, on_generated: Callable[[], None]) -> None:
@@ -43,9 +45,10 @@ class ContractGeneration(ui.column):
         self.classes("gap-2")
         with self:
             self._notice_area = ui.element()
-            ui.button(GENERATE, on_click=self._generate)
+            ui.button(GENERATE, on_click=self.generate)
 
-    def _generate(self) -> None:
+    def generate(self) -> None:
+        """What the button does."""
         self._notice_area.clear()
         if not self._saver.fields.take_pending():
             self._show_failure(NOT_READY)

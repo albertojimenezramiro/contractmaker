@@ -30,6 +30,7 @@ from contractmaker.ui.base import (
     PageHeader,
     StatusBadge,
 )
+from contractmaker.ui.contract_generation import ContractGeneration
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate, WorkOrderPicker
@@ -52,7 +53,8 @@ LONG_CLIENT_NAME = (
 
 
 def _open_jobs_on(repository: InMemoryJobRepository) -> OpenJobs:
-    """No state of the catalog generates a contract yet: an empty PDF and a directory that does not exist do."""
+    """No state of the catalog leaves a contract: it composes an empty PDF for a directory that does not exist, which is
+    also how the state of a contract that cannot be saved is reached."""
     return OpenJobs(repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")))
 
 
@@ -191,6 +193,29 @@ def _job_with_the_amounts_of_the_contract_20240024() -> Job:
     lines = [EstimateLine(creative, Decimal("9.2")), EstimateLine(rendering, Decimal(24))]
     deliverable = Deliverable(INTERIOR.short_name, INTERIOR.description, estimate_lines=lines)
     return Job(ContractNumber(2026, 25), deliverables=[deliverable])
+
+
+def _complete_job() -> Job:
+    """A job with everything its contract needs."""
+    job = _job_with_the_amounts_of_the_contract_20240024()
+    job.set_client_name("Interiorismos García")
+    job.set_project_name("Reforma para baño estrecho")
+    job.set_start_date(date(2027, 2, 5))
+    job.add_required_document(DOCUMENT_TYPES[0])
+    return job
+
+
+def _contract_generation() -> ContractGeneration:
+    job = _complete_job()
+    open_jobs = _open_jobs(job)
+    # Nothing is generated in the catalog, so there is nothing to draw again.
+    return ContractGeneration(open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None)
+
+
+def _contract_generation_not_saved() -> None:
+    generation = _contract_generation()
+    # What the button does; the catalog has no one to press it.
+    generation.generate()
 
 
 def _job_data_form(job: Job) -> JobDataForm:
@@ -373,6 +398,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "sin documentación": lambda: _required_document_list(),
         "con documentación": lambda: _required_document_list(*_job_with_data().required_documents),
         "documento que ya no está en el catálogo": lambda: _required_document_list(REMOVED_DOCUMENT),
+    },
+    "ContractGeneration": {
+        "lista para generar": _contract_generation,
+        "no se ha podido guardar": _contract_generation_not_saved,
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,
