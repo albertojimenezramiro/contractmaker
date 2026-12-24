@@ -1397,3 +1397,15 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   revisar E2-H1.T1. RF-21 lo dice en su enunciado, con un ejemplo en su aceptación y el
   motivo al día. RF-39 y el glosario añaden que el lugar de una orden también se pone al día
   al añadirla a un entregable. El código, las specs y los criterios de E2 no cambian.
+
+## Hallazgos al sacar las historias de E4 24/12/2026
+
+### H-72 — RF-27 pide no mencionar el plazo de cambios, y el texto fijo lo nombra en dos sitios
+
+- **Qué ocurre:** en un encargo urgente se quita el párrafo del plazo de cambios, pero en
+  las condiciones particulares siguen el título «Tiempo del servicio y de cambios» y la
+  cláusula del objeto, que cita «tiempo del servicio y cambios». Una implementación podría
+  cambiar esos textos y otra dejarlos.
+- **Evidencia:** RF-27, «no menciona el plazo de cambios en las condiciones particulares».
+- **Decisión (24/12/2026):** solo se quita el párrafo; el título y la cita son texto fijo y
+  no cambian. Falta aclararlo en RF-27.
