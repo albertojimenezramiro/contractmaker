@@ -106,6 +106,17 @@ def _create_work_orders_and_estimate_lines(connection: sqlite3.Connection) -> No
     connection.execute("CREATE INDEX estimate_lines_work_order ON estimate_lines (contract_number, code)")
 
 
+def _add_last_pdf(connection: sqlite3.Connection) -> None:
+    """The day of the last PDF of a job, as ISO text (ADR-0019), and the name of its file; both NULL without a PDF, as
+    in every job before it. One never goes without the other."""
+    connection.execute("ALTER TABLE jobs ADD COLUMN last_pdf_date TEXT")
+    # The check is on the second column, the only place where ALTER TABLE can add one that looks at both.
+    connection.execute(
+        "ALTER TABLE jobs ADD COLUMN last_pdf_file_name TEXT "
+        "CHECK ((last_pdf_date IS NULL) = (last_pdf_file_name IS NULL))"
+    )
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
 MIGRATIONS: tuple[Migration, ...] = (
     _create_jobs,
@@ -113,6 +124,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _create_deliverables,
     _create_required_documents,
     _create_work_orders_and_estimate_lines,
+    _add_last_pdf,
 )
 
 

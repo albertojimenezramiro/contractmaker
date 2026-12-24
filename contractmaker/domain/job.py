@@ -10,8 +10,17 @@ from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, 
 from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
+from contractmaker.domain.calculation import valid_until as valid_until_of
 from contractmaker.domain.calculation import vat as vat_of
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import (
+    Contract,
+    ContractDeliverable,
+    ContractNotReadyError,
+    ContractObstacle,
+    GeneratedPdf,
+    ObstacleReason,
+)
 from contractmaker.domain.contract_number import ContractNumber
 
 # The note goes in each line of the budget of the contract, which has to fit in a page (RF-10).
@@ -203,20 +212,23 @@ class Job:
         project_name: str = "",
         status: JobStatus = JobStatus.DRAFT,
         start_date: date | None = None,
-        last_pdf_date: date | None = None,
+        last_pdf: GeneratedPdf | None = None,
         deliverables: Iterable[Deliverable] = (),
         required_documents: Iterable[RequiredDocument] = (),
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
         the same position in the catalog. Raises DuplicateRequiredDocumentError, and ValueError if two of its deliverables
-        have the same work order with another description, rate or place in the catalog."""
+        have the same work order with another description, rate or place in the catalog, or if its status is "PDF
+        generado" and it has no last PDF."""
+        if status is JobStatus.PDF_GENERATED and last_pdf is None:
+            raise ValueError(f"the job {contract_number} has its PDF generated without its PDF")
         self._contract_number = contract_number
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
         self._start_date = start_date
         self._status = status
-        self._last_pdf_date = last_pdf_date
+        self._last_pdf = last_pdf
         self._deliverables = list(deliverables)
         self._pinned_work_orders()
         # In the order in which they were added, which breaks the ties between equal positions.
@@ -245,9 +257,19 @@ class Job:
         return self._status
 
     @property
+    def is_locked(self) -> bool:
+        """Whether it has a generated PDF, so that it cannot be changed (RF-40)."""
+        return self._status is JobStatus.PDF_GENERATED
+
+    @property
+    def last_pdf(self) -> GeneratedPdf | None:
+        """The last PDF of the job, or None."""
+        return self._last_pdf
+
+    @property
     def last_pdf_date(self) -> date | None:
-        """Day the last PDF of the job was generated, or None. The repositories do not keep it until PDFs exist."""
-        return self._last_pdf_date
+        """Day the last PDF of the job was generated, or None."""
+        return None if self._last_pdf is None else self._last_pdf.day
 
     @property
     def deliverables(self) -> tuple[Deliverable, ...]:
@@ -297,6 +319,52 @@ class Job:
         """What is left of its total after the deposit, exact: the two payments always add up to the total (RF-17)."""
         total = self.total()
         return sum_amounts((total, -deposit_of(total)))
+
+    def contract_obstacles(self, contract_date: date) -> tuple[ContractObstacle, ...]:
+        """Everything that keeps its contract of that date from being generated, in the order of the page: client,
+        project, start date, deliverables or their hours, and documentation. Empty if it can be generated (RF-22)."""
+        obstacles = []
+        if not self._client_name:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_CLIENT))
+        if not self._project_name:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_PROJECT))
+        if self._start_date is None:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_START_DATE))
+        elif self._start_date < contract_date:
+            obstacles.append(ContractObstacle(ObstacleReason.START_DATE_BEFORE_CONTRACT))
+        if not self._deliverables:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_DELIVERABLES))
+        obstacles.extend(
+            ContractObstacle(ObstacleReason.MISSING_HOURS, deliverable)
+            for deliverable in self._deliverables
+            if not deliverable.has_hours
+        )
+        if not self._required_documents:
+            obstacles.append(ContractObstacle(ObstacleReason.MISSING_DOCUMENTS))
+        return tuple(obstacles)
+
+    def contract(self, contract_date: date) -> Contract:
+        """What its contract of that date says. Raises JobLockedError if it already has its PDF, and
+        ContractNotReadyError if anything keeps it from being generated."""
+        self._check_unlocked()
+        obstacles = self.contract_obstacles(contract_date)
+        if obstacles:
+            raise ContractNotReadyError(obstacles)
+        return Contract(
+            number=self._contract_number,
+            client_name=self._client_name,
+            project_name=self._project_name,
+            contract_date=contract_date,
+            valid_until=valid_until_of(contract_date),
+            start_date=self._start_date,
+            total=self.total(),
+            deposit=self.deposit(),
+            final_payment=self.final_payment(),
+            turnaround_days=self.turnaround_days(),
+            revision_days=self.revision_days(),
+            deliverables=tuple(ContractDeliverable(each.description, each.note) for each in self._deliverables),
+            required_documents=tuple(each.description for each in self.required_documents),
+        )
 
     def set_client_name(self, client_name: str) -> None:
         self._check_unlocked()
@@ -406,9 +474,17 @@ class Job:
             raise UnknownRequiredDocumentError(description)
         self._required_documents.remove(document)
 
-    def mark_pdf_generated(self) -> None:
-        """Lock the job: it stays as it went out in the PDF (RF-40)."""
+    def mark_pdf_generated(self, pdf: GeneratedPdf) -> None:
+        """Lock the job: it stays as it went out in that PDF (RF-40). Raises JobLockedError if it is already locked."""
+        self._check_unlocked()
         self._status = JobStatus.PDF_GENERATED
+        self._last_pdf = pdf
+
+    def undo_pdf_generated(self, previous: GeneratedPdf | None) -> None:
+        """Take back mark_pdf_generated, with the last PDF the job had before it. Only for OpenJobs, when the locked job
+        cannot be saved."""
+        self._status = JobStatus.DRAFT
+        self._last_pdf = previous
 
     def reopen(self) -> None:
         """Put the job back "en preparación" so that it can be changed."""
@@ -440,11 +516,8 @@ class Job:
                 each._replace_work_order(work_order)
 
     def _check_unlocked(self) -> None:
-        if self._status is JobStatus.PDF_GENERATED:
-            raise JobLockedError(
-                f"El encargo {self._contract_number} tiene el PDF generado: "
-                "vuelve a ponerlo en preparación para cambiarlo."
-            )
+        if self.is_locked:
+            raise JobLockedError(f"El encargo {self._contract_number} tiene el PDF generado y no se puede cambiar.")
 
     def _check_contains(self, deliverable: Deliverable) -> None:
         if deliverable not in self._deliverables:

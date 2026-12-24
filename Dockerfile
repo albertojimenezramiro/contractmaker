@@ -8,6 +8,12 @@ ENV HOME=/tmp \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 WORKDIR /app
+# The libraries that WeasyPrint needs to compose the PDF of a contract, and the fonts it is written with, the same on
+# every computer (ADR-0023).
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY main.py .
@@ -20,6 +26,8 @@ COPY requirements-test.txt .
 RUN pip install --no-cache-dir -r requirements-test.txt
 COPY pyproject.toml start.sh components.sh docker-build.sh ./
 COPY tests/ tests/
+# The current contract template: a test compares the text of the contract with it, word for word.
+COPY ["docs/flujo actual/plantillas/Contrato renderización arquitectónica.odt", "docs/flujo actual/plantillas/"]
 # The state catalog is a development tool: only in this stage, never in production (ADR-0017).
 COPY dev/ dev/
 

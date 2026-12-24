@@ -1,20 +1,23 @@
 """The page of a job: its data, the changes made to them and the way back to the list."""
 
+import asyncio
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from nicegui import ui
+from nicegui.elements.mixins.value_element import ValueElement
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
 from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.calculation import contract_date
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import format_rate
-from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError
+from contractmaker.domain.formats import format_date, format_rate
+from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
@@ -31,12 +34,15 @@ from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.page_fields import PageFields
 from contractmaker.ui.required_document_list import RequiredDocumentList
-from tests.reference_jobs import job_20240024
+from contractmaker.ui.theme import READ_ONLY_CLASS
+from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
+GENERATED_ON = "PDF generado el 01/02/2027."
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
 EXTERIOR = "Perspectiva peatonal exterior"
@@ -249,7 +255,7 @@ async def test_the_way_back_of_a_job_goes_to_the_list(user: User, data_dir: Path
 async def test_the_page_of_a_job_with_a_pdf_says_so(user: User, data_dir: Path) -> None:
     """RF-7, RNF-10: the status shown is that of the job."""
     generated = Job(ContractNumber(2026, 31))
-    generated.mark_pdf_generated()
+    generated.mark_pdf_generated(SOME_PDF)
     _store(data_dir, generated)
 
     await user.open("/encargo/20260031")
@@ -2741,3 +2747,448 @@ async def test_the_deadlines_of_a_large_job_are_brought_up_to_date(user: User, d
     _write_hours(user, 9, "140-100", "10")
 
     assert _deadlines(user) == ["188,5 horas", "24 días laborables", "48 días laborables"]
+
+
+def _page_fields_of(user: User) -> PageFields:
+    """The register of the fields of the job page, which its JobSaver keeps. Looked up from the page, as a JobSaver
+    with nothing to say is hidden and find() does not see it."""
+    [page] = user.find(JobPage).elements
+    [saver] = [each for each in page.descendants() if isinstance(each, JobSaver)]
+    return saver.fields
+
+
+async def test_what_is_written_in_any_field_is_taken_without_leaving_it(user: User, data_dir: Path) -> None:
+    """RF-22, RNF-7: the client, the project, the start date, a note and some hours, written and not left, are all taken
+    to the job and saved."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    for label, text in zip(FIELDS, ("Interiorismos García", "Reforma", "05/02/2027"), strict=True):
+        _field(user, label).value = text
+    _note_fields(user)[0].value = BATHROOM
+    _hours_fields(user, 0)["140-110"].value = "8"
+
+    assert _page_fields_of(user).take_pending()
+
+    assert _stored(data_dir) == ("Interiorismos García", "Reforma", date(2027, 2, 5))
+    assert _stored_deliverables(data_dir) == [(INTERIOR, BATHROOM)]
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
+
+
+@pytest.mark.parametrize(("field", "text"), [("date", "31/02/2027"), ("hours", "1,234")])
+async def test_what_is_not_valid_stays_pending_and_shows_its_error(
+    user: User, data_dir: Path, field: str, text: str
+) -> None:
+    """RF-22, RF-43, RF-14: a date that does not exist or hours that are not valid are not taken, and their field says
+    what is wrong, as on leaving it."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    written = _field(user, "Fecha de comienzo") if field == "date" else _hours_fields(user, 0)["140-110"]
+    written.value = text
+
+    assert not _page_fields_of(user).take_pending()
+
+    assert written.error is not None
+    assert _stored(data_dir)[2] is None
+
+
+async def test_the_fields_of_a_removed_row_no_longer_count(user: User, data_dir: Path) -> None:
+    """RF-22: hours that are not valid stop counting when their work order is removed, and so does the note of a removed
+    deliverable."""
+    _store(data_dir, _job_with_deliverables(1))
+    await user.open("/encargo/20260031")
+    _hours_fields(user, 0)["140-110"].value = "1,234"
+    _note_fields(user)[0].value = BATHROOM
+
+    _remove(user, 0)
+
+    assert _page_fields_of(user).take_pending()
+
+
+def _locked_job() -> Job:
+    """The reference job of E3-H1 with its PDF generated, and a note in its second deliverable."""
+    job = reference_job()
+    job.set_deliverable_note(job.deliverables[1], BATHROOM)
+    job.mark_pdf_generated(SOME_PDF)
+    return job
+
+
+async def _open_locked(user: User, data_dir: Path) -> None:
+    _store(data_dir, _locked_job())
+    await user.open("/encargo/20260031")
+
+
+def _inputs(user: User) -> list[ui.input]:
+    return sorted(user.find(ui.input).elements, key=lambda each: each.id)
+
+
+def _is_read_only(element: ui.element) -> bool:
+    return "readonly" in element.props and element.props["readonly"] is not False
+
+
+async def test_a_job_with_a_pdf_shows_its_data_in_read_only_fields(user: User, data_dir: Path) -> None:
+    """RF-7, RF-40: the client, the project, the start date, the notes and the hours are shown in read only fields, not
+    disabled ones, and there is no calendar."""
+    await _open_locked(user, data_dir)
+
+    values = [field.value for field in _inputs(user)]
+    for value in ("Interiorismos García", "Reforma para baño estrecho", "05/02/2027", BATHROOM):
+        assert value in values
+    hours = [field.value for field in _inputs(user) if field.props["label"] == "Horas" and field.value]
+    assert len(hours) > 1
+    assert all(_is_read_only(field) and field.enabled for field in _inputs(user))
+    await user.should_not_see(kind=ui.date)
+    await user.should_not_see(kind=ui.menu)
+
+
+def _reference_line(code: str, hours: str, amount: str) -> list[str]:
+    """A work order as the page shows it: the 140-110 is charged at 7 €/h and the others at 22 €/h."""
+    rate = "7,00 €/h" if code == "140-110" else "22,00 €/h"
+    return [code, f"Orden {code}", hours, rate, f"{amount} €"]
+
+
+# What the reference job shows, written by hand: 159,40 €, 117,60 € and 93,40 € in its three deliverables.
+REFERENCE_ESTIMATES = [
+    [
+        _reference_line("130-100", "0,1", "2,20"),
+        _reference_line("130-102", "0,2", "4,40"),
+        _reference_line("140-100", "1", "22,00"),
+        _reference_line("140-102", "0,3", "6,60"),
+        _reference_line("140-103", "0,3", "6,60"),
+        _reference_line("140-104", "0,2", "4,40"),
+        _reference_line("140-105", "0,5", "11,00"),
+        _reference_line("140-108", "0,7", "15,40"),
+        _reference_line("140-109", "0,2", "4,40"),
+        _reference_line("140-110", "8", "56,00"),
+        _reference_line("140-111", "0,5", "11,00"),
+        _reference_line("150-102", "0,7", "15,40"),
+    ],
+    [
+        _reference_line("140-100", "0,5", "11,00"),
+        _reference_line("140-102", "0,3", "6,60"),
+        _reference_line("140-103", "0,2", "4,40"),
+        _reference_line("140-104", "0,5", "11,00"),
+        _reference_line("140-105", "0,4", "8,80"),
+        _reference_line("140-108", "0,2", "4,40"),
+        _reference_line("140-109", "0,2", "4,40"),
+        _reference_line("140-110", "8", "56,00"),
+        _reference_line("140-111", "0,5", "11,00"),
+    ],
+    [
+        _reference_line("140-100", "0,2", "4,40"),
+        _reference_line("140-102", "0,3", "6,60"),
+        _reference_line("140-103", "0,2", "4,40"),
+        _reference_line("140-104", "0,2", "4,40"),
+        _reference_line("140-108", "0,1", "2,20"),
+        _reference_line("140-109", "0,2", "4,40"),
+        _reference_line("140-110", "8", "56,00"),
+        _reference_line("140-111", "0,5", "11,00"),
+    ],
+]
+
+
+def _reference_hours() -> list[str]:
+    return [row[2] for rows in REFERENCE_ESTIMATES for row in rows]
+
+
+async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user: User, data_dir: Path) -> None:
+    """RF-18, RF-19, RF-35, RF-40: CA-17, each work order with its code, description, hours, rate and amount, and the
+    totals and deadlines of the job."""
+    await _open_locked(user, data_dir)
+
+    assert _shown_estimates(user) == REFERENCE_ESTIMATES
+    [amounts] = user.find(JobAmounts).elements
+    assert _texts(amounts)[1:] == [
+        "Subtotal",
+        "370,40 €",
+        "IVA (21 %)",
+        "77,78 €",
+        "Total",
+        "448,18 €",
+        "Anticipo (50 %)",
+        "224,09 €",
+        "Último pago",
+        "224,09 €",
+    ]
+    [deadlines] = user.find(JobDeadlines).elements
+    assert _texts(deadlines)[1:] == [
+        "Total de horas",
+        "33,2 horas",
+        "Plazo de realización",
+        "5 días laborables",
+        "Plazo de cambios",
+        "10 días laborables",
+    ]
+
+
+async def test_a_job_with_a_pdf_has_no_buttons_and_no_lists_to_choose_from(user: User, data_dir: Path) -> None:
+    """RF-40: its deliverables and work orders are shown with their amounts, without anything to add or remove."""
+    await _open_locked(user, data_dir)
+
+    await user.should_see(DeliverableList)
+    for short_name in (each.short_name for each in _locked_job().deliverables):
+        await user.should_see(short_name)
+    await user.should_see("448,18 €")
+    await user.should_not_see(kind=ui.button)
+    await user.should_not_see(kind=ui.select)
+    await user.should_not_see(kind=DeliverablePicker)
+    await user.should_not_see(kind=WorkOrderPicker)
+
+
+async def test_the_documentation_of_a_job_with_a_pdf_cannot_be_checked_or_unchecked(user: User, data_dir: Path) -> None:
+    """RF-12, RF-40: every kind of documentation is shown, checked or not, out of the reach of the keyboard and of the
+    pointer, and without being disabled."""
+    await _open_locked(user, data_dir)
+
+    boxes = list(user.find(ui.checkbox).elements)
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    offered = {each.description for each in catalog.required_document_types}
+    asked = {each.description for each in _locked_job().required_documents}
+    assert len(boxes) == len(offered | asked)
+    assert {box.text for box in boxes if box.value} == asked
+    for box in boxes:
+        assert box.enabled
+        assert box.props["tabindex"] == -1
+        assert READ_ONLY_CLASS in box.classes
+
+
+async def test_leaving_a_field_of_a_job_with_a_pdf_saves_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-40, RNF-7: leaving a read only field, even with another text in it, does not try to save."""
+    await _open_locked(user, data_dir)
+    saved: list[Job] = []
+    monkeypatch.setattr(SqliteJobRepository, "save", lambda _, job: saved.append(job))
+
+    for field in _inputs(user):
+        field.value = "1"
+        UserInteraction(user, {field}, None).trigger("blur")
+
+    assert saved == []
+    await user.should_not_see(CHANGE_NOT_SAVED)
+
+
+async def test_a_job_with_a_pdf_says_the_day_it_was_generated(user: User, data_dir: Path) -> None:
+    """RF-5, RF-40, RNF-10: CA-17, a warning notice says "PDF generado el 01/02/2027." and stays in sight when the page
+    scrolls."""
+    await _open_locked(user, data_dir)
+
+    [notice] = user.find(Notice).elements
+    assert [each.text for each in notice.descendants() if isinstance(each, ui.label)] == [GENERATED_ON]
+    assert "bg-warning" in notice.classes
+    holder = notice.parent_slot.parent
+    assert "sticky" in holder.classes
+    assert isinstance(holder.parent_slot.parent, JobPage)
+
+
+async def test_a_job_without_a_pdf_has_no_such_notice(user: User, data_dir: Path) -> None:
+    """RF-40: a job that can be changed says nothing about a PDF."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+
+    await user.should_not_see(Notice)
+
+
+async def test_a_job_with_a_pdf_offers_no_element_that_changes_it(user: User, data_dir: Path) -> None:
+    """RF-40: CA-17, of all the elements of the page, none that takes a value or an action can be used."""
+    await _open_locked(user, data_dir)
+
+    [page] = user.find(JobPage).elements
+    elements = list(page.descendants())
+    assert [each for each in elements if isinstance(each, ui.button)] == []
+    values = [each for each in elements if isinstance(each, ValueElement)]
+    assert values
+    for element in values:
+        if isinstance(element, ui.input):
+            assert _is_read_only(element), element.props.get("label")
+        else:
+            assert isinstance(element, ui.checkbox), element
+            assert READ_ONLY_CLASS in element.classes
+            assert element.props["tabindex"] == -1
+
+
+async def test_the_page_of_a_job_just_generated_says_so_and_cannot_change_it(user: User, data_dir: Path) -> None:
+    """RF-5, RF-40: CA-17, the same page passes to read only, with the day of the PDF, without being loaded again."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    [page] = user.find(JobPage).elements
+
+    user.find(kind=ui.button, content="Generar contrato").click()
+
+    today = format_date(contract_date(datetime.now(UTC)))
+    await user.should_see(f"PDF generado el {today}.")
+    assert list(user.find(JobPage).elements) == [page]
+    assert [each for each in page.descendants() if isinstance(each, ui.button)] == []
+    assert all(_is_read_only(field) for field in _inputs(user))
+
+
+async def test_the_list_keeps_the_job_generated_after_closing_the_tool(user: User, data_dir: Path) -> None:
+    """RF-4, RF-5: CA-16, a new repository on the same data lists the job with "PDF generado" and the date."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    user.find(kind=ui.button, content="Generar contrato").click()
+    await user.should_see("PDF generado")
+
+    repository = SqliteJobRepository(data_dir)
+    [job] = repository.list_jobs()
+    repository.close()
+
+    assert (job.status, job.last_pdf_date) == (JobStatus.PDF_GENERATED, contract_date(datetime.now(UTC)))
+
+
+def _everything_of(data_dir: Path) -> tuple[object, ...]:
+    """Everything of the job 20260031 that a page can change, as it is on disk."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return (
+        job.client_name,
+        job.project_name,
+        job.start_date,
+        [
+            (each.short_name, each.note, [(line.work_order.code, line.hours) for line in each.estimate_lines])
+            for each in job.deliverables
+        ],
+        [each.description for each in job.required_documents],
+        job.status,
+        job.last_pdf,
+    )
+
+
+def _write_and_leave(window: User, field: ui.input, text: str) -> None:
+    field.value = text
+    UserInteraction(window, {field}, None).trigger("blur")
+
+
+def _first_field(window: User, label: str) -> ui.input:
+    """The first field with that label."""
+    return min((each for each in window.find(ui.input).elements if each.props["label"] == label), key=lambda f: f.id)
+
+
+def _press_first(window: User, text: str, *, of_work_order: bool) -> None:
+    """Press the first button with that text, among those of the rows of the work orders or among the others."""
+    [page] = window.find(JobPage).elements
+    in_rows = {each for row in page.descendants() if isinstance(row, EstimateLineRow) for each in row.descendants()}
+    buttons = [
+        each
+        for each in page.descendants()
+        if isinstance(each, ui.button) and each.text == text and (each in in_rows) == of_work_order
+    ]
+    UserInteraction(window, {min(buttons, key=lambda each: each.id)}, None).click()
+
+
+def _add_a_deliverable(window: User) -> None:
+    [picker] = window.find(DeliverablePicker).elements
+    picker.choose(INTERIOR)
+    window.find(kind=ui.button, content="Añadir entregable").click()
+
+
+def _add_a_work_order(window: User) -> None:
+    [page] = window.find(JobPage).elements
+    pickers = [each for each in page.descendants() if isinstance(each, WorkOrderPicker)]
+    picker = min(pickers, key=lambda each: each.id)
+    [shown] = [each for each in picker.descendants() if isinstance(each, ui.select)]
+    taken = {line.work_order.code for line in reference_job().deliverables[0].estimate_lines}
+    categories = load_configuration(None, SAMPLE_DIR).catalog.categories
+    code = next(order.code for each in categories for order in each.work_orders if order.code not in taken)
+    assert code in shown.options
+    picker.choose(code)
+    [button] = [each for each in picker.descendants() if isinstance(each, ui.button)]
+    UserInteraction(window, {button}, None).click()
+
+
+def _toggle_document(window: User, *, checked: bool) -> None:
+    boxes = sorted(window.find(ui.checkbox).elements, key=lambda each: each.id)
+    UserInteraction(window, {next(box for box in boxes if box.value is checked)}, None).click()
+
+
+async def _remove_a_deliverable(window: User) -> None:
+    _press_first(window, "Quitar", of_work_order=False)
+    await window.should_see("Cancelar")
+    _answer(window, "Quitar")
+
+
+CHANGES: dict[str, Callable[[User], object]] = {
+    "client": lambda window: _write_and_leave(window, _first_field(window, "Cliente"), "Otro"),
+    "project": lambda window: _write_and_leave(window, _first_field(window, "Proyecto"), "Otro"),
+    "start date": lambda window: _write_and_leave(window, _first_field(window, "Fecha de comienzo"), "01/03/2030"),
+    "note": lambda window: _write_and_leave(window, _first_field(window, "Nota"), "Otra"),
+    "hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "99"),
+    "invalid start date": lambda window: _write_and_leave(
+        window, _first_field(window, "Fecha de comienzo"), "31/02/2027"
+    ),
+    "invalid hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "1,234"),
+    "add a deliverable": _add_a_deliverable,
+    "remove a deliverable": _remove_a_deliverable,
+    "add a work order": _add_a_work_order,
+    "remove a work order": lambda window: _press_first(window, "Quitar", of_work_order=True),
+    "check a document": lambda window: _toggle_document(window, checked=False),
+    "uncheck a document": lambda window: _toggle_document(window, checked=True),
+    "generate": lambda window: window.find(kind=ui.button, content="Generar contrato").click(),
+}
+
+
+async def _generate_with_two_windows(user: User, create_user: Callable[[], User], data_dir: Path) -> User:
+    """The reference job in two windows, drawn before generating its contract in `user`. The other one is returned."""
+    _store(data_dir, reference_job())
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    return other
+
+
+def _shown(window: User) -> tuple[list[str], list[tuple[str, bool]]]:
+    """What the fields and the checkboxes of a window show, in order."""
+    boxes = sorted(window.find(ui.checkbox).elements, key=lambda each: each.id)
+    return [field.value for field in _inputs(window)], [(box.text, box.value) for box in boxes]
+
+
+def _pdfs_of(output_dir: Path) -> dict[str, bytes]:
+    return {each.name: each.read_bytes() for each in output_dir.iterdir()}
+
+
+async def _assert_left_as_generated(
+    window: User, data_dir: Path, output_dir: Path, job: tuple[object, ...], pdfs: dict[str, bytes]
+) -> None:
+    await window.should_see(f"PDF generado el {format_date(contract_date(datetime.now(UTC)))}.")
+    assert _everything_of(data_dir) == job
+    assert _pdfs_of(output_dir) == pdfs
+    assert all(_is_read_only(field) for field in _inputs(window))
+    assert [row[2] for rows in _shown_estimates(window) for row in rows] == _reference_hours()
+    # What it shows is what a page opened now shows: the data with which the contract went out.
+    shown = _shown(window)
+    await window.open("/encargo/20260031")
+    assert shown == _shown(window)
+
+
+@pytest.mark.parametrize("change", CHANGES)
+async def test_another_window_cannot_change_a_job_with_a_pdf(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path, change: str
+) -> None:
+    """RF-40, RNF-7: CA-18, a window drawn before generating changes neither the job nor its PDF, says that it has the
+    PDF generated and shows the job as it went out."""
+    other = await _generate_with_two_windows(user, create_user, data_dir)
+    user.find(kind=ui.button, content="Generar contrato").click()
+    job, pdfs = _everything_of(data_dir), _pdfs_of(output_dir)
+    assert pdfs
+
+    done = CHANGES[change](other)
+    if asyncio.iscoroutine(done):
+        await done
+
+    await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)
+
+
+async def test_a_removal_confirmed_after_generating_in_another_window_removes_nothing(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-40, RF-11: CA-18, the question was open before the contract was generated."""
+    other = await _generate_with_two_windows(user, create_user, data_dir)
+    _press_first(other, "Quitar", of_work_order=False)
+    await other.should_see("Cancelar")
+    user.find(kind=ui.button, content="Generar contrato").click()
+    job, pdfs = _everything_of(data_dir), _pdfs_of(output_dir)
+
+    _answer(other, "Quitar")
+
+    await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)

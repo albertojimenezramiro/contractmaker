@@ -1,12 +1,16 @@
 """The domain layer does not depend on the UI or the persistence layers (ADR-0003),
-and the UI only changes jobs through OpenJobs, never through the repository (ADR-0016)."""
+the UI only changes jobs through OpenJobs, never through the repository (ADR-0016),
+and only the contract module imports the libraries that compose the PDF (ADR-0023)."""
 
 import ast
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parents[2] / "contractmaker"
+MAIN_MODULE = PACKAGE_DIR.parent / "main.py"
 DOMAIN_DIR = PACKAGE_DIR / "domain"
 UI_DIR = PACKAGE_DIR / "ui"
+CONTRACT_PDF_DIR = PACKAGE_DIR / "contract_pdf"
+PDF_LIBRARIES = ("jinja2", "weasyprint")
 DOMAIN_FORBIDDEN_PREFIXES = (
     "contractmaker.ui",
     "contractmaker.persistence",
@@ -72,4 +76,17 @@ def test_domain_does_not_import_ui_or_persistence() -> None:
 def test_ui_does_not_import_persistence_or_the_repository() -> None:
     """ADR-0016: no UI module imports the persistence layer, the repository contract or sqlite3; it goes through OpenJobs."""
     violations = _violations(UI_DIR, UI_FORBIDDEN_PREFIXES)
+    assert not violations, "\n".join(violations)
+
+
+def test_only_the_contract_module_imports_the_pdf_libraries() -> None:
+    """ADR-0023: no other module of the application imports Jinja2 or WeasyPrint."""
+    modules = [MAIN_MODULE, *sorted(PACKAGE_DIR.rglob("*.py"))]
+    violations = [
+        f"{path.relative_to(PACKAGE_DIR.parent)} imports {name}"
+        for path in modules
+        if not path.is_relative_to(CONTRACT_PDF_DIR)
+        for name in _imported_modules(path)
+        if _is_forbidden(name, PDF_LIBRARIES)
+    ]
     assert not violations, "\n".join(violations)

@@ -5,11 +5,16 @@ no test passes because of the data. The hours are copied from docs/flujo actual/
 against the amount of each deliverable in tests/domain/test_reference_jobs.py.
 """
 
+from datetime import date
 from decimal import Decimal
 
-from contractmaker.domain.catalog import DeliverableType, WorkOrder
+from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
+
+# Any PDF, for the tests that only need a job to be locked.
+SOME_PDF = GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf")
 
 _RENDERING_RATE = Decimal("7.00")
 _HOURLY_RATE = Decimal("22.00")
@@ -115,3 +120,19 @@ def job_20240024() -> Job:
 def job_20230023() -> Job:
     """The job 20260031 with the hours of the contract 20230023: 373,50 € and 82,20 €."""
     return _job(31, _CONTRACT_20230023)
+
+
+FLOOR_PLAN = RequiredDocumentType("Plano arquitectónico ortogonal de planta", 1)
+ELEVATION_PLAN = RequiredDocumentType("Plano arquitectónico ortogonal de alzado", 2)
+
+
+def reference_job() -> Job:
+    """The reference job of E3-H1: the 20260031 with everything its contract needs, the hours of the contract 20240024
+    in three deliverables and two kinds of documentation."""
+    job = job_20240024()
+    job.set_client_name("Interiorismos García")
+    job.set_project_name("Reforma para baño estrecho")
+    job.set_start_date(date(2027, 2, 5))
+    job.add_required_document(FLOOR_PLAN)
+    job.add_required_document(ELEVATION_PLAN)
+    return job

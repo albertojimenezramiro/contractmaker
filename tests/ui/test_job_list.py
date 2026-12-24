@@ -9,12 +9,13 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import AMOUNT_CLASSES, STATUS_CELL, EmptyState, Notice
 from contractmaker.ui.job_list import JobList, job_row
-from tests.reference_jobs import job_20240024
+from tests.reference_jobs import SOME_PDF, job_20240024
 
 
 def _first_number_of_this_year() -> int:
@@ -88,7 +89,7 @@ async def test_a_created_job_is_in_the_list_on_going_back(user: User, data_dir: 
 async def test_jobs_are_listed_from_the_highest_number_with_their_status(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: the stored jobs are shown in descending order with their status in Spanish."""
     sent = Job(ContractNumber(2026, 26), client_name="Óscar Armendía Pérez")
-    sent.mark_pdf_generated()
+    sent.mark_pdf_generated(SOME_PDF)
     _store(
         data_dir, Job(ContractNumber(2026, 25), client_name="Interiorismos García"), Job(ContractNumber(2026, 27)), sent
     )
@@ -352,7 +353,7 @@ async def test_the_jobs_go_from_the_highest_number_whatever_their_year(user: Use
 async def test_the_status_of_each_job_is_shown_in_spanish_with_its_badge(user: User, data_dir: Path) -> None:
     """RF-5, RNF-10: 20260031 is "en preparación" and 20260032, "PDF generado", each drawn as a status badge."""
     generated = Job(ContractNumber(2026, 32))
-    generated.mark_pdf_generated()
+    generated.mark_pdf_generated(SOME_PDF)
     _store(data_dir, Job(ContractNumber(2026, 31)), generated)
 
     await user.open("/")
@@ -398,7 +399,10 @@ async def test_the_total_is_aligned_as_an_amount_and_a_missing_pdf_is_secondary_
 
 def test_the_row_of_a_job_with_a_pdf_gives_its_date() -> None:
     """RF-5, RNF-10: the date of the last PDF is written "dd/mm/aaaa"; no stored job has one until PDFs exist."""
-    assert job_row(Job(ContractNumber(2026, 31), last_pdf_date=date(2026, 12, 16)))["last_pdf"] == "16/12/2026"
+    assert (
+        job_row(Job(ContractNumber(2026, 31), last_pdf=GeneratedPdf(date(2026, 12, 16), "20260031.pdf")))["last_pdf"]
+        == "16/12/2026"
+    )
 
 
 async def test_with_no_jobs_the_list_says_so_and_points_to_the_form(user: User) -> None:

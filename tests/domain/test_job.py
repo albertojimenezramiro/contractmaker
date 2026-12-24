@@ -9,6 +9,7 @@ import pytest
 
 from contractmaker.domain.calculation import InvalidQuantityError
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
+from contractmaker.domain.contract import ContractObstacle, GeneratedPdf, ObstacleReason
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import (
     NOTE_MAX_LENGTH,
@@ -25,7 +26,7 @@ from contractmaker.domain.job import (
     UnknownRequiredDocumentError,
     UnknownWorkOrderError,
 )
-from tests.reference_jobs import WORK_ORDERS, job_20230023, job_20240024
+from tests.reference_jobs import SOME_PDF, WORK_ORDERS, job_20230023, job_20240024
 
 CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1)
 INTERIOR = DeliverableType(
@@ -49,7 +50,7 @@ def _locked_job() -> Job:
     )
     job.set_deliverable_note(job.add_deliverable(INTERIOR), "Vista de zona de baño")
     job.add_required_document(PLAN)
-    job.mark_pdf_generated()
+    job.mark_pdf_generated(SOME_PDF)
     return job
 
 
@@ -74,9 +75,15 @@ def test_a_new_job_has_no_date_of_a_last_pdf() -> None:
     assert Job(ContractNumber(2026, 25)).last_pdf_date is None
 
 
+def test_a_job_cannot_be_created_with_its_pdf_generated_and_no_pdf() -> None:
+    """RF-5, RF-40: "PDF generado" always goes with the PDF that locked the job."""
+    with pytest.raises(ValueError, match="without its PDF"):
+        Job(ContractNumber(2026, 25), status=JobStatus.PDF_GENERATED)
+
+
 def test_a_job_gives_the_date_of_its_last_pdf() -> None:
     """RF-5: the date of the last PDF is one of the data of a job in the list."""
-    assert Job(ContractNumber(2026, 25), last_pdf_date=date(2026, 12, 16)).last_pdf_date == date(2026, 12, 16)
+    assert Job(ContractNumber(2026, 25), last_pdf=SOME_PDF).last_pdf_date == date(2027, 2, 1)
 
 
 def test_the_date_of_the_last_pdf_cannot_be_assigned() -> None:
@@ -288,7 +295,7 @@ def test_a_job_is_created_with_the_deliverables_it_already_had() -> None:
     first = Deliverable("Perspectiva peatonal interior", "Interior.", "Vista de zona de baño")
     second = Deliverable("Perspectiva peatonal interior", "Interior.")
     handed = [first, second]
-    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, deliverables=handed)
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, last_pdf=SOME_PDF, deliverables=handed)
     handed.clear()
 
     assert job.deliverables == (first, second)
@@ -420,7 +427,7 @@ def test_a_job_is_created_with_the_documentation_it_already_had() -> None:
     elevation = RequiredDocument(ELEVATION.description, 1)
     plan = RequiredDocument(PLAN.description, 1)
     handed = [openings, elevation, plan]
-    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, required_documents=handed)
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, last_pdf=SOME_PDF, required_documents=handed)
     handed.clear()
 
     assert job.required_documents == (elevation, plan, openings)
@@ -1221,3 +1228,155 @@ def test_the_deadlines_of_a_job_come_from_its_total_hours(job: Job, turnaround: 
     """RF-18, RF-19, CA-1, CA-2, CA-4, CA-5, CA-7."""
     assert job.turnaround_days() == turnaround
     assert job.revision_days() == revision
+
+
+PDF = GeneratedPdf(date(2027, 2, 1), "20260025 - Interiorismos García.pdf")
+NEWER_PDF = GeneratedPdf(date(2027, 3, 8), "20260025 - Interiorismos García e Hijos.pdf")
+
+
+def test_marking_a_job_locks_it_with_the_date_and_the_name_of_its_pdf() -> None:
+    """RF-5, RF-40: the job is "PDF generado" with the date and the file name of that PDF."""
+    job = Job(ContractNumber(2026, 25))
+    assert not job.is_locked
+
+    job.mark_pdf_generated(PDF)
+
+    assert job.is_locked
+    assert job.status is JobStatus.PDF_GENERATED
+    assert job.last_pdf == PDF
+    assert job.last_pdf_date == date(2027, 2, 1)
+
+
+def test_a_locked_job_cannot_be_marked_again() -> None:
+    """RF-40: a PDF cannot be generated again over a job that already has one."""
+    job = Job(ContractNumber(2026, 25))
+    job.mark_pdf_generated(PDF)
+
+    with pytest.raises(JobLockedError):
+        job.mark_pdf_generated(NEWER_PDF)
+
+    assert job.last_pdf == PDF
+
+
+@pytest.mark.parametrize("previous", [None, PDF])
+def test_undoing_a_generated_pdf_leaves_the_job_as_it_was(previous: GeneratedPdf | None) -> None:
+    """RF-40: if the job cannot be saved, it is "en preparación" again with the last PDF it had, or none."""
+    job = Job(ContractNumber(2026, 25), last_pdf=previous)
+    job.mark_pdf_generated(NEWER_PDF)
+
+    job.undo_pdf_generated(previous)
+
+    assert not job.is_locked
+    assert job.status is JobStatus.DRAFT
+    assert job.last_pdf == previous
+
+
+def test_the_lock_message_does_not_ask_to_put_the_job_back_in_preparation() -> None:
+    """RF-40: that cannot be done yet, so the message only says why the job does not change."""
+    with pytest.raises(JobLockedError) as error:
+        _locked_job().set_client_name("Otro")
+
+    assert str(error.value) == "El encargo 20260025 tiene el PDF generado y no se puede cambiar."
+
+
+CONTRACT_DATE = date(2027, 2, 1)
+FREE_WORK = WorkOrder("150-100", "Reunión", Decimal("0.00"), 20)
+
+
+def _complete_job(
+    client_name: str = "Interiorismos García",
+    project_name: str = "Reforma para baño estrecho",
+    start_date: date | None = date(2027, 2, 5),
+    deliverables: int = 3,
+    documents: int = 2,
+) -> Job:
+    """A job with everything its contract needs, unless told otherwise; each deliverable with hours."""
+    job = Job(ContractNumber(2026, 31), client_name, project_name, start_date=start_date)
+    for _ in range(deliverables):
+        job.set_hours(job.add_deliverable(INTERIOR), CREATIVE_DIRECTION.code, Decimal(1))
+    for document_type in (PLAN, ELEVATION)[:documents]:
+        job.add_required_document(document_type)
+    return job
+
+
+def test_a_complete_job_has_nothing_against_its_contract() -> None:
+    """RF-22: with client, project, start date, deliverables with hours and documentation, it can be generated."""
+    assert _complete_job().contract_obstacles(CONTRACT_DATE) == ()
+
+
+@pytest.mark.parametrize(
+    ("job", "reason"),
+    [
+        (_complete_job(client_name=" "), ObstacleReason.MISSING_CLIENT),
+        (_complete_job(project_name=""), ObstacleReason.MISSING_PROJECT),
+        (_complete_job(start_date=None), ObstacleReason.MISSING_START_DATE),
+        (_complete_job(deliverables=0), ObstacleReason.MISSING_DELIVERABLES),
+        (_complete_job(documents=0), ObstacleReason.MISSING_DOCUMENTS),
+    ],
+    ids=["client", "project", "start date", "deliverables", "documentation"],
+)
+def test_each_thing_a_job_lacks_is_said(job: Job, reason: ObstacleReason) -> None:
+    """RF-22: only what is missing is named."""
+    assert job.contract_obstacles(CONTRACT_DATE) == (ContractObstacle(reason),)
+
+
+def test_a_deliverable_without_hours_is_said_with_the_deliverable() -> None:
+    """RF-22: the obstacle carries the deliverable, so that it can be named."""
+    job = _complete_job()
+    second = job.deliverables[1]
+    job.set_hours(second, CREATIVE_DIRECTION.code, Decimal(0))
+
+    assert job.contract_obstacles(CONTRACT_DATE) == (ContractObstacle(ObstacleReason.MISSING_HOURS, second),)
+
+
+def test_a_deliverable_without_work_orders_has_no_hours() -> None:
+    """RF-22: work orders at 0 hours and no work orders at all are both a deliverable without hours."""
+    job = _complete_job()
+    first, _, third = job.deliverables
+    job.set_hours(first, CREATIVE_DIRECTION.code, Decimal(0))
+    job.remove_work_order(third, CREATIVE_DIRECTION.code)
+
+    assert job.contract_obstacles(CONTRACT_DATE) == (
+        ContractObstacle(ObstacleReason.MISSING_HOURS, first),
+        ContractObstacle(ObstacleReason.MISSING_HOURS, third),
+    )
+
+
+def test_hours_of_a_free_work_order_are_hours() -> None:
+    """RF-22, RF-21: hours at 0,00 €/h count."""
+    job = _complete_job(deliverables=1)
+    [deliverable] = job.deliverables
+    job.remove_work_order(deliverable, CREATIVE_DIRECTION.code)
+    job.add_work_order(deliverable, FREE_WORK)
+    job.set_hours(deliverable, FREE_WORK.code, Decimal(2))
+
+    assert job.contract_obstacles(CONTRACT_DATE) == ()
+
+
+@pytest.mark.parametrize(
+    ("start_date", "expected"),
+    [
+        (date(2027, 1, 31), (ContractObstacle(ObstacleReason.START_DATE_BEFORE_CONTRACT),)),
+        (date(2027, 2, 1), ()),
+    ],
+)
+def test_the_start_date_is_not_before_that_of_the_contract(
+    start_date: date, expected: tuple[ContractObstacle, ...]
+) -> None:
+    """RF-22: the same day is accepted."""
+    assert _complete_job(start_date=start_date).contract_obstacles(CONTRACT_DATE) == expected
+
+
+def test_everything_missing_is_said_at_once_in_the_order_of_the_page() -> None:
+    """RF-22: client, project, date, deliverables and documentation."""
+    job = _complete_job(client_name="", project_name="", start_date=date(2027, 1, 31), documents=0)
+    second = job.deliverables[1]
+    job.set_hours(second, CREATIVE_DIRECTION.code, Decimal(0))
+
+    assert job.contract_obstacles(CONTRACT_DATE) == (
+        ContractObstacle(ObstacleReason.MISSING_CLIENT),
+        ContractObstacle(ObstacleReason.MISSING_PROJECT),
+        ContractObstacle(ObstacleReason.START_DATE_BEFORE_CONTRACT),
+        ContractObstacle(ObstacleReason.MISSING_HOURS, second),
+        ContractObstacle(ObstacleReason.MISSING_DOCUMENTS),
+    )

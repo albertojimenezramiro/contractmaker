@@ -27,6 +27,11 @@ NOT_THE_SECOND_CLICK = "(e) => { if (e.detail < 2) emit(); }"
 # With Ctrl, Shift or Command the browser is left to open the link its own way.
 _NAVIGATE_FROM_THE_SERVER = "(e) => { if (!e.ctrlKey && !e.shiftKey && !e.metaKey) { e.preventDefault(); emit(); } }"
 
+# The mousedown handler of a button that does not take the focus from the field being written. Leaving it shows an error
+# or takes a notice off, which moves the button before it is released: the click would be lost, and in a list of rows a
+# second one would act on the row above. Whatever the button does has to count what is written and not left.
+KEEP_THE_FOCUS = "(e) => e.preventDefault()"
+
 STATUS_LABELS = {JobStatus.DRAFT: "en preparación", JobStatus.PDF_GENERATED: "PDF generado"}
 STATUS_COLORS = {JobStatus.DRAFT: "primary", JobStatus.PDF_GENERATED: "positive"}
 _COLORS_BY_LABEL = ", ".join(f"'{STATUS_LABELS[status]}': '{color}'" for status, color in STATUS_COLORS.items())
@@ -47,7 +52,7 @@ def job_path(number: int | str) -> str:
 class Notice(ui.element):
     """A strip in the page that stays while its cause lasts, in the color of its tone and always with a text (RNF-2).
 
-    It is hidden and shown again with set_visibility().
+    It is hidden and shown again with set_visibility(), and its text changes with set_text() while it stays.
 
     States (in the state catalog): "negative", "warning", "positive", "texto largo".
     """
@@ -60,7 +65,12 @@ class Notice(ui.element):
         with self.add_slot("avatar"):
             ui.icon(_NOTICE_ICONS[tone])
         with self:
-            ui.label(text)
+            # A notice may carry what the designer has written: a word that does not fit is split, and does not widen
+            # the page (RNF-9).
+            self._label = ui.label(text).classes("[overflow-wrap:anywhere]")
+
+    def set_text(self, text: str) -> None:
+        self._label.text = text
 
 
 class DateField(ui.element):
@@ -69,14 +79,18 @@ class DateField(ui.element):
     The mask only helps in the browser; the date is checked by parse_date in the domain.
 
     `on_commit` is called when what the field has is to be taken: on leaving it and on choosing a day in the calendar.
+    A read only one only shows its date: it has no calendar and `on_commit` is never called (RF-40).
 
-    States (in the state catalog): "vacía", "con fecha", "no válida".
+    States (in the state catalog): "vacía", "con fecha", "no válida", "solo lectura".
     """
 
-    def __init__(self, label: str, on_commit: Callable[[], None] | None = None) -> None:
+    def __init__(self, label: str, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
         super().__init__()
         with self:
             self._input = ui.input(label).props('mask="##/##/####"')
+            if read_only:
+                self._input.props("readonly")
+                return
             with self._input.add_slot("append"), ui.icon("event").classes("cursor-pointer"), ui.menu() as menu:
                 # The calendar speaks the language of the tool (Spanish) and starts on Monday.
                 calendar = ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
@@ -110,18 +124,21 @@ class HoursField(ui.element):
     The format is checked by parse_hours in the domain, not here. The text is aligned to the right with figures of the
     same width, like the amounts, and a phone or a tablet shows its numeric keyboard.
 
-    `on_commit` is called when what the field has is to be taken: on leaving it.
+    `on_commit` is called when what the field has is to be taken: on leaving it. A read only one only shows its hours:
+    `on_commit` is never called (RF-40).
 
-    States (in the state catalog): "vacías", "con horas", "no válidas".
+    States (in the state catalog): "vacías", "con horas", "no válidas", "solo lectura".
     """
 
-    def __init__(self, on_commit: Callable[[], None] | None = None) -> None:
+    def __init__(self, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
         super().__init__()
         with self:
             self._input = ui.input("Horas").props('inputmode="decimal" input-class="text-right tabular-nums"')
             # Wide enough for its error to take few lines: it goes below the field, in the width of the field.
             self._input.classes("w-48")
-            if on_commit is not None:
+            if read_only:
+                self._input.props("readonly")
+            elif on_commit is not None:
                 self._input.on("blur", on_commit)
 
     @property
@@ -132,6 +149,11 @@ class HoursField(ui.element):
     @text.setter
     def text(self, text: str) -> None:
         self._input.value = text
+
+    @property
+    def has_error(self) -> bool:
+        """Whether it shows that what was written is not valid."""
+        return self._input.error is not None
 
     def show_error(self, message: str) -> None:
         """Show the message below the field, which keeps what was written so that it can be corrected."""

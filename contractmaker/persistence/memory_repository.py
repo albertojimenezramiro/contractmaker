@@ -12,6 +12,7 @@ def _copy(job: Job) -> Job:
         job.project_name,
         job.status,
         job.start_date,
+        job.last_pdf,
         # Copied too: shared, a note or some hours changed without saving would be kept. The lines do not change.
         deliverables=[
             Deliverable(deliverable.short_name, deliverable.description, deliverable.note, deliverable.estimate_lines)

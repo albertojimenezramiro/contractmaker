@@ -62,7 +62,8 @@ def _option_values(arguments: list[str], option: str) -> list[str]:
 def test_without_own_configuration_it_mounts_data_and_output_and_passes_the_data_dir(
     tmp_path: Path, fake_docker: Path
 ) -> None:
-    """ADR-0015, RNF-7: the data directory reaches the application, so it does not start in demo mode."""
+    """ADR-0015, RNF-7, RF-23: the data directory reaches the application, so it does not start in demo mode, and so
+    does the output directory, where it leaves the contracts."""
     result = _run_start(tmp_path, fake_docker)
 
     assert result.returncode == 0, result.stderr
@@ -71,7 +72,7 @@ def test_without_own_configuration_it_mounts_data_and_output_and_passes_the_data
     assert run[0] == "run"
     assert run[-1] == "contractmaker"
     assert _option_values(run, "--volume") == [f"{tmp_path / 'data'}:/data", f"{tmp_path / 'output'}:/output"]
-    assert _option_values(run, "--env") == ["CONTRACTMAKER_DATA_DIR=/data"]
+    assert _option_values(run, "--env") == ["CONTRACTMAKER_DATA_DIR=/data", "CONTRACTMAKER_OUTPUT_DIR=/output"]
     assert _option_values(run, "--user") == [f"{os.getuid()}:{os.getgid()}"]
     assert _option_values(run, "--publish") == ["127.0.0.1:8080:8080"]
     assert not any("/config" in argument for argument in run)

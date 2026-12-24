@@ -5,10 +5,14 @@ import sqlite3
 import subprocess
 import sys
 from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 from nicegui.testing import User
+
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.reference_jobs import reference_job
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -96,3 +100,72 @@ def own_config_without_signature(
 async def test_warnings_are_printed_at_start(user: User, capsys: pytest.CaptureFixture[str]) -> None:
     """ADR-0009, RF-30: without a signature it starts anyway and warns on stderr."""
     assert "AVISO: No hay firma.png" in capsys.readouterr().err
+
+
+# Starts the application as main.py does, without the server, and generates the contract of the job 20260031 with the
+# OpenJobs it built: no page does it yet.
+GENERATE = """
+import contractmaker.app
+from contractmaker.domain.contract_number import ContractNumber
+
+built = []
+contractmaker.app.setup = lambda configuration, open_jobs, demo_mode: built.append(open_jobs)
+
+import main
+
+print(built[0].generate_contract(built[0].get(ContractNumber(2026, 31))))
+"""
+
+
+def _generate(data_dir: Path, output_dir: Path | None) -> subprocess.CompletedProcess[str]:
+    job = reference_job()
+    # The application uses the real clock, and the start date cannot be before the day of the contract.
+    job.set_start_date(date.today() + timedelta(days=30))
+    repository = SqliteJobRepository(data_dir)
+    repository.add(job)
+    repository.close()
+    environment = {**os.environ, "CONTRACTMAKER_DATA_DIR": str(data_dir)}
+    environment.pop("CONTRACTMAKER_CONFIG_DIR", None)
+    environment.pop("CONTRACTMAKER_OUTPUT_DIR", None)
+    if output_dir is not None:
+        environment["CONTRACTMAKER_OUTPUT_DIR"] = str(output_dir)
+    return subprocess.run(
+        [sys.executable, "-c", GENERATE],
+        cwd=REPOSITORY_ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def test_the_contract_is_left_in_the_output_directory(tmp_path: Path) -> None:
+    """RF-23, ADR-0015: the application leaves the PDF in CONTRACTMAKER_OUTPUT_DIR, and warns of nothing about it."""
+    output_dir = tmp_path / "output"
+    output_dir.mkdir()
+
+    result = _generate(tmp_path, output_dir)
+
+    assert result.returncode == 0, result.stderr
+    [pdf] = output_dir.iterdir()
+    assert pdf.name == "20260031 - Interiorismos García.pdf"
+    assert pdf.read_bytes().startswith(b"%PDF-")
+    assert "no se conservan" not in result.stderr
+
+
+def test_without_an_output_directory_it_generates_and_warns_that_the_pdfs_are_lost(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-23, ADR-0015: the contract goes to a temporary directory, and the log says it will not be kept."""
+    temporary = tmp_path / "temporary"
+    temporary.mkdir()
+    monkeypatch.setenv("TMPDIR", str(temporary))
+
+    result = _generate(tmp_path, None)
+
+    assert result.returncode == 0, result.stderr
+    assert "AVISO: no hay directorio de salida" in result.stderr
+    assert "no se conservan" in result.stderr
+    [pdf] = temporary.glob("contractmaker-output-*/*.pdf")
+    assert pdf.name == "20260031 - Interiorismos García.pdf"

@@ -38,6 +38,13 @@ def data_dir(tmp_path: Path) -> Path:
     return directory
 
 
+@pytest.fixture
+def output_dir(tmp_path: Path) -> Path:
+    directory = tmp_path / "output"
+    directory.mkdir()
+    return directory
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -57,7 +64,7 @@ def _wait_until_it_answers(url: str, process: subprocess.Popen[bytes]) -> None:
 
 
 @pytest.fixture
-def start_server(data_dir: Path) -> Iterator[Callable[..., str]]:
+def start_server(data_dir: Path, output_dir: Path) -> Iterator[Callable[..., str]]:
     """Start serve.py with those arguments on a free port, in its own process, and return its address."""
     processes: list[subprocess.Popen[bytes]] = []
 
@@ -65,7 +72,11 @@ def start_server(data_dir: Path) -> Iterator[Callable[..., str]]:
         port = _free_port()
         # Without PYTEST_CURRENT_TEST: NiceGUI would take the application for one of its own screen tests.
         env = {k: v for k, v in os.environ.items() if k != "PYTEST_CURRENT_TEST"}
-        env |= {"CONTRACTMAKER_DATA_DIR": str(data_dir), "PYTHONPATH": str(ROOT)}
+        env |= {
+            "CONTRACTMAKER_DATA_DIR": str(data_dir),
+            "CONTRACTMAKER_OUTPUT_DIR": str(output_dir),
+            "PYTHONPATH": str(ROOT),
+        }
         process = subprocess.Popen([sys.executable, str(SERVE), str(port), *args], env=env, cwd=ROOT)
         processes.append(process)
         _wait_until_it_answers(f"http://localhost:{port}/", process)
