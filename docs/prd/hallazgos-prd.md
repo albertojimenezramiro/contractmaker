@@ -1397,3 +1397,35 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   revisar E2-H1.T1. RF-21 lo dice en su enunciado, con un ejemplo en su aceptación y el
   motivo al día. RF-39 y el glosario añaden que el lugar de una orden también se pone al día
   al añadirla a un entregable. El código, las specs y los criterios de E2 no cambian.
+
+## Hallazgos al sacar las historias de E4 24/12/2026
+
+### H-72 — RF-27 pide no mencionar el plazo de cambios, y el texto fijo lo nombra en dos sitios [RESUELTO]
+
+- **Qué ocurre:** en un encargo urgente se quita el párrafo del plazo de cambios, pero en
+  las condiciones particulares siguen el título «Tiempo del servicio y de cambios» y la
+  cláusula del objeto, que cita «tiempo del servicio y cambios». Una implementación podría
+  cambiar esos textos y otra dejarlos.
+- **Evidencia:** RF-27, «no menciona el plazo de cambios en las condiciones particulares».
+- **Decisión (24/12/2026):** solo se quita el párrafo; el título y la cita son texto fijo y
+  no cambian. RF-27 lo dice así y aclara, además, que la cláusula «Urgencias» que depende
+  del encargo es la de las condiciones particulares. La de las generales sale siempre,
+  porque esas condiciones son genéricas y explican toda la prestación del servicio. RF-24
+  pide el plazo de cambios solo si el encargo no es urgente. Lo entregado en E3 no cambia.
+
+## Reglas nuevas de las historias de E4 24/12/2026
+
+### H-73 — El plazo de realización acordado no cambia al cambiar las horas [RESUELTO]
+
+- **Regla:** en un encargo urgente, el plazo de realización puesto a mano se queda fijo
+  aunque cambien las horas, hasta que el diseñador vuelva al calculado. En ese momento sale
+  de las horas que haya. Está en E4-H3, CA-4 y CA-5.
+- **Por qué es nueva:** RF-38 permite sustituir el plazo calculado y volver a él, pero no
+  dice qué pasa si entre medias cambian las horas. RF-20 sí lo dice para el plazo de
+  cambios.
+- **Propuesta:** añadir a RF-38 que el valor manual se queda fijo hasta volver al calculado,
+  como en RF-20, y a su aceptación, el caso: con un valor manual de 3 días, al bajar de
+  33,2 a 32 horas el plazo sigue en 3, y al volver al calculado muestra 4.
+- **Decisión (24/12/2026):** se aplica la propuesta. RF-38 lo dice en su enunciado y en su
+  aceptación. Su motivo añade que el valor manual es el plazo acordado con el cliente, y
+  aclara que es la urgencia la que no cambia las horas. Los criterios de E4-H3 no cambian.

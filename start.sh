@@ -42,7 +42,8 @@ WARNING
 fi
 
 . "$script_dir/docker-build.sh"
-build_image contractmaker "$script_dir"
+image=$(worktree_image "$script_dir" contractmaker)
+build_image "$script_dir" "$image"
 
 tty_flags=""
 if [ -t 0 ] && [ -t 1 ]; then
@@ -67,4 +68,4 @@ exec docker run --rm $tty_flags --name contractmaker \
     --env CONTRACTMAKER_DATA_DIR=/data \
     --env CONTRACTMAKER_OUTPUT_DIR=/output \
     "$@" \
-    contractmaker
+    "$image"
