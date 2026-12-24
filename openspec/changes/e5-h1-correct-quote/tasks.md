@@ -24,7 +24,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
   la página bloqueada, y en `tests/browser/test_browser.py`, la prueba de teclado y ratón, que no pulsa el
   botón, y una nueva que lo pulsa y escribe en un campo ya editable. Añadir los estados del componente a su
   docstring y al catálogo de estados. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 1.4 Con la aprobación del usuario, poner en `docs/interfaz.md` el botón de `Notice` y el componente
+- [x] 1.4 Con la aprobación del usuario, poner en `docs/interfaz.md` el botón de `Notice` y el componente
   nuevo, y quitar del README de E5 las notas del bloqueo y del aviso (condición propia). Se verifica con
   `./tests.sh` en verde.
 - [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y la condición propia

@@ -17,14 +17,9 @@ hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de
 
 ## Pendiente de las historias de E3
 
-- E3-H1 bloquea el encargo al generar el PDF y deja su página en solo lectura. E5 añade
-  la vuelta a «en preparación» (RF-40).
 - E3-H1 guarda el nombre del fichero generado (ADR-0023), pero no puede probar que se
   vuelve a generar. Los criterios de E5 tienen que comprobar que el PDF nuevo sustituye
   al anterior y que, si cambió el cliente, el antiguo se borra (RF-23).
-- El aviso del encargo con PDF generado solo dice la fecha. E5 le añade «Para cambiar algo,
-  vuelve a ponerlo en preparación.» y el botón «Poner en preparación» (guía de interfaz,
-  §5).
 
 ## Historias
 
