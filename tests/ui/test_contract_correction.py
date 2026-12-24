@@ -7,6 +7,8 @@ is generated before the tool starts, with the files of the sample.
 """
 
 import os
+import struct
+import zlib
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -35,6 +37,9 @@ from tests.ui.conftest import Composed, set_clock
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 INTERIOR = "Perspectiva peatonal interior"
+# Both made up: the one of the sample file and the one the designer changes it to.
+SAMPLE_IBAN = "ES00 0000 0000 0000 0000 0000"
+NEW_IBAN = "GB00 0000 0000 0000 0000 00"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
 REOPEN = "Poner en preparación"
 GENERATE = "Generar contrato"
@@ -503,3 +508,48 @@ async def test_what_is_deleted_from_the_catalog_stays_in_the_job_and_in_its_cont
     assert composed.text.count(interior.description) == 3
     for text in (*documents, "465,12 €"):
         assert text in composed.text
+
+
+def _png() -> bytes:
+    """A valid PNG of one black pixel, to sign with."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    pixels = zlib.compress(b"\x00\x00")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
+@pytest.fixture
+def new_iban(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The file of the designer after they have changed their IBAN, with a signature next to it."""
+    text = (SAMPLE_DIR / "disenador.toml").read_text(encoding="utf-8")
+    assert text.count(SAMPLE_IBAN) == 1
+    directory = _own_dir(tmp_path, monkeypatch)
+    (directory / "disenador.toml").write_text(text.replace(SAMPLE_IBAN, NEW_IBAN), encoding="utf-8")
+    (directory / "firma.png").write_bytes(_png())
+
+
+async def test_the_new_contract_has_the_data_the_designer_has_now(
+    new_iban: None,
+    generated_before_starting: bytes,
+    user: User,
+    output_dir: Path,
+    composed: Composed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RF-33, RF-39: CA-13, the tool has started with another IBAN. The previous PDF stays as it was, with the old one,
+    until the contract is generated again with the new one."""
+    assert SAMPLE_IBAN in composed.text
+    composed.forget()
+    set_clock(monkeypatch, LATER_DAY)
+    await user.open("/encargo/20260031")
+    _press(user, REOPEN)
+    assert (output_dir / FILE_NAME).read_bytes() == generated_before_starting
+
+    _press(user, GENERATE)
+
+    assert NEW_IBAN in composed.text
+    assert SAMPLE_IBAN not in composed.text
+    assert (output_dir / FILE_NAME).read_bytes() != generated_before_starting

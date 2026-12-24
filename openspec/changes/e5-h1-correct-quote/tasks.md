@@ -88,7 +88,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 - [x] 3.1 Tests en `tests/ui/test_contract_correction.py` (RF-39): CA-11, con la comprobación de que un encargo
   nuevo sí toma los 25 €/h, y CA-12, quitando la 140-110 también de las órdenes habituales (decisión 4). Se
   verifica con `./tests.sh` en verde.
-- [ ] 3.2 Tests en el mismo fichero (RF-33, RF-39): CA-13, con un directorio de configuración propio con su
+- [x] 3.2 Tests en el mismo fichero (RF-33, RF-39): CA-13, con un directorio de configuración propio con su
   `disenador.toml` y una `firma.png` válida generada en el test. Se verifica con `./tests.sh` en verde.
 - [ ] 3.3 Con E3-H3 ya en `main` y traída con un merge, añadir `tests/ui/test_e5_journey.py`, que recorre el
   «Terminada cuando» de E5 (N-FUN-3; RF-7, RF-23, RF-31, RF-39, RF-40): desde la pantalla de inicio, un
