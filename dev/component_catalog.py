@@ -34,6 +34,7 @@ from contractmaker.ui.base import (
 from contractmaker.ui.contract_generation import ContractGeneration
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
+from contractmaker.ui.error_page import ErrorPage
 from contractmaker.ui.estimate import DeliverableEstimate, WorkOrderPicker
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_amounts import JobAmounts
@@ -384,6 +385,9 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "PageHeader": {
         "con enlace de vuelta": lambda: PageHeader("Encargo 20260025", back=True),
         "sin enlace de vuelta": lambda: PageHeader("ContractMaker"),
+    },
+    "ErrorPage": {
+        "dirección que no existe": ErrorPage,
     },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),
