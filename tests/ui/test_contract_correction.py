@@ -5,6 +5,7 @@ checks what reaches what composes the PDF and, with it, the text of the HTML, th
 list of jobs.
 """
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -14,9 +15,11 @@ from nicegui import ui
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from contractmaker.ui.base import Notice
 from contractmaker.ui.estimate import EstimateLineRow
 from contractmaker.ui.job_list import JobList
 from tests.reference_jobs import reference_job
@@ -28,6 +31,39 @@ GENERATE = "Generar contrato"
 # Noon in Spain of the day of the first contract and of the day of the corrected one.
 FIRST_DAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
 LATER_DAY = datetime(2027, 2, 4, 11, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def saved_pdfs(monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
+    """The PDFs that have been left in the output directory, in the order in which they were generated."""
+    pdfs: list[bytes] = []
+    save = ContractFolder.save
+
+    def spy(
+        folder: ContractFolder, number: ContractNumber, file_name: str, pdf: bytes, previous_file_name: str | None
+    ) -> None:
+        pdfs.append(pdf)
+        save(folder, number, file_name, pdf, previous_file_name)
+
+    monkeypatch.setattr(ContractFolder, "save", spy)
+    return pdfs
+
+
+def _files(directory: Path) -> dict[str, bytes]:
+    """Every file of the directory, with its content."""
+    return {each.name: each.read_bytes() for each in directory.iterdir()}
+
+
+def _field(user: User, label: str) -> ui.input:
+    """The only field with that label."""
+    [field] = [each for each in user.find(ui.input).elements if each.props["label"] == label]
+    return field
+
+
+def _notices(user: User) -> list[str]:
+    """The texts of the notices in sight, from top to bottom."""
+    notices = sorted(user.find(Notice).elements, key=lambda each: each.id)
+    return [each.text for notice in notices for each in notice.descendants() if isinstance(each, ui.label)]
 
 
 def _store(data_dir: Path, job: Job) -> None:
@@ -130,3 +166,92 @@ async def test_a_contract_can_be_generated_again_without_changing_anything(
         assert text in composed.text
     stored = _stored(data_dir)
     assert (stored.status, stored.last_pdf_date) == (JobStatus.PDF_GENERATED, date(2027, 2, 4))
+
+
+@pytest.mark.parametrize(
+    ("previous_client", "new_client", "file_name"),
+    [
+        ("Interiorismos García", "Interiorismos García", FILE_NAME),
+        ("Interiorismos García", "García Interiorismo", "20260031 - García Interiorismo.pdf"),
+        # Two clients and one file name: the previous PDF and the new one are the same file.
+        ("Pérez/Hijos", "Pérez-Hijos", "20260031 - Pérez-Hijos.pdf"),
+    ],
+    ids=["same client", "other client", "same file name"],
+)
+async def test_only_the_last_pdf_of_the_job_is_left_in_the_output_directory(
+    user: User,
+    data_dir: Path,
+    output_dir: Path,
+    saved_pdfs: list[bytes],
+    monkeypatch: pytest.MonkeyPatch,
+    previous_client: str,
+    new_client: str,
+    file_name: str,
+) -> None:
+    """RF-23: CA-8, the only PDF of the job is that of the new client, with the new content, and the files that are
+    not of the job stay as they were."""
+    others = {"20260032 - Interiorismos García.pdf": b"%PDF-of another job"}
+    for name, content in others.items():
+        (output_dir / name).write_bytes(content)
+    job = reference_job()
+    job.set_client_name(previous_client)
+    await _generate_and_reopen(user, data_dir, monkeypatch, job)
+
+    _write(user, _field(user, "Cliente"), new_client)
+    _press(user, GENERATE)
+
+    first, second = saved_pdfs
+    assert first != second
+    assert _files(output_dir) == others | {file_name: second}
+
+
+def _delete(pdf: Path, elsewhere: Path) -> dict[Path, bytes]:
+    pdf.unlink()
+    return {}
+
+
+def _move(pdf: Path, elsewhere: Path) -> dict[Path, bytes]:
+    moved = pdf.rename(elsewhere / pdf.name)
+    return {moved: moved.read_bytes()}
+
+
+def _rename(pdf: Path, elsewhere: Path) -> dict[Path, bytes]:
+    renamed = pdf.rename(pdf.with_name("Enviado.pdf"))
+    return {renamed: renamed.read_bytes()}
+
+
+@pytest.mark.parametrize(
+    ("client", "file_name"),
+    [("Interiorismos García", FILE_NAME), ("García Interiorismo", "20260031 - García Interiorismo.pdf")],
+    ids=["same client", "other client"],
+)
+@pytest.mark.parametrize("take_away", [_delete, _move, _rename], ids=["deleted", "moved", "renamed"])
+async def test_a_previous_pdf_that_is_missing_does_not_stop_generating(
+    user: User,
+    data_dir: Path,
+    output_dir: Path,
+    tmp_path: Path,
+    saved_pdfs: list[bytes],
+    monkeypatch: pytest.MonkeyPatch,
+    take_away: Callable[[Path, Path], dict[Path, bytes]],
+    client: str,
+    file_name: str,
+) -> None:
+    """RF-23: CA-9, the new PDF is left with its name, nothing is said about the previous one, and the file that was
+    moved or renamed stays where it was, as it was."""
+    elsewhere = tmp_path / "sent"
+    elsewhere.mkdir()
+    await _generate_and_reopen(user, data_dir, monkeypatch)
+    taken = take_away(output_dir / FILE_NAME, elsewhere)
+
+    _write(user, _field(user, "Cliente"), client)
+    _press(user, GENERATE)
+
+    _, second = saved_pdfs
+    assert _files(output_dir) == {file_name: second} | {
+        path.name: content for path, content in taken.items() if path.parent == output_dir
+    }
+    assert {path: path.read_bytes() for path in taken} == taken
+    assert _stored(data_dir).status is JobStatus.PDF_GENERATED
+    assert _notices(user) == ["PDF generado el 04/02/2027. Para cambiar algo, vuelve a ponerlo en preparación."]
+    assert not any("anterior" in message for message in user.notify.messages)
