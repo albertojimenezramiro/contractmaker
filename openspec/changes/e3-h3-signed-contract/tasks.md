@@ -35,7 +35,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   de configuración propio: CA-3, los tres ficheros de CA-4, una firma en grises de 16 bits y CA-5, con el
   texto exacto; al completar el encargo, el aviso se queda solo con la firma. Se verifica con `./tests.sh` en
   verde.
-- [ ] 1.4 Añadir el estado «falta la firma» de `ContractGeneration` a su docstring, al catálogo de estados
+- [x] 1.4 Añadir el estado «falta la firma» de `ContractGeneration` a su docstring, al catálogo de estados
   y, con la aprobación del usuario, a la guía de interfaz (C-UI-5). Se verifica con `./tests.sh` en verde.
 - [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CFG-1, C-CFG-2, C-DOM-1, C-DOM-2, C-DOM-3, C-APP-1,
   C-APP-2, C-UI-1 a C-UI-6, y la condición propia: quitar la nota «Pendiente de I0» (AR-6) del README de

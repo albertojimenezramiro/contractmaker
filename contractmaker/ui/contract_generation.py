@@ -65,7 +65,7 @@ class ContractGeneration(ui.column):
     generated from a page left behind by another one: `on_behind` is called instead, to draw it again, unless
     something written in it is not valid, which would be lost.
 
-    States (in the state catalog): "lista para generar", "falta algo", "no se ha podido guardar", "cambiado en otra ventana".
+    States (in the state catalog): "lista para generar", "falta algo", "falta la firma", "no se ha podido guardar", "cambiado en otra ventana".
     """
 
     def __init__(
