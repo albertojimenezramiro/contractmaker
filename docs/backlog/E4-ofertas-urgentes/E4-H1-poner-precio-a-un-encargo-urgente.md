@@ -100,3 +100,90 @@
 **DADO** el encargo de referencia, marcado como urgente y con «PDF generado» \
 **CUANDO** el diseñador lo pone en preparación \
 **ENTONCES** sigue marcado como urgente, y puede desmarcarlo
+
+## Tickets
+
+### E4-H1.T1 - El encargo urgente, con su recargo y sin plazo de cambios
+
+**Naturaleza:** Funcionalidad · **Capas:** Dominio \
+**Entrega:** un encargo se marca y se desmarca como urgente mientras no tenga el PDF generado; si lo es, su precio lleva el recargo del 50 % y su plazo de cambios es 0. No cierra ningún criterio, porque todos se comprueban en pantalla: contribuye a todos menos a CA-8. \
+**Depende de:** — \
+**Talla:** S. Una capa y pocas reglas (la marca, el recargo, la base del IVA y el plazo a 0), con el redondeo ya hecho y las cifras en los criterios. Como E2-H3.T1 (S). \
+**Riesgo:** medio \
+**Nota de riesgo:** un error de cálculo no salta, solo cambia el importe, por ejemplo si el IVA se calcula sin el recargo: los casos de CA-1, CA-4 y CA-5 tienen que estar en los tests del dominio. Hoy no se aceptan unas horas que dejen un importe imposible de calcular; el recargo sube los importes, así que marcar la urgencia no puede romper esa garantía. Solo pasa con horas disparatadas; se decide en el `design.md`. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DOM-1, C-DOM-2, C-DOM-3
+
+### E4-H1.T2 - Guardar la marca de urgente
+
+**Naturaleza:** Funcionalidad · **Capas:** Persistencia \
+**Entrega:** la marca se guarda y se recupera, también tras un cierre forzado, y los encargos anteriores quedan como no urgentes. No cierra ningún criterio, porque todos se comprueban en pantalla: contribuye a CA-10, CA-11, CA-13, CA-14 y CA-16. \
+**Depende de:** E4-H1.T1 \
+**Talla:** S. Un dato más del encargo; la migración, los dos repositorios y el cierre forzado ya tienen patrón. Como E3-H1.T3 (S). Entre XS y S, la mayor. \
+**Riesgo:** medio \
+**Nota de riesgo:** si la marca se guarda al crear el encargo pero no al modificarlo, se pierde sin ningún error y solo se nota al reiniciar: probarlo marcando y desmarcando un encargo ya guardado, y leyéndolo con un repositorio nuevo, tanto al abrirlo como en la lista. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DAT-1, C-DAT-2
+
+### E4-H1.T3 - Marcar un encargo como urgente en su página
+
+**Naturaleza:** Funcionalidad · **Capas:** Interfaz \
+**Entrega:** el diseñador marca o desmarca la urgencia y ve al momento el recargo, los importes y el plazo de cambios; la lista muestra el total con el recargo. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-6, CA-7, CA-8, CA-9, CA-10, CA-11, CA-12. \
+**Depende de:** E4-H1.T1; E4-H1.T2 (solo impide cerrar: CA-10 y CA-11) \
+**Talla:** L. Doce criterios, un control nuevo, un patrón por aprobar en la guía de interfaz, estados nuevos en el catálogo y la medición de RNF-5; el guardado, el aviso y el recálculo ya existen. Como E1-H5.T4 (L). Si marcar la urgencia pide una pieza base nueva, se acerca a XL y habría que separarla. \
+**Riesgo:** medio \
+**Nota de riesgo:** hoy, al recalcular, solo cambia el texto de unas filas fijas, y la del recargo tiene que aparecer y desaparecer: si para eso se repinta el bloque o la página, el teclado puede perder su sitio. Un recargo de 0,00 € se tiene que ver en un encargo urgente sin horas (CA-6): mostrar la fila según el importe, y no según la marca, la ocultaría. La rama de E5-H1 cambia `job_page.py`, que este ticket también tocará: si no se fusiona antes, habrá que resolver conflictos. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-UI-1, C-UI-2, C-UI-3, C-UI-4, C-UI-5, C-UI-6
+- La guía de interfaz dice cómo se marca la urgencia y dónde va en la página, con la aprobación del usuario: el patrón «Elegir con casillas» es para elementos del catálogo. *(propia)*
+- Queda apuntado en el README de E4 que, hasta E4-H2, el contrato de un encargo urgente sale sin la línea del recargo, con un plazo de cambios de 0 días y sin la cláusula «Urgencias», y que no se envían contratos urgentes reales hasta entonces. *(propia)*
+
+### E4-H1.T4 - La marca con dos ventanas y con el PDF generado
+
+**Naturaleza:** Funcionalidad · **Capas:** Interfaz \
+**Entrega:** una ventana atrasada se pone al día sin quitar la marca; con «PDF generado», la marca se ve pero no se cambia desde ninguna ventana, y de vuelta en preparación se conserva y se puede cambiar. Cierra CA-13, CA-14, CA-15, CA-16. \
+**Depende de:** E4-H1.T3; E5-H1.T1 (solo impide cerrar: CA-16 pone el encargo en preparación) \
+**Talla:** M. Cuatro criterios y seguramente poco código, porque el bloqueo y el aviso ya existen; el coste está en los tests con dos ventanas. Como E5-H1.T1 (M). \
+**Riesgo:** medio \
+**Nota de riesgo:** al poner al día la marca de la segunda ventana, el programa puede tomarlo como una pulsación del diseñador y guardar otra vez, o quitar la marca; `RequiredDocumentList` ya resuelve ese caso. En CA-15, la marca no puede quedarse puesta en pantalla si el cambio se rechaza. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-UI-1, C-UI-2, C-UI-3, C-UI-4, C-UI-5, C-UI-6
+
+### Cobertura
+
+| Criterio | Lo cierra | Contribuyen |
+|---|---|---|
+| CA-1 | E4-H1.T3 | E4-H1.T1 |
+| CA-2 | E4-H1.T3 | E4-H1.T1 |
+| CA-3 | E4-H1.T3 | E4-H1.T1 |
+| CA-4 | E4-H1.T3 | E4-H1.T1 |
+| CA-5 | E4-H1.T3 | E4-H1.T1 |
+| CA-6 | E4-H1.T3 | E4-H1.T1 |
+| CA-7 | E4-H1.T3 | E4-H1.T1 |
+| CA-8 | E4-H1.T3 | — |
+| CA-9 | E4-H1.T3 | E4-H1.T1 |
+| CA-10 | E4-H1.T3 | E4-H1.T1, E4-H1.T2 |
+| CA-11 | E4-H1.T3 | E4-H1.T1, E4-H1.T2 |
+| CA-12 | E4-H1.T3 | E4-H1.T1 |
+| CA-13 | E4-H1.T4 | E4-H1.T1, E4-H1.T2, E4-H1.T3 |
+| CA-14 | E4-H1.T4 | E4-H1.T1, E4-H1.T2, E4-H1.T3 |
+| CA-15 | E4-H1.T4 | E4-H1.T1, E4-H1.T3 |
+| CA-16 | E4-H1.T4 | E4-H1.T1, E4-H1.T2, E4-H1.T3 |
+
+### Dependencias
+
+```mermaid
+flowchart LR
+  T1["E4-H1.T1 - El encargo urgente, con su recargo y sin plazo de cambios"] --> T2["E4-H1.T2 - Guardar la marca de urgente"]
+  T1 --> T3["E4-H1.T3 - Marcar un encargo como urgente en su página"]
+  T2 -.-> T3
+  T3 --> T4["E4-H1.T4 - La marca con dos ventanas y con el PDF generado"]
+  EXT1(["E5-H1.T1 - Poner en preparación un encargo con PDF generado"]) -.-> T4
+```
+
+Línea continua: impide empezar. Discontinua: solo impide cerrar.
+
+### Orden de implementación
+
+| Orden | Ticket | Motivo | En paralelo con |
+|---|---|---|---|
+| 1 | E4-H1.T1 | Los demás no pueden empezar sin él | — |
+| 2 | E4-H1.T2 | Pequeño, y E4-H1.T3 no se puede cerrar sin él | E4-H1.T3 (hasta cerrar) |
+| 3 | E4-H1.T3 | Necesita E4-H1.T1; con E4-H1.T2 hecho, se cierra sin esperas | E4-H1.T2 (hasta cerrar) |
+| 4 | E4-H1.T4 | Necesita E4-H1.T3, y E5-H1.T1 para cerrarse | — |
