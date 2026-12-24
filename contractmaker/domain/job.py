@@ -6,12 +6,7 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.calculation import (
-    InvalidQuantityError,
-    sum_amounts,
-    validate_quantity,
-    work_order_amount,
-)
+from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, validate_quantity, work_order_amount
 from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import rush_surcharge as rush_surcharge_of
