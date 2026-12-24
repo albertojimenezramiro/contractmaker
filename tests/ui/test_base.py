@@ -69,6 +69,19 @@ async def test_a_notice_with_a_button_shows_it_and_does_its_action(user: User) -
     assert len(pressed) == 1
 
 
+async def test_the_button_of_a_notice_does_not_take_the_second_click_of_a_double_click(user: User) -> None:
+    """RF-40: its action may draw the page again, so the browser does not send that click: the filter is checked here."""
+
+    @ui.page("/notice-check")
+    def page() -> None:
+        Notice(NOT_SAVED, "warning", button="Reintentar", on_click=lambda: None)
+
+    await user.open("/notice-check")
+    [button] = user.find("Reintentar", kind=ui.button).elements
+    [click] = [each for each in button._event_listeners.values() if each.type == "click"]
+    assert click.js_handler == "(e) => { if (e.detail < 2) emit(); }"
+
+
 async def test_a_notice_without_a_button_offers_none(user: User) -> None:
     """RF-40: the other notices stay as they were, without any button."""
 
