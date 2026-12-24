@@ -100,7 +100,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
 
 ## 3. E3-H3.T3 · Medir el contrato completo y recorrer la épica
 
-- [ ] 3.1 Añadir `tests/ui/test_e3_journey.py`, que recorre el «Terminada cuando» de E3 (N-FUN-3; RF-22 a
+- [x] 3.1 Añadir `tests/ui/test_e3_journey.py`, que recorre el «Terminada cuando» de E3 (N-FUN-3; RF-22 a
   RF-26, RF-28 a RF-30, RF-33, RF-34, RF-36, RF-40): desde la pantalla de inicio, un encargo al que le falta
   algo no se genera y se dice qué falta; completo, queda «<número> - <cliente>.pdf» en el directorio de
   salida, con sus datos, entregables, documentación, presupuesto, fecha, validez y la firma de ejemplo; el
