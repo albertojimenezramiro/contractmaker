@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 22/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 24/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -704,7 +704,7 @@ la plantilla con estos datos del encargo y del diseñador:
 - cliente, proyecto, número y fecha del contrato;
 - importe total, anticipo y último pago;
 - fecha de comienzo;
-- plazo de realización y plazo de cambios;
+- plazo de realización y, si el encargo no es urgente, plazo de cambios;
 - validez del presupuesto;
 - nombre, email e IBAN del diseñador.
 
@@ -738,14 +738,22 @@ tipo de documentación del encargo.
 
 ### RF-27 — Cláusulas según la urgencia
 
-Si el encargo es urgente, el contrato debe incluir la cláusula de urgencias y omitir el
-párrafo del plazo de cambios. Si no lo es, no debe incluir la cláusula de urgencias.
+Si el encargo es urgente, las condiciones particulares del contrato deben incluir la
+cláusula «Urgencias» y omitir el párrafo del plazo de cambios. Si no lo es, deben incluir
+ese párrafo y no la cláusula. El resto del texto fijo es igual en los dos casos.
 
-- **Aceptación:** un encargo no urgente genera un contrato sin la cláusula de urgencias.
-  Uno urgente la incluye y no menciona el plazo de cambios en las condiciones
-  particulares.
+- **Aceptación:** en un encargo no urgente, las condiciones particulares no tienen la
+  cláusula «Urgencias» y dicen el plazo de cambios. En uno urgente, tienen la cláusula y
+  no el párrafo que empieza por «El tiempo para cambios es de». En los dos se mantienen el
+  título «Tiempo del servicio y de cambios», la referencia a «tiempo del servicio y
+  cambios» de la cláusula «Servicio contratado» y la cláusula «Urgencias» de las
+  condiciones generales.
 - **Traza:** Sirve a: JTBD-2.
 - **Motivo:** el contrato 20240024 no era urgente y salió con la cláusula de urgencias.
+  El título y la referencia nombran los cambios, pero no dan ningún plazo, y la cláusula
+  «Urgencias» deja claro que no se aceptan. Las condiciones generales son genéricas:
+  explican toda la prestación del servicio, y por eso su cláusula «Urgencias» sale
+  siempre.
 
 ### RF-28 — Presupuesto simplificado en el contrato
 

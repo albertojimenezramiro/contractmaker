@@ -1400,7 +1400,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Hallazgos al sacar las historias de E4 24/12/2026
 
-### H-72 — RF-27 pide no mencionar el plazo de cambios, y el texto fijo lo nombra en dos sitios
+### H-72 — RF-27 pide no mencionar el plazo de cambios, y el texto fijo lo nombra en dos sitios [RESUELTO]
 
 - **Qué ocurre:** en un encargo urgente se quita el párrafo del plazo de cambios, pero en
   las condiciones particulares siguen el título «Tiempo del servicio y de cambios» y la
@@ -1408,4 +1408,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   cambiar esos textos y otra dejarlos.
 - **Evidencia:** RF-27, «no menciona el plazo de cambios en las condiciones particulares».
 - **Decisión (24/12/2026):** solo se quita el párrafo; el título y la cita son texto fijo y
-  no cambian. Falta aclararlo en RF-27.
+  no cambian. RF-27 lo dice así y aclara, además, que la cláusula «Urgencias» que depende
+  del encargo es la de las condiciones particulares. La de las generales sale siempre,
+  porque esas condiciones son genéricas y explican toda la prestación del servicio. RF-24
+  pide el plazo de cambios solo si el encargo no es urgente. Lo entregado en E3 no cambia.
