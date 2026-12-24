@@ -17,7 +17,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   «Unas horas con las que dos entregables no caben juntos no cambian la orden» y «Unas horas que solo caben si el
   encargo no es urgente no cambian la orden», y uno de dominio con un importe que con el recargo sale exacto y sin él
   no. Se verifica con esos tests en verde.
-- [ ] 1.3 Añadir a `Job` `is_rush`, `set_rush()` y `rush_surcharge()`, y contar el recargo en `vat()` y `total()` y la
+- [x] 1.3 Añadir a `Job` `is_rush`, `set_rush()` y `rush_surcharge()`, y contar el recargo en `vat()` y `total()` y la
   urgencia en `revision_days()` (design, decisión 1). Tests en `tests/domain/test_job.py` con los scenarios de
   `calculations` del recargo, del IVA, del importe total y del plazo de cambios de un encargo urgente; las cifras de
   CA-5; que un encargo nuevo no es urgente; que con «PDF generado» la marca se rechaza y no cambia; y que se conserva

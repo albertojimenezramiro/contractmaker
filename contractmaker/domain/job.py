@@ -8,13 +8,13 @@ from enum import StrEnum
 
 from contractmaker.domain.calculation import (
     InvalidQuantityError,
-    rush_surcharge,
     sum_amounts,
     validate_quantity,
     work_order_amount,
 )
 from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import revision_days as revision_days_of
+from contractmaker.domain.calculation import rush_surcharge as rush_surcharge_of
 from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
 from contractmaker.domain.calculation import valid_until as valid_until_of
 from contractmaker.domain.calculation import vat as vat_of
@@ -112,7 +112,7 @@ def _catalog_order(line: EstimateLine) -> tuple[int, str]:
 
 def _taxable_base(subtotal: Decimal, is_rush: bool) -> Decimal:
     """What the VAT is calculated on: the subtotal and, in a rush job, its surcharge too (RF-17, RF-37)."""
-    return sum_amounts((subtotal, rush_surcharge(subtotal))) if is_rush else subtotal
+    return sum_amounts((subtotal, rush_surcharge_of(subtotal))) if is_rush else subtotal
 
 
 def _total_of(subtotal: Decimal, is_rush: bool) -> Decimal:
@@ -240,6 +240,7 @@ class Job:
         last_pdf: GeneratedPdf | None = None,
         deliverables: Iterable[Deliverable] = (),
         required_documents: Iterable[RequiredDocument] = (),
+        is_rush: bool = False,
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
@@ -252,6 +253,7 @@ class Job:
         self._client_name = client_name.strip()
         self._project_name = project_name.strip()
         self._start_date = start_date
+        self._is_rush = is_rush
         self._status = status
         self._last_pdf = last_pdf
         self._deliverables = list(deliverables)
@@ -276,6 +278,12 @@ class Job:
     @property
     def start_date(self) -> date | None:
         return self._start_date
+
+    @property
+    def is_rush(self) -> bool:
+        """Whether the client needs it sooner than the designer proposes, so that it has a surcharge and no time for
+        changes (RF-13)."""
+        return self._is_rush
 
     @property
     def status(self) -> JobStatus:
@@ -318,22 +326,27 @@ class Job:
         return turnaround_days_of(self.total_hours())
 
     def revision_days(self) -> int:
-        """Working days in which the client can ask for changes, from its turnaround (RF-19)."""
-        return revision_days_of(self.turnaround_days())
+        """Working days in which the client can ask for changes, from its turnaround; a rush job has none (RF-19)."""
+        return 0 if self._is_rush else revision_days_of(self.turnaround_days())
 
     def subtotal(self) -> Decimal:
         """The sum of the amounts of its deliverables, each one already rounded to the cent: the sum is not rounded
         again. It is 0,00 € while it has no deliverables or they have no hours (RF-17)."""
         return sum_amounts(deliverable.amount() for deliverable in self._deliverables)
 
+    def rush_surcharge(self) -> Decimal | None:
+        """The surcharge of a rush job, rounded to the cent, or None if it is not one. A rush job without hours has a
+        surcharge of 0,00 €, which is not the same as having none (RF-37)."""
+        return rush_surcharge_of(self.subtotal()) if self._is_rush else None
+
     def vat(self) -> Decimal:
-        """The VAT of its subtotal, rounded to the cent (RF-17)."""
-        return vat_of(self.subtotal())
+        """The VAT of its subtotal and, in a rush job, of its surcharge too, rounded to the cent (RF-17, RF-37)."""
+        return vat_of(_taxable_base(self.subtotal(), self._is_rush))
 
     def total(self) -> Decimal:
-        """Its subtotal plus its VAT, which is not rounded again. Calculated every time and never kept (RF-17,
-        ADR-0014)."""
-        return _total_of(self.subtotal(), is_rush=False)
+        """Its subtotal, plus its surcharge if it is a rush job, plus its VAT, which is not rounded again. Calculated
+        every time and never kept (RF-17, RF-37, ADR-0014)."""
+        return _total_of(self.subtotal(), self._is_rush)
 
     def deposit(self) -> Decimal:
         """The part of its total paid first, rounded to the cent (RF-17)."""
@@ -408,6 +421,12 @@ class Job:
     def set_start_date(self, start_date: date | None) -> None:
         self._check_unlocked()
         self._start_date = start_date
+
+    def set_rush(self, is_rush: bool) -> None:
+        """Mark the job as rush, or unmark it. Giving it the mark it already has is not an error: another tab may have
+        given it before (RF-13)."""
+        self._check_unlocked()
+        self._is_rush = is_rush
 
     def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
         """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,
