@@ -5,6 +5,7 @@ checks what reaches what composes the PDF and, with it, the text of the HTML, th
 list of jobs.
 """
 
+import os
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -255,3 +256,66 @@ async def test_a_previous_pdf_that_is_missing_does_not_stop_generating(
     assert _stored(data_dir).status is JobStatus.PDF_GENERATED
     assert _notices(user) == ["PDF generado el 04/02/2027. Para cambiar algo, vuelve a ponerlo en preparación."]
     assert not any("anterior" in message for message in user.notify.messages)
+
+
+def _start_date_passed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Five days after the start date of the reference job."""
+    set_clock(monkeypatch, datetime(2027, 2, 10, 11, 0, tzinfo=UTC))
+
+
+def _output_not_writable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The disk fails when the new PDF is put in its place. Permissions are not used: the tests can run as a user who
+    writes anywhere."""
+
+    def fail(*_: object, **__: object) -> None:
+        raise OSError("disk failure")
+
+    monkeypatch.setattr(os, "replace", fail)
+
+
+@pytest.mark.parametrize(
+    ("prevent", "notice"),
+    [
+        (
+            _start_date_passed,
+            "No se puede generar el contrato. La fecha de comienzo es anterior a la fecha del contrato.",
+        ),
+        (
+            _output_not_writable,
+            "El contrato no se ha generado, porque no se ha podido guardar el PDF. "
+            "Comprueba que se puede escribir en el directorio de salida.",
+        ),
+    ],
+    ids=["start date passed", "output directory not writable"],
+)
+async def test_a_contract_that_cannot_be_generated_again_keeps_the_previous_pdf_and_the_corrections(
+    user: User,
+    data_dir: Path,
+    output_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    prevent: Callable[[pytest.MonkeyPatch], None],
+    notice: str,
+) -> None:
+    """RF-22, RF-23, RF-40: CA-10, the notice says what is in the way, the output directory has only the previous PDF,
+    as it was, and the job stays "en preparación" with what was corrected and the date of its last PDF."""
+    await _generate_and_reopen(user, data_dir, monkeypatch)
+    previous = _files(output_dir)
+    assert list(previous) == [FILE_NAME]
+    _write(user, _field(user, "Cliente"), "García Interiorismo")
+
+    with monkeypatch.context() as in_the_way:
+        prevent(in_the_way)
+        _press(user, GENERATE)
+
+    assert _notices(user) == [notice]
+    assert _files(output_dir) == previous
+    assert {each.text for each in user.find(ui.badge).elements} == {"en preparación"}
+    stored = _stored(data_dir)
+    assert (stored.status, stored.client_name, stored.last_pdf_date) == (
+        JobStatus.DRAFT,
+        "García Interiorismo",
+        date(2027, 2, 1),
+    )
+    # The list shows the job every window shares, which may differ from the stored one.
+    row = await _list_row(user)
+    assert (row["client"], row["status"], row["last_pdf"]) == ("García Interiorismo", "en preparación", "01/02/2027")

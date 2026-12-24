@@ -62,7 +62,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 - [x] 2.2 Tests en el mismo fichero (RF-23): las tres filas de CA-8 y las seis combinaciones de CA-9,
   comparando todo el contenido del directorio de salida, nombres y bytes, y también el del fichero movido. Se
   verifica con `./tests.sh` en verde.
-- [ ] 2.3 Tests en el mismo fichero (RF-22, RF-23, RF-40): las dos causas de CA-10, con el aviso, el PDF
+- [x] 2.3 Tests en el mismo fichero (RF-22, RF-23, RF-40): las dos causas de CA-10, con el aviso, el PDF
   anterior sin cambios, las correcciones guardadas y la fecha del último PDF. Se verifica con `./tests.sh` en
   verde.
 - [ ] 2.4 Con la aprobación del usuario, quitar del README de E5 la nota sobre el nombre del fichero
