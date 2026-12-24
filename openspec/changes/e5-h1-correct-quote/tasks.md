@@ -85,7 +85,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 
 ## 3. E5-H1.T3 · Corregir un encargo después de cambiar los ficheros del diseñador
 
-- [ ] 3.1 Tests en `tests/ui/test_contract_correction.py` (RF-39): CA-11, con la comprobación de que un encargo
+- [x] 3.1 Tests en `tests/ui/test_contract_correction.py` (RF-39): CA-11, con la comprobación de que un encargo
   nuevo sí toma los 25 €/h, y CA-12, quitando la 140-110 también de las órdenes habituales (decisión 4). Se
   verifica con `./tests.sh` en verde.
 - [ ] 3.2 Tests en el mismo fichero (RF-33, RF-39): CA-13, con un directorio de configuración propio con su

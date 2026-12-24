@@ -1,8 +1,9 @@
 """Generating again the contract of a job put back "en preparación" (E5-H1).
 
-Every test generates the first contract from the page, puts the job back from the page and generates again. Then it
-checks what reaches what composes the PDF and, with it, the text of the HTML, the files of the output directory and the
-list of jobs.
+Every test puts a job with its contract generated back from the page and generates again. Then it checks what reaches
+what composes the PDF and, with it, the text of the HTML, the files of the output directory and the list of jobs. The
+first contract is generated from the page, except when the designer changes their files before generating again: then it
+is generated before the tool starts, with the files of the sample.
 """
 
 import os
@@ -16,16 +17,24 @@ from nicegui import ui
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
+from contractmaker.configuration.loader import load_configuration
 from contractmaker.contract_folder import ContractFolder
+from contractmaker.contract_pdf import ContractPdfRenderer
+from contractmaker.domain.catalog import Catalog, DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobStatus
+from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
+from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import EstimateLineRow
+from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_list import JobList
 from tests.reference_jobs import reference_job
 from tests.ui.conftest import Composed, set_clock
 
+SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
+INTERIOR = "Perspectiva peatonal interior"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
 REOPEN = "Poner en preparación"
 GENERATE = "Generar contrato"
@@ -330,3 +339,167 @@ async def test_a_contract_that_cannot_be_generated_again_keeps_the_previous_pdf_
     # The list shows the job every window shares, which may differ from the stored one.
     row = await _list_row(user)
     assert (row["client"], row["status"], row["last_pdf"]) == ("García Interiorismo", "en preparación", "01/02/2027")
+
+
+def _job_of_the_sample_catalog(catalog: Catalog) -> Job:
+    """The reference job made with what the sample catalog has, so that it can be changed or taken out of the file:
+    its three deliverables are of the type "Perspectiva peatonal interior", with the same hours, and its documentation
+    is the first two kinds of the catalog."""
+    interior = {each.short_name: each for each in catalog.deliverable_types}[INTERIOR]
+    work_orders = {each.code: each for category in catalog.categories for each in category.work_orders}
+    job = Job(
+        ContractNumber(2026, 31), "Interiorismos García", "Reforma para baño estrecho", start_date=date(2027, 2, 5)
+    )
+    for reference in reference_job().deliverables:
+        hours = {line.work_order.code: line.hours for line in reference.estimate_lines}
+        orders = tuple(work_orders[code] for code in hours)
+        deliverable = job.add_deliverable(DeliverableType(interior.short_name, interior.description, orders))
+        for code, quantity in hours.items():
+            job.set_hours(deliverable, code, quantity)
+    for document in catalog.required_document_types[:2]:
+        job.add_required_document(document)
+    return job
+
+
+@pytest.fixture
+def generated_before_starting(data_dir: Path, output_dir: Path, composed: Composed) -> bytes:
+    """The job of the sample catalog with its contract of the first day, made with the files of the sample before the
+    tool starts: it has to be asked for before `user`. Gives the PDF."""
+    sample = load_configuration(None, SAMPLE_DIR)
+    repository = SqliteJobRepository(data_dir)
+    job = _job_of_the_sample_catalog(sample.catalog)
+    repository.add(job)
+    OpenJobs(
+        repository,
+        clock=lambda: FIRST_DAY,
+        compose_pdf=ContractPdfRenderer(sample.designer).render,
+        contract_store=ContractFolder(output_dir),
+    ).generate_contract(job)
+    repository.close()
+    return (output_dir / FILE_NAME).read_bytes()
+
+
+def _own_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A configuration directory of the designer, set before the application starts."""
+    directory = tmp_path / "config"
+    directory.mkdir()
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(directory))
+    return directory
+
+
+@pytest.fixture
+def dearer_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer after they have changed the rate of the 140-100 from 22 to 25 €/h."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    start = text.index('codigo = "140-100"')
+    rate = text.index("tarifa = 22.00", start)
+    text = text[:rate] + "tarifa = 25.00" + text[rate + len("tarifa = 22.00") :]
+    (_own_dir(tmp_path, monkeypatch) / "catalogos.toml").write_text(text, encoding="utf-8")
+
+
+def _without_block(text: str, header: str, content: str) -> str:
+    """The TOML without its only block of that header with that content."""
+    blocks = text.split("\n\n")
+    [block] = [each for each in blocks if each.startswith(header) and content in each]
+    blocks.remove(block)
+    return "\n\n".join(blocks)
+
+
+@pytest.fixture
+def trimmed_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer after they have deleted the type "Perspectiva peatonal interior", the work order
+    140-110, also from the usual ones of every type, and the second kind of documentation."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    text = _without_block(text, "[[entregable]]", f'nombre_corto = "{INTERIOR}"\n')
+    text = _without_block(text, "[[categoria.orden]]", 'codigo = "140-110"')
+    text = _without_block(text, "[[documentacion]]", "ortogonal de alzado")
+    text = text.replace('"140-110", ', "")
+    assert "140-110" not in text
+    (_own_dir(tmp_path, monkeypatch) / "catalogos.toml").write_text(text, encoding="utf-8")
+
+
+def _texts(element: ui.element) -> list[str]:
+    return [each.text for each in element.descendants() if isinstance(each, ui.label)]
+
+
+def _rates_of(user: User, code: str) -> list[str]:
+    """The rate shown for that work order, one per deliverable that has it."""
+    return [texts[2] for texts in map(_texts, user.find(EstimateLineRow).elements) if texts[0] == code]
+
+
+def _total(user: User) -> str:
+    """The total of the job, as its page shows it."""
+    [block] = user.find(JobAmounts).elements
+    texts = _texts(block)
+    return texts[texts.index("Total") + 1]
+
+
+def _offered_types(user: User) -> list[str]:
+    """The types of deliverable that the page lets add."""
+    [picker] = user.find(DeliverablePicker).elements
+    [select] = [each for each in picker.descendants() if isinstance(each, ui.select)]
+    return list(select.options)
+
+
+async def test_a_rate_changed_in_the_catalog_does_not_change_the_job(
+    dearer_rate: None,
+    generated_before_starting: bytes,
+    user: User,
+    data_dir: Path,
+    composed: Composed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RF-39: CA-11, the job keeps its 22 €/h while a new one takes the 25 €/h the tool has started with."""
+    composed.forget()
+    set_clock(monkeypatch, LATER_DAY)
+    await user.open("/encargo/20260031")
+    shown = (["22,00 €/h"] * 3, "448,18 €")
+    assert (_rates_of(user, "140-100"), _total(user)) == shown
+
+    _press(user, REOPEN)
+    assert (_rates_of(user, "140-100"), _total(user)) == shown
+    _press(user, GENERATE)
+
+    assert composed.contract.quote_summary.total == Decimal("448.18")
+    assert "448,18 €" in composed.text
+    assert _rates_of(user, "140-100") == shown[0]
+
+    repository = SqliteJobRepository(data_dir)
+    repository.add(Job(ContractNumber(2026, 32)))
+    repository.close()
+    await user.open("/encargo/20260032")
+    [picker] = user.find(DeliverablePicker).elements
+    picker.choose(INTERIOR)
+    _press(user, "Añadir entregable")
+    assert _rates_of(user, "140-100") == ["25,00 €/h"]
+
+
+async def test_what_is_deleted_from_the_catalog_stays_in_the_job_and_in_its_contract(
+    trimmed_catalog: None,
+    generated_before_starting: bytes,
+    user: User,
+    composed: Composed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RF-39: CA-12, the type of the deliverables, the 140-110 and one of the kinds of documentation are not in the
+    catalog the tool has started with, and the new contract has them all."""
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    [interior] = [each for each in catalog.deliverable_types if each.short_name == INTERIOR]
+    documents = tuple(each.description for each in catalog.required_document_types[:2])
+    composed.forget()
+    set_clock(monkeypatch, LATER_DAY)
+    await user.open("/encargo/20260031")
+    _press(user, REOPEN)
+    assert INTERIOR not in _offered_types(user)
+    second = _hours_of(user, "140-110")[1]
+    assert second.value == "8"
+    _write(user, second, "10")
+    _press(user, GENERATE)
+
+    contract = composed.contract
+    assert [each.description for each in contract.deliverables] == [interior.description] * 3
+    assert contract.required_documents == documents
+    assert contract.quote_summary.total == Decimal("465.12")
+    assert composed.text.count(interior.description) == 3
+    for text in (*documents, "465,12 €"):
+        assert text in composed.text
