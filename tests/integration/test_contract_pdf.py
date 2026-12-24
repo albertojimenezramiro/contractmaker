@@ -348,6 +348,16 @@ def _quote_rows(contract: Contract) -> list[tuple[str, ...]]:
     ]
 
 
+def test_the_table_of_the_quote_has_no_text_outside_its_cells() -> None:
+    """RF-28: what the client reads in the table is what its rows say, so no other text can slip into it."""
+    html = ContractPdfRenderer(DESIGNER).compose(_reference_contract())
+
+    [table] = re.findall(r"<table[^>]*>(.*?)</table>", html, re.DOTALL)
+    outside = re.sub(r"<t([hd])\b[^>]*>.*?</t\1>", "", table, flags=re.DOTALL)
+
+    assert re.sub(r"<[^>]*>", "", outside).strip() == ""
+
+
 def test_the_quote_has_a_line_per_deliverable_and_from_them_reaches_the_total() -> None:
     """RF-28, RF-17: the whole table of the reference job, with its payments and deadlines and no rush surcharge."""
     interior = DeliverableType(
