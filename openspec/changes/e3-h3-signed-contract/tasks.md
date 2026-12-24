@@ -50,7 +50,9 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   - `./tests.sh`, 1202 tests y prueba de humo en verde; `./tests-browser.sh`, 23 en verde.
   - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2, C-CFG-1, C-CFG-2, C-DOM-1 a C-DOM-3, C-APP-1, C-APP-2 y
     C-UI-1 a C-UI-6 cumplen; C-CFG-2 no pide nada, porque no hay ningún valor nuevo. P-1 se mira en la
-    integración continua tras el push, y P-3 con el informe de la revisión adversarial. La nota
+    integración continua tras el push. La revisión adversarial está en
+    `reports/2026-12-24-adversarial-review-E3-H3.T1.md`; con sus correcciones, `./tests.sh` da 1221 tests en
+    verde. La nota
     «Pendiente de I0» (AR-6) está quitada del README de E3.
 
 ## 2. E3-H3.T2 · La firma en el apartado «Conformidad»
