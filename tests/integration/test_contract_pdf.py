@@ -666,6 +666,61 @@ def test_without_a_signature_the_contract_is_not_rendered(problem: SignatureProb
         renderer.render(_reference_contract())
 
 
+def _conformity_pages(document: Document, html: str) -> dict[str, list[int]]:
+    """The pages of each part of the clause "Conformidad": its heading, its text, the signature and the two names."""
+    patterns = {
+        "heading": r'<h2 id="(a[0-9]+)">- Conformidad -</h2>',
+        "text": r'<p id="(a[0-9]+)">Mediante la firma del presente contrato',
+        "signature": r'<img id="(a[0-9]+)" src="signature.png"',
+        "client": r'<p id="(a[0-9]+)">Cliente: ',
+        "designer": r'<p id="(a[0-9]+)">Diseñador: ',
+    }
+    pages: dict[str, list[int]] = {}
+    for part, pattern in patterns.items():
+        [name] = re.findall(pattern, html)
+        pages[part] = [number for number, page in enumerate(document.pages) if name in page.anchors]
+    return pages
+
+
+def _split_conformities(designer: Designer, contract: Contract, style: str = "") -> list[dict[str, list[int]]]:
+    """The layouts that leave the clause "Conformidad" in two pages, with a band of growing height over each section,
+    which moves the page breaks."""
+    split = []
+    for height in range(0, 860, 30):
+        html = _annotated(contract, f"{style} h1 {{ padding-top: {height}px }}")
+        pages = _conformity_pages(ContractPdfRenderer(designer).layout(html), html)
+        if len({tuple(numbers) for numbers in pages.values()}) != 1 or len(pages["heading"]) != 1:
+            split.append(pages)
+    return split
+
+
+@pytest.mark.parametrize("deliverables", range(1, 11))
+def test_the_conformity_clause_is_whole_in_one_page(deliverables: int) -> None:
+    """RNF-4: CA-7, with 1 to 10 deliverables and notes of 140 characters."""
+    html = _annotated(_long_contract(deliverables, "with spaces"), "")
+
+    pages = _conformity_pages(ContractPdfRenderer(DESIGNER).layout(html), html)
+
+    assert len(pages["heading"]) == 1
+    assert all(numbers == pages["heading"] for numbers in pages.values()), pages
+
+
+@pytest.mark.parametrize("pixels", [(360, 120), (4000, 1000), (600, 1200)], ids=["360x120", "4000x1000", "600x1200"])
+def test_the_conformity_clause_is_not_split_wherever_it_falls(pixels: tuple[int, int]) -> None:
+    """RNF-4: at the end of a page it goes whole, with its heading, to the next one, whatever the size of the
+    signature."""
+    designer = replace(DESIGNER, signature=png(*pixels))
+
+    assert _split_conformities(designer, _long_contract(1, "with spaces")) == []
+
+
+def test_the_check_of_the_conformity_clause_sees_it_split() -> None:
+    """RNF-4: the control of the test above; without the rule that keeps it together, some bands split it."""
+    contract = _long_contract(1, "with spaces")
+
+    assert _split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }")
+
+
 @pytest.mark.parametrize("title", ["Presupuesto", "Condiciones generales del servicio"])
 def test_a_section_of_the_current_template_starts_a_page(title: str) -> None:
     """RF-24: the budget and the general conditions start a page, as in the current contract."""

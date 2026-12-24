@@ -64,7 +64,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   solapan con ningún texto, también con un cliente de 100 letras; una firma pequeña no se amplía; sin
   firma, la generación falla (C-CON-2); los tests que comprueban que no se lee nada de fuera del paquete
   siguen en verde. Se verifica con `./tests.sh` en verde.
-- [ ] 2.2 Mantener «Conformidad» en una sola página (decisión 6). Tests en
+- [x] 2.2 Mantener «Conformidad» en una sola página (decisión 6). Tests en
   `tests/integration/test_contract_pdf.py` (RNF-4): de 1 a 10 entregables; con la franja que mueve los
   saltos y los tres tamaños de firma; y el control, que sin la regla y con la franja detecta apartados
   partidos. Se verifica con `./tests.sh` en verde.

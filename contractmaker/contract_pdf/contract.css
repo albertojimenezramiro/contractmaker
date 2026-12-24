@@ -105,6 +105,11 @@ header p {
     margin-top: 1cm;
 }
 
+/* The clause that is signed goes in one page, with its heading, its text and the signatures (RNF-4). */
+.conformity {
+    break-inside: avoid;
+}
+
 /* The client on the left and the designer on the right, each with room above to sign. */
 .signatures {
     display: table;
