@@ -93,6 +93,25 @@ class OpenJobs:
         self._changes[job.contract_number] += 1
         return contract.file_name
 
+    def reopen(self, job: Job) -> None:
+        """Put a job with its PDF generated back "en preparación" and save it (RF-40). The PDF stays where it is.
+
+        A job that is not locked is left as it is: another tab has already reopened it. If it cannot be saved, it stays
+        locked. Raises JobNotSavedError. It never yields, so no other tab sees it half done.
+        """
+        if not job.is_locked:
+            return
+        previous = job.last_pdf
+        assert previous is not None, "a locked job has its PDF"
+        job.reopen()
+        try:
+            self._repository.save(job)
+        except BaseException:
+            # As in generate_contract: the shared instance must not be open only in memory.
+            job.mark_pdf_generated(previous)
+            raise
+        self._changes[job.contract_number] += 1
+
     def list_jobs(self) -> list[Job]:
         """Every job, from the highest number to the lowest, with the open instances."""
         return [self._jobs.setdefault(job.contract_number, job) for job in self._repository.list_jobs()]

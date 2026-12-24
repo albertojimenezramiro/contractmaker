@@ -355,3 +355,77 @@ def test_the_changes_of_a_job_are_counted_even_if_they_cannot_be_saved(
         open_jobs.save(job)
 
     assert open_jobs.changes_of(job) == 1
+
+
+def _generated(open_jobs: OpenJobs, repository: SqliteJobRepository) -> Job:
+    repository.add(reference_job())
+    job = open_jobs.get(ContractNumber(2026, 31))
+    open_jobs.generate_contract(job)
+    return job
+
+
+def test_reopening_puts_the_job_back_in_draft_and_keeps_its_pdf(
+    open_jobs: OpenJobs, repository: SqliteJobRepository, output_dir: Path, tmp_path: Path
+) -> None:
+    """RF-40, RF-7: the job is "en preparación" with its last PDF, also where it is stored, and the file is not touched."""
+    job = _generated(open_jobs, repository)
+    pdf, files = job.last_pdf, _files(output_dir)
+    changes = open_jobs.changes_of(job)
+
+    open_jobs.reopen(job)
+
+    stored = _stored(tmp_path)
+    assert (job.status, job.last_pdf) == (JobStatus.DRAFT, pdf)
+    assert (stored.status, stored.last_pdf) == (JobStatus.DRAFT, pdf)
+    assert _files(output_dir) == files
+    # So that a page drawn before knows that it is behind.
+    assert open_jobs.changes_of(job) == changes + 1
+
+
+# Any error, not only the expected one: the other tabs share the job.
+@pytest.mark.parametrize("failure", [JobNotSavedError, RuntimeError, KeyboardInterrupt])
+def test_a_job_that_cannot_be_saved_as_reopened_stays_locked(output_dir: Path, failure: type[BaseException]) -> None:
+    """RF-40, RNF-7: the job keeps its PDF generated, for another tab and where it is stored, and can be tried again."""
+    repository = _FailingSaveRepository()
+    repository.add(reference_job())
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir))
+    first_tab = open_jobs.get(ContractNumber(2026, 31))
+    open_jobs.generate_contract(first_tab)
+    pdf, changes = first_tab.last_pdf, open_jobs.changes_of(first_tab)
+    repository.failure = failure()
+
+    with pytest.raises(failure):
+        open_jobs.reopen(first_tab)
+
+    second_tab = open_jobs.get(ContractNumber(2026, 31))
+    stored = repository.get(ContractNumber(2026, 31))
+    assert (second_tab.status, second_tab.last_pdf) == (JobStatus.PDF_GENERATED, pdf)
+    assert (stored.status, stored.last_pdf) == (JobStatus.PDF_GENERATED, pdf)
+    assert open_jobs.changes_of(second_tab) == changes
+
+    repository.failure = None
+    open_jobs.reopen(second_tab)
+    assert repository.get(ContractNumber(2026, 31)).status is JobStatus.DRAFT
+
+
+def test_a_second_tab_reopening_undoes_nothing(
+    open_jobs: OpenJobs, repository: SqliteJobRepository, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """RF-40, RNF-7, ADR-0016: CA-14, on a job another tab has already reopened and changed, it neither fails nor
+    saves."""
+    first_tab = _generated(open_jobs, repository)
+    second_tab = open_jobs.get(ContractNumber(2026, 31))
+    open_jobs.reopen(first_tab)
+    first_tab.set_project_name("Reforma de baño y aseo")
+    open_jobs.save(first_tab)
+    changes = open_jobs.changes_of(first_tab)
+
+    def refuse(job: Job) -> None:
+        raise AssertionError("nothing to save")
+
+    monkeypatch.setattr(repository, "save", refuse)
+    open_jobs.reopen(second_tab)
+
+    assert (second_tab.status, second_tab.project_name) == (JobStatus.DRAFT, "Reforma de baño y aseo")
+    assert open_jobs.changes_of(second_tab) == changes
+    assert _stored(tmp_path).project_name == "Reforma de baño y aseo"

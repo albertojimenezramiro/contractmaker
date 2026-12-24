@@ -9,7 +9,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 
 ## 1. E5-H1.T1 · Poner en preparación un encargo con PDF generado
 
-- [ ] 1.1 Añadir `OpenJobs.reopen` (design, decisión 1). Tests en `tests/integration/test_open_jobs.py`
+- [x] 1.1 Añadir `OpenJobs.reopen` (design, decisión 1). Tests en `tests/integration/test_open_jobs.py`
   (RF-40, RF-7): deja el encargo «en preparación», con su último PDF, también leído con un repositorio nuevo, y
   el fichero sin cambios; si guardar falla, con cualquier excepción, sigue bloqueado y con su PDF para otra
   pestaña y en disco, y se puede reintentar; desde una segunda pestaña, sobre un encargo ya reabierto, no hace
