@@ -16,6 +16,7 @@ from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
@@ -52,10 +53,16 @@ LONG_CLIENT_NAME = (
 )
 
 
+# Nothing is composed with it: it is only there so that nothing of the designer is missing.
+_DESIGNER = Designer("Alex Ejemplo García", "alex.ejemplo@example.com", "ES00 0000 0000 0000 0000 0000", b"signature")
+
+
 def _open_jobs_on(repository: InMemoryJobRepository) -> OpenJobs:
     """No state of the catalog leaves a contract: it composes an empty PDF for a directory that does not exist, which is
     also how the state of a contract that cannot be saved is reached."""
-    return OpenJobs(repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")))
+    return OpenJobs(
+        repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")), _DESIGNER
+    )
 
 
 def _open_jobs(*jobs: Job) -> OpenJobs:

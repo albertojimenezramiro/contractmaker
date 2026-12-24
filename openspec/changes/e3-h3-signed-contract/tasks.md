@@ -27,7 +27,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   firma de ejemplo; un `firma.png` que no se puede leer sigue sin dejar arrancar. Cambiar los tests que usan
   un texto como firma. Poner al día `README.md`, con la aprobación del usuario. Se verifica con `./tests.sh`
   en verde.
-- [ ] 1.3 Pasar el `Designer` a `OpenJobs` y juntar sus obstáculos con los del encargo, y añadir a
+- [x] 1.3 Pasar el `Designer` a `OpenJobs` y juntar sus obstáculos con los del encargo, y añadir a
   `ContractGeneration` las tres frases (decisión 3). Tests en `tests/integration/test_open_jobs.py` (RF-30,
   RF-22): con cada problema no se escribe ningún PDF y el encargo sigue en preparación, también leído con un
   repositorio nuevo; los motivos del encargo y el de la firma salen juntos y en orden; un encargo bloqueado da
