@@ -12,6 +12,7 @@ import pytest
 from nicegui.testing import User
 
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import reference_job
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -99,7 +100,30 @@ def own_config_without_signature(
 @pytest.mark.usefixtures("own_config_without_signature")
 async def test_warnings_are_printed_at_start(user: User, capsys: pytest.CaptureFixture[str]) -> None:
     """ADR-0009, RF-30: without a signature it starts anyway and warns on stderr."""
-    assert "AVISO: No hay firma.png" in capsys.readouterr().err
+    printed = capsys.readouterr().err
+    assert "AVISO: No hay firma.png" in printed
+    assert "reinicies la herramienta" in printed
+
+
+@pytest.fixture(params=["not a png", "16 bit grayscale"])
+def own_config_with_a_signature_that_cannot_be_used(
+    request: pytest.FixtureRequest, own_config_without_signature: None, tmp_path: Path
+) -> str:
+    """As above, with a firma.png. Returns what the warning has to say is wrong with it."""
+    if request.param == "not a png":
+        (tmp_path / "firma.png").write_bytes(b"a text")
+        return "no es una imagen PNG válida"
+    (tmp_path / "firma.png").write_bytes(png(color_type=GRAYSCALE, bit_depth=16))
+    return "está en grises de 16 bits"
+
+
+async def test_signature_that_cannot_be_used_is_warned_at_start(
+    own_config_with_a_signature_that_cannot_be_used: str, user: User, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """RF-30, RF-33: it starts anyway and says on stderr what is wrong with the signature."""
+    printed = capsys.readouterr().err
+    assert f"firma.png {own_config_with_a_signature_that_cannot_be_used}" in printed
+    assert "reinicies la herramienta" in printed
 
 
 # Starts the application as main.py does, without the server, and generates the contract of the job 20260031 with the

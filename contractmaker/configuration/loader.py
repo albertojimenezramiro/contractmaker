@@ -13,9 +13,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from contractmaker.configuration.png import is_16_bit_grayscale, is_complete_png
 from contractmaker.domain.calculation import InvalidQuantityError, validate_quantity
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
-from contractmaker.domain.designer import Designer
+from contractmaker.domain.designer import Designer, SignatureProblem
 
 DESIGNER_FILE = "disenador.toml"
 SIGNATURE_FILE = "firma.png"
@@ -63,11 +64,8 @@ def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration
         raise ConfigurationError(errors)
 
     warnings = []
-    if designer.signature is None:
-        warnings.append(
-            f"No hay {SIGNATURE_FILE} junto a {designer_dir / DESIGNER_FILE}: "
-            "no se podrá generar el PDF hasta que la añadas."
-        )
+    if isinstance(designer.signature, SignatureProblem):
+        warnings.append(_signature_warning(designer.signature, designer_dir))
     if own_dir is not None and designer_dir != own_dir:
         warnings.append(f"No hay {DESIGNER_FILE} en {own_dir}: se usan los datos y la firma de ejemplo.")
     if own_dir is not None and catalog_dir != own_dir:
@@ -75,6 +73,21 @@ def load_configuration(own_dir: Path | None, example_dir: Path) -> Configuration
     logger.info("Designer data of %s from %s", designer.name, designer_dir / DESIGNER_FILE)
     logger.info("Catalog from %s", catalog_dir / CATALOG_FILE)
     return Configuration(designer, catalog, tuple(warnings))
+
+
+def _signature_warning(problem: SignatureProblem, designer_dir: Path) -> str:
+    path = designer_dir / SIGNATURE_FILE
+    match problem:
+        case SignatureProblem.MISSING:
+            what = f"No hay {SIGNATURE_FILE} junto a {designer_dir / DESIGNER_FILE}"
+            until = "la añadas"
+        case SignatureProblem.INVALID:
+            what = f"{path} no es una imagen PNG válida"
+            until = "la cambies"
+        case SignatureProblem.SIXTEEN_BIT_GRAYSCALE:
+            what = f"{path} está en grises de 16 bits, que no saldrían bien en el PDF"
+            until = "la guardes en 8 bits"
+    return f"{what}: no se podrá generar el PDF hasta que {until} y reinicies la herramienta."
 
 
 def _check_own_dir(own_dir: Path) -> None:
@@ -204,13 +217,18 @@ def _read_designer(directory: Path) -> Designer:
     return Designer(name, email, iban, _read_signature(directory / SIGNATURE_FILE))
 
 
-def _read_signature(path: Path) -> bytes | None:
+def _read_signature(path: Path) -> bytes | SignatureProblem:
     try:
-        return path.read_bytes()
+        content = path.read_bytes()
     except FileNotFoundError:
-        return None
+        return SignatureProblem.MISSING
     except OSError as error:
         raise ConfigurationError([f"{path}: no se puede leer"]) from error
+    if not is_complete_png(content):
+        return SignatureProblem.INVALID
+    if is_16_bit_grayscale(content):
+        return SignatureProblem.SIXTEEN_BIT_GRAYSCALE
+    return content
 
 
 def _read_catalog(path: Path) -> Catalog:

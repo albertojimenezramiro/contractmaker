@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 
 from contractmaker.configuration.loader import Configuration, ConfigurationError, load_configuration
+from contractmaker.domain.designer import SignatureProblem
+from tests.png_files import GRAYSCALE, png
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 
@@ -31,7 +33,7 @@ def test_sample_designer_data_and_signature_are_loaded() -> None:
     assert designer.name == "Alex Ejemplo García"
     assert designer.email == "alex.ejemplo@example.com"
     assert designer.iban == "ES00 0000 0000 0000 0000 0000"
-    assert designer.signature is not None
+    assert isinstance(designer.signature, bytes)
     assert designer.signature.startswith(b"\x89PNG")
     assert configuration.warnings == ()
 
@@ -760,11 +762,12 @@ def test_own_file_that_cannot_be_checked_is_not_replaced_by_the_sample(
 def test_only_own_designer_data(own_dir: Path) -> None:
     """ADR-0009, RF-33: own data and signature, with the sample catalog."""
     _write_own_designer(own_dir)
-    (own_dir / "firma.png").write_bytes(b"own signature")
+    signature = png(600, 1200)
+    (own_dir / "firma.png").write_bytes(signature)
 
     configuration = load_configuration(own_dir, SAMPLE_DIR)
 
-    assert (configuration.designer.name, configuration.designer.signature) == ("Berta Propia", b"own signature")
+    assert (configuration.designer.name, configuration.designer.signature) == ("Berta Propia", signature)
     assert _first_rate(configuration) == Decimal("22.00")
     assert configuration.warnings == (_catalog_fallback_warning(own_dir),)
 
@@ -788,11 +791,65 @@ def test_own_designer_data_without_signature_never_takes_the_sample_one(own_dir:
     configuration = load_configuration(own_dir, SAMPLE_DIR)
 
     assert configuration.designer.name == "Berta Propia"
-    assert configuration.designer.signature is None
+    assert configuration.designer.signature is SignatureProblem.MISSING
     warning, catalog_warning = configuration.warnings
     assert catalog_warning == _catalog_fallback_warning(own_dir)
     assert "firma.png" in warning
-    assert "no se podrá generar el PDF" in warning
+    assert warning == (
+        f"No hay firma.png junto a {own_dir / 'disenador.toml'}: "
+        "no se podrá generar el PDF hasta que la añadas y reinicies la herramienta."
+    )
+
+
+_JPG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + bytes(100)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [pytest.param(b"", id="empty"), pytest.param(_JPG, id="jpg"), pytest.param(png()[:40], id="cut")],
+)
+def test_signature_that_is_not_a_valid_png_is_warned_and_not_used(own_dir: Path, content: bytes) -> None:
+    """RF-30, RF-33, RNF-10: it starts with the own data, without a signature, and says what is wrong with the file."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").write_bytes(content)
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert configuration.designer.name == "Berta Propia"
+    assert configuration.designer.signature is SignatureProblem.INVALID
+    assert configuration.warnings == (
+        f"{own_dir / 'firma.png'} no es una imagen PNG válida: "
+        "no se podrá generar el PDF hasta que la cambies y reinicies la herramienta.",
+        _catalog_fallback_warning(own_dir),
+    )
+
+
+def test_signature_in_16_bit_grayscale_is_warned_and_not_used(own_dir: Path) -> None:
+    """RF-30, RF-33, RNF-10: a valid PNG that the PDF would paint wrong."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").write_bytes(png(color_type=GRAYSCALE, bit_depth=16))
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert configuration.designer.signature is SignatureProblem.SIXTEEN_BIT_GRAYSCALE
+    assert configuration.warnings == (
+        f"{own_dir / 'firma.png'} está en grises de 16 bits, que no saldrían bien en el PDF: "
+        "no se podrá generar el PDF hasta que la guardes en 8 bits y reinicies la herramienta.",
+        _catalog_fallback_warning(own_dir),
+    )
+
+
+@pytest.mark.parametrize(("width", "height"), [(360, 120), (4000, 1000), (600, 1200)])
+def test_valid_signature_of_any_size_is_taken_without_a_warning(own_dir: Path, width: int, height: int) -> None:
+    """RF-30, RF-33: nothing is said about a signature that can be used."""
+    _write_own_designer(own_dir)
+    signature = png(width, height)
+    (own_dir / "firma.png").write_bytes(signature)
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert configuration.designer.signature == signature
+    assert configuration.warnings == (_catalog_fallback_warning(own_dir),)
 
 
 def test_errors_name_the_own_file(own_dir: Path) -> None:

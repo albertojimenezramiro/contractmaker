@@ -19,7 +19,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   cambiado y uno con ancho cero. De los completos, solo son grises de 16 bits los de profundidad 16 y tipo de
   color 0, con y sin color transparente: no lo son los de grises de 8 bits, los de color de 16 bits ni los de
   grises de 16 bits con canal alfa. Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Añadir `SignatureProblem`, `Designer.contract_obstacles` y los tres motivos de `ObstacleReason`, y
+- [x] 1.2 Añadir `SignatureProblem`, `Designer.contract_obstacles` y los tres motivos de `ObstacleReason`, y
   hacer que el cargador distinga la firma que falta de la que no es válida y de la que está en grises de 16
   bits, cada una con su aviso al arrancar (decisión 2). Tests en `tests/domain` (RF-30): cada problema da su
   motivo, y una firma, ninguno. Tests en `tests/integration/test_configuration.py` y `test_startup.py` (RF-30,

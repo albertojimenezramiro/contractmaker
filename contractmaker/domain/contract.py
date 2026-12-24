@@ -49,11 +49,14 @@ class ObstacleReason(Enum):
     MISSING_DELIVERABLES = auto()
     MISSING_HOURS = auto()
     MISSING_DOCUMENTS = auto()
+    MISSING_SIGNATURE = auto()
+    INVALID_SIGNATURE = auto()
+    SIXTEEN_BIT_GRAYSCALE_SIGNATURE = auto()
 
 
 @dataclass(frozen=True)
 class ContractObstacle:
-    """One thing that keeps the contract of a job from being generated."""
+    """One thing that keeps a contract from being generated."""
 
     reason: ObstacleReason
     # The one without hours, only for MISSING_HOURS.
@@ -61,7 +64,7 @@ class ContractObstacle:
 
 
 class ContractNotReadyError(Exception):
-    """The job lacks something its contract needs. The interface says what, from the obstacles."""
+    """The job or the designer lacks something the contract needs. The interface says what, from the obstacles."""
 
     def __init__(self, obstacles: tuple[ContractObstacle, ...]) -> None:
         super().__init__(obstacles)

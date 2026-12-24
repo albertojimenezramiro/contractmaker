@@ -27,7 +27,7 @@ from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract import Contract, ContractDeliverable, QuoteLine, QuoteSummary
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.designer import Designer
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.job import Job
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 
@@ -37,7 +37,7 @@ ODF_TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
 
 # What the template has written where the data of the designer go.
 ODT_NAME, ODT_EMAIL, ODT_IBAN = "Alberto Jiménez Ramiro", "3dmagister@gmail.com", "XXX-XXXX-XX"
-DESIGNER = Designer("Berta Ejemplo", "berta@example.org", "ES00 0000 0000 0000 0000 0000", None)
+DESIGNER = Designer("Berta Ejemplo", "berta@example.org", "ES00 0000 0000 0000 0000 0000", SignatureProblem.MISSING)
 
 # The user of the computer is not one of the image (ADR-0015).
 ARBITRARY_ID = 54321

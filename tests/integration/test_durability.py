@@ -174,11 +174,11 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.designer import Designer
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
-renderer = ContractPdfRenderer(Designer("Berta Ejemplo", "berta@example.org", "ES11", None))
+renderer = ContractPdfRenderer(Designer("Berta Ejemplo", "berta@example.org", "ES11", SignatureProblem.MISSING))
 open_jobs = OpenJobs(
     SqliteJobRepository(Path(sys.argv[1])),
     lambda: datetime(2027, 2, 1, 12, 0, tzinfo=UTC),
