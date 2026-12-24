@@ -56,7 +56,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 
 ## 2. E5-H1.T2 · Generar de nuevo el contrato corregido
 
-- [ ] 2.1 Tests en `tests/ui/test_contract_correction.py` (RF-31, RF-29, RF-40): desde la página, CA-6 y CA-7,
+- [x] 2.1 Tests en `tests/ui/test_contract_correction.py` (RF-31, RF-29, RF-40): desde la página, CA-6 y CA-7,
   con el reloj fijado, mirando el `Contract` compuesto, su texto, el fichero y la lista. Se verifica con
   `./tests.sh` en verde.
 - [ ] 2.2 Tests en el mismo fichero (RF-23): las tres filas de CA-8 y las seis combinaciones de CA-9,
