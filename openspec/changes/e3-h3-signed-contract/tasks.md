@@ -106,7 +106,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   salida, con sus datos, entregables, documentación, presupuesto, fecha, validez y la firma de ejemplo; el
   encargo leído con un repositorio nuevo queda con «PDF generado», su fecha y su fichero. Se verifica con
   `./tests.sh` en verde.
-- [ ] 3.2 Medir y anotar en `docs/prd/mediciones-rnf.md`, con la aprobación del usuario (N-VER-1): RNF-5, el
+- [x] 3.2 Medir y anotar en `docs/prd/mediciones-rnf.md`, con la aprobación del usuario (N-VER-1): RNF-5, el
   tiempo de CA-8 con la herramienta arrancada con `./start.sh`, desde el clic hasta que el PDF está en el
   directorio de salida; RNF-4, la revisión visual de los contratos de 1 a 10 entregables con notas de 140
   caracteres; y RNF-10, la de los textos y formatos del PDF. Se verifica con las tres filas, cada una con su
