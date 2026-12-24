@@ -660,3 +660,27 @@ def test_a_job_put_back_in_draft_takes_what_is_typed_in_it(
     page.wait_for_timeout(600)
     stored = _stored(data_dir)
     assert (stored.client_name, stored.status) == ("Otro cliente", JobStatus.DRAFT)
+
+
+def test_nothing_covers_the_button_of_a_job_with_a_pdf_when_the_page_scrolls(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-40, RNF-9, ADR-0021: the notice stays on top of the fields that scroll under it, so a click on its button
+    reaches it at any height."""
+    page = new_page()
+    page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    button = page.get_by_role("button", name="Poner en preparación")
+    expect(button).to_be_visible()
+
+    height = page.evaluate("document.documentElement.scrollHeight - window.innerHeight")
+    assert height > 0
+    for offset in range(0, height + 1, 25):
+        page.evaluate(f"window.scrollTo(0, {offset})")
+        assert button.evaluate(
+            """(element) => {
+                const place = element.getBoundingClientRect();
+                const top = document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2);
+                return element.contains(top);
+            }"""
+        ), f"covered after scrolling {offset} px"
