@@ -15,6 +15,7 @@ from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from tests.reference_jobs import DESIGNER
 
 NO_REQUIRED_DOCUMENTS = "Este encargo aún no pide documentación. Marca la que debe aportar el cliente."
 # Neither in alphabetical order nor in the reverse one.
@@ -46,7 +47,7 @@ async def _open_list(user: User, job: Job, types: tuple[RequiredDocumentType, ..
     """The list of the job on its own page. Returns where the job is saved."""
     repository = _CountingRepository()
     repository.add(job)
-    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")))
+    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")), DESIGNER)
 
     @ui.page("/required-document-list-check")
     def page() -> None:

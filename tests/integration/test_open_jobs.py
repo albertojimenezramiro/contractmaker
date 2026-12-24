@@ -16,6 +16,7 @@ from contractmaker.domain.contract import (
     ObstacleReason,
 )
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.job import Job, JobLockedError, JobNotSavedError, JobStatus
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
@@ -23,6 +24,7 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from tests.reference_jobs import reference_job
 
 FILE_NAME = "20260031 - Interiorismos García.pdf"
+SIGNED = Designer("Berta Ejemplo", "berta@example.org", "ES11", b"the image of the signature")
 
 
 def _compose(contract: Contract) -> bytes:
@@ -49,7 +51,7 @@ def output_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def open_jobs(repository: SqliteJobRepository, output_dir: Path) -> OpenJobs:
-    return OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir))
+    return OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir), SIGNED)
 
 
 def test_a_job_is_the_same_object_every_time(open_jobs: OpenJobs, repository: SqliteJobRepository) -> None:
@@ -109,7 +111,7 @@ def test_two_creations_get_consecutive_numbers(open_jobs: OpenJobs, repository: 
 def test_the_year_of_a_new_job_is_the_one_in_spain(repository: SqliteJobRepository, output_dir: Path) -> None:
     """RF-2, RF-29: at 00:30 of 1 January in Madrid the job already belongs to the new year (CA-8)."""
     repository.add(Job(ContractNumber(2026, 32)))
-    open_jobs = OpenJobs(repository, _clock(2026, 12, 31, 23, 30), _compose, ContractFolder(output_dir))
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 31, 23, 30), _compose, ContractFolder(output_dir), SIGNED)
     assert open_jobs.create("", "", None).contract_number == ContractNumber(2027, 33)
 
 
@@ -141,7 +143,7 @@ class _FailingAddRepository(InMemoryJobRepository):
 def test_a_job_that_cannot_be_saved_is_not_open_and_does_not_take_its_number(output_dir: Path) -> None:
     """RNF-7: if adding fails, the error reaches the caller, the job is neither open nor listed and its number is free."""
     repository = _FailingAddRepository()
-    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir))
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir), SIGNED)
     with pytest.raises(JobNotSavedError):
         open_jobs.create("Interiorismos García", "", None)
     assert open_jobs.list_jobs() == []
@@ -196,7 +198,7 @@ def test_generating_leaves_the_pdf_and_locks_the_job(
 def test_the_date_of_the_contract_is_the_one_in_spain(repository: SqliteJobRepository, output_dir: Path) -> None:
     """RF-29: at 23:30 UTC of 1 February it is already 2 February in Spain, for the PDF and for the job."""
     repository.add(reference_job())
-    open_jobs = OpenJobs(repository, _clock(2027, 2, 1, 23, 30), _compose, ContractFolder(output_dir))
+    open_jobs = OpenJobs(repository, _clock(2027, 2, 1, 23, 30), _compose, ContractFolder(output_dir), SIGNED)
     job = open_jobs.get(ContractNumber(2026, 31))
 
     open_jobs.generate_contract(job)
@@ -223,7 +225,7 @@ def test_generating_again_removes_the_pdf_with_the_previous_name(
 def test_the_obstacles_are_those_of_today_in_spain(repository: SqliteJobRepository, output_dir: Path) -> None:
     """RF-22: the start date is compared with the day it is now in Spain, not with the one in UTC."""
     repository.add(reference_job())
-    open_jobs = OpenJobs(repository, _clock(2027, 2, 5, 23, 30), _compose, ContractFolder(output_dir))
+    open_jobs = OpenJobs(repository, _clock(2027, 2, 5, 23, 30), _compose, ContractFolder(output_dir), SIGNED)
     job = open_jobs.get(ContractNumber(2026, 31))
     assert open_jobs.contract_obstacles(job) == (ContractObstacle(ObstacleReason.START_DATE_BEFORE_CONTRACT),)
 
@@ -299,7 +301,7 @@ def test_a_failure_in_any_step_leaves_the_job_in_draft_and_it_can_be_generated_a
     repository = _FailingSaveRepository()
     repository.add(job)
     failing = _Failing(output_dir)
-    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), failing.compose, failing)
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), failing.compose, failing, SIGNED)
     first_tab = open_jobs.get(ContractNumber(2026, 31))
     failing.step = step
     if step == "save":
@@ -388,7 +390,7 @@ def test_a_job_that_cannot_be_saved_as_reopened_stays_locked(output_dir: Path, f
     """RF-40, RNF-7: the job keeps its PDF generated, for another tab and where it is stored, and can be tried again."""
     repository = _FailingSaveRepository()
     repository.add(reference_job())
-    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir))
+    open_jobs = OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir), SIGNED)
     first_tab = open_jobs.get(ContractNumber(2026, 31))
     open_jobs.generate_contract(first_tab)
     pdf, changes = first_tab.last_pdf, open_jobs.changes_of(first_tab)
@@ -429,3 +431,77 @@ def test_a_second_tab_reopening_undoes_nothing(
     assert (second_tab.status, second_tab.project_name) == (JobStatus.DRAFT, "Reforma de baño y aseo")
     assert open_jobs.changes_of(second_tab) == changes
     assert _stored(tmp_path).project_name == "Reforma de baño y aseo"
+
+
+_SIGNATURE_PROBLEMS = [
+    (SignatureProblem.MISSING, ObstacleReason.MISSING_SIGNATURE),
+    (SignatureProblem.INVALID, ObstacleReason.INVALID_SIGNATURE),
+    (SignatureProblem.TOO_LARGE, ObstacleReason.TOO_LARGE_SIGNATURE),
+    (SignatureProblem.SIXTEEN_BIT_GRAYSCALE, ObstacleReason.SIXTEEN_BIT_GRAYSCALE_SIGNATURE),
+]
+
+
+def _unsigned(
+    repository: SqliteJobRepository, output_dir: Path, problem: SignatureProblem = SignatureProblem.MISSING
+) -> OpenJobs:
+    designer = Designer("Berta Ejemplo", "berta@example.org", "ES11", problem)
+    return OpenJobs(repository, _clock(2026, 12, 10, 12, 0), _compose, ContractFolder(output_dir), designer)
+
+
+@pytest.mark.parametrize(("problem", "reason"), _SIGNATURE_PROBLEMS)
+def test_without_a_signature_that_can_be_used_no_contract_is_generated(
+    repository: SqliteJobRepository,
+    output_dir: Path,
+    tmp_path: Path,
+    problem: SignatureProblem,
+    reason: ObstacleReason,
+) -> None:
+    """RF-30, RF-22: no PDF is written, and the job stays "en preparación", also where it is stored."""
+    repository.add(reference_job())
+    open_jobs = _unsigned(repository, output_dir, problem)
+    job = open_jobs.get(ContractNumber(2026, 31))
+
+    with pytest.raises(ContractNotReadyError) as caught:
+        open_jobs.generate_contract(job)
+
+    assert caught.value.obstacles == (ContractObstacle(reason),)
+    assert _files(output_dir) == {}
+    assert (job.status, job.last_pdf) == (JobStatus.DRAFT, None)
+    reader = SqliteJobRepository(tmp_path)
+    assert reader.get(ContractNumber(2026, 31)).status is JobStatus.DRAFT
+    reader.close()
+
+
+def test_what_the_job_lacks_comes_before_what_the_designer_lacks(
+    repository: SqliteJobRepository, output_dir: Path
+) -> None:
+    """RF-22, RF-30: everything at once, with the signature last, to ask and to generate."""
+    open_jobs = _unsigned(repository, output_dir)
+    job = open_jobs.create("Interiorismos García", "", date(2026, 12, 20))
+    expected = tuple(
+        ContractObstacle(each)
+        for each in (
+            ObstacleReason.MISSING_PROJECT,
+            ObstacleReason.MISSING_DELIVERABLES,
+            ObstacleReason.MISSING_DOCUMENTS,
+            ObstacleReason.MISSING_SIGNATURE,
+        )
+    )
+
+    assert open_jobs.contract_obstacles(job) == expected
+    with pytest.raises(ContractNotReadyError) as caught:
+        open_jobs.generate_contract(job)
+    assert caught.value.obstacles == expected
+
+
+def test_a_locked_job_is_refused_as_locked_also_without_a_signature(
+    repository: SqliteJobRepository, output_dir: Path
+) -> None:
+    """RF-40, RF-30: what keeps it from being generated is that it already has its PDF."""
+    job = reference_job()
+    job.mark_pdf_generated(GeneratedPdf(date(2026, 12, 1), FILE_NAME))
+    repository.add(job)
+    open_jobs = _unsigned(repository, output_dir)
+
+    with pytest.raises(JobLockedError):
+        open_jobs.generate_contract(open_jobs.get(ContractNumber(2026, 31)))

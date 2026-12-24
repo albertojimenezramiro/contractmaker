@@ -7,8 +7,6 @@ is generated before the tool starts, with the files of the sample.
 """
 
 import os
-import struct
-import zlib
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -32,6 +30,7 @@ from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import EstimateLineRow
 from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_list import JobList
+from tests.png_files import png
 from tests.reference_jobs import reference_job
 from tests.ui.conftest import Composed, set_clock
 
@@ -379,6 +378,7 @@ def generated_before_starting(data_dir: Path, output_dir: Path, composed: Compos
         clock=lambda: FIRST_DAY,
         compose_pdf=ContractPdfRenderer(sample.designer).render,
         contract_store=ContractFolder(output_dir),
+        designer=sample.designer,
     ).generate_contract(job)
     repository.close()
     return (output_dir / FILE_NAME).read_bytes()
@@ -510,17 +510,6 @@ async def test_what_is_deleted_from_the_catalog_stays_in_the_job_and_in_its_cont
         assert text in composed.text
 
 
-def _png() -> bytes:
-    """A valid PNG of one black pixel, to sign with."""
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
-    pixels = zlib.compress(b"\x00\x00")
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
-
-
 @pytest.fixture
 def new_iban(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The file of the designer after they have changed their IBAN, with a signature next to it."""
@@ -528,7 +517,7 @@ def new_iban(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert text.count(SAMPLE_IBAN) == 1
     directory = _own_dir(tmp_path, monkeypatch)
     (directory / "disenador.toml").write_text(text.replace(SAMPLE_IBAN, NEW_IBAN), encoding="utf-8")
-    (directory / "firma.png").write_bytes(_png())
+    (directory / "firma.png").write_bytes(png())
 
 
 async def test_the_new_contract_has_the_data_the_designer_has_now(

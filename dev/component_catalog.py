@@ -16,6 +16,7 @@ from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
@@ -53,10 +54,16 @@ LONG_CLIENT_NAME = (
 )
 
 
-def _open_jobs_on(repository: InMemoryJobRepository) -> OpenJobs:
+# Nothing is composed with it: it is only there so that nothing of the designer is missing.
+_DESIGNER = Designer("Alex Ejemplo García", "alex.ejemplo@example.com", "ES00 0000 0000 0000 0000 0000", b"signature")
+
+
+def _open_jobs_on(repository: InMemoryJobRepository, designer: Designer = _DESIGNER) -> OpenJobs:
     """No state of the catalog leaves a contract: it composes an empty PDF for a directory that does not exist, which is
     also how the state of a contract that cannot be saved is reached."""
-    return OpenJobs(repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")))
+    return OpenJobs(
+        repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")), designer
+    )
 
 
 def _open_jobs(*jobs: Job) -> OpenJobs:
@@ -213,9 +220,11 @@ def _locked_job() -> Job:
     return job
 
 
-def _contract_generation(job: Job | None = None) -> ContractGeneration:
+def _contract_generation(job: Job | None = None, designer: Designer = _DESIGNER) -> ContractGeneration:
     job = job or _complete_job()
-    open_jobs = _open_jobs(job)
+    repository = InMemoryJobRepository()
+    repository.add(job)
+    open_jobs = _open_jobs_on(repository, designer)
     # Nothing is generated in the catalog and there is no other window, so there is nothing to draw again.
     return ContractGeneration(
         open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None, on_behind=lambda: None
@@ -226,6 +235,11 @@ def _contract_generation_not_ready() -> None:
     # A job without documentation and with a deliverable without hours, so that the notice says several things.
     deliverable = _deliverable(INTERIOR, "Vista de zona de baño")
     _contract_generation(Job(ContractNumber(2026, 25), deliverables=[deliverable])).generate()
+
+
+def _contract_generation_without_signature() -> None:
+    designer = Designer(_DESIGNER.name, _DESIGNER.email, _DESIGNER.iban, SignatureProblem.MISSING)
+    _contract_generation(designer=designer).generate()
 
 
 def _contract_generation_not_saved() -> None:
@@ -446,6 +460,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "ContractGeneration": {
         "lista para generar": _contract_generation,
         "falta algo": _contract_generation_not_ready,
+        "falta la firma": _contract_generation_without_signature,
         "no se ha podido guardar": _contract_generation_not_saved,
         "cambiado en otra ventana": _contract_generation_changed_elsewhere,
     },

@@ -3,6 +3,7 @@
 import itertools
 import os
 import re
+import struct
 import subprocess
 import sys
 import threading
@@ -27,8 +28,9 @@ from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract import Contract, ContractDeliverable, QuoteLine, QuoteSummary
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.designer import Designer
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.job import Job
+from tests.png_files import png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,7 +39,7 @@ ODF_TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
 
 # What the template has written where the data of the designer go.
 ODT_NAME, ODT_EMAIL, ODT_IBAN = "Alberto Jiménez Ramiro", "3dmagister@gmail.com", "XXX-XXXX-XX"
-DESIGNER = Designer("Berta Ejemplo", "berta@example.org", "ES00 0000 0000 0000 0000 0000", None)
+DESIGNER = Designer("Berta Ejemplo", "berta@example.org", "ES00 0000 0000 0000 0000 0000", png())
 
 # The user of the computer is not one of the image (ADR-0015).
 ARBITRARY_ID = 54321
@@ -475,8 +477,8 @@ def _annotated(contract: Contract, style: str) -> str:
     return html.replace("</head>", f"<style>{style}</style></head>")
 
 
-def _layout(contract: Contract, style: str = "") -> Document:
-    return ContractPdfRenderer(DESIGNER).layout(_annotated(contract, style))
+def _layout(contract: Contract, style: str = "", designer: Designer = DESIGNER) -> Document:
+    return ContractPdfRenderer(designer).layout(_annotated(contract, style))
 
 
 def _outside_margins(document: Document) -> list[str]:
@@ -544,6 +546,227 @@ def test_the_check_of_the_layout_sees_text_outside_the_margins() -> None:
     assert _outside_margins(document)
 
 
+# In CSS pixels: the room to sign above each name.
+SIGNING_WIDTH, SIGNING_HEIGHT = 7.5 / 2.54 * 96, 2.5 / 2.54 * 96
+Box = tuple[float, float, float, float]
+
+
+def _signed(designer: Designer, contract: Contract) -> tuple[Document, Box, Box, Box]:
+    """The laid out contract of a designer and, in its last page, the boxes of the signature and of the lines with the
+    names of the client and of the designer."""
+    html = _annotated(contract, "")
+    [signature] = re.findall(r'<img id="(a[0-9]+)" src="signature.png"', html)
+    [client] = re.findall(r'<p id="(a[0-9]+)">Cliente: ', html)
+    [name] = re.findall(r'<p id="(a[0-9]+)">Diseñador: ', html)
+    document = ContractPdfRenderer(designer).layout(html)
+    anchors = document.pages[-1].anchors
+    return document, anchors[signature], anchors[client], anchors[name]
+
+
+def _texts_under(document: Document, area: Box) -> list[str]:
+    """The pieces of text of the last page that share some of that area."""
+    left, top, right, bottom = area
+    return [
+        box.text
+        for box in document.pages[-1]._page_box.descendants()
+        if hasattr(box, "text")
+        and box.position_x < right - 0.5
+        and box.position_x + box.width > left + 0.5
+        and box.position_y < bottom - 0.5
+        and box.position_y + box.height > top + 0.5
+    ]
+
+
+def _clipping_around_the_signature(document: Document) -> list[str]:
+    """The boxes around the signature that cut what goes past their edges. Its own box keeps its size when one of them
+    does, so the measures of the image do not show it."""
+    found: list[list[str]] = []
+
+    def walk(box: object, around: list) -> None:
+        element = getattr(box, "element", None)
+        if element is not None and element.get("src") == "signature.png":
+            found.append([each.element_tag for each in around if each.style["overflow"] != "visible"])
+            return
+        for child in getattr(box, "children", ()):
+            walk(child, [*around, box])
+
+    walk(document.pages[-1]._page_box, [])
+    [clipping] = found
+    return clipping
+
+
+def _image_sizes(document: Document) -> set[tuple[int, int]]:
+    """The size in pixels of each image embedded in the PDF."""
+    pdf = document.write_pdf(uncompressed_pdf=True)
+    return {
+        (int(width), int(height))
+        for width, height in zip(
+            re.findall(rb"/Width ([0-9]+)", pdf), re.findall(rb"/Height ([0-9]+)", pdf), strict=True
+        )
+    }
+
+
+def _sample_designer() -> Designer:
+    return load_configuration(None, ROOT / "config-sample").designer
+
+
+@pytest.mark.parametrize(
+    "designer", [_sample_designer(), replace(DESIGNER, signature=png(500, 100))], ids=["sample", "own"]
+)
+def test_the_signature_of_the_designer_goes_above_their_name(designer: Designer) -> None:
+    """RF-30, RF-33: the one of the designer of the contract, in their half and not in that of the client."""
+    signature = designer.signature
+    assert isinstance(signature, bytes)
+    size = struct.unpack(">II", signature[16:24])
+
+    document, (left, top, right, bottom), client, name = _signed(designer, _reference_contract())
+
+    middle = document.pages[-1].width / 2
+    assert left >= middle
+    assert left == pytest.approx(name[0], abs=0.5)
+    assert client[2] <= middle + 0.5
+    # Right above the name, and with the same room for the client to sign.
+    assert bottom == pytest.approx(name[1], abs=0.5)
+    assert client[1] == pytest.approx(name[1], abs=0.5)
+    assert (right - left) / (bottom - top) == pytest.approx(size[0] / size[1], rel=0.01)
+    assert size in _image_sizes(document)
+
+
+@pytest.mark.parametrize("words", list(LONG_DATA))
+@pytest.mark.parametrize(
+    ("pixels", "shown"),
+    [((360, 120), (7.5, 2.5)), ((4000, 1000), (7.5, 1.875)), ((600, 1200), (1.25, 2.5))],
+    ids=["360x120", "4000x1000", "600x1200"],
+)
+def test_a_signature_of_any_size_fits_without_being_deformed(
+    pixels: tuple[int, int], shown: tuple[float, float], words: str
+) -> None:
+    """RF-30, RNF-4: CA-6, with its proportions, within its room and the margins, and over no text, also with a client
+    of 100 letters."""
+    designer = replace(DESIGNER, signature=png(*pixels))
+
+    document, box, _, _ = _signed(designer, _long_contract(1, words))
+
+    left, top, right, bottom = box
+    assert (right - left, bottom - top) == pytest.approx((shown[0] / 2.54 * 96, shown[1] / 2.54 * 96), abs=0.5)
+    assert right - left <= SIGNING_WIDTH + 0.5
+    assert bottom - top <= SIGNING_HEIGHT + 0.5
+    assert _outside_margins(document) == []
+    assert _texts_under(document, box) == []
+    assert _clipping_around_the_signature(document) == []
+
+
+def test_the_check_of_the_signature_sees_one_over_a_text() -> None:
+    """RNF-4: the control of the test above; raised out of its room, it covers the text of the clause."""
+    html = _annotated(_reference_contract(), ".signing img { bottom: 2.5cm !important }")
+    [signature] = re.findall(r'<img id="(a[0-9]+)" src="signature.png"', html)
+
+    document = ContractPdfRenderer(DESIGNER).layout(html)
+
+    assert _texts_under(document, document.pages[-1].anchors[signature])
+
+
+def test_the_check_of_the_signature_sees_one_that_is_cut() -> None:
+    """RNF-4: the control of the test above; in a narrower room that hides what does not fit, it is not seen whole."""
+    document = _layout(_reference_contract(), ".signing { overflow: hidden; width: 4cm }")
+
+    assert _clipping_around_the_signature(document) == ["div"]
+
+
+def test_a_small_signature_is_not_enlarged() -> None:
+    """RF-30: it is shown with the size it has."""
+    designer = replace(DESIGNER, signature=png(40, 10))
+
+    _, (left, top, right, bottom), _, name = _signed(designer, _reference_contract())
+
+    assert (right - left, bottom - top) == pytest.approx((40, 10), abs=0.5)
+    assert bottom == pytest.approx(name[1], abs=0.5)
+
+
+@pytest.mark.parametrize("problem", list(SignatureProblem))
+def test_without_a_signature_the_contract_is_not_rendered(problem: SignatureProblem) -> None:
+    """RF-30, ADR-0009: it stops instead of leaving a gap."""
+    renderer = ContractPdfRenderer(replace(DESIGNER, signature=problem))
+
+    with pytest.raises(FatalURLFetchingError):
+        renderer.render(_reference_contract())
+
+
+def _conformity_pages(document: Document, html: str) -> dict[str, list[int]]:
+    """The pages of each part of the clause "Conformidad": its heading, its text, the signature and the two names."""
+    patterns = {
+        "heading": r'<h2 id="(a[0-9]+)">- Conformidad -</h2>',
+        "text": r'<p id="(a[0-9]+)">Mediante la firma del presente contrato',
+        "signature": r'<img id="(a[0-9]+)" src="signature.png"',
+        "client": r'<p id="(a[0-9]+)">Cliente: ',
+        "designer": r'<p id="(a[0-9]+)">Diseñador: ',
+    }
+    pages: dict[str, list[int]] = {}
+    for part, pattern in patterns.items():
+        [name] = re.findall(pattern, html)
+        pages[part] = [number for number, page in enumerate(document.pages) if name in page.anchors]
+    return pages
+
+
+def _split_conformities(designer: Designer, contract: Contract, style: str = "") -> list[dict[str, list[int]]]:
+    """The layouts that leave the clause "Conformidad" in two pages, with a band of growing height over each section,
+    which moves the page breaks."""
+    split = []
+    for height in range(0, 860, 30):
+        html = _annotated(contract, f"{style} h1 {{ padding-top: {height}px }}")
+        pages = _conformity_pages(ContractPdfRenderer(designer).layout(html), html)
+        if len({tuple(numbers) for numbers in pages.values()}) != 1 or len(pages["heading"]) != 1:
+            split.append(pages)
+    return split
+
+
+@pytest.mark.parametrize("deliverables", range(1, 11))
+def test_the_conformity_clause_is_whole_in_one_page(deliverables: int) -> None:
+    """RNF-4: CA-7, with 1 to 10 deliverables and notes of 140 characters."""
+    html = _annotated(_long_contract(deliverables, "with spaces"), "")
+
+    pages = _conformity_pages(ContractPdfRenderer(DESIGNER).layout(html), html)
+
+    assert len(pages["heading"]) == 1
+    assert all(numbers == pages["heading"] for numbers in pages.values()), pages
+
+
+@pytest.mark.parametrize("pixels", [(360, 120), (4000, 1000), (600, 1200)], ids=["360x120", "4000x1000", "600x1200"])
+def test_the_conformity_clause_is_not_split_wherever_it_falls(pixels: tuple[int, int]) -> None:
+    """RNF-4: at the end of a page it goes whole, with its heading, to the next one, whatever the size of the
+    signature."""
+    designer = replace(DESIGNER, signature=png(*pixels))
+
+    assert _split_conformities(designer, _long_contract(1, "with spaces")) == []
+
+
+def test_the_check_of_the_conformity_clause_sees_it_split() -> None:
+    """RNF-4: the control of the test above; without the rule that keeps it together, some bands split it."""
+    contract = _long_contract(1, "with spaces")
+
+    assert _split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }")
+
+
+@pytest.mark.parametrize("words", list(LONG_DATA))
+@pytest.mark.parametrize("deliverables", range(1, 11))
+def test_the_complete_contract_passes_every_check_of_its_layout(deliverables: int, words: str) -> None:
+    """RNF-4, ADR-0023: from 1 to 10 deliverables with notes of 140 characters, every document and the longest names,
+    all the checks at once on the same contract, signature included. The control of each check is next to it."""
+    document, html = _laid_out(_long_contract(deliverables, words))
+
+    assert _outside_margins(document) == []
+    assert _lonely_headings(document, html) == []
+    quote = _quote_pages(document, html)
+    assert len(quote["table"]) == 1
+    assert quote["title"] == quote["validity"] == quote["table"]
+    assert _texts(document).count("1.234,56 €") == deliverables
+    conformity = _conformity_pages(document, html)
+    assert len(conformity["heading"]) == 1
+    assert all(numbers == conformity["heading"] for numbers in conformity.values()), conformity
+    [signature] = re.findall(r'<img id="(a[0-9]+)" src="signature.png"', html)
+    assert _texts_under(document, document.pages[-1].anchors[signature]) == []
+
+
 @pytest.mark.parametrize("title", ["Presupuesto", "Condiciones generales del servicio"])
 def test_a_section_of_the_current_template_starts_a_page(title: str) -> None:
     """RF-24: the budget and the general conditions start a page, as in the current contract."""
@@ -565,7 +788,7 @@ def test_the_logo_is_that_of_the_template_whole_and_with_its_proportions() -> No
     assert (ROOT / "contractmaker" / "contract_pdf" / "logo.png").read_bytes() == original
 
     html = _annotated(_reference_contract(), "")
-    [logo] = re.findall(r'<img id="(a[0-9]+)"', html)
+    [logo] = re.findall(r'<img id="(a[0-9]+)" src="logo.png"', html)
     document = ContractPdfRenderer(DESIGNER).layout(html)
 
     first, *others = document.pages

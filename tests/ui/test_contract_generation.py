@@ -25,6 +25,7 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
+from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 from tests.ui.conftest import Composed, set_clock
 
@@ -43,11 +44,22 @@ JOB_NOT_SAVED = (
 )
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
+# The sizes in pixels of the images of a contract, which tell them apart.
+LOGO, SAMPLE_SIGNATURE, OWN_SIGNATURE = (755, 200), (360, 120), (500, 100)
 # 01/02/2027 at noon in Spain.
 TODAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
 INTERIOR = "Perspectiva peatonal interior"
 FRONTAL = "Perspectiva frontal desde la puerta 4K"
 BATHROOM = "Perspectiva baño 4K"
+NO_SIGNATURE = (
+    "Falta tu firma, «firma.png», en tu directorio de configuración. Después de ponerla, reinicia la herramienta."
+)
+INVALID_SIGNATURE = "Tu firma, «firma.png», no es una imagen PNG válida. Después de cambiarla, reinicia la herramienta."
+TOO_LARGE_SIGNATURE = "Tu firma, «firma.png», es demasiado grande. Redúcela y reinicia la herramienta."
+GRAYSCALE_SIGNATURE = (
+    "Tu firma, «firma.png», está en grises de 16 bits y no saldría bien en el PDF. "
+    "Guárdala en 8 bits y reinicia la herramienta."
+)
 FIX_DATE = f"{NOT_READY} Corrige la fecha de comienzo."
 # The first field of hours of the reference job.
 FIX_HOURS = f"{NOT_READY} Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}»."
@@ -200,7 +212,35 @@ def other_designer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         'nombre = "Berta Otra Ruiz"\nemail = "berta@example.org"\niban = "GB00 0000 0000 0000 0000 00"\n',
         encoding="utf-8",
     )
+    (directory / "firma.png").write_bytes(png(*OWN_SIGNATURE))
     monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(directory))
+
+
+def _image_sizes(pdf: Path) -> set[tuple[int, int]]:
+    """The size in pixels of each image embedded in the PDF: their dictionaries are not compressed."""
+    content = pdf.read_bytes()
+    widths, heights = (re.findall(rb"/%s ([0-9]+)" % side, content) for side in (b"Width", b"Height"))
+    return {(int(width), int(height)) for width, height in zip(widths, heights, strict=True)}
+
+
+async def test_without_configuring_anything_the_contract_is_signed_with_the_sample_signature(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-30, RF-33: CA-1 of E3-H3, the PDF has the logo and the sample signature."""
+    await _generate(user, data_dir, reference_job())
+
+    await user.should_see(GENERATED)
+    assert _image_sizes(output_dir / FILE_NAME) == {LOGO, SAMPLE_SIGNATURE}
+
+
+async def test_with_own_data_the_contract_is_signed_with_the_own_signature(
+    other_designer: None, user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-30, RF-33: CA-2 of E3-H3, and not with the sample one."""
+    await _generate(user, data_dir, reference_job())
+
+    await user.should_see(GENERATED)
+    assert _image_sizes(output_dir / FILE_NAME) == {LOGO, OWN_SIGNATURE}
 
 
 async def test_the_designer_data_come_from_their_file(
@@ -1085,3 +1125,70 @@ async def test_a_short_name_changed_in_the_catalog_is_only_that_of_the_new_deliv
     _press_generate(user)
 
     assert [row[0] for row in _quote_rows(composed)[1:3]] == [INTERIOR, "Vista interior"]
+
+
+def _own_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, signature: bytes | None) -> None:
+    """Own designer data with that firma.png, or without one."""
+    directory = tmp_path / "config"
+    directory.mkdir()
+    (directory / "disenador.toml").write_text(
+        'nombre = "Berta Propia"\nemail = "berta@example.org"\niban = "ES11"\n', encoding="utf-8"
+    )
+    if signature is not None:
+        (directory / "firma.png").write_bytes(signature)
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(directory))
+
+
+@pytest.fixture
+def signature_problem(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    """A signature that cannot be used, set before the application starts. Returns what the notice says of it."""
+    content, notice = request.param
+    _own_configuration(tmp_path, monkeypatch, content)
+    return notice
+
+
+@pytest.fixture
+def no_signature(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Own designer data and no firma.png, set before the application starts."""
+    _own_configuration(tmp_path, monkeypatch, None)
+
+
+@pytest.mark.parametrize(
+    "signature_problem",
+    [
+        (None, NO_SIGNATURE),
+        (b"", INVALID_SIGNATURE),
+        (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + bytes(100), INVALID_SIGNATURE),
+        (png()[:40], INVALID_SIGNATURE),
+        (png(20_000, 10_000, GRAYSCALE, 1), TOO_LARGE_SIGNATURE),
+        (png(color_type=GRAYSCALE, bit_depth=16), GRAYSCALE_SIGNATURE),
+    ],
+    ids=["missing", "empty", "jpg", "cut", "too large", "16 bit grayscale"],
+    indirect=True,
+)
+async def test_without_a_signature_that_can_be_used_the_page_generates_nothing_and_says_why(
+    signature_problem: str, user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-30, RF-22, RNF-10: CA-3 and CA-4, with no PDF and the job "en preparación"."""
+    await _generate(user, data_dir, reference_job())
+
+    assert _notices(user) == [f"{NOT_READY} {signature_problem}"]
+    assert _pdfs(output_dir) == []
+    assert _stored(data_dir).status is JobStatus.DRAFT
+
+
+async def test_what_the_job_and_the_signature_lack_is_said_at_once(
+    no_signature: None, user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-30, RF-22: CA-5, in one notice, which keeps only the signature once the job is completed."""
+    job = reference_job()
+    _without_documents(job)
+
+    await _generate(user, data_dir, job)
+
+    assert _notices(user) == [f"{NOT_READY} Falta la documentación requerida. {NO_SIGNATURE}"]
+
+    user.find(kind=ui.checkbox, content="Plano arquitectónico ortogonal de planta").click()
+
+    assert _notices(user) == [f"{NOT_READY} {NO_SIGNATURE}"]
+    assert _pdfs(output_dir) == []

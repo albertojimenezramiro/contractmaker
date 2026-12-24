@@ -145,7 +145,7 @@ con su texto.
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo, solo lectura |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
-| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, no se ha podido guardar, cambiado en otra ventana |
+| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
 | `PdfGeneratedNotice` | `ui/pdf_generated_notice.py` | con PDF generado, no se ha podido guardar |
 
 ### Botones

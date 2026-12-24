@@ -101,6 +101,15 @@ async def test_the_not_saved_state_of_the_contract_generation_shows_its_notice(u
     await user.should_see(kind=ui.button, content="Generar contrato")
 
 
+async def test_the_missing_signature_state_of_the_contract_generation_shows_its_notice(user: User) -> None:
+    """RF-30, ADR-0017, C-UI-5: "falta la firma" says that the signature is missing and that a restart is needed."""
+    await user.open("/contractgeneration/falta-la-firma")
+
+    await user.should_see("Falta tu firma, «firma.png», en tu directorio de configuración.")
+    await user.should_see("reinicia la herramienta")
+    await user.should_see(kind=ui.button, content="Generar contrato")
+
+
 async def test_the_changed_elsewhere_state_of_the_contract_generation_shows_its_notice(user: User) -> None:
     """ADR-0017, C-UI-5: "cambiado en otra ventana" shows the notice of a page left behind."""
     await user.open("/contractgeneration/cambiado-en-otra-ventana")
