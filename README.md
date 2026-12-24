@@ -247,6 +247,17 @@ GitHub Actions en cada push y cada pull request.
 
 Para pasar solo una parte de los tests, se añade la ruta: `./tests.sh tests/domain`.
 
+En un *worktree* de git, las imágenes llevan una etiqueta propia
+(`contractmaker:test-<directorio>-<número>`), así que se pueden pasar las comprobaciones de
+varias ramas a la vez.
+
+Los scripts borran solos las imágenes que ya no sirven: al construir una, la anterior del
+mismo directorio y las de los *worktrees* que ya no existen. Para hacerlo sin construir nada:
+
+```sh
+(. ./docker-build.sh && remove_stale_images .)
+```
+
 #### Tests con navegador real
 
 ```sh
