@@ -6,7 +6,13 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, validate_quantity, work_order_amount
+from contractmaker.domain.calculation import (
+    InvalidQuantityError,
+    rush_surcharge,
+    sum_amounts,
+    validate_quantity,
+    work_order_amount,
+)
 from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import turnaround_days as turnaround_days_of
@@ -102,6 +108,23 @@ class EstimateLine:
 def _catalog_order(line: EstimateLine) -> tuple[int, str]:
     """The place of a work order in the catalog and, if two have the same, its code (RF-41)."""
     return line.work_order.position, line.work_order.code
+
+
+def _taxable_base(subtotal: Decimal, is_rush: bool) -> Decimal:
+    """What the VAT is calculated on: the subtotal and, in a rush job, its surcharge too (RF-17, RF-37)."""
+    return sum_amounts((subtotal, rush_surcharge(subtotal))) if is_rush else subtotal
+
+
+def _total_of(subtotal: Decimal, is_rush: bool) -> Decimal:
+    """The total of a job with that subtotal, rush or not: its taxable base plus its VAT, which is not rounded again
+    (RF-17)."""
+    base = _taxable_base(subtotal, is_rush)
+    return sum_amounts((base, vat_of(base)))
+
+
+def _final_payment_of(total: Decimal) -> Decimal:
+    """What is left of a total after its deposit, exact (RF-17)."""
+    return sum_amounts((total, -deposit_of(total)))
 
 
 class Deliverable:
@@ -310,8 +333,7 @@ class Job:
     def total(self) -> Decimal:
         """Its subtotal plus its VAT, which is not rounded again. Calculated every time and never kept (RF-17,
         ADR-0014)."""
-        subtotal = self.subtotal()
-        return sum_amounts((subtotal, vat_of(subtotal)))
+        return _total_of(self.subtotal(), is_rush=False)
 
     def deposit(self) -> Decimal:
         """The part of its total paid first, rounded to the cent (RF-17)."""
@@ -319,8 +341,7 @@ class Job:
 
     def final_payment(self) -> Decimal:
         """What is left of its total after the deposit, exact: the two payments always add up to the total (RF-17)."""
-        total = self.total()
-        return sum_amounts((total, -deposit_of(total)))
+        return _final_payment_of(self.total())
 
     def contract_obstacles(self, contract_date: date) -> tuple[ContractObstacle, ...]:
         """Everything that keeps its contract of that date from being generated, in the order of the page: client,
@@ -433,8 +454,9 @@ class Job:
         """Change the hours of the work order with that code in that deliverable and in no other; 0 leaves it without
         hours. Raises UnknownDeliverableError if the deliverable is not in the job, UnknownWorkOrderError if it does not
         have that work order, and InvalidQuantityError, changing nothing, if the hours are negative, have more than 2
-        decimals or leave an amount that cannot be calculated: that of the work order, that of the deliverable, or the
-        subtotal, the VAT, the total or the payments of the job, so that a job can always be priced."""
+        decimals or leave an amount that cannot be calculated: that of the work order, that of the deliverable, or any
+        of those of the job, both as a rush job and as one that is not, so that a job can always be priced and marking
+        or unmarking it never fails (RF-37)."""
         self._check_unlocked()
         self._check_contains(deliverable)
         deliverable._check_has_work_order(code)
@@ -442,8 +464,7 @@ class Job:
         previous = deliverable.estimate_lines
         deliverable._set_hours(code, hours)
         try:
-            # The last of the amounts of the job: it calculates the other four on the way.
-            self.final_payment()
+            self._check_can_be_priced()
         except InvalidQuantityError:
             deliverable._restore_lines(previous)
             raise
@@ -528,6 +549,15 @@ class Job:
     def _check_unlocked(self) -> None:
         if self.is_locked:
             raise JobLockedError(f"El encargo {self._contract_number} tiene el PDF generado y no se puede cambiar.")
+
+    def _check_can_be_priced(self) -> None:
+        """Raises InvalidQuantityError if any of its amounts cannot be calculated, as a rush job or as one that is not.
+        Neither covers the other: the surcharge makes the amounts larger, but it is rounded, and an amount can be exact
+        with it and not without it."""
+        subtotal = self.subtotal()
+        for is_rush in (False, True):
+            # The last of the amounts of the job: it calculates the others on the way.
+            _final_payment_of(_total_of(subtotal, is_rush))
 
     def _check_contains(self, deliverable: Deliverable) -> None:
         if deliverable not in self._deliverables:

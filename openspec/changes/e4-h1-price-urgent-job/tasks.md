@@ -11,7 +11,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 
 - [x] 1.1 Añadir a `calculation.py` `rush_surcharge(subtotal)`, el 50 % redondeado (design, decisión 1). Tests en
   `tests/domain/test_calculation.py` con 370,40 €, 363,40 €, 99,77 € y 0,00 €. Se verifica con esos tests en verde.
-- [ ] 1.2 Hacer que `set_hours` solo acepte unas horas si el encargo se puede calcular con urgencia y sin ella, con
+- [x] 1.2 Hacer que `set_hours` solo acepte unas horas si el encargo se puede calcular con urgencia y sin ella, con
   la función privada que calcula el total (design, decisión 2), y bajar las horas de los tests de
   `tests/domain/test_job.py` y `tests/ui/test_job_page.py` que ya no caben. Tests con los scenarios de `estimates`
   «Unas horas con las que dos entregables no caben juntos no cambian la orden» y «Unas horas que solo caben si el

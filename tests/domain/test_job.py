@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.calculation import InvalidQuantityError, deposit, rush_surcharge, sum_amounts, vat
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import ContractObstacle, GeneratedPdf, ObstacleReason
 from contractmaker.domain.contract_number import ContractNumber
@@ -670,14 +670,21 @@ def test_hours_whose_amount_does_not_fit_do_not_change_the_work_order() -> None:
     assert str(added.amount()) == "176.00"
 
 
+# At 7,00 €/h, 54,6·10^24 €: a job can be priced with them, rush or not, but not with them twice.
+HOURS_THAT_FIT_ONCE = Decimal("78" + "0" * 23)
+
+
 def test_the_same_hours_are_accepted_where_their_amount_fits() -> None:
-    """RF-14: there is no maximum of hours, only what the amount allows: at 7,00 €/h, 10^25 hours fit."""
+    """RF-14: there is no maximum of hours, only what the amount allows: 78·10^23 hours do not
+    fit at 22,00 €/h, but they do at 7,00 €/h."""
     job = Job(ContractNumber(2026, 31))
     added = job.add_deliverable(FULL)
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", HOURS_THAT_FIT_ONCE)
 
-    job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+    job.set_hours(added, "140-110", HOURS_THAT_FIT_ONCE)
 
-    assert str(added.amount()) == "70000000000000000000000000.00"
+    assert str(added.amount()) == "54600000000000000000000000.00"
 
 
 def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() -> None:
@@ -685,13 +692,13 @@ def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() ->
     and the earlier ones stay."""
     job = Job(ContractNumber(2026, 31))
     added = job.add_deliverable(FULL)
-    job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+    job.set_hours(added, "140-110", HOURS_THAT_FIT_ONCE)
 
     with pytest.raises(InvalidQuantityError, match="demasiado grande"):
         job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
 
     assert _hours(added)["140-100"] == Decimal(0)
-    assert str(added.amount()) == "70000000000000000000000000.00"
+    assert str(added.amount()) == "54600000000000000000000000.00"
 
 
 def test_hours_that_make_the_total_of_the_job_not_fit_are_rejected() -> None:
@@ -707,23 +714,56 @@ def test_hours_that_make_the_total_of_the_job_not_fit_are_rejected() -> None:
 
     assert _hours(added)["140-100"] == Decimal("8")
     assert str(job.total()) == "212.96"
-    job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
-    assert str(job.total()) == "79860000000000000000000000.00"
+    job.set_hours(added, "140-100", Decimal("2" + "0" * 24))
+    assert str(job.total()) == "53240000000000000000000000.00"
 
 
 def test_hours_that_make_the_subtotal_of_the_job_not_fit_are_rejected() -> None:
-    """RF-14, RF-17, RNF-3: each of two deliverables of 7·10^25 € fits, but the subtotal of the job would not, so the
+    """RF-14, RF-17, RNF-3: each of two deliverables of 54,6·10^24 € fits, but the subtotal of the job would not, so the
     hours of the second are rejected, it stays without hours and the job can still be priced."""
     job = Job(ContractNumber(2026, 31))
     first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
-    job.set_hours(first, "140-110", Decimal("1" + "0" * 25))
+    job.set_hours(first, "140-110", HOURS_THAT_FIT_ONCE)
 
     with pytest.raises(InvalidQuantityError, match="demasiado grande"):
-        job.set_hours(second, "140-110", Decimal("1" + "0" * 25))
+        job.set_hours(second, "140-110", HOURS_THAT_FIT_ONCE)
 
     assert _hours(second)["140-110"] == Decimal(0)
-    assert str(job.subtotal()) == "70000000000000000000000000.00"
+    assert str(job.subtotal()) == "54600000000000000000000000.00"
     assert job.deposit() + job.final_payment() == job.total()
+
+
+def test_hours_that_only_fit_while_the_job_is_not_rush_are_rejected() -> None:
+    """RF-14, RF-37, RNF-3: 10^25 hours at 7,00 €/h make 70·10^24 €, whose total fits without the rush surcharge but
+    not with it: they are rejected, so that marking the job as rush never leaves it without a price."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-110", Decimal(8))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+
+    assert _hours(added)["140-110"] == Decimal(8)
+    assert str(added.amount()) == "56.00"
+
+
+def test_hours_that_only_fit_while_the_job_is_rush_are_rejected() -> None:
+    """RF-14, RF-37, RNF-3, ADR-0012: the surcharge is rounded, so it can give a base whose VAT is exact when that of
+    the subtotal is not. Those hours are rejected too: unmarking the job never leaves it without a price."""
+    subtotal = Decimal("5" + "0" * 24 + ".13")
+    with pytest.raises(InvalidQuantityError):
+        vat(subtotal)
+    base = sum_amounts((subtotal, rush_surcharge(subtotal)))
+    total = sum_amounts((base, vat(base)))
+    assert sum_amounts((total, -deposit(total))) > 0
+    one_euro = WorkOrder("140-100", "Render - Dirección creativa", Decimal("1.00"), 1)
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(DeliverableType("Vista", "Vista", (one_euro,)))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", subtotal)
+
+    assert _hours(added)["140-100"] == Decimal(0)
 
 
 def _in_catalog(*codes_and_positions: tuple[str, int]) -> DeliverableType:

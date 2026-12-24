@@ -1620,19 +1620,35 @@ async def test_hours_whose_job_total_cannot_be_calculated_show_an_error_and_the_
 async def test_hours_with_which_two_deliverables_do_not_fit_together_show_an_error_and_change_nothing(
     user: User, data_dir: Path
 ) -> None:
-    """RF-14, RF-17, RNF-3, RNF-10: each deliverable of 7·10^25 € fits, but the subtotal of both would not: an error in
+    """RF-14, RF-17, RNF-3, RNF-10: each deliverable of 54,6·10^24 € fits, but the subtotal of both would not: an error in
     the field of the second, which stays without hours, also when the job is opened again."""
-    job = _deliverable_with_hours({"140-110": "1" + "0" * 25})
+    job = _deliverable_with_hours({"140-110": "78" + "0" * 23})
     job.add_deliverable(next(each for each in _sample_types() if each.short_name == INTERIOR))
     _store(data_dir, job)
     await user.open("/encargo/20260031")
 
-    _write_hours(user, 1, "140-110", "1" + "0" * 25)
+    _write_hours(user, 1, "140-110", "78" + "0" * 23)
 
     field = _hours_fields(user, 1)["140-110"]
     assert (field.props["error"], field.props["error-message"]) == (True, HOURS_TOO_BIG)
     assert _row(user, 1, "140-110")[4] == "0,00 €"
     assert dict(_stored_lines(data_dir)[1])["140-110"] == Decimal(0)
+
+
+async def test_hours_that_only_fit_while_the_job_is_not_rush_show_an_error_and_change_nothing(
+    user: User, data_dir: Path
+) -> None:
+    """RF-14, RF-37, RNF-3, RNF-10: a 1 followed by 25 zeros at 7,00 €/h gives a total that fits without the rush
+    surcharge but not with it: an error in the field, and the work order keeps its 8 hours and its 56,00 €."""
+    _store(data_dir, _deliverable_with_hours({"140-110": "8"}))
+    await user.open("/encargo/20260031")
+
+    _write_hours(user, 0, "140-110", "1" + "0" * 25)
+
+    field = _hours_fields(user, 0)["140-110"]
+    assert (field.props["error"], field.props["error-message"]) == (True, HOURS_TOO_BIG)
+    assert _row(user, 0, "140-110")[4] == "56,00 €"
+    assert dict(_stored_lines(data_dir)[0])["140-110"] == Decimal(8)
 
 
 @pytest.mark.parametrize("text", ["", "   ", "0", "0,00"])
