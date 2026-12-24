@@ -16,14 +16,6 @@ qué falta. (recorrido: genero el contrato en PDF, firmado y listo para enviar)
 | RF | RF-22, RF-23, RF-24, RF-25, RF-26, RF-28, RF-29, RF-30, RF-33, RF-34, RF-36, RF-40 (bloqueo al generar) |
 | RNF | RNF-4; RNF-5 (generar) |
 
-## Pendiente de I0
-
-- Hoy cualquier `firma.png` se acepta como firma, aunque esté vacía o no sea una imagen
-  (`_read_signature` en `contractmaker/configuration/loader.py`). Al generar el PDF,
-  comprobar que la firma es una imagen PNG que se puede usar y, si no, no generar el
-  contrato y decir en castellano qué pasa con `firma.png` (RF-30, RNF-10). Viene de AR-6
-  de la revisión adversarial de I0-T2.
-
 ## Historias
 
 En orden de entrega. El id no indica el orden.

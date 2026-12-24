@@ -37,10 +37,21 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   verde.
 - [x] 1.4 Añadir el estado «falta la firma» de `ContractGeneration` a su docstring, al catálogo de estados
   y, con la aprobación del usuario, a la guía de interfaz (C-UI-5). Se verifica con `./tests.sh` en verde.
-- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CFG-1, C-CFG-2, C-DOM-1, C-DOM-2, C-DOM-3, C-APP-1,
+- [x] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CFG-1, C-CFG-2, C-DOM-1, C-DOM-2, C-DOM-3, C-APP-1,
   C-APP-2, C-UI-1 a C-UI-6, y la condición propia: quitar la nota «Pendiente de I0» (AR-6) del README de
   E3. A mano, con `./start.sh`, un directorio de configuración propio y Chrome a 1366 × 768: CA-3, CA-4,
   CA-5 y una firma en grises de 16 bits.
+  - A la vista (24/12/2026), con `./start.sh`, un directorio de configuración propio y Chromium
+    automatizado con Playwright, no a mano con Chrome, a 1366 × 768 y sobre directorios temporales:
+    CA-3, los tres ficheros de CA-4, una firma en grises de 16 bits y CA-5. En todos, el aviso de la
+    página y el del arranque dicen lo que toca, el encargo sigue en preparación, no aparece ningún PDF
+    y no hay desplazamiento horizontal. Al marcar un documento en CA-5, el aviso se queda solo con la
+    firma. El estado «falta la firma» del catálogo se ha revisado con la lista de la §7 de la guía.
+  - `./tests.sh`, 1202 tests y prueba de humo en verde; `./tests-browser.sh`, 23 en verde.
+  - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2, C-CFG-1, C-CFG-2, C-DOM-1 a C-DOM-3, C-APP-1, C-APP-2 y
+    C-UI-1 a C-UI-6 cumplen; C-CFG-2 no pide nada, porque no hay ningún valor nuevo. P-1 se mira en la
+    integración continua tras el push, y P-3 con el informe de la revisión adversarial. La nota
+    «Pendiente de I0» (AR-6) está quitada del README de E3.
 
 ## 2. E3-H3.T2 · La firma en el apartado «Conformidad»
 
