@@ -182,3 +182,7 @@ Cada punto remite a su ADR; si hay duda, manda el ADR.
   ejecuta `./tests.sh`; los argumentos pasan a pytest (ADR-0021).
 - Catálogo de estados: `./components.sh` (en `http://localhost:8081`, con datos fijos;
   ADR-0017).
+- Imágenes de un *worktree*: cada uno tiene sus etiquetas, así que varios pueden pasar los
+  tests a la vez. Un `docker run` a mano usa la suya
+  (`(. ./docker-build.sh && worktree_image . contractmaker:test)`), y antes de borrar el
+  *worktree* se borran con `(. ./docker-build.sh && remove_worktree_images .)`.

@@ -6,7 +6,8 @@ set -eu
 script_dir=$(cd "$(dirname "$0")" && pwd)
 
 . "$script_dir/docker-build.sh"
-build_image contractmaker:test --target test "$script_dir"
+image=$(worktree_image "$script_dir" contractmaker:test)
+build_image "$image" --target test "$script_dir"
 
 tty_flags=""
 if [ -t 0 ] && [ -t 1 ]; then
@@ -19,5 +20,5 @@ echo "Press Ctrl+C to stop it."
 # shellcheck disable=SC2086 # tty_flags holds zero or two separate options.
 exec docker run --rm $tty_flags --name contractmaker-components \
     --publish 127.0.0.1:8081:8081 \
-    contractmaker:test \
+    "$image" \
     python -m dev.component_catalog
