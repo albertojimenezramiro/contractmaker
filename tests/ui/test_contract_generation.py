@@ -47,6 +47,8 @@ JOB_NOT_SAVED = (
 )
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
+# The sizes in pixels of the images of a contract, which tell them apart.
+LOGO, SAMPLE_SIGNATURE, OWN_SIGNATURE = (755, 200), (360, 120), (500, 100)
 # 01/02/2027 at noon in Spain.
 TODAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
 INTERIOR = "Perspectiva peatonal interior"
@@ -245,8 +247,35 @@ def other_designer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         'nombre = "Berta Otra Ruiz"\nemail = "berta@example.org"\niban = "GB00 0000 0000 0000 0000 00"\n',
         encoding="utf-8",
     )
-    (directory / "firma.png").write_bytes(png())
+    (directory / "firma.png").write_bytes(png(*OWN_SIGNATURE))
     monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(directory))
+
+
+def _image_sizes(pdf: Path) -> set[tuple[int, int]]:
+    """The size in pixels of each image embedded in the PDF: their dictionaries are not compressed."""
+    content = pdf.read_bytes()
+    widths, heights = (re.findall(rb"/%s ([0-9]+)" % side, content) for side in (b"Width", b"Height"))
+    return {(int(width), int(height)) for width, height in zip(widths, heights, strict=True)}
+
+
+async def test_without_configuring_anything_the_contract_is_signed_with_the_sample_signature(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-30, RF-33: CA-1 of E3-H3, the PDF has the logo and the sample signature."""
+    await _generate(user, data_dir, reference_job())
+
+    await user.should_see(GENERATED)
+    assert _image_sizes(output_dir / FILE_NAME) == {LOGO, SAMPLE_SIGNATURE}
+
+
+async def test_with_own_data_the_contract_is_signed_with_the_own_signature(
+    other_designer: None, user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-30, RF-33: CA-2 of E3-H3, and not with the sample one."""
+    await _generate(user, data_dir, reference_job())
+
+    await user.should_see(GENERATED)
+    assert _image_sizes(output_dir / FILE_NAME) == {LOGO, OWN_SIGNATURE}
 
 
 async def test_the_designer_data_come_from_their_file(

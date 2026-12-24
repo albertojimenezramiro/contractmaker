@@ -68,7 +68,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   `tests/integration/test_contract_pdf.py` (RNF-4): de 1 a 10 entregables; con la franja que mueve los
   saltos y los tres tamaños de firma; y el control, que sin la regla y con la franja detecta apartados
   partidos. Se verifica con `./tests.sh` en verde.
-- [ ] 2.3 Con E3-H2.T1 y E3-H1.T5 traídos con un merge, añadir el test del contrato completo que pide
+- [x] 2.3 Con E3-H2.T1 y E3-H1.T5 traídos con un merge, añadir el test del contrato completo que pide
   ADR-0023 (RNF-4, C-CON-3): de 1 a 10 entregables con notas de 140 caracteres, toda la documentación y
   nombres largos de cliente y de proyecto, con todas las comprobaciones de maquetación, la del presupuesto
   incluida. Tests en `tests/ui/test_contract_generation.py` (RF-30, RF-33): CA-1 sin configurar nada y

@@ -721,6 +721,26 @@ def test_the_check_of_the_conformity_clause_sees_it_split() -> None:
     assert _split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }")
 
 
+@pytest.mark.parametrize("words", list(LONG_DATA))
+@pytest.mark.parametrize("deliverables", range(1, 11))
+def test_the_complete_contract_passes_every_check_of_its_layout(deliverables: int, words: str) -> None:
+    """RNF-4, ADR-0023: from 1 to 10 deliverables with notes of 140 characters, every document and the longest names,
+    all the checks at once on the same contract, signature included. The control of each check is next to it."""
+    document, html = _laid_out(_long_contract(deliverables, words))
+
+    assert _outside_margins(document) == []
+    assert _lonely_headings(document, html) == []
+    quote = _quote_pages(document, html)
+    assert len(quote["table"]) == 1
+    assert quote["title"] == quote["validity"] == quote["table"]
+    assert _texts(document).count("1.234,56 €") == deliverables
+    conformity = _conformity_pages(document, html)
+    assert len(conformity["heading"]) == 1
+    assert all(numbers == conformity["heading"] for numbers in conformity.values()), conformity
+    [signature] = re.findall(r'<img id="(a[0-9]+)" src="signature.png"', html)
+    assert _texts_under(document, document.pages[-1].anchors[signature]) == []
+
+
 @pytest.mark.parametrize("title", ["Presupuesto", "Condiciones generales del servicio"])
 def test_a_section_of_the_current_template_starts_a_page(title: str) -> None:
     """RF-24: the budget and the general conditions start a page, as in the current contract."""
