@@ -353,6 +353,8 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "warning": lambda: Notice(DEMO_MODE_NOTICE, "warning"),
         "positive": lambda: Notice("Todos los datos del contrato están completos.", "positive"),
         "texto largo": lambda: Notice(LONG_NOTICE, "warning"),
+        # Nothing to do in the catalog: the state is the strip with its button.
+        "con botón": lambda: Notice(NOT_SAVED, "warning", button="Reintentar", on_click=lambda: None),
     },
     "Amount": {
         "cero": lambda: Amount(Decimal("0.00")),

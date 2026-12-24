@@ -55,6 +55,32 @@ async def test_a_notice_can_be_hidden_and_shown_again(user: User) -> None:
     await user.should_see(NOT_SAVED)
 
 
+async def test_a_notice_with_a_button_shows_it_and_does_its_action(user: User) -> None:
+    """RF-40: a notice can carry the button that deals with its cause."""
+    pressed: list[None] = []
+
+    @ui.page("/notice-check")
+    def page() -> None:
+        Notice(NOT_SAVED, "warning", button="Reintentar", on_click=lambda: pressed.append(None))
+
+    await user.open("/notice-check")
+    await user.should_see(NOT_SAVED)
+    user.find("Reintentar", kind=ui.button).click()
+    assert len(pressed) == 1
+
+
+async def test_a_notice_without_a_button_offers_none(user: User) -> None:
+    """RF-40: the other notices stay as they were, without any button."""
+
+    @ui.page("/notice-check")
+    def page() -> None:
+        Notice(NOT_SAVED, "warning")
+
+    await user.open("/notice-check")
+    await user.should_see(NOT_SAVED)
+    await user.should_not_see(kind=ui.button)
+
+
 async def _open_date_field(user: User, commits: list[str] | None = None) -> DateField:
     """A DateField on its own page. With `commits`, it keeps there the text the field has each time it is committed."""
     fields: list[DateField] = []

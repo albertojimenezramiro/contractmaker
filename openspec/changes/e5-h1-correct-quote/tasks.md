@@ -15,7 +15,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
   pestaña y en disco, y se puede reintentar; desde una segunda pestaña, sobre un encargo ya reabierto, no hace
   nada ni deshace cambios (C-APP-2). En `tests/integration/test_durability.py`, `SIGKILL` después de reabrir
   (RNF-7). Se verifica con `./tests.sh` en verde.
-- [ ] 1.2 Hacer que `Notice` admita un botón (decisión 2). Tests en `tests/ui/test_base.py` (RF-40): con
+- [x] 1.2 Hacer que `Notice` admita un botón (decisión 2). Tests en `tests/ui/test_base.py` (RF-40): con
   botón, lo muestra y hace su acción; sin él, no hay ninguno. Añadir el estado «con botón» a su docstring y al
   catálogo de estados. Se verifica con `./tests.sh` en verde.
 - [ ] 1.3 Añadir `PdfGeneratedNotice` y ponerlo en `JobPage`, con el texto nuevo, el botón y el aviso de que no
