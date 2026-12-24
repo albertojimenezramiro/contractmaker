@@ -80,7 +80,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   `tests/ui/test_contract_generation.py` (RF-30, RF-33): los dos scenarios nuevos, con el texto exacto y sin
   que se escriba ningún PDF. Poner al día `README.md`, con la aprobación del usuario. Se verifica con
   `./tests.sh` en verde.
-- [ ] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, y la condición propia (2.3).
+- [x] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, y la condición propia (2.3).
   A mano, con `./start.sh` y Chrome, abriendo los PDF: CA-1, CA-2, los tres tamaños de CA-6 y CA-7 con 1, 5
   y 10 entregables, al lado del contrato 20240024.
   - A la vista (24/12/2026), con `./start.sh` sobre directorios temporales: el contrato generado desde la
@@ -93,6 +93,10 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   - `./tests.sh`, 1270 tests y prueba de humo en verde; `./tests-browser.sh`, 23 en verde.
   - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2 y C-CON-1 a C-CON-3 cumplen. P-1 se mira en la integración
     continua tras el push; P-3, con la revisión adversarial del ticket.
+  - Tras la revisión adversarial (`reports/2026-12-24-adversarial-review-E3-H3.T2.md`), a la vista con
+    `./start.sh` y una firma de 20000 × 10000: aviso al arrancar y en la página, el encargo sigue en
+    preparación y no aparece ningún PDF. `./tests.sh`, 1283 tests y prueba de humo en verde;
+    `./tests-browser.sh`, 23 en verde.
 
 ## 3. E3-H3.T3 · Medir el contrato completo y recorrer la épica
 
