@@ -61,8 +61,8 @@ async def _open_from_the_list(user: User, job: Job) -> None:
     await user.should_see(f"Encargo {job.contract_number}")
 
 
-def _write_an_order(user: User, start_date: str) -> None:
-    """From the home page to a job with all that its contract needs, with the hours of the contract 20240024."""
+def _create_job(user: User, start_date: str) -> None:
+    """From the home page to a new job with its client, its project and its start date."""
     for label, text in (
         ("Cliente", "Interiorismos García"),
         ("Proyecto", "Reforma para baño estrecho"),
@@ -74,6 +74,7 @@ def _write_an_order(user: User, start_date: str) -> None:
 
 
 def _write_the_estimate(user: User) -> None:
+    """The deliverables and hours of the contract 20240024, and two required documents."""
     for position, deliverable in enumerate(job_20240024().deliverables):
         add_deliverable(user, INTERIOR)
         for line in deliverable.estimate_lines:
@@ -123,7 +124,7 @@ async def test_the_designer_corrects_a_quote_and_the_catalog_does_not_change_the
     set_clock(monkeypatch, FIRST_DAY)
     async with _started_tool(caplog) as user:
         await user.open("/")
-        _write_an_order(user, "05/02/2027")
+        _create_job(user, "05/02/2027")
         await user.should_see("← Encargos")
         _write_the_estimate(user)
         _press(user, GENERATE)
