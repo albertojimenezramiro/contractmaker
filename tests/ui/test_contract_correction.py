@@ -27,14 +27,12 @@ from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
 from contractmaker.ui.deliverable_picker import DeliverablePicker
-from contractmaker.ui.estimate import EstimateLineRow
-from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_list import JobList
 from tests.png_files import png
 from tests.reference_jobs import reference_job
-from tests.ui.conftest import Composed, set_clock
+from tests.ui.conftest import SAMPLE_DIR, Composed, change_the_rate, set_clock
+from tests.ui.estimate_steps import hours_of, rates_of, total
 
-SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 INTERIOR = "Perspectiva peatonal interior"
 # Both made up: the one of the sample file and the one the designer changes it to.
 SAMPLE_IBAN = "ES00 0000 0000 0000 0000 0000"
@@ -115,18 +113,6 @@ async def _generate_and_reopen(
     set_clock(monkeypatch, LATER_DAY)
 
 
-def _hours_of(user: User, code: str) -> list[ui.input]:
-    """The fields of hours of that work order, one per deliverable that has it, from top to bottom."""
-    rows = sorted(user.find(EstimateLineRow).elements, key=lambda each: each.id)
-    return [
-        field
-        for row in rows
-        if any(isinstance(each, ui.label) and each.text == code for each in row.descendants())
-        for field in row.descendants()
-        if isinstance(field, ui.input)
-    ]
-
-
 async def _list_row(user: User) -> dict[str, object]:
     await user.open("/")
     [job_list] = user.find(JobList).elements
@@ -144,7 +130,7 @@ async def test_the_new_contract_has_what_was_corrected_and_the_date_of_the_day(
     first_pdf = (output_dir / FILE_NAME).read_bytes()
     composed.forget()
 
-    second = _hours_of(user, "140-110")[1]
+    second = hours_of(user, "140-110")[1]
     assert second.value == "8"
     _write(user, second, "10")
     _press(user, GENERATE)
@@ -395,11 +381,7 @@ def _own_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture
 def dearer_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The catalog of the designer after they have changed the rate of the 140-100 from 22 to 25 €/h."""
-    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
-    start = text.index('codigo = "140-100"')
-    rate = text.index("tarifa = 22.00", start)
-    text = text[:rate] + "tarifa = 25.00" + text[rate + len("tarifa = 22.00") :]
-    (_own_dir(tmp_path, monkeypatch) / "catalogos.toml").write_text(text, encoding="utf-8")
+    change_the_rate(_own_dir(tmp_path, monkeypatch), "140-100", "22.00", "25.00")
 
 
 def _without_block(text: str, header: str, content: str) -> str:
@@ -423,22 +405,6 @@ def trimmed_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (_own_dir(tmp_path, monkeypatch) / "catalogos.toml").write_text(text, encoding="utf-8")
 
 
-def _texts(element: ui.element) -> list[str]:
-    return [each.text for each in element.descendants() if isinstance(each, ui.label)]
-
-
-def _rates_of(user: User, code: str) -> list[str]:
-    """The rate shown for that work order, one per deliverable that has it."""
-    return [texts[2] for texts in map(_texts, user.find(EstimateLineRow).elements) if texts[0] == code]
-
-
-def _total(user: User) -> str:
-    """The total of the job, as its page shows it."""
-    [block] = user.find(JobAmounts).elements
-    texts = _texts(block)
-    return texts[texts.index("Total") + 1]
-
-
 def _offered_types(user: User) -> list[str]:
     """The types of deliverable that the page lets add."""
     [picker] = user.find(DeliverablePicker).elements
@@ -459,15 +425,15 @@ async def test_a_rate_changed_in_the_catalog_does_not_change_the_job(
     set_clock(monkeypatch, LATER_DAY)
     await user.open("/encargo/20260031")
     shown = (["22,00 €/h"] * 3, "448,18 €")
-    assert (_rates_of(user, "140-100"), _total(user)) == shown
+    assert (rates_of(user, "140-100"), total(user)) == shown
 
     _press(user, REOPEN)
-    assert (_rates_of(user, "140-100"), _total(user)) == shown
+    assert (rates_of(user, "140-100"), total(user)) == shown
     _press(user, GENERATE)
 
     assert composed.contract.quote_summary.total == Decimal("448.18")
     assert "448,18 €" in composed.text
-    assert _rates_of(user, "140-100") == shown[0]
+    assert rates_of(user, "140-100") == shown[0]
 
     repository = SqliteJobRepository(data_dir)
     repository.add(Job(ContractNumber(2026, 32)))
@@ -476,7 +442,7 @@ async def test_a_rate_changed_in_the_catalog_does_not_change_the_job(
     [picker] = user.find(DeliverablePicker).elements
     picker.choose(INTERIOR)
     _press(user, "Añadir entregable")
-    assert _rates_of(user, "140-100") == ["25,00 €/h"]
+    assert rates_of(user, "140-100") == ["25,00 €/h"]
 
 
 async def test_what_is_deleted_from_the_catalog_stays_in_the_job_and_in_its_contract(
@@ -496,7 +462,7 @@ async def test_what_is_deleted_from_the_catalog_stays_in_the_job_and_in_its_cont
     await user.open("/encargo/20260031")
     _press(user, REOPEN)
     assert INTERIOR not in _offered_types(user)
-    second = _hours_of(user, "140-110")[1]
+    second = hours_of(user, "140-110")[1]
     assert second.value == "8"
     _write(user, second, "10")
     _press(user, GENERATE)
