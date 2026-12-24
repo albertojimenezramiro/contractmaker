@@ -13,10 +13,16 @@ def chunk(kind: bytes, data: bytes) -> bytes:
 
 
 def png(
-    width: int = 360, height: int = 120, color_type: int = COLOR_ALPHA, bit_depth: int = 8, transparent: bool = False
+    width: int = 360,
+    height: int = 120,
+    color_type: int = COLOR_ALPHA,
+    bit_depth: int = 8,
+    transparent: bool = False,
+    data_chunks: int = 1,
 ) -> bytes:
     """A complete image, all of it in one dark tone. `transparent` declares that tone as the transparent one, which
-    only grayscale and color images without an alpha channel can do."""
+    only grayscale and color images without an alpha channel can do. `data_chunks` is the number of IDAT chunks that
+    share the image data."""
     header = struct.pack(">IIBBBBB", width, height, bit_depth, color_type, 0, 0, 0)
     row_bytes = (width * _CHANNELS[color_type] * bit_depth + 7) // 8
     # Each row starts with the byte of its filter: none.
@@ -24,4 +30,7 @@ def png(
     extra = chunk(b"PLTE", bytes(3)) if color_type == PALETTE else b""
     if transparent:
         extra += chunk(b"tRNS", bytes(2 * _CHANNELS[color_type]))
-    return SIGNATURE + chunk(b"IHDR", header) + extra + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+    compressed = zlib.compress(rows)
+    size = -(-len(compressed) // data_chunks)
+    data = b"".join(chunk(b"IDAT", compressed[start : start + size]) for start in range(0, len(compressed), size))
+    return SIGNATURE + chunk(b"IHDR", header) + extra + data + chunk(b"IEND", b"")

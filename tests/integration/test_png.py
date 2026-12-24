@@ -28,6 +28,18 @@ def _header(width: int = 360, height: int = 120) -> bytes:
     return chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, COLOR_ALPHA, 0, 0, 0))
 
 
+def _without_the_second_data_chunk(content: bytes) -> bytes:
+    start = content.index(b"IDAT", content.index(b"IDAT") + 4) - 4
+    (length,) = struct.unpack_from(">I", content, start)
+    return content[:start] + content[start + 12 + length :]
+
+
+def _with_a_changed_width(content: bytes) -> bytes:
+    """The header says one more pixel and keeps the checksum it had."""
+    position = content.index(b"IHDR") + 7
+    return content[:position] + bytes([content[position] + 1]) + content[position + 1 :]
+
+
 def _with_a_changed_image_byte(content: bytes) -> bytes:
     position = content.index(b"IDAT") + 10
     return content[:position] + bytes([content[position] ^ 0xFF]) + content[position + 1 :]
@@ -44,6 +56,7 @@ def _with_a_changed_image_byte(content: bytes) -> bytes:
         pytest.param(png(color_type=GRAYSCALE, bit_depth=1), id="grayscale"),
         pytest.param(png(color_type=COLOR), id="no transparency"),
         pytest.param(png() + b"anything after the end", id="bytes after the end"),
+        pytest.param(png(data_chunks=3), id="image data in several chunks"),
     ],
 )
 def test_complete_png_is_accepted(content: bytes) -> None:
@@ -62,6 +75,8 @@ def test_complete_png_is_accepted(content: bytes) -> None:
         pytest.param(SAMPLE[: -len(IEND)], id="without its last chunk"),
         pytest.param(SAMPLE[:-1], id="without its last byte"),
         pytest.param(_with_a_changed_image_byte(SAMPLE), id="a byte of the image changed"),
+        pytest.param(_without_the_second_data_chunk(png(data_chunks=3)), id="a chunk of image data missing"),
+        pytest.param(_with_a_changed_width(png()), id="a byte of the header changed"),
         pytest.param(png(width=0), id="no width"),
         pytest.param(png(height=0), id="no height"),
         pytest.param(b"\x89PNX" + png()[4:], id="wrong mark"),
