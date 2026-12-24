@@ -80,6 +80,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
     - N-FUN-1: CA-6 a CA-10 tienen scenario y test.
     - N-FUN-2: el ticket no tiene capa de interfaz; el recorrido a mano es el de 3.4.
     - C-APP-1: `tests/domain/test_layers.py` pasa. C-APP-2: el ticket no añade operaciones a `OpenJobs`.
+    - La verificación no encontró nada crítico; `d7e6780` reúne los pasos que repetían los tests de la épica.
     - Condición propia: hecha en `d8ea3ee`.
     - La verificación no encontró nada crítico; `6b2cab7` afina una comprobación de CA-9.
 
@@ -101,7 +102,9 @@ final de cada grupo no producen commit salvo que cambien ficheros.
     25 en `./tests-browser.sh` y todos los commits del ticket con el ámbito `E5-H1.T3`:
     - P-1: en verde en local; la integración continua se mira tras el push.
     - P-2: `tests/domain/test_test_citations.py` pasa.
-    - P-3: pendiente de la revisión adversarial del ticket.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-24-adversarial-review-E5-H1.T3.md`. Su Minor está corregido en `a5c9650`, con 1321
+      tests en `./tests.sh`.
     - P-4: cada tarea tiene su commit (3.1 `be32173`, 3.2 `bf26314`, 3.3 `46481df` y la 3.4 el de esta
       nota).
     - P-5: en el diff, solo emails e IBAN de ejemplo, y la firma de los tests es una imagen generada.
@@ -117,6 +120,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
       tarifas actuales del catálogo. Arranca la herramienta dos veces, porque el catálogo solo se lee al
       arrancar.
     - C-APP-1: `tests/domain/test_layers.py` pasa. C-APP-2: el ticket no añade operaciones a `OpenJobs`.
+    - La verificación no encontró nada crítico; `d7e6780` reúne los pasos que repetían los tests de la épica.
 
 ## Workflow follow-up
 
