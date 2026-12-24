@@ -22,7 +22,15 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   `calculations` del recargo, del IVA, del importe total y del plazo de cambios de un encargo urgente; las cifras de
   CA-5; que un encargo nuevo no es urgente; que con «PDF generado» la marca se rechaza y no cambia; y que se conserva
   al volver a ponerlo en preparación. Se verifica con esos tests en verde.
-- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+  - Las comprobaciones de `./tests.sh`, en verde (24/12/2026): 1174 tests, lint, formato y prueba de humo, con los tests
+    repartidos en contenedores simultáneos.
+  - La verificación del grupo no encontró nada crítico: un `import` partido sin necesidad (`ca2fdf0`).
+  - DoD: P-2 a P-6 y C-DOM-1 a C-DOM-3 cumplen. N-FUN-1 no tiene criterios que mirar, porque el ticket no cierra ninguno.
+    N-FUN-2 se hace al terminar la historia (tarea 4.4). P-1 se mira en la integración continua tras el push. La
+    revisión adversarial está en `reports/2026-12-24-adversarial-review-E4-H1.T1.md`.
+  - En la 1.2, el test de las horas que solo caben si el encargo es urgente nació en verde; se vio fallar con un cambio
+    temporal.
 
 ## 2. E4-H1.T2 · Guardar la marca de urgente
 
