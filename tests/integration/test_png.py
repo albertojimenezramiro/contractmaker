@@ -55,9 +55,10 @@ def _without_the_second_data_chunk(content: bytes) -> bytes:
 
 
 def _with_a_changed_width(content: bytes) -> bytes:
-    """The header says one more pixel and keeps the checksum it had."""
+    """The header says one pixel less and keeps the checksum it had. The image data is more than enough for that
+    width, so only the checksum tells."""
     position = content.index(b"IHDR") + 7
-    return content[:position] + bytes([content[position] + 1]) + content[position + 1 :]
+    return content[:position] + bytes([content[position] - 1]) + content[position + 1 :]
 
 
 def _with_a_changed_image_byte(content: bytes) -> bytes:

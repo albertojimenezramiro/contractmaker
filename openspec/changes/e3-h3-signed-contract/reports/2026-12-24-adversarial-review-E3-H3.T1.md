@@ -29,6 +29,10 @@ Las correcciones (`585eb7b` y `ab01e7a`) no han pasado otra revisión adversaria
 - **Evidencia:** sin la comparación con `zlib.crc32`, los 1202 tests seguían en verde.
 - **Fallo:** una firma con la cabecera o la paleta dañadas se aceptaría.
 - **Corrección:** un PNG con un byte de la cabecera cambiado (`585eb7b`).
+- **Corrección posterior (24/12/2026):** desde `ab01e7a`, ese caso dejó de detectar el mutante. Sumaba
+  un píxel al ancho, y el PNG se rechazaba por faltarle datos aunque no se comparara la suma de control:
+  los 56 tests de `test_png.py` seguían en verde sin `zlib.crc32`. Ahora resta un píxel, con lo que los
+  datos sobran y solo la suma de control lo rechaza. Comprobado con el mutante, que muere en ese caso.
 
 ### AR-3 — Se aceptaba un PNG sin todas sus filas o con un formato que no existe (Minor, confirmado, corregido)
 
@@ -42,7 +46,7 @@ Las correcciones (`585eb7b` y `ab01e7a`) no han pasado otra revisión adversaria
 
 | Mutante | Resultado en la revisión | Tras corregir |
 |---|---|---|
-| No comparar la suma de control | Superviviente (AR-2) | Muere |
+| No comparar la suma de control | Superviviente (AR-2) | Muere con `585eb7b`; sobrevivía desde `ab01e7a`; muere con la corrección posterior de AR-2 |
 | Descompresor nuevo en cada `IDAT` | Superviviente (AR-1) | Muere |
 | Quitar la comprobación de la firma en `generate_contract` | Muere | — |
 | Comprobar la firma también con el encargo bloqueado | Muere | — |
