@@ -27,9 +27,32 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 - [x] 1.4 Con la aprobación del usuario, poner en `docs/interfaz.md` el botón de `Notice` y el componente
   nuevo, y quitar del README de E5 las notas del bloqueo y del aviso (condición propia). Se verifica con
   `./tests.sh` en verde.
-- [ ] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y la condición propia
+- [x] 1.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-APP-1, C-APP-2, C-UI-1 a C-UI-6 y la condición propia
   (1.4). A mano, con `./start.sh` y Chrome a 1366 × 768, lo que no cubra `tests/browser` de CA-1 a CA-5 y
   CA-14.
+  - Comprobado el 24/12/2026, con 1161 tests en `./tests.sh`, 25 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E5-H1.T1`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-24-adversarial-review-E5-H1.T1.md`. Los tres Minor están corregidos
+      (`d6a9222`, `d59e0fc`, `adc204d`).
+    - P-4: cada tarea tiene su commit (1.1 `cbffeb4`, 1.2 `ccb013a`, 1.3 `16ed3a4` y 1.4 `adc204d`).
+    - P-5: en el diff, ni emails, ni IBAN ni firmas. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: CA-1 a CA-5 y CA-14 tienen scenario y test.
+    - N-FUN-2: recorridos CA-1, CA-3, CA-5 y CA-14 contra la herramienta arrancada con `./start.sh`,
+      a 1366 × 768, con datos temporales. El agente la manejó con un script de Playwright y su
+      Chromium, no con Chrome. CA-2 lo cubren `tests/ui` y `tests/browser`, y CA-4,
+      `test_durability.py`.
+    - C-APP-1: `tests/domain/test_layers.py` pasa. C-APP-2: `test_a_second_tab_reopening_undoes_nothing`.
+    - C-UI-1: textos en castellano y fecha «dd/mm/aaaa». C-UI-2: el componente nuevo tiene tests con
+      `user`. C-UI-3: sin desplazamiento horizontal. C-UI-4: sin colores fuera del tema. C-UI-5:
+      estados en el docstring y en el catálogo.
+    - C-UI-6: el agente miró en capturas los estados del catálogo que toca el ticket: cada botón
+      tiene texto, ningún estado se comunica solo con el color y no hay desplazamiento horizontal. El
+      botón principal sobre la franja ocre se distingue más por el tono que por la luminosidad; su
+      texto se lee bien.
+    - Condición propia: hecha en `adc204d`.
 
 ## 2. E5-H1.T2 · Generar de nuevo el contrato corregido
 
