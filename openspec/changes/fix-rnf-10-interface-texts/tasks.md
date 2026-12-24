@@ -8,7 +8,7 @@
 - [x] 1.2 La misma página para una pantalla que falla al pintarse. Se verifica con un test de `tests/ui` del
   scenario de «Página que no se puede mostrar»: se ve el aviso, no el texto del error, que queda en el
   registro.
-- [ ] 1.3 Calendario sin cabecera (decisión 2). Se verifica con un test de `tests/browser`, con el navegador
+- [x] 1.3 Calendario sin cabecera (decisión 2). Se verifica con un test de `tests/browser`, con el navegador
   en inglés, que falla sin la corrección, y con `./tests-browser.sh` en verde.
 - [ ] 1.4 Llevar a `docs/interfaz.md` los tres cambios de `design.md`, ya aprobados, y quitar del README de
   E3 la nota del Bug. Se verifica leyendo el diff.
