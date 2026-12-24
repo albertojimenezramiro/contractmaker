@@ -21,6 +21,6 @@ En orden de entrega. El id no indica el orden.
 
 | Orden | Historia | Depende de |
 |---|---|---|
-| 1 | [E4-H1 · Poner precio a un encargo urgente](E4-H1-poner-precio-a-un-encargo-urgente.md) | E3-H3 |
+| 1 | [E4-H1 · Poner precio a un encargo urgente](E4-H1-poner-precio-a-un-encargo-urgente.md) | E3-H3, E5-H1 |
 | 2 | [E4-H2 · Enviar un contrato con las condiciones de urgencia](E4-H2-enviar-un-contrato-con-las-condiciones-de-urgencia.md) | E4-H1 |
 | 3 | [E4-H3 · Acordar el plazo de un encargo urgente](E4-H3-acordar-el-plazo-de-un-encargo-urgente.md) | E4-H1 |

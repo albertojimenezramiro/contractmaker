@@ -1412,3 +1412,17 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   del encargo es la de las condiciones particulares. La de las generales sale siempre,
   porque esas condiciones son genéricas y explican toda la prestación del servicio. RF-24
   pide el plazo de cambios solo si el encargo no es urgente. Lo entregado en E3 no cambia.
+
+## Reglas nuevas de las historias de E4 24/12/2026
+
+### H-73 — El plazo de realización acordado no cambia al cambiar las horas
+
+- **Regla:** en un encargo urgente, el plazo de realización puesto a mano se queda fijo
+  aunque cambien las horas, hasta que el diseñador vuelva al calculado. En ese momento sale
+  de las horas que haya. Está en E4-H3, CA-4 y CA-5.
+- **Por qué es nueva:** RF-38 permite sustituir el plazo calculado y volver a él, pero no
+  dice qué pasa si entre medias cambian las horas. RF-20 sí lo dice para el plazo de
+  cambios.
+- **Propuesta:** añadir a RF-38 que el valor manual se queda fijo hasta volver al calculado,
+  como en RF-20, y a su aceptación, el caso: con un valor manual de 3 días, al bajar de
+  33,2 a 32 horas el plazo sigue en 3, y al volver al calculado muestra 4.
