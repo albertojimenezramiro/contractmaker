@@ -12,13 +12,15 @@ NO_SUCH_PAGE = "Esta página no existe."
 BACK = "← Encargos"
 
 
-async def _open_with_status(user: User, path: str, status: int) -> None:
-    """`user.open` takes only a page that answers 200; this one takes the status that is expected."""
+async def _open_with_status(user: User, path: str, status: int) -> str:
+    """`user.open` takes only a page that answers 200; this one takes the status that is expected, and returns
+    what the browser receives."""
     response = await user.http_client.get(path)
     assert response.status_code == status
     match = re.search(r"'client_id': '([0-9a-f-]+)'", response.text)
     assert match is not None
     user.client = Client.instances[match[1]]
+    return response.text
 
 
 def _texts(user: User) -> list[str]:
@@ -52,7 +54,7 @@ async def test_a_page_that_cannot_be_shown_says_so_in_spanish(
 
     monkeypatch.setattr(SqliteJobRepository, "list_jobs", fail)
 
-    await _open_with_status(user, "/", 500)
+    received = await _open_with_status(user, "/", 500)
 
     assert sorted(_texts(user)) == sorted(
         [
@@ -61,5 +63,6 @@ async def test_a_page_that_cannot_be_shown_says_so_in_spanish(
             BACK,
         ]
     )
+    assert "the disk is gone" not in received
     assert "the disk is gone" in caplog.text
     caplog.clear()  # The error is the one provoked: NiceGUI's fixture would fail the test because of it.
