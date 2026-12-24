@@ -388,6 +388,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     },
     "ErrorPage": {
         "dirección que no existe": ErrorPage,
+        "página que falla": lambda: ErrorPage(failed=True),
     },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),

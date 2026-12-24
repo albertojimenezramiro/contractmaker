@@ -6,6 +6,8 @@ import pytest
 from nicegui import Client, ui
 from nicegui.testing import User
 
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
 NO_SUCH_PAGE = "Esta página no existe."
 BACK = "← Encargos"
 
@@ -38,3 +40,26 @@ async def test_the_page_of_an_address_that_does_not_exist_leads_back_to_the_jobs
     user.find(BACK).click()
 
     await user.should_see("Crear encargo")
+
+
+async def test_a_page_that_cannot_be_shown_says_so_in_spanish(
+    user: User, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-7, RNF-10: what can be done and the way back are on the page; the detail of the error, only in the log."""
+
+    def fail(repository: SqliteJobRepository) -> None:
+        raise RuntimeError("the disk is gone")
+
+    monkeypatch.setattr(SqliteJobRepository, "list_jobs", fail)
+
+    await _open_with_status(user, "/", 500)
+
+    assert sorted(_texts(user)) == sorted(
+        [
+            "No se ha podido mostrar la página",
+            "Vuelve a intentarlo. Si vuelve a pasar, el detalle está en el terminal.",
+            BACK,
+        ]
+    )
+    assert "the disk is gone" in caplog.text
+    caplog.clear()  # The error is the one provoked: NiceGUI's fixture would fail the test because of it.
