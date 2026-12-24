@@ -255,7 +255,8 @@ async def test_a_previous_pdf_that_is_missing_does_not_stop_generating(
     assert {path: path.read_bytes() for path in taken} == taken
     assert _stored(data_dir).status is JobStatus.PDF_GENERATED
     assert _notices(user) == ["PDF generado el 04/02/2027. Para cambiar algo, vuelve a ponerlo en preparación."]
-    assert not any("anterior" in message for message in user.notify.messages)
+    # Nothing is told but that each contract has been generated.
+    assert user.notify.messages == [f"PDF generado: {FILE_NAME}", f"PDF generado: {file_name}"]
 
 
 def _start_date_passed(monkeypatch: pytest.MonkeyPatch) -> None:
