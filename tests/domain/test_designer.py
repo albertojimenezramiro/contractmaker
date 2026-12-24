@@ -11,6 +11,7 @@ from contractmaker.domain.designer import Designer, SignatureProblem
     [
         (SignatureProblem.MISSING, ObstacleReason.MISSING_SIGNATURE),
         (SignatureProblem.INVALID, ObstacleReason.INVALID_SIGNATURE),
+        (SignatureProblem.TOO_LARGE, ObstacleReason.TOO_LARGE_SIGNATURE),
         (SignatureProblem.SIXTEEN_BIT_GRAYSCALE, ObstacleReason.SIXTEEN_BIT_GRAYSCALE_SIGNATURE),
     ],
 )

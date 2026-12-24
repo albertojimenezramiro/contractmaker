@@ -362,6 +362,7 @@ def test_the_changes_of_a_job_are_counted_even_if_they_cannot_be_saved(
 _SIGNATURE_PROBLEMS = [
     (SignatureProblem.MISSING, ObstacleReason.MISSING_SIGNATURE),
     (SignatureProblem.INVALID, ObstacleReason.INVALID_SIGNATURE),
+    (SignatureProblem.TOO_LARGE, ObstacleReason.TOO_LARGE_SIGNATURE),
     (SignatureProblem.SIXTEEN_BIT_GRAYSCALE, ObstacleReason.SIXTEEN_BIT_GRAYSCALE_SIGNATURE),
 ]
 

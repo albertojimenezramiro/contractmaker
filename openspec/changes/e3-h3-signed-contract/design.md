@@ -27,6 +27,10 @@ instala:
 | PNG de 16 bits en color, o en grises con canal alfa | la pinta | la acepta | la acepta |
 | PNG en grises de 16 bits, sin canal alfa | **una mancha negra, o nada si define un color transparente**; sin error | la acepta | la rechaza aparte |
 
+Una imagen de más de 178.956.970 píxeles, por ejemplo de 20000 × 10000, pasa la comprobación propia, pero
+Pillow se niega a abrirla y WeasyPrint compone el contrato sin ella, sin error. Lo encontró la revisión
+adversarial de E3-H3.T2 (24/12/2026); con 13000 × 13000 sí la pinta.
+
 Pillow acepta los dañados porque WeasyPrint, al importarse, activa para todo el proceso
 `ImageFile.LOAD_TRUNCATED_IMAGES`.
 
@@ -66,6 +70,16 @@ Lo de la combinación, la paleta y el número de datos salió de la revisión ad
 (24/12/2026): un PNG con los bloques bien cerrados, pero sin filas o con un formato imposible, se aceptaba, y
 el PDF saldría con la firma a medias o sin ella.
 
+En el mismo módulo, `is_too_large_png(content: bytes) -> bool` dice si un PNG completo tiene en su `IHDR`
+más de 178.956.970 píxeles, el doble de `PIL.Image.MAX_IMAGE_PIXELS`, a partir del cual Pillow no abre la
+imagen. El número va escrito en el módulo, que no importa Pillow, y un test comprueba que sigue siendo el de
+la librería. Se mira antes que los grises de 16 bits: guardarla en 8 bits no la arreglaría.
+
+- **Alternativa:** quitar o subir el límite de Pillow. Protege de imágenes que agotan la memoria, y afectaría a
+  todo el proceso.
+- **Alternativa:** que la generación falle al ver que la imagen no se ha cargado. El diseñador se enteraría al
+  generar y no al arrancar, sin saber qué arreglar.
+
 En el mismo módulo, `is_16_bit_grayscale(content: bytes) -> bool` dice si un PNG completo tiene en su
 `IHDR` profundidad 16 y tipo de color 0, la única variante que WeasyPrint 70.0 pinta mal. Va aparte porque
 ese fichero sí es un PNG válido, y el aviso tiene que decir otra cosa.
@@ -81,13 +95,13 @@ ese fichero sí es un PNG válido, y el aviso tiene que decir otra cosa.
 ### 2. `Designer.signature` es la firma o lo que le pasa
 
 `signature: bytes | SignatureProblem`, con `SignatureProblem` (`MISSING`, `INVALID`,
-`SIXTEEN_BIT_GRAYSCALE`), un `Enum` en `domain/designer.py`. Así no puede haber a la vez una firma y un
+`TOO_LARGE`, `SIXTEEN_BIT_GRAYSCALE`), un `Enum` en `domain/designer.py`. Así no puede haber a la vez una firma y un
 problema, y quien la use tiene que distinguirlos. `Designer.contract_obstacles()` lo traduce a un
-`ContractObstacle`, con tres motivos nuevos en `ObstacleReason`: `MISSING_SIGNATURE`, `INVALID_SIGNATURE` y
-`SIXTEEN_BIT_GRAYSCALE_SIGNATURE`.
+`ContractObstacle`, con cuatro motivos nuevos en `ObstacleReason`: `MISSING_SIGNATURE`, `INVALID_SIGNATURE`,
+`TOO_LARGE_SIGNATURE` y `SIXTEEN_BIT_GRAYSCALE_SIGNATURE`.
 
 El cargador pone el que toque y añade el aviso del arranque. El de la firma que falta, que hoy dice «hasta
-que la añadas», pasa a decir también que hay que reiniciar, como los dos nuevos. Un `firma.png` que no se
+que la añadas», pasa a decir también que hay que reiniciar, como los tres nuevos. Un `firma.png` que no se
 puede leer (permisos, un directorio) sigue impidiendo arrancar.
 
 - **Alternativa:** que una firma no válida impida arrancar, como un error en un TOML. El ticket pide lo
@@ -100,11 +114,12 @@ los del diseñador: la firma no está en la página, así que va la última. `ge
 lista y lanza `ContractNotReadyError` con todos antes de componer nada. La fecha se pide al reloj una sola
 vez. Un encargo bloqueado sigue dando `JobLockedError`, aunque además falte la firma.
 
-`ContractGeneration` solo gana tres frases, y el aviso se pone al día como con los demás motivos:
+`ContractGeneration` solo gana cuatro frases, y el aviso se pone al día como con los demás motivos:
 
 - «Falta tu firma, «firma.png», en tu directorio de configuración. Después de ponerla, reinicia la
   herramienta.»
 - «Tu firma, «firma.png», no es una imagen PNG válida. Después de cambiarla, reinicia la herramienta.»
+- «Tu firma, «firma.png», es demasiado grande. Redúcela y reinicia la herramienta.»
 - «Tu firma, «firma.png», está en grises de 16 bits y no saldría bien en el PDF. Guárdala en 8 bits y
   reinicia la herramienta.»
 
@@ -171,6 +186,7 @@ Los scenarios son de `contracts`, salvo donde se dice otra cosa.
 | CA-2 | «Con datos propios, sale la firma propia» | integración; interfaz | T2 |
 | CA-3 | «Con datos propios sin firma no se genera el contrato» | dominio; integración; interfaz | T1 |
 | CA-4 | «Con una firma que no es un PNG válido no se genera el contrato» y, de `configuration`, «Firma que no es un PNG válido» y «Firma válida de cualquier tamaño» | integración; interfaz | T1 |
+| Sin CA: salió de la revisión adversarial de T2 (24/12/2026) | «Con una firma demasiado grande no se genera el contrato» y, de `configuration`, «Firma demasiado grande» | dominio; integración; interfaz | T2 |
 | Sin CA: lo pidió el usuario al revisar el propose (23/12/2026) | «Con una firma en grises de 16 bits no se genera el contrato» y, de `configuration`, «Firma en grises de 16 bits» | dominio; integración; interfaz | T1 |
 | CA-5 | «Lo que falta en el encargo y lo que falla en la firma se dicen a la vez» y «Completar el encargo no quita el aviso de la firma» | integración; interfaz | T1 |
 | CA-6 | «Una firma de cualquier tamaño cabe sin deformarse» | integración; revisión visual | T2 |

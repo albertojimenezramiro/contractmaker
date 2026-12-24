@@ -51,6 +51,7 @@ class ObstacleReason(Enum):
     MISSING_DOCUMENTS = auto()
     MISSING_SIGNATURE = auto()
     INVALID_SIGNATURE = auto()
+    TOO_LARGE_SIGNATURE = auto()
     SIXTEEN_BIT_GRAYSCALE_SIGNATURE = auto()
 
 

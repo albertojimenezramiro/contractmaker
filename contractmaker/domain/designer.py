@@ -11,12 +11,14 @@ class SignatureProblem(Enum):
 
     MISSING = auto()
     INVALID = auto()
+    TOO_LARGE = auto()
     SIXTEEN_BIT_GRAYSCALE = auto()
 
 
 _REASONS = {
     SignatureProblem.MISSING: ObstacleReason.MISSING_SIGNATURE,
     SignatureProblem.INVALID: ObstacleReason.INVALID_SIGNATURE,
+    SignatureProblem.TOO_LARGE: ObstacleReason.TOO_LARGE_SIGNATURE,
     SignatureProblem.SIXTEEN_BIT_GRAYSCALE: ObstacleReason.SIXTEEN_BIT_GRAYSCALE_SIGNATURE,
 }
 

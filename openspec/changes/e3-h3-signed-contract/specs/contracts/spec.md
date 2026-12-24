@@ -18,7 +18,8 @@ arrancó la herramienta: la de ejemplo solo sale con los datos de ejemplo (RF-30
 - **THEN** el PDF muestra su firma, y no la de ejemplo
 
 ### Requirement: La firma cabe sin deformarse
-La firma SHALL verse entera y con sus proporciones, sea cual sea su tamaño en píxeles. MUST quedar
+La firma SHALL verse entera y con sus proporciones, sea cual sea su tamaño en píxeles hasta el máximo
+admitido, 178.956.970. MUST quedar
 dentro de los márgenes y MUST NOT tapar ningún texto (RF-30, RNF-4).
 
 #### Scenario: Una firma de cualquier tamaño cabe sin deformarse
@@ -28,8 +29,9 @@ dentro de los márgenes y MUST NOT tapar ningún texto (RF-30, RNF-4).
 
 ### Requirement: No se genera el contrato sin una firma válida
 El contrato MUST NOT generarse si los datos del diseñador no tienen `firma.png`, si no es una imagen PNG
-válida y completa o si está en grises de 16 bits, que no saldría bien en el PDF. El aviso SHALL decir
-cuál de las tres cosas pasa y que, después de arreglarlo, hay que reiniciar la herramienta. MUST ser el mismo aviso que dice lo que falta en el encargo, con
+válida y completa, si tiene más de 178.956.970 píxeles, que el PDF no puede incluir, o si está en grises de
+16 bits, que no saldría bien en él. El aviso SHALL decir
+cuál de las cuatro cosas pasa y que, después de arreglarlo, hay que reiniciar la herramienta. MUST ser el mismo aviso que dice lo que falta en el encargo, con
 todo a la vez (RF-30, RF-22).
 
 #### Scenario: Con datos propios sin firma no se genera el contrato
@@ -43,6 +45,12 @@ todo a la vez (RF-30, RF-22).
 - **WHEN** el diseñador intenta generar el contrato
 - **THEN** no aparece ningún PDF y el encargo sigue «en preparación»
 - **AND** el aviso dice que `firma.png` no es una imagen PNG válida y que, después de cambiarla, hay que reiniciar la herramienta
+
+#### Scenario: Con una firma demasiado grande no se genera el contrato
+- **GIVEN** el encargo de referencia y una `firma.png` del diseñador válida de 20000 × 10000 píxeles
+- **WHEN** el diseñador intenta generar el contrato
+- **THEN** no aparece ningún PDF y el encargo sigue «en preparación»
+- **AND** el aviso dice que `firma.png` es demasiado grande y que hay que reducirla y reiniciar la herramienta
 
 #### Scenario: Con una firma en grises de 16 bits no se genera el contrato
 - **GIVEN** el encargo de referencia y una `firma.png` del diseñador válida, pero en grises de 16 bits

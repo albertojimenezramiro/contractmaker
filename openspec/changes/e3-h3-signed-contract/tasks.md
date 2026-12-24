@@ -73,7 +73,14 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   nombres largos de cliente y de proyecto, con todas las comprobaciones de maquetación, la del presupuesto
   incluida. Tests en `tests/ui/test_contract_generation.py` (RF-30, RF-33): CA-1 sin configurar nada y
   CA-2 con un directorio propio, generando desde la página. Se verifica con `./tests.sh` en verde.
-- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, y la condición propia (2.3).
+- [x] 2.4 Tratar como problema de firma la que tiene más de 178.956.970 píxeles (decisiones 1 a 3): hallazgo
+  R-1 de la revisión adversarial del ticket. Tests en `tests/integration/test_png.py` (RF-30): el máximo se
+  admite y con un píxel más no, y el número es el doble de `PIL.Image.MAX_IMAGE_PIXELS`. Tests en
+  `tests/domain`, `test_configuration.py`, `test_startup.py`, `test_open_jobs.py` y
+  `tests/ui/test_contract_generation.py` (RF-30, RF-33): los dos scenarios nuevos, con el texto exacto y sin
+  que se escriba ningún PDF. Poner al día `README.md`, con la aprobación del usuario. Se verifica con
+  `./tests.sh` en verde.
+- [ ] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, y la condición propia (2.3).
   A mano, con `./start.sh` y Chrome, abriendo los PDF: CA-1, CA-2, los tres tamaños de CA-6 y CA-7 con 1, 5
   y 10 entregables, al lado del contrato 20240024.
   - A la vista (24/12/2026), con `./start.sh` sobre directorios temporales: el contrato generado desde la

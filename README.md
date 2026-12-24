@@ -211,8 +211,9 @@ CONTRACTMAKER_CONFIG_DIR=~/contractmaker/config ./start.sh
   (`AVISO: No hay catalogos.toml en …`). Si ves ese aviso sin esperarlo, revisa el
   nombre del fichero.
 - Con un `disenador.toml` tuyo y sin una `firma.png` que se pueda usar (porque falta,
-  no es un PNG válido o está en grises de 16 bits), arranca y avisa de que no se podrá
-  generar el PDF hasta arreglarlo y reiniciar: nunca usa la firma de ejemplo.
+  no es un PNG válido, es demasiado grande o está en grises de 16 bits), arranca y
+  avisa de que no se podrá generar el PDF hasta arreglarlo y reiniciar: nunca usa la
+  firma de ejemplo.
 - Los decimales se escriben con punto (`22.50`).
 - Los ficheros se leen al arrancar: si los cambias, para la herramienta y vuelve a
   arrancarla.

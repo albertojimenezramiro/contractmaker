@@ -824,6 +824,21 @@ def test_signature_that_is_not_a_valid_png_is_warned_and_not_used(own_dir: Path,
     )
 
 
+def test_signature_that_is_too_large_is_warned_and_not_used(own_dir: Path) -> None:
+    """RF-30, RF-33, RNF-10: a valid PNG that the PDF would leave out."""
+    _write_own_designer(own_dir)
+    (own_dir / "firma.png").write_bytes(png(20_000, 10_000, GRAYSCALE, 1))
+
+    configuration = load_configuration(own_dir, SAMPLE_DIR)
+
+    assert configuration.designer.signature is SignatureProblem.TOO_LARGE
+    assert configuration.warnings == (
+        f"{own_dir / 'firma.png'} es demasiado grande para el PDF: "
+        "no se podrá generar el PDF hasta que la reduzcas y reinicies la herramienta.",
+        _catalog_fallback_warning(own_dir),
+    )
+
+
 def test_signature_in_16_bit_grayscale_is_warned_and_not_used(own_dir: Path) -> None:
     """RF-30, RF-33, RNF-10: a valid PNG that the PDF would paint wrong."""
     _write_own_designer(own_dir)

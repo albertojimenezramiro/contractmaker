@@ -13,6 +13,9 @@ _START = struct.Struct(">I4s")
 _CHECKSUM = struct.Struct(">I")
 # Width, height, bit depth, color type, compression, filter and interlace.
 _HEADER = struct.Struct(">IIBBBBB")
+# Twice PIL.Image.MAX_IMAGE_PIXELS: Pillow, which reads the images for WeasyPrint, does not open a larger one, and the
+# PDF would be composed without it and without an error.
+_MAX_PIXELS = 178_956_970
 _GRAYSCALE, _COLOR, _PALETTE, _GRAYSCALE_ALPHA, _COLOR_ALPHA = 0, 2, 3, 4, 6
 # The samples of a pixel and the bit depths that each color type has.
 _FORMATS = {
@@ -72,6 +75,13 @@ def _image_data_length(header: bytes) -> int:
             # Each row is its filter byte and its pixels, up to a whole byte.
             length += (1 + (columns * samples * bit_depth + 7) // 8) * len(range(row, height, row_step))
     return length
+
+
+def is_too_large_png(content: bytes) -> bool:
+    """Whether a complete PNG has more pixels than the PDF can take."""
+    _, header = next(_chunks(content))
+    width, height, *_ = _HEADER.unpack(header)
+    return width * height > _MAX_PIXELS
 
 
 def is_16_bit_grayscale(content: bytes) -> bool:

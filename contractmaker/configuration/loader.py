@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from contractmaker.configuration.png import is_16_bit_grayscale, is_complete_png
+from contractmaker.configuration.png import is_16_bit_grayscale, is_complete_png, is_too_large_png
 from contractmaker.domain.calculation import InvalidQuantityError, validate_quantity
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.designer import Designer, SignatureProblem
@@ -84,6 +84,9 @@ def _signature_warning(problem: SignatureProblem, designer_dir: Path) -> str:
         case SignatureProblem.INVALID:
             what = f"{path} no es una imagen PNG válida"
             until = "la cambies"
+        case SignatureProblem.TOO_LARGE:
+            what = f"{path} es demasiado grande para el PDF"
+            until = "la reduzcas"
         case SignatureProblem.SIXTEEN_BIT_GRAYSCALE:
             what = f"{path} está en grises de 16 bits, que no saldrían bien en el PDF"
             until = "la guardes en 8 bits"
@@ -226,6 +229,9 @@ def _read_signature(path: Path) -> bytes | SignatureProblem:
         raise ConfigurationError([f"{path}: no se puede leer"]) from error
     if not is_complete_png(content):
         return SignatureProblem.INVALID
+    # Before the grayscale one: saving the image in 8 bits would not make it smaller.
+    if is_too_large_png(content):
+        return SignatureProblem.TOO_LARGE
     if is_16_bit_grayscale(content):
         return SignatureProblem.SIXTEEN_BIT_GRAYSCALE
     return content

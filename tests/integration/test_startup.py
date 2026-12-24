@@ -105,7 +105,7 @@ async def test_warnings_are_printed_at_start(user: User, capsys: pytest.CaptureF
     assert "reinicies la herramienta" in printed
 
 
-@pytest.fixture(params=["not a png", "16 bit grayscale"])
+@pytest.fixture(params=["not a png", "too large", "16 bit grayscale"])
 def own_config_with_a_signature_that_cannot_be_used(
     request: pytest.FixtureRequest, own_config_without_signature: None, tmp_path: Path
 ) -> str:
@@ -113,6 +113,9 @@ def own_config_with_a_signature_that_cannot_be_used(
     if request.param == "not a png":
         (tmp_path / "firma.png").write_bytes(b"a text")
         return "no es una imagen PNG válida"
+    if request.param == "too large":
+        (tmp_path / "firma.png").write_bytes(png(20_000, 10_000, GRAYSCALE, 1))
+        return "es demasiado grande"
     (tmp_path / "firma.png").write_bytes(png(color_type=GRAYSCALE, bit_depth=16))
     return "está en grises de 16 bits"
 

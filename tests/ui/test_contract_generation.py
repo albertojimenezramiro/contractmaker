@@ -58,6 +58,7 @@ NO_SIGNATURE = (
     "Falta tu firma, «firma.png», en tu directorio de configuración. Después de ponerla, reinicia la herramienta."
 )
 INVALID_SIGNATURE = "Tu firma, «firma.png», no es una imagen PNG válida. Después de cambiarla, reinicia la herramienta."
+TOO_LARGE_SIGNATURE = "Tu firma, «firma.png», es demasiado grande. Redúcela y reinicia la herramienta."
 GRAYSCALE_SIGNATURE = (
     "Tu firma, «firma.png», está en grises de 16 bits y no saldría bien en el PDF. "
     "Guárdala en 8 bits y reinicia la herramienta."
@@ -1195,9 +1196,10 @@ def no_signature(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         (b"", INVALID_SIGNATURE),
         (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + bytes(100), INVALID_SIGNATURE),
         (png()[:40], INVALID_SIGNATURE),
+        (png(20_000, 10_000, GRAYSCALE, 1), TOO_LARGE_SIGNATURE),
         (png(color_type=GRAYSCALE, bit_depth=16), GRAYSCALE_SIGNATURE),
     ],
-    ids=["missing", "empty", "jpg", "cut", "16 bit grayscale"],
+    ids=["missing", "empty", "jpg", "cut", "too large", "16 bit grayscale"],
     indirect=True,
 )
 async def test_without_a_signature_that_can_be_used_the_page_generates_nothing_and_says_why(

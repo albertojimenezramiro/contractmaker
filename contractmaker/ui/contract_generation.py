@@ -43,6 +43,9 @@ _OBSTACLE_TEXTS = {
     ObstacleReason.INVALID_SIGNATURE: (
         "Tu firma, «firma.png», no es una imagen PNG válida. Después de cambiarla, reinicia la herramienta."
     ),
+    ObstacleReason.TOO_LARGE_SIGNATURE: (
+        "Tu firma, «firma.png», es demasiado grande. Redúcela y reinicia la herramienta."
+    ),
     ObstacleReason.SIXTEEN_BIT_GRAYSCALE_SIGNATURE: (
         "Tu firma, «firma.png», está en grises de 16 bits y no saldría bien en el PDF. "
         "Guárdala en 8 bits y reinicia la herramienta."

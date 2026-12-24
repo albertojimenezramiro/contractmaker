@@ -5,10 +5,11 @@ import zlib
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 # Importing WeasyPrint makes Pillow accept truncated images for the whole process: the check must not depend on it.
 import contractmaker.contract_pdf  # noqa: F401
-from contractmaker.configuration.png import is_16_bit_grayscale, is_complete_png
+from contractmaker.configuration.png import is_16_bit_grayscale, is_complete_png, is_too_large_png
 from tests.png_files import (
     COLOR,
     COLOR_ALPHA,
@@ -146,3 +147,34 @@ def test_other_kinds_are_not_16_bit_grayscale(color_type: int, bit_depth: int) -
 
     assert is_complete_png(content)
     assert not is_16_bit_grayscale(content)
+
+
+def _header_of(width: int, height: int) -> bytes:
+    """The start of a PNG of that size, which is all that its size is read from."""
+    return SIGNATURE + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, COLOR_ALPHA, 0, 0, 0))
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "too_large"),
+    [
+        (178_956_970, 1, False),
+        (178_956_971, 1, True),
+        (1, 178_956_971, True),
+        (20_000, 10_000, True),
+        (13_000, 13_000, False),
+    ],
+)
+def test_a_signature_with_more_pixels_than_the_pdf_can_take_is_too_large(
+    width: int, height: int, too_large: bool
+) -> None:
+    """RF-30: the maximum is taken, and one pixel more is not."""
+    assert is_too_large_png(_header_of(width, height)) is too_large
+
+
+def test_the_maximum_is_that_of_the_library_that_reads_the_image_for_the_pdf() -> None:
+    """RF-30: Pillow refuses to open an image above twice its warning limit, and WeasyPrint leaves it out."""
+    assert Image.MAX_IMAGE_PIXELS is not None
+    maximum = 2 * Image.MAX_IMAGE_PIXELS
+
+    assert not is_too_large_png(_header_of(maximum, 1))
+    assert is_too_large_png(_header_of(maximum + 1, 1))

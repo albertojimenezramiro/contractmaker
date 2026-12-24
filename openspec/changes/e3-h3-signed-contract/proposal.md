@@ -14,8 +14,8 @@ cumpla la presentación y el tiempo exigidos (RNF-4, RNF-5). Con ella termina E3
 Agrupado por ticket, en su orden de implementación:
 
 - **E3-H3.T1 · No generar el contrato sin una firma válida.** Al arrancar se comprueba `firma.png`
-  entera. Si falta, no es un PNG válido o está en grises de 16 bits, que el PDF pintaría como una
-  mancha negra o en blanco, la herramienta arranca y lo avisa, pero no genera ningún contrato: el
+  entera. Si falta, no es un PNG válido, es demasiado grande para que el PDF la incluya o está en grises
+  de 16 bits, que se pintarían como una mancha negra o en blanco, la herramienta arranca y lo avisa, pero no genera ningún contrato: el
   aviso de la página lo dice junto con lo que le falte al encargo, y que después hay que reiniciar.
   Hoy se acepta cualquier fichero con ese nombre.
 - **E3-H3.T2 · La firma en el apartado «Conformidad».** El contrato muestra la firma encima del
