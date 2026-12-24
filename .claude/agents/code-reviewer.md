@@ -109,8 +109,9 @@ git worktree add --detach "$WT" HEAD
 # aplica UN mutante con sed o un script corto dentro de "$WT"
 (cd "$WT" && ./tests.sh)   # en verde = sobrevive
 git -C "$WT" checkout -- .  # deshace el mutante antes del siguiente
-# al terminar, siempre:
+# al terminar, siempre, y en este orden:
 git worktree remove --force "$WT"
+(. ./docker-build.sh && remove_stale_images .)   # borra las imágenes de "$WT", que ya no existe
 ```
 
 Un mutante solo es **superviviente confirmado** si lo has ejecutado y los tests siguen en
@@ -155,10 +156,13 @@ Severidad:
 
 - No edites ningún fichero del repositorio de trabajo. Solo puedes escribir dentro del
   worktree temporal, y lo borras al terminar.
-- Docker: `./tests.sh` ya borra la imagen anterior de cada etiqueta que reconstruye. Si
-  construyes una imagen con otra etiqueta (por ejemplo para ejecutar un mutante), bórrala con
-  `docker rmi` al terminar, junto con el worktree, y no dejes imágenes sin etiqueta. No purgues
-  la caché de construcción (`docker builder prune`): es de todos los proyectos del equipo.
+- Docker: cada worktree tiene sus propias etiquetas, y `./tests.sh` ya borra la imagen
+  anterior de cada una que reconstruye. Ejecuta los mutantes con el `./tests.sh` del
+  worktree temporal. Si necesitas un `docker run` a mano, usa la imagen de ese worktree, que
+  da `(. ./docker-build.sh && worktree_image "$WT" contractmaker:test)`, y nunca
+  `contractmaker:test` a secas: es la del clon principal y puede llevar el código de otra
+  rama. Lanza los contenedores a mano con `--rm --init`. No purgues la caché de construcción (`docker builder prune`): es de todos los
+  proyectos del equipo.
 - Git solo para leer (`diff`, `log`, `show`, `status`, `blame`) y para crear y borrar
   el worktree temporal. Nunca `commit`, `checkout` ni `switch` en el repositorio de
   trabajo, ni `reset`, `stash` o `push`.
