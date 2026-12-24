@@ -25,7 +25,3 @@ En orden de entrega. El id no indica el orden.
 | 1 | [E3-H1 · Generar el contrato de un encargo](E3-H1-generar-el-contrato-de-un-encargo.md) | E2-H4 |
 | 2 | [E3-H2 · Detallar el precio en el contrato](E3-H2-detallar-el-precio-en-el-contrato.md) | E3-H1 |
 | 3 | [E3-H3 · Tener el contrato ya firmado](E3-H3-tener-el-contrato-ya-firmado.md) | E3-H1 |
-
-> **Pendiente (Bug, RNF-10):** la página de error de las direcciones que no existen sale en
-> inglés, y la cabecera del calendario pone el mes antes del día. Ver la medición del
-> 24/12/2026 en [`mediciones-rnf.md`](../../prd/mediciones-rnf.md).

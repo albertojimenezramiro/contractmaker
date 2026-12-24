@@ -32,6 +32,8 @@ guía choca con alguno de los dos, mandan ellos y la guía se corrige.
   navegador.
 - Un número que no existe muestra «No existe el encargo 20269999.» y el enlace a la
   lista.
+- Una dirección que no existe muestra «Esta página no existe.», y una página que falla,
+  «No se ha podido mostrar la página», las dos con «← Encargos» (`ErrorPage`).
 - No hay menú ni barra lateral.
 
 ## 3. Tema
@@ -146,6 +148,7 @@ con su texto.
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
 | `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
+| `ErrorPage` | `ui/error_page.py` | dirección que no existe, página que falla |
 
 ### Botones
 
@@ -294,6 +297,7 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
 - `DateField` es un campo de texto con la máscara `##/##/####` y un icono de calendario
   que abre `ui.date` en un menú. El calendario sale en castellano y empieza en lunes
   (`language="es"`).
+- El calendario no tiene cabecera (`minimal`): la de Quasar pone el mes antes del día.
 - Una fecha siempre se muestra como «dd/mm/aaaa», también en la lista.
 - Una fecha que no existe se queda en el campo con su error y no se guarda: sigue
   valiendo la anterior.
