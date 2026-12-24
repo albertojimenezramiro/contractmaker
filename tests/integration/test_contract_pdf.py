@@ -577,6 +577,24 @@ def _texts_under(document: Document, area: Box) -> list[str]:
     ]
 
 
+def _clipping_around_the_signature(document: Document) -> list[str]:
+    """The boxes around the signature that cut what goes past their edges. Its own box keeps its size when one of them
+    does, so the measures of the image do not show it."""
+    found: list[list[str]] = []
+
+    def walk(box: object, around: list) -> None:
+        element = getattr(box, "element", None)
+        if element is not None and element.get("src") == "signature.png":
+            found.append([each.element_tag for each in around if each.style["overflow"] != "visible"])
+            return
+        for child in getattr(box, "children", ()):
+            walk(child, [*around, box])
+
+    walk(document.pages[-1]._page_box, [])
+    [clipping] = found
+    return clipping
+
+
 def _image_sizes(document: Document) -> set[tuple[int, int]]:
     """The size in pixels of each image embedded in the PDF."""
     pdf = document.write_pdf(uncompressed_pdf=True)
@@ -635,6 +653,7 @@ def test_a_signature_of_any_size_fits_without_being_deformed(
     assert bottom - top <= SIGNING_HEIGHT + 0.5
     assert _outside_margins(document) == []
     assert _texts_under(document, box) == []
+    assert _clipping_around_the_signature(document) == []
 
 
 def test_the_check_of_the_signature_sees_one_over_a_text() -> None:
@@ -645,6 +664,13 @@ def test_the_check_of_the_signature_sees_one_over_a_text() -> None:
     document = ContractPdfRenderer(DESIGNER).layout(html)
 
     assert _texts_under(document, document.pages[-1].anchors[signature])
+
+
+def test_the_check_of_the_signature_sees_one_that_is_cut() -> None:
+    """RNF-4: the control of the test above; in a narrower room that hides what does not fit, it is not seen whole."""
+    document = _layout(_reference_contract(), ".signing { overflow: hidden; width: 4cm }")
+
+    assert _clipping_around_the_signature(document) == ["div"]
 
 
 def test_a_small_signature_is_not_enlarged() -> None:
