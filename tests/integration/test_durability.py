@@ -187,14 +187,16 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.png_files import png
 
-renderer = ContractPdfRenderer(Designer("Berta Ejemplo", "berta@example.org", "ES11", b""))
+designer = Designer("Berta Ejemplo", "berta@example.org", "ES11", png())
+renderer = ContractPdfRenderer(designer)
 open_jobs = OpenJobs(
     SqliteJobRepository(Path(sys.argv[1])),
     lambda: datetime(2027, 2, 1, 12, 0, tzinfo=UTC),
     renderer.render,
     ContractFolder(Path(sys.argv[1]) / "output"),
-    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
+    designer,
 )
 open_jobs.generate_contract(open_jobs.get(ContractNumber(2026, 31)))
 print("saved", flush=True)

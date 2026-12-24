@@ -57,7 +57,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
 
 ## 2. E3-H3.T2 · La firma en el apartado «Conformidad»
 
-- [ ] 2.1 Mostrar la firma encima del nombre del diseñador, con su dirección propia y su hueco (decisiones 4
+- [x] 2.1 Mostrar la firma encima del nombre del diseñador, con su dirección propia y su hueco (decisiones 4
   y 5). Tests en `tests/integration/test_contract_pdf.py` (RF-30, RF-33, RNF-4; decisión 7): la firma de
   ejemplo y otra distinta salen en la mitad del diseñador, encima de su nombre, y no en la del cliente;
   los tres tamaños de CA-6 conservan sus proporciones, no pasan del hueco ni de los márgenes y no se
