@@ -1415,7 +1415,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 
 ## Reglas nuevas de las historias de E4 24/12/2026
 
-### H-73 — El plazo de realización acordado no cambia al cambiar las horas
+### H-73 — El plazo de realización acordado no cambia al cambiar las horas [RESUELTO]
 
 - **Regla:** en un encargo urgente, el plazo de realización puesto a mano se queda fijo
   aunque cambien las horas, hasta que el diseñador vuelva al calculado. En ese momento sale
@@ -1426,3 +1426,6 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** añadir a RF-38 que el valor manual se queda fijo hasta volver al calculado,
   como en RF-20, y a su aceptación, el caso: con un valor manual de 3 días, al bajar de
   33,2 a 32 horas el plazo sigue en 3, y al volver al calculado muestra 4.
+- **Decisión (24/12/2026):** se aplica la propuesta. RF-38 lo dice en su enunciado y en su
+  aceptación. Su motivo añade que el valor manual es el plazo acordado con el cliente, y
+  aclara que es la urgencia la que no cambia las horas. Los criterios de E4-H3 no cambian.

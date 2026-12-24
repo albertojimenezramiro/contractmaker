@@ -638,18 +638,22 @@ subtotal, redondeado como dice RF-17. Si no es urgente, no hay recargo.
 
 En un encargo urgente, el sistema debe permitir sustituir el plazo de realización
 calculado por un valor manual, un número entero de días laborables mayor o igual que 1,
-y volver al calculado. En un encargo
-no urgente no se puede. Desmarcar urgente no borra el valor manual: mientras no es
-urgente se usa el calculado, y al volver a marcarlo vuelve el valor manual.
+y volver al calculado. El valor manual se queda fijo aunque cambien las horas, hasta que
+el diseñador vuelva al calculado, y en ese momento sale de las horas que haya. En un
+encargo no urgente no se puede. Desmarcar urgente no borra el valor manual: mientras no
+es urgente se usa el calculado, y al volver a marcarlo vuelve el valor manual.
 
 - **Aceptación:** un encargo urgente de 33,2 h muestra 5 días; con un valor manual de 3
-  días, el contrato muestra 3 días laborables. En un encargo no urgente no se puede poner
-  un valor manual. Con un valor manual de 3 días, al desmarcar urgente muestra los 5
-  calculados y al volver a marcarlo vuelve a 3. Un valor de 0 días, negativo o con
-  decimales no se acepta, y el plazo conserva el anterior.
+  días, el contrato muestra 3 días laborables. Con ese valor manual, al bajar de 33,2 a
+  32 h el plazo sigue en 3, y al volver al calculado muestra 4. En un encargo no urgente
+  no se puede poner un valor manual. Con un valor manual de 3 días, al desmarcar urgente
+  muestra los 5 calculados y al volver a marcarlo vuelve a 3. Un valor de 0 días, negativo
+  o con decimales no se acepta, y el plazo conserva el anterior.
 - **Traza:** Sirve a: JTBD-2.
-- **Motivo:** en un urgente las horas no cambian; lo que cambia es cuántas horas al día
-  dedica el diseñador, y eso depende de su carga de trabajo y de su situación.
+- **Motivo:** que un encargo sea urgente no cambia sus horas; lo que cambia es cuántas
+  horas al día dedica el diseñador, y eso depende de su carga de trabajo y de su
+  situación. El valor manual es el plazo acordado con el cliente, y por eso no cambia sin
+  que el diseñador lo decida.
 
 ### Contrato en PDF
 

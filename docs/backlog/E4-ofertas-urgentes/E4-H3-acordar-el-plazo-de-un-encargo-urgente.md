@@ -2,8 +2,7 @@
 
 **Épica**: E4 - Preparar ofertas urgentes \
 **Job**: JTBD-2 \
-**RF**: RF-18, RF-21, RF-22, RF-24, RF-28, RF-35, RF-38, RF-40 \
-**Pendiente de incorporar al PRD**: H-73
+**RF**: RF-18, RF-21, RF-22, RF-24, RF-28, RF-35, RF-38, RF-40
 
 ## Historia
 
