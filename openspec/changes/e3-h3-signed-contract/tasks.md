@@ -73,9 +73,19 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   nombres largos de cliente y de proyecto, con todas las comprobaciones de maquetación, la del presupuesto
   incluida. Tests en `tests/ui/test_contract_generation.py` (RF-30, RF-33): CA-1 sin configurar nada y
   CA-2 con un directorio propio, generando desde la página. Se verifica con `./tests.sh` en verde.
-- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, y la condición propia (2.3).
+- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-CON-1, C-CON-2, C-CON-3, y la condición propia (2.3).
   A mano, con `./start.sh` y Chrome, abriendo los PDF: CA-1, CA-2, los tres tamaños de CA-6 y CA-7 con 1, 5
   y 10 entregables, al lado del contrato 20240024.
+  - A la vista (24/12/2026), con `./start.sh` sobre directorios temporales: el contrato generado desde la
+    página con Chromium automatizado con Playwright, no a mano con Chrome, a 1366 × 768, y los PDF
+    abiertos como imágenes con `pdftoppm`. CA-1; CA-2 con los tres tamaños de CA-6, cada uno con una firma
+    dibujada con un marco, que se ve entero; y CA-7 con 1, 5 y 10 entregables y notas de 140 caracteres.
+    En los siete, «Conformidad» está entera en la última página, la firma va encima del nombre del
+    diseñador sin deformarse y el hueco del cliente queda vacío. Al lado del contrato 20240024, el
+    apartado es igual salvo el hueco para firmar, de 2,5 cm (decisión 5), más bajo que el del original.
+  - `./tests.sh`, 1270 tests y prueba de humo en verde; `./tests-browser.sh`, 23 en verde.
+  - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2 y C-CON-1 a C-CON-3 cumplen. P-1 se mira en la integración
+    continua tras el push; P-3, con la revisión adversarial del ticket.
 
 ## 3. E3-H3.T3 · Medir el contrato completo y recorrer la épica
 
