@@ -18,7 +18,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 - [x] 1.2 Hacer que `Notice` admita un botón (decisión 2). Tests en `tests/ui/test_base.py` (RF-40): con
   botón, lo muestra y hace su acción; sin él, no hay ninguno. Añadir el estado «con botón» a su docstring y al
   catálogo de estados. Se verifica con `./tests.sh` en verde.
-- [ ] 1.3 Añadir `PdfGeneratedNotice` y ponerlo en `JobPage`, con el texto nuevo, el botón y el aviso de que no
+- [x] 1.3 Añadir `PdfGeneratedNotice` y ponerlo en `JobPage`, con el texto nuevo, el botón y el aviso de que no
   se ha podido guardar (decisión 3). Tests en `tests/ui` (RF-7, RF-40, RF-5, RNF-7, RNF-10): los scenarios de
   `jobs` de CA-1, CA-2, CA-3, CA-5 y CA-14. Cambiar los tests que esperan el texto anterior o ninguna acción en
   la página bloqueada, y en `tests/browser/test_browser.py`, la prueba de teclado y ratón, que no pulsa el

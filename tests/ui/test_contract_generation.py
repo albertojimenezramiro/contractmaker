@@ -33,7 +33,7 @@ from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, refere
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
-GENERATED_ON = "PDF generado el 01/02/2027."
+GENERATED_ON = "PDF generado el 01/02/2027. Para cambiar algo, vuelve a ponerlo en preparación."
 GENERATED = f"PDF generado: {FILE_NAME}"
 NOT_READY = "No se puede generar el contrato."
 PDF_NOT_SAVED = (
@@ -136,6 +136,12 @@ def _notices(user: User) -> list[str]:
     return [each.text for notice in notices for each in notice.descendants() if isinstance(each, ui.label)]
 
 
+def _status(user: User) -> str:
+    """The status the page shows. Not looked for as a text: the notice of a job with a PDF says "en preparación" too."""
+    [badge] = user.find(ui.badge).elements
+    return badge.text
+
+
 def _button_texts(user: User) -> set[str]:
     """The texts of the buttons in sight: once the contract is generated there is none."""
     try:
@@ -221,7 +227,7 @@ async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
         assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
         buttons = _button_texts(user)
-        assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato"}
+        assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
         if "Generar contrato" in buttons:
             _press_generate(user)
@@ -380,7 +386,7 @@ async def test_a_pdf_that_cannot_be_saved_is_told_and_can_be_tried_again(
     await _generate(user, data_dir, reference_job())
 
     assert _notices(user) == [PDF_NOT_SAVED]
-    await user.should_see("en preparación")
+    assert _status(user) == "en preparación"
     await user.should_not_see(GENERATED)
     stored = _stored(data_dir)
     assert (stored.status, stored.last_pdf) == (JobStatus.DRAFT, None)
@@ -413,7 +419,7 @@ async def test_a_job_that_cannot_be_saved_is_told_and_is_not_locked(
     await _generate(user, data_dir, reference_job())
 
     assert _notices(user) == [JOB_NOT_SAVED]
-    await user.should_see("en preparación")
+    assert _status(user) == "en preparación"
     assert _stored(data_dir).status is JobStatus.DRAFT
 
     writable = True

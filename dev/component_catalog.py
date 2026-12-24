@@ -42,6 +42,7 @@ from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.new_job_form import NewJobForm
+from contractmaker.ui.pdf_generated_notice import PdfGeneratedNotice
 from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.theme import apply_theme
 
@@ -236,6 +237,16 @@ def _contract_generation_not_saved() -> None:
 def _contract_generation_changed_elsewhere() -> None:
     # What the page does after drawing itself again; the catalog has no other window.
     _contract_generation().show_changed_elsewhere()
+
+
+def _pdf_generated_notice(open_jobs: OpenJobs) -> PdfGeneratedNotice:
+    # There is no page to draw again in the catalog.
+    return PdfGeneratedNotice(open_jobs, _locked_job(), on_reopened=lambda: None)
+
+
+def _pdf_generated_notice_not_saved() -> None:
+    # What the button does; the catalog has no one to press it.
+    _pdf_generated_notice(_open_jobs_on(_RefusingRepository())).reopen()
 
 
 def _job_data_form(job: Job) -> JobDataForm:
@@ -437,6 +448,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "falta algo": _contract_generation_not_ready,
         "no se ha podido guardar": _contract_generation_not_saved,
         "cambiado en otra ventana": _contract_generation_changed_elsewhere,
+    },
+    "PdfGeneratedNotice": {
+        "con PDF generado": lambda: _pdf_generated_notice(_open_jobs()),
+        "no se ha podido guardar": _pdf_generated_notice_not_saved,
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,

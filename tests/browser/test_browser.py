@@ -602,12 +602,14 @@ def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
     """RF-40, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever Tab
-    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways."""
+    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways. Its only
+    button, the one that puts it back "en preparación", is not pressed."""
     page = new_page()
     page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
     page.wait_for_load_state("networkidle")
     expect(page.get_by_text("PDF generado el 01/02/2027.")).to_be_visible()
-    expect(page.get_by_role("button")).to_have_count(0)
+    expect(page.get_by_role("button")).to_have_count(1)
+    expect(page.get_by_role("button", name="Poner en preparación")).to_be_visible()
     boxes = page.get_by_role("checkbox")
     expect(boxes.first).to_be_visible()
     before, stored = _values_of(page), _as_stored(data_dir)
@@ -626,9 +628,35 @@ def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     for _ in range(len(before[0]) + len(before[1]) + 10):
         page.keyboard.press("Tab")
         assert page.evaluate("document.activeElement.getAttribute('role')") != "checkbox"
-        page.keyboard.press("Space")
+        # Pressing it is what puts the job back.
+        if page.evaluate("document.activeElement.textContent.trim()") != "Poner en preparación":
+            page.keyboard.press("Space")
 
     page.wait_for_timeout(600)
     assert _values_of(page) == before
     assert _as_stored(data_dir) == stored
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_a_job_put_back_in_draft_takes_what_is_typed_in_it(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-40, ADR-0021: the button is reached after scrolling down, and then a field can be written, without loading the
+    page again."""
+    page = new_page()
+    page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    page.mouse.wheel(0, 2000)
+    button = page.get_by_role("button", name="Poner en preparación")
+    expect(button).to_be_in_viewport()
+
+    button.click()
+
+    expect(button).to_have_count(0)
+    client = page.get_by_label("Cliente", exact=True)
+    client.fill("Otro cliente")
+    client.press("Tab")
+    expect(client).to_have_value("Otro cliente")
+    page.wait_for_timeout(600)
+    stored = _stored(data_dir)
+    assert (stored.client_name, stored.status) == ("Otro cliente", JobStatus.DRAFT)
