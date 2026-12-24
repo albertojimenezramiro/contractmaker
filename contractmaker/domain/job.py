@@ -20,6 +20,8 @@ from contractmaker.domain.contract import (
     ContractObstacle,
     GeneratedPdf,
     ObstacleReason,
+    QuoteLine,
+    QuoteSummary,
 )
 from contractmaker.domain.contract_number import ContractNumber
 
@@ -357,13 +359,21 @@ class Job:
             contract_date=contract_date,
             valid_until=valid_until_of(contract_date),
             start_date=self._start_date,
+            quote_summary=self._quote_summary(),
+            deliverables=tuple(ContractDeliverable(each.description, each.note) for each in self._deliverables),
+            required_documents=tuple(each.description for each in self.required_documents),
+        )
+
+    def _quote_summary(self) -> QuoteSummary:
+        return QuoteSummary(
+            lines=tuple(QuoteLine(each.short_name, each.note, each.amount()) for each in self._deliverables),
+            subtotal=self.subtotal(),
+            vat=self.vat(),
             total=self.total(),
             deposit=self.deposit(),
             final_payment=self.final_payment(),
             turnaround_days=self.turnaround_days(),
             revision_days=self.revision_days(),
-            deliverables=tuple(ContractDeliverable(each.description, each.note) for each in self._deliverables),
-            required_documents=tuple(each.description for each in self.required_documents),
         )
 
     def set_client_name(self, client_name: str) -> None:

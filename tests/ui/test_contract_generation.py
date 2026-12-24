@@ -21,12 +21,13 @@ from contractmaker import open_jobs
 from contractmaker.configuration.loader import load_configuration
 from contractmaker.contract_pdf import ContractPdfRenderer
 from contractmaker.domain import calculation
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract import Contract, ContractDeliverable
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
+from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 
@@ -184,12 +185,13 @@ async def test_the_contract_has_the_data_of_the_job(
         "Interiorismos García",
         "Reforma para baño estrecho",
     )
-    assert (contract.total, contract.deposit, contract.final_payment) == (
+    quote = contract.quote_summary
+    assert (quote.total, quote.deposit, quote.final_payment) == (
         Decimal("448.18"),
         Decimal("224.09"),
         Decimal("224.09"),
     )
-    assert (contract.turnaround_days, contract.revision_days) == (5, 10)
+    assert (quote.turnaround_days, quote.revision_days) == (5, 10)
     for text in ("20260031", "Interiorismos García", "Reforma para baño estrecho", "01/02/2027", "05/02/2027"):
         assert text in composed.text
     for text in ("448,18 €", "224,09 €", "5 días laborables", "10 días laborables"):
@@ -334,7 +336,8 @@ async def test_a_long_job_is_generated_whole(
 
     await _generate(user, data_dir, _job_with(add, client="c" * 100))
 
-    assert composed.text.count("n" * 140) == count
+    # Once in the clause of the deliverables and once in the quote.
+    assert composed.text.count("n" * 140) == 2 * count
     assert _pdfs(output_dir) == [f"20260031 - {'c' * 100}.pdf"]
 
 
@@ -547,7 +550,7 @@ async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_
     _press_generate(user)
 
     # 9 h at 7 €/h and the tax.
-    assert composed.contract.total == Decimal("76.23")
+    assert composed.contract.quote_summary.total == Decimal("76.23")
     assert _stored(data_dir).deliverables[0].estimate_lines[0].hours == Decimal(9)
 
 
@@ -995,3 +998,126 @@ async def test_a_value_of_a_deliverable_removed_in_another_window_is_still_told(
 
     assert _notices(user) == [f"{NOT_READY} Corrige las horas de la orden 130-100 del entregable «{FRONTAL}»."]
     assert _pdfs(output_dir) == []
+
+
+INTERIOR_DAY_AND_NIGHT = "Perspectiva peatonal interior con iluminación diurna y artificial"
+
+
+def _quote_rows(composed: _Composed) -> list[tuple[str, ...]]:
+    """Every row of the table of the quote of the composed contract, from its header."""
+    [html] = composed.htmls
+    [table] = re.findall(r"<table[^>]*>(.*?)</table>", html, re.DOTALL)
+    return [
+        tuple(unescape(cell).strip() for cell in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.DOTALL))
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.DOTALL)
+    ]
+
+
+def _quoted_reference_job() -> Job:
+    """The reference job of E3-H2: the hours of that of E3-H1 in three deliverables of the same type, two with a note."""
+    source = reference_job()
+    interior = _types()[INTERIOR_DAY_AND_NIGHT]
+
+    def add(job: Job) -> None:
+        notes = ("", "Vista de zona de baño", "Vista de zona privada")
+        for original, note in zip(source.deliverables, notes, strict=True):
+            lines = original.estimate_lines
+            orders = tuple(line.work_order for line in lines)
+            deliverable = job.add_deliverable(DeliverableType(interior.short_name, interior.description, orders))
+            job.set_deliverable_note(deliverable, note)
+            for line in lines:
+                job.set_hours(deliverable, line.work_order.code, line.hours)
+
+    return _job_with(add)
+
+
+async def test_the_quote_of_the_contract_has_the_lines_the_totals_the_payments_and_the_deadlines(
+    user: User, data_dir: Path, composed: _Composed
+) -> None:
+    """RF-28, RF-17: CA-1, CA-2 and CA-3, the whole table, with the same payments and deadlines as the particular
+    conditions and no rush surcharge."""
+    await _generate(user, data_dir, _quoted_reference_job())
+
+    assert _quote_rows(composed) == [
+        ("Concepto", "Importe"),
+        (INTERIOR_DAY_AND_NIGHT, "159,40 €"),
+        (f"{INTERIOR_DAY_AND_NIGHT}. Vista de zona de baño", "117,60 €"),
+        (f"{INTERIOR_DAY_AND_NIGHT}. Vista de zona privada", "93,40 €"),
+        ("Subtotal", "370,40 €"),
+        ("IVA (21 %)", "77,78 €"),
+        ("Total", "448,18 €"),
+        ("Anticipo", "224,09 €"),
+        ("Último pago", "224,09 €"),
+        ("Plazo de realización", "5 días laborables"),
+        ("Plazo de cambios", "10 días laborables"),
+    ]
+    for condition in (
+        "El importe total del servicio es de 448,18 €",
+        "- Anticipo: Con un importe de 224,09 €",
+        "el importe restante de 224,09 €",
+        "es de 5 días laborables",
+        "es de 10 días laborables",
+    ):
+        assert condition in composed.text
+
+
+async def test_the_contract_of_the_page_does_not_show_the_estimate(
+    user: User, data_dir: Path, composed: _Composed
+) -> None:
+    """RF-28: CA-4, hours and a rate that are no other piece of data of the contract."""
+    secret = WorkOrder("987-654", "Trabajo reservado", Decimal("23.71"), 99)
+
+    def add(job: Job) -> None:
+        deliverable = job.add_deliverable(DeliverableType(INTERIOR, "Una perspectiva.", (secret,)))
+        job.set_hours(deliverable, "987-654", Decimal("3.37"))
+
+    await _generate(user, data_dir, _job_with(add))
+
+    [html] = composed.htmls
+    for hidden in ("987-654", "Trabajo reservado", "3,37", "3.37", "23,71", "23.71"):
+        assert hidden not in html
+
+
+async def test_a_deliverable_of_no_amount_is_quoted_with_zero(user: User, data_dir: Path, composed: _Composed) -> None:
+    """RF-28: CA-6, the hours of the second deliverable are only of a work order at 0,00 €/h."""
+    free = WorkOrder("140-107", "Sin coste", Decimal("0.00"), 11)
+
+    def add(job: Job) -> None:
+        _one_deliverable()(job)
+        deliverable = job.add_deliverable(DeliverableType(BATHROOM, "Un baño.", (free,)))
+        job.set_hours(deliverable, "140-107", Decimal(1))
+
+    await _generate(user, data_dir, _job_with(add))
+
+    assert _quote_rows(composed)[1:3] == [(INTERIOR, "56,00 €"), (BATHROOM, "0,00 €")]
+
+
+@pytest.fixture
+def renamed_type(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer after they have renamed "Perspectiva peatonal interior" as "Vista interior"."""
+    text = (SAMPLE_DIR / "catalogos.toml").read_text(encoding="utf-8")
+    line = f'nombre_corto = "{INTERIOR}"\n'
+    assert text.count(line) == 1
+    directory = tmp_path / "config"
+    directory.mkdir()
+    (directory / "catalogos.toml").write_text(text.replace(line, 'nombre_corto = "Vista interior"\n'), encoding="utf-8")
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(directory))
+
+
+async def test_a_short_name_changed_in_the_catalog_is_only_that_of_the_new_deliverables(
+    renamed_type: None, user: User, data_dir: Path, composed: _Composed
+) -> None:
+    """RF-33, RF-39: CA-5, the job was saved with the old name; the tool starts again with the new one and another
+    deliverable of that type is added."""
+    _store(data_dir, _job_with(_one_deliverable()))
+    await user.open("/encargo/20260031")
+    [picker] = user.find(DeliverablePicker).elements
+    picker.choose("Vista interior")
+    user.find(kind=ui.button, content="Añadir entregable").click()
+    hours = _fields(user, "Horas")[-1]
+    hours.value = "8"
+    UserInteraction(user, {hours}, None).trigger("blur")
+
+    _press_generate(user)
+
+    assert [row[0] for row in _quote_rows(composed)[1:3]] == [INTERIOR, "Vista interior"]
