@@ -9,7 +9,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 
 ## 1. E4-H1.T1 · El encargo urgente, con su recargo y sin plazo de cambios
 
-- [ ] 1.1 Añadir a `calculation.py` `rush_surcharge(subtotal)`, el 50 % redondeado (design, decisión 1). Tests en
+- [x] 1.1 Añadir a `calculation.py` `rush_surcharge(subtotal)`, el 50 % redondeado (design, decisión 1). Tests en
   `tests/domain/test_calculation.py` con 370,40 €, 363,40 €, 99,77 € y 0,00 €. Se verifica con esos tests en verde.
 - [ ] 1.2 Hacer que `set_hours` solo acepte unas horas si el encargo se puede calcular con urgencia y sin ella, con
   la función privada que calcula el total (design, decisión 2), y bajar las horas de los tests de

@@ -57,6 +57,14 @@ def work_order_amount(hours: Decimal, rate: Decimal) -> Decimal:
     return _rounded_product(hours, rate)
 
 
+def rush_surcharge(subtotal: Decimal) -> Decimal:
+    """Rush surcharge of a subtotal: its RUSH_SURCHARGE_RATE, rounded to the cent (RF-37).
+
+    Raises InvalidQuantityError if the surcharge cannot be calculated exactly, like work_order_amount.
+    """
+    return _rounded_product(subtotal, RUSH_SURCHARGE_RATE)
+
+
 def vat(base: Decimal) -> Decimal:
     """VAT of a base: its VAT_RATE, rounded to the cent (RF-17).
 

@@ -16,6 +16,7 @@ from contractmaker.domain.calculation import (
     deposit,
     revision_days,
     round_to_cent,
+    rush_surcharge,
     sum_amounts,
     turnaround_days,
     valid_until,
@@ -263,6 +264,24 @@ def test_vat_is_21_percent_rounded_to_the_cent_with_half_a_cent_going_up(base: s
 def test_deposit_is_half_the_total_rounded_to_the_cent_with_half_a_cent_going_up(total: str, expected: str) -> None:
     """RF-17, RNF-3, ADR-0012: the deposit is exact and keeps its cents, and half a cent goes up and not to even."""
     result = deposit(Decimal(total))
+    assert isinstance(result, Decimal)
+    assert str(result) == expected
+
+
+@pytest.mark.parametrize(
+    ("subtotal", "expected"),
+    [
+        ("370.40", "185.20"),  # the contract 20240024
+        ("363.40", "181.70"),
+        ("99.77", "49.89"),  # 49,885 goes up; to even it would be 49,88
+        ("0.00", "0.00"),
+    ],
+)
+def test_the_rush_surcharge_is_half_the_subtotal_rounded_to_the_cent_with_half_a_cent_going_up(
+    subtotal: str, expected: str
+) -> None:
+    """RF-37, RNF-3, ADR-0012: the surcharge is exact and keeps its cents, and half a cent goes up and not to even."""
+    result = rush_surcharge(Decimal(subtotal))
     assert isinstance(result, Decimal)
     assert str(result) == expected
 
