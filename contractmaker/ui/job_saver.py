@@ -1,11 +1,12 @@
 """Saving a job from its page: the notice when it cannot be saved and the fields saved on being left."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from nicegui import ui
 
-from contractmaker.domain.job import Job, JobNotSavedError
+from contractmaker.domain.job import Job, JobLockedError, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.ui.base import Notice
 from contractmaker.ui.page_fields import PageFields
@@ -22,6 +23,9 @@ class JobSaver(ui.element):
 
     It knows whether the page is behind, `is_behind`, because another one has changed the job since it was drawn.
 
+    Another one may also have generated the contract, which locks the job: every change goes inside unless_locked(),
+    which then calls `on_locked`, to draw the page again as the job has been left (RF-40).
+
     What the page calculates from the job is told with on_save() when it may have changed.
 
     If a change cannot be saved, the notice says so until a save goes well, whichever component asks for it: the whole
@@ -32,10 +36,12 @@ class JobSaver(ui.element):
     States (in the state catalog): "no guardado".
     """
 
-    def __init__(self, open_jobs: OpenJobs, job: Job) -> None:
+    def __init__(self, open_jobs: OpenJobs, job: Job, on_locked: Callable[[], None] | None = None) -> None:
+        """Without `on_locked`, as where there is no page to draw again, the error of a locked job is not caught."""
         super().__init__()
         self._open_jobs = open_jobs
         self._job = job
+        self._on_locked = on_locked
         self._callbacks: list[Callable[[], None]] = []
         self.fields = PageFields()
         # The changes of the job that this page shows: those made before drawing it and its own ones.
@@ -76,6 +82,21 @@ class JobSaver(ui.element):
             self._seen_changes = self._open_jobs.changes_of(self._job)
         self._tell()
 
+    @contextmanager
+    def unless_locked(self) -> Iterator[None]:
+        """Make a change to the job. If it is locked, `on_locked` is called: whether the job refuses what is left of the
+        change, which is not done, or nothing gets to it because what was written is not valid."""
+        try:
+            yield
+        except JobLockedError:
+            if self._on_locked is None:
+                raise
+        else:
+            if self._on_locked is None or not self._job.is_locked:
+                return
+        # Last thing the handler does: it takes its component off the page.
+        self._on_locked()
+
     def retry(self) -> None:
         """Save if the last attempt failed. For leaving a field unchanged."""
         if self.has_unsaved_change:
@@ -93,14 +114,20 @@ class JobSaver(ui.element):
         self.set_visibility(visible)
 
 
-def saved_field(label: str, saver: JobSaver, change: Callable[[str], None], current: Callable[[], str]) -> ui.input:
+def saved_field(
+    label: str, saver: JobSaver, change: Callable[[str], None], current: Callable[[], str], *, read_only: bool = False
+) -> ui.input:
     """A text field that takes what is changed in it to the job, with `change`, and saves it on being left. `current`
     tells the text the job has.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows an old value never undoes a change made in another one (ADR-0016). Leaving it tries again a
     save that failed (RNF-7).
+
+    A read only field only shows the text: nothing is taken from it (RF-40).
     """
+    if read_only:
+        return ui.input(label, value=current()).props("readonly")
     # The last text the field took from the job or gave to it, which tells whether it has been changed here. The value
     # of the job would not tell: another page may have changed it since.
     known = current()
@@ -108,13 +135,14 @@ def saved_field(label: str, saver: JobSaver, change: Callable[[str], None], curr
 
     def leave() -> None:
         nonlocal known
-        if field.value == known:
-            saver.retry()
-            return
-        change(field.value)
-        # The job may keep it otherwise than written, without the spaces at its ends.
-        field.value = known = current()
-        saver.save()
+        with saver.unless_locked():
+            if field.value == known:
+                saver.retry()
+                return
+            change(field.value)
+            # The job may keep it otherwise than written, without the spaces at its ends.
+            field.value = known = current()
+            saver.save()
 
     saver.fields.add(field, lambda: field.value != known, leave)
     field.on("blur", leave)

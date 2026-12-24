@@ -4,9 +4,10 @@ from nicegui import ui
 
 from contractmaker.domain.catalog import Catalog
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.formats import format_date
 from contractmaker.domain.job import Job
 from contractmaker.open_jobs import OpenJobs
-from contractmaker.ui.base import EmptyState, PageHeader, StatusBadge
+from contractmaker.ui.base import EmptyState, Notice, PageHeader, StatusBadge
 from contractmaker.ui.contract_generation import ContractGeneration
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
@@ -17,6 +18,7 @@ from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.required_document_list import RequiredDocumentList
 
 NO_SUCH_JOB = "No existe el encargo {number}."
+PDF_GENERATED_ON = "PDF generado el {day}."
 
 
 def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
@@ -41,7 +43,9 @@ class JobPage(ui.column):
     that generates its contract. Once generated, the page is drawn again as the job has been left, and also when that
     button finds that another page has changed the job.
 
-    States (in the state catalog): "con datos", "sin datos", "encargo que no existe".
+    A job with a PDF is shown in read only, with a notice of the day it was generated (RF-40).
+
+    States (in the state catalog): "con datos", "sin datos", "encargo que no existe", "con PDF generado".
     """
 
     def __init__(self, open_jobs: OpenJobs, catalog: Catalog, number: str) -> None:
@@ -71,18 +75,24 @@ class JobPage(ui.column):
         """Draw the job, and return what generates its contract, if it is offered."""
         PageHeader(f"Encargo {job.contract_number}", back=True)
         # A direct child of the page, so that its notice stays in sight when the page scrolls.
-        saver = JobSaver(self._open_jobs, job)
+        saver = JobSaver(self._open_jobs, job, on_locked=lambda: self._redraw(job))
+        if job.last_pdf is not None and job.is_locked:
+            # In sight when the page scrolls, like the notice of the saver.
+            with ui.element().classes("sticky top-0 z-10"):
+                Notice(PDF_GENERATED_ON.format(day=format_date(job.last_pdf.day)), "warning")
         StatusBadge(job.status)
         with ui.column().classes("gap-8"):
             JobDataForm(job, saver)
             with ui.column().classes("gap-4"):
                 deliverables = DeliverableList(job, saver, self._catalog.categories)
-                DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
+                if not job.is_locked:
+                    DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
             RequiredDocumentList(job, self._catalog.required_document_types, saver)
             saver.on_save(JobAmounts(job).refresh)
             saver.on_save(JobDeadlines(job).refresh)
             # Drawing again must not lose the notice of a change that is not saved: trying again shows it if it fails.
-            if has_unsaved_change:
+            # A locked job has nothing left to save: it was saved whole when its contract was generated.
+            if has_unsaved_change and not job.is_locked:
                 saver.save()
             if job.is_locked:
                 return None

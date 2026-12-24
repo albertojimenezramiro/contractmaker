@@ -33,6 +33,7 @@ from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, refere
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
+GENERATED_ON = "PDF generado el 01/02/2027."
 GENERATED = f"PDF generado: {FILE_NAME}"
 NOT_READY = "No se puede generar el contrato."
 PDF_NOT_SAVED = (
@@ -135,6 +136,14 @@ def _notices(user: User) -> list[str]:
     return [each.text for notice in notices for each in notice.descendants() if isinstance(each, ui.label)]
 
 
+def _button_texts(user: User) -> set[str]:
+    """The texts of the buttons in sight: once the contract is generated there is none."""
+    try:
+        return {each.text for each in user.find(kind=ui.button).elements}
+    except AssertionError:
+        return set()
+
+
 def _fields(user: User, label: str) -> list[ui.input]:
     return sorted(user.find(kind=ui.input, content=label).elements, key=lambda each: each.id)
 
@@ -211,7 +220,7 @@ async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_
     for _ in ("before generating", "after generating"):
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
         assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
-        buttons = {each.text for each in user.find(kind=ui.button).elements}
+        buttons = _button_texts(user)
         assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
         if "Generar contrato" in buttons:
@@ -383,7 +392,7 @@ async def test_a_pdf_that_cannot_be_saved_is_told_and_can_be_tried_again(
     _press_generate(user)
 
     await user.should_see("PDF generado: 20260031 - Otro cliente.pdf")
-    assert _notices(user) == []
+    assert _notices(user) == [GENERATED_ON]
     assert _stored(data_dir).status is JobStatus.PDF_GENERATED
 
 
@@ -474,6 +483,27 @@ async def test_a_change_that_cannot_be_saved_is_still_told_when_the_page_is_draw
 
     assert _notices(user) == [CHANGED_ELSEWHERE]
     assert _stored(data_dir).project_name == "Otra reforma"
+
+
+async def test_a_window_with_a_change_not_saved_says_nothing_of_it_once_the_job_has_its_pdf(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-40, RNF-7: the change went with the job when its contract was generated in another window, so there is nothing
+    left to save, although the data directory fails again when the window is drawn as the job has been left."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    allow = _refuse_saves(monkeypatch)
+    _write(user, "Proyecto", "Otra reforma")
+    allow(True)
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await other.open("/encargo/20260031")
+    _press_generate(other)
+    allow(False)
+
+    _press_generate(user)
+
+    assert _notices(user) == [GENERATED_ON]
 
 
 async def test_each_attempt_leaves_only_its_own_notice(user: User, data_dir: Path, output_dir: Path) -> None:
@@ -746,7 +776,7 @@ async def test_the_start_date_cannot_be_before_the_date_of_the_contract(
 
     assert _pdfs(output_dir) == ([FILE_NAME] if generated else [])
     before = f"{NOT_READY} La fecha de comienzo es anterior a la fecha del contrato."
-    assert _notices(user) == ([] if generated else [before])
+    assert _notices(user) == ([GENERATED_ON] if generated else [before])
 
 
 async def test_the_notice_shrinks_as_the_job_is_completed_and_goes(user: User, data_dir: Path) -> None:

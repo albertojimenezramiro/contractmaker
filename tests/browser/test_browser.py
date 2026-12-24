@@ -10,6 +10,7 @@ import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Deliverable, Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -566,3 +567,68 @@ def test_the_notice_of_a_contract_that_cannot_be_saved_does_not_make_the_page_sc
     expect(page.get_by_text("no se ha podido guardar el PDF")).to_be_visible()
     widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
     assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
+def _locked_job_with_long_texts() -> Job:
+    """The longest job, with a client, a project and a note as long as they can get, and its PDF generated."""
+    job = _longest_job()
+    job.set_client_name("Estudio de Arquitectura e Interiorismos García, Martínez y Asociados " * 2)
+    job.set_project_name("Rehabilitación" * 8)
+    job.set_start_date(date(2027, 2, 5))
+    job.set_deliverable_note(job.deliverables[0], "x" * 140)
+    job.mark_pdf_generated(GeneratedPdf(date(2027, 2, 1), "20260031 - García.pdf"))
+    return job
+
+
+def _values_of(page: Page) -> tuple[list[str], list[str | None]]:
+    """What the fields and the checkboxes of the page show."""
+    fields = [field.input_value() for field in page.locator("input:not([type=checkbox])").all()]
+    boxes = [box.get_attribute("aria-checked") for box in page.get_by_role("checkbox").all()]
+    return fields, boxes
+
+
+def _as_stored(data_dir: Path) -> tuple[object, ...]:
+    job = _stored(data_dir)
+    return (
+        job.client_name,
+        job.project_name,
+        job.start_date,
+        [(each.note, [line.hours for line in each.estimate_lines]) for each in job.deliverables],
+        [each.description for each in job.required_documents],
+    )
+
+
+def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-40, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever Tab
+    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways."""
+    page = new_page()
+    page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    expect(page.get_by_text("PDF generado el 01/02/2027.")).to_be_visible()
+    expect(page.get_by_role("button")).to_have_count(0)
+    boxes = page.get_by_role("checkbox")
+    expect(boxes.first).to_be_visible()
+    before, stored = _values_of(page), _as_stored(data_dir)
+
+    for field in page.locator("input:not([type=checkbox])").all():
+        field.click()
+        page.keyboard.type("9")
+        page.keyboard.press("Delete")
+        page.keyboard.press("Backspace")
+    for box in boxes.all():
+        box.scroll_into_view_if_needed()
+        place = box.bounding_box()
+        assert place is not None
+        page.mouse.click(place["x"] + 10, place["y"] + place["height"] / 2)
+    page.locator("body").click(position={"x": 2, "y": 2})
+    for _ in range(len(before[0]) + len(before[1]) + 10):
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.getAttribute('role')") != "checkbox"
+        page.keyboard.press("Space")
+
+    page.wait_for_timeout(600)
+    assert _values_of(page) == before
+    assert _as_stored(data_dir) == stored
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
