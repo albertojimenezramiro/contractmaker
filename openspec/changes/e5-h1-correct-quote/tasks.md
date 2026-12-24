@@ -67,8 +67,21 @@ final de cada grupo no producen commit salvo que cambien ficheros.
   verde.
 - [x] 2.4 Con la aprobación del usuario, quitar del README de E5 la nota sobre el nombre del fichero
   (condición propia). Se verifica con `./tests.sh` en verde.
-- [ ] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (el recorrido a mano es el de 3.4), C-APP-1, C-APP-2 y la
+- [x] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (el recorrido a mano es el de 3.4), C-APP-1, C-APP-2 y la
   condición propia (2.4).
+  - Comprobado el 24/12/2026, con `main` traída a la rama (`53b538f`), 1179 tests en `./tests.sh` y todos
+    los commits del ticket con el ámbito `E5-H1.T2`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: una revisión adversarial, PASS; informe en
+      `reports/2026-12-24-adversarial-review-E5-H1.T2.md`. El único Minor está corregido (`009e946`).
+    - P-4: cada tarea tiene su commit (2.1 `1392277`, 2.2 `cd4d13b`, 2.3 `3173064` y 2.4 `d8ea3ee`).
+    - P-5: en el diff, ni emails, ni IBAN ni firmas. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: CA-6 a CA-10 tienen scenario y test.
+    - N-FUN-2: el ticket no tiene capa de interfaz; el recorrido a mano es el de 3.4.
+    - C-APP-1: `tests/domain/test_layers.py` pasa. C-APP-2: el ticket no añade operaciones a `OpenJobs`.
+    - Condición propia: hecha en `d8ea3ee`.
+    - La verificación no encontró nada crítico; `6b2cab7` afina una comprobación de CA-9.
 
 ## 3. E5-H1.T3 · Corregir un encargo después de cambiar los ficheros del diseñador
 
