@@ -27,6 +27,20 @@ NOTES = ("Vista desde la puerta", "Vista de la zona de baño", "Vista del inodor
 TODAY = datetime(2027, 2, 1, 11, 0, tzinfo=UTC)
 # The sizes in pixels of the two images of the contract: the logo and the sample signature.
 IMAGES = {(755, 200), (360, 120)}
+# The table "Presupuesto" of the contract, row by row: the amounts are those of the contract 20240024.
+BUDGET = [
+    ("Concepto", "Importe"),
+    (f"{INTERIOR}. {NOTES[0]}", "159,40 €"),
+    (f"{INTERIOR}. {NOTES[1]}", "117,60 €"),
+    (f"{INTERIOR}. {NOTES[2]}", "93,40 €"),
+    ("Subtotal", "370,40 €"),
+    ("IVA (21 %)", "77,78 €"),
+    ("Total", "448,18 €"),
+    ("Anticipo", "224,09 €"),
+    ("Último pago", "224,09 €"),
+    ("Plazo de realización", "5 días laborables"),
+    ("Plazo de cambios", "10 días laborables"),
+]
 
 
 @pytest.fixture
@@ -51,6 +65,32 @@ def _notices(user: User) -> list[str]:
     """The texts of the notices in sight."""
     notices = user.find(Notice).elements
     return [each.text for notice in notices for each in notice.descendants() if isinstance(each, ui.label)]
+
+
+def _plain(html: str) -> str:
+    """The text of a piece of HTML, without its tags."""
+    return " ".join(unescape(re.sub(r"<[^>]*>", " ", html)).split())
+
+
+def _budget(html: str) -> list[tuple[str, ...]]:
+    """The cells of each row of the only table of the contract."""
+    [table] = re.findall(r"<table[^>]*>(.*?)</table>", html, re.DOTALL)
+    return [
+        tuple(_plain(cell) for cell in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.DOTALL))
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.DOTALL)
+    ]
+
+
+def _assert_no_way_to_write_the_text_nor_to_send(user: User) -> None:
+    """The only fields are the data of the job, and no button nor link sends or shares the contract."""
+    labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
+    assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
+    try:
+        buttons = {each.text for each in user.find(kind=ui.button).elements}
+    except AssertionError:  # None is left in sight.
+        buttons = set()
+    assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato"}
+    assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
 
 
 def _check(user: User, position: int) -> None:
@@ -110,6 +150,7 @@ async def test_the_designer_generates_the_signed_contract_of_a_job(
 
     _check(user, 1)
     _check(user, 2)
+    _assert_no_way_to_write_the_text_nor_to_send(user)
     _press_generate(user)
 
     stored = _stored(data_dir)
@@ -119,6 +160,10 @@ async def test_the_designer_generates_the_signed_contract_of_a_job(
     assert (stored.status, stored.last_pdf_date) == (JobStatus.PDF_GENERATED, date(2027, 2, 1))
     assert stored.last_pdf is not None
     assert stored.last_pdf.file_name == file_name
+    assert [
+        {line.work_order.code: line.hours for line in each.estimate_lines if line.hours} for each in stored.deliverables
+    ] == hours_of_each
+    _assert_no_way_to_write_the_text_nor_to_send(user)
 
     [pdf] = output_dir.iterdir()
     assert pdf.name == file_name
@@ -129,7 +174,8 @@ async def test_the_designer_generates_the_signed_contract_of_a_job(
     assert {(int(width), int(height)) for width, height in zip(widths, heights, strict=True)} == IMAGES
 
     [html] = htmls
-    text = " ".join(unescape(re.sub(r"<[^>]*>", " ", html)).split())
+    assert _budget(html) == BUDGET
+    text = _plain(html)
     for expected in (
         str(stored.contract_number),
         "Interiorismos García",
@@ -140,12 +186,6 @@ async def test_the_designer_generates_the_signed_contract_of_a_job(
         *(each.description for each in stored.deliverables),
         *NOTES,
         *(each.description for each in stored.required_documents),
-        "370,40 €",
-        "77,78 €",
-        "448,18 €",
-        "224,09 €",
-        "5 días laborables",
-        "10 días laborables",
     ):
         assert expected in text
     assert len(stored.required_documents) == 2
