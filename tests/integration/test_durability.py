@@ -45,11 +45,13 @@ from pathlib import Path
 
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_project_name("Reforma para baño estrecho")
@@ -68,11 +70,13 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 deliverable = job.add_deliverable(DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ()))
@@ -94,11 +98,13 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.add_required_document(RequiredDocumentType("Plano arquitectónico ortogonal de planta.", 1))
@@ -118,11 +124,13 @@ from pathlib import Path
 
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_hours(job.deliverables[0], "140-110", Decimal(8))
@@ -144,11 +152,13 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 deliverable = job.deliverables[0]
@@ -177,13 +187,16 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.png_files import png
 
-renderer = ContractPdfRenderer(Designer("Berta Ejemplo", "berta@example.org", "ES11", None))
+designer = Designer("Berta Ejemplo", "berta@example.org", "ES11", png())
+renderer = ContractPdfRenderer(designer)
 open_jobs = OpenJobs(
     SqliteJobRepository(Path(sys.argv[1])),
     lambda: datetime(2027, 2, 1, 12, 0, tzinfo=UTC),
     renderer.render,
     ContractFolder(Path(sys.argv[1]) / "output"),
+    designer,
 )
 open_jobs.generate_contract(open_jobs.get(ContractNumber(2026, 31)))
 print("saved", flush=True)

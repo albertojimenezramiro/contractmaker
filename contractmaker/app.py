@@ -15,10 +15,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 
 def setup(configuration: Configuration, open_jobs: OpenJobs, demo_mode: bool) -> None:
-    """Add the Host filter, apply the theme of the interface guide and register the pages of the application.
-
-    No page uses the designer's data yet: they are needed from E3 on.
-    """
+    """Add the Host filter, apply the theme of the interface guide and register the pages of the application."""
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     apply_theme()
 
