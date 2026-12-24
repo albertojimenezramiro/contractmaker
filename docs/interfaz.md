@@ -115,13 +115,13 @@ su nombre y su comportamiento.
 
 | Pieza | Para qué | Estados | Primera vez |
 |---|---|---|---|
-| `DateField` | Fecha «dd/mm/aaaa», escrita con máscara o elegida en un calendario | vacía, con fecha, no válida | E1-1.3 |
-| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto | uno por tono, texto largo | E1-1.3 |
+| `DateField` | Fecha «dd/mm/aaaa», escrita con máscara o elegida en un calendario | vacía, con fecha, no válida, solo lectura | E1-1.3 |
+| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto; una palabra que no cabe se parte | uno por tono, texto largo | E1-1.3 |
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
 | `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2-H1 |
-| `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas | E2-H1 |
+| `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas, solo lectura | E2-H1 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
 `StatusBadge` pinta «en preparación» en `primary` y «PDF generado» en `positive`, siempre
@@ -134,17 +134,18 @@ con su texto.
 | `HomePage` | `ui/home_page.py` | normal, modo de demostración |
 | `NewJobForm` | `ui/new_job_form.py` | vacío, fecha no válida, no guardado |
 | `JobList` | `ui/job_list.py` | sin encargos, con encargos, nombre largo |
-| `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe |
+| `JobPage` | `ui/job_page.py` | con datos, sin datos, encargo que no existe, con PDF generado |
 | `JobSaver` | `ui/job_saver.py` | no guardado |
-| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida |
-| `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables |
-| `DeliverableEstimate` | `ui/estimate.py` | con horas, sin horas, sin órdenes |
+| `JobDataForm` | `ui/job_data_form.py` | con datos, vacío, fecha no válida, solo lectura |
+| `DeliverableList` | `ui/deliverable_list.py` | sin entregables, con entregables, solo lectura |
+| `DeliverableEstimate` | `ui/estimate.py` | con horas, sin horas, sin órdenes, solo lectura |
 | `EstimateLineRow` | `ui/estimate.py` | los de las filas de `DeliverableEstimate` |
 | `WorkOrderPicker` | `ui/estimate.py` | sin elegir, orden elegida |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
-| `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo |
+| `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo, solo lectura |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
+| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, no se ha podido guardar, cambiado en otra ventana |
 
 ### Botones
 
@@ -207,6 +208,22 @@ la interfaz lo llama.
 - **Etiquetas.** Cada campo lleva como etiqueta el término del glosario. No se usa un
   texto de ejemplo dentro del campo en su lugar. Solo hay ayuda debajo cuando el formato
   no es obvio.
+- **Acciones de toda la página.** Una acción que usa todo el encargo, como generar el
+  contrato, toma antes lo escrito en los campos de los que aún no se ha salido, porque
+  el navegador puede enviar el clic antes que la salida del campo. Cada campo que guarda
+  al salir se apunta en `JobSaver.fields` (`PageFields`) con cómo saber si tiene algo
+  pendiente y cómo tomarlo. Si algo sigue pendiente porque no es válido, la acción no se
+  hace y se dice en un aviso en pantalla junto a su botón. Si otra ventana ha cambiado el
+  encargo desde que se pintó la página, la acción tampoco se hace: la página se vuelve a
+  pintar y se avisa. «Generar contrato» solo responde al primer clic de un doble clic. El
+  botón de la acción no quita el foco al campo que se está escribiendo (`KEEP_THE_FOCUS`): si
+  al salir del campo se quitara un aviso o saliera un error, el botón se movería y el clic se
+  perdería.
+- **Lo que impide una acción.** El aviso va en `negative` junto a su botón y dice a la vez todo
+  lo que impide hacerla, con una frase por motivo: primero lo que falta y después «Corrige …»
+  por cada dato no válido, en el orden de la página. Un dato no válido no se nombra además como
+  que falta. Cada entregable se nombra por su lugar, su nombre corto y su nota. No sale antes
+  del primer intento, se pone al día al guardar y desaparece cuando no queda ningún motivo.
 
 ### Avisos
 
@@ -230,6 +247,8 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
 
 - La página se ve entera, con los campos en solo lectura (`readonly`), no deshabilitados:
   se leen bien y se pueden copiar.
+- Las casillas no tienen `readonly`: se ven todas, marcadas o no, sin deshabilitar, sin
+  foco de teclado y sin responder al ratón, con una clase del tema.
 - No se muestran los botones de añadir, quitar ni generar.
 - Arriba, un aviso en pantalla `warning`: «PDF generado el 16/12/2026. Para cambiar algo,
   vuelve a ponerlo en preparación.», con el botón principal «Poner en preparación».

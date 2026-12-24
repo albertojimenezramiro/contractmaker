@@ -145,64 +145,136 @@ verificación del final de cada grupo no producen commit salvo que cambien fiche
 
 ## 5. E3-H1.T5 · Generar el contrato desde la página
 
-- [ ] 5.1 Añadir `PageFields` y registrar en él los campos de la página (decisión 7), sin cambiar lo
+- [x] 5.1 Añadir `PageFields` y registrar en él los campos de la página (decisión 7), sin cambiar lo
   que hacen al salir de ellos. Tests en `tests/ui/test_page_fields.py` y `test_job_page.py` (RNF-7,
   RF-22): solo se toman los campos con algo pendiente; un dato no válido sigue pendiente; una fila
   borrada deja de contar. Se verifica con `./tests.sh` en verde.
-- [ ] 5.2 Añadir `ContractGeneration` a la página, con el botón, la notificación y los avisos de que
+- [x] 5.2 Añadir `ContractGeneration` a la página, con el botón, la notificación y los avisos de que
   no se ha podido guardar, y volver a pintar la página al generar (decisiones 8 y 9). Un encargo
   incompleto o con un dato no válido da un aviso sin detalle. Tests en
   `tests/ui/test_contract_generation.py` (RF-22 a RF-26, RF-29, RF-33, RF-34, RF-36, RNF-10): CA-1 a
   CA-12 y CA-19 desde la página, sin campos para la fecha, la validez ni el texto, y sin forma de
   enviarlo; el fallo de cada directorio deja el encargo editable, y se puede volver a intentar; unas
   horas escritas sin salir del campo salen en el contrato. Se verifica con `./tests.sh` en verde.
-- [ ] 5.3 Añadir los estados al catálogo y, con la aprobación del usuario, el componente y el patrón de
+- [x] 5.3 Añadir los estados al catálogo y, con la aprobación del usuario, el componente y el patrón de
   tomar lo pendiente a la guía de interfaz (C-UI-5). Tests en `tests/browser` (RF-22, RNF-7, RNF-9,
   ADR-0021): escribir horas y pulsar «Generar contrato» sin salir del campo, con el ratón y con el
   teclado; la página no se desplaza en horizontal. Se verifica con `./tests.sh` y
   `./tests-browser.sh` en verde.
-- [ ] 5.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: generar un
+- [x] 5.4 Contar en `OpenJobs` los cambios de cada encargo y, si la página está atrasada al generar,
+  volver a pintarla y avisar sin generar (decisión 7). Añadir el estado al catálogo y a la guía de
+  interfaz. Tests en `tests/ui/test_contract_generation.py` (RF-22): un cambio en otra ventana impide
+  generar y el segundo intento genera; lo escrito sin salir se guarda antes; los cambios de la
+  propia página no la dejan atrasada. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
+- [x] 5.5 No volver a pintar una página atrasada mientras tenga un dato no válido (decisión 7).
+  Test en `tests/ui/test_contract_generation.py` (RF-22): se avisa de que no se puede generar y el
+  campo conserva lo escrito. Se verifica con `./tests.sh` en verde.
+- [x] 5.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: generar un
   PDF de madrugada, hora de España, lleva esa fecha y es del usuario del equipo; después, quitar la
   nota «Comprobación técnica que viene de I0» del README de E3. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-1 a CA-12 y CA-19, abriendo los PDF.
+  - Comprobado el 23/12/2026, con 1036 tests en `./tests.sh`, 20 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T5`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: revisión adversarial en dos pasadas, PASS WITH GAPS, con todos los hallazgos resueltos
+      (`reports/2026-12-23-adversarial-review-E3-H1.T5.md`).
+    - P-4: cada tarea con código tiene su commit (5.1 `2211650`, 5.2 `65d9e81`, 5.3 `da53cf6` y
+      `9e1a3f6`, 5.4 `1043d05`, 5.5 `16d2c25`).
+    - P-5: en el diff, solo emails e IBAN de ejemplo; ninguna firma. P-6: sin términos nuevos del
+      dominio.
+    - N-FUN-1: cierra CA-1 a CA-12 y CA-19, cada uno con su scenario y su test en
+      `tests/ui/test_contract_generation.py`.
+    - N-FUN-2: recorridos por el agente con Chromium automatizado (Playwright), no a mano con Chrome,
+      contra `./start.sh` a 1366 × 768 y con directorios temporales, abriendo los PDF. Sin errores de
+      consola. También el caso de las dos ventanas.
+    - C-UI-1: textos en castellano, con importes y fechas en su formato. C-UI-2:
+      `ContractGeneration` se prueba con la fixture `user`. C-UI-3: sin desplazamiento horizontal, en
+      `tests/browser` y en el recorrido. C-UI-4: `tests/ui/test_theme.py` pasa. C-UI-5:
+      docstring, catálogo y guía de interfaz al día. C-UI-6: lista revisada sobre los tres estados
+      de `ContractGeneration`.
+    - Condición propia: generados a las 02:27 de España (01:27 UTC), los PDF llevan el 23/12/2026 y
+      son del usuario y del grupo del equipo (1000:1000). A esa hora la fecha UTC es la misma; que
+      manda la de España lo prueba CA-6 con el reloj fijado. La nota de I0 está quitada del README de
+      E3 (`29c5b02`).
 
 ## 6. E3-H1.T6 · Decir por qué no se puede generar
 
-- [ ] 6.1 Decir en el aviso todo lo que falta en el encargo, con `Notice.set_text`, y ponerlo al día al
+- [x] 6.1 Decir en el aviso todo lo que falta en el encargo, con `Notice.set_text`, y ponerlo al día al
   cambiarlo (decisión 8). Tests en `tests/ui/test_contract_generation.py` (RF-22): cada fila de CA-13,
   con el texto exacto; CA-14; dos entregables iguales sin nota se distinguen; el aviso no sale antes
   del primer intento, mengua al completar y desaparece. Se verifica con `./tests.sh` en verde.
-- [ ] 6.2 Añadir al aviso los datos no válidos que hay en pantalla (decisiones 7 y 8). Tests (RF-22,
+- [x] 6.2 Añadir al aviso los datos no válidos que hay en pantalla (decisiones 7 y 8). Tests (RF-22,
   RF-43, RF-14): CA-15 con la fecha y con las horas, habiendo salido del campo y sin salir; un dato no
   válido junto a otro que falta; el no válido no se nombra además como que falta; el aviso desaparece
   al corregirlo, también al valor que tenía, y al quitar esa orden o ese entregable. Se verifica con
   `./tests.sh` en verde.
-- [ ] 6.3 Añadir el estado «falta algo» al catálogo y, con la aprobación del usuario, el aviso de lo que
+- [x] 6.3 Añadir el estado «falta algo» al catálogo y, con la aprobación del usuario, el aviso de lo que
   impide generar a la guía de interfaz (C-UI-5). Se verifica con `./tests.sh` en verde.
-- [ ] 6.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
+- [x] 6.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-13 a CA-15.
+  - Comprobado el 23/12/2026, con 1068 tests en `./tests.sh`, 22 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T6`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: revisión adversarial en una pasada, PASS WITH GAPS, con el Major y cuatro Minor
+      corregidos y un Minor aceptado como límite
+      (`reports/2026-12-23-adversarial-review-E3-H1.T6.md`).
+    - P-4: cada tarea tiene su commit (6.1 `e245a19`, 6.2 `b58b58b`, 6.3 `422a3c6` y `0d832f3`).
+    - P-5: el diff no añade emails, IBAN ni firmas. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: cierra CA-13, CA-14 y CA-15, cada uno con su scenario y su test en
+      `tests/ui/test_contract_generation.py`.
+    - N-FUN-2: recorridos por el agente con Chromium automatizado (Playwright), no a mano con Chrome,
+      contra `./start.sh` a 1366 × 768 y con directorios temporales. Sin errores de consola. Fue
+      antes de los arreglos de la revisión, que cubren sus tests.
+    - C-UI-1: textos en castellano, con las fechas en su formato. C-UI-2: el aviso se prueba con la
+      fixture `user`. C-UI-3: sin desplazamiento horizontal, en el recorrido y, con una nota de una
+      sola palabra larga, en `tests/browser`. C-UI-4: `tests/ui/test_theme.py` pasa. C-UI-5:
+      docstrings, catálogo y guía de interfaz al día. C-UI-6: lista revisada sobre el estado «falta
+      algo», en una captura a 1366 × 768.
 
 ## 7. E3-H1.T7 · El encargo con «PDF generado», en solo lectura
 
-- [ ] 7.1 Añadir el estado «solo lectura» a `DateField` y `HoursField`, y pintar en solo lectura los
+- [x] 7.1 Añadir el estado «solo lectura» a `DateField` y `HoursField`, y pintar en solo lectura los
   datos, los entregables con sus órdenes y la documentación (decisión 9). Tests en `tests/ui` (RF-7,
   RF-40): cada componente bloqueado muestra sus datos, sin botones ni desplegables; salir de un campo
   no guarda. Se verifica con `./tests.sh` en verde.
-- [ ] 7.2 Añadir a `JobPage` el aviso «PDF generado el dd/mm/aaaa.». Tests en
+- [x] 7.2 Añadir a `JobPage` el aviso «PDF generado el dd/mm/aaaa.». Tests en
   `tests/ui/test_job_page.py` (RF-5, RF-40): CA-17, recorriendo todos los elementos de la página que
   admiten un cambio; al generar, la misma página pasa a solo lectura; CA-16, generando y leyendo la
   lista con una herramienta nueva sobre los mismos datos. Se verifica con `./tests.sh` en verde.
-- [ ] 7.3 Añadir `JobSaver.unless_locked` y usarlo en todos los manejadores que cambian el encargo
+- [x] 7.3 Añadir `JobSaver.unless_locked` y usarlo en todos los manejadores que cambian el encargo
   (decisión 9). Tests en `tests/ui/test_job_page.py`, con dos ventanas pintadas antes de generar
   (RF-40, RNF-7): CA-18 con cada tipo de cambio (cliente, proyecto, fecha, nota, horas, añadir y quitar
   un entregable, también al confirmar, añadir y quitar una orden, marcar y desmarcar un documento) y
   con «Generar contrato»; ni el encargo ni el PDF cambian y sale el aviso. Se verifica con
   `./tests.sh` en verde.
-- [ ] 7.4 Añadir los estados al catálogo y, con la aprobación del usuario, las casillas en solo lectura a
+- [x] 7.4 Añadir los estados al catálogo y, con la aprobación del usuario, las casillas en solo lectura a
   la guía de interfaz (C-UI-5). Tests en `tests/browser` (RF-40, RNF-9, ADR-0021): en Chrome, ni el
   ratón ni el teclado cambian un campo o una casilla de un encargo bloqueado, y la página no se
   desplaza en horizontal. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 7.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: quitar del
+- [x] 7.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6, y la condición propia: quitar del
   README de E3 las notas «Pendiente de» E1-H2, E1-H3, E1-H4, E1-H5 y E2-H1. A mano, con `./start.sh` y
   Chrome a 1366 × 768: CA-16, con un cierre forzado, CA-17 y CA-18; y la historia entera de punta a
   punta.
+  - Comprobado el 23/12/2026, con 1095 tests en `./tests.sh`, 23 en `./tests-browser.sh` y todos los
+    commits con el ámbito `E3-H1.T7`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: revisión adversarial en una pasada, PASS WITH GAPS, con el Major y los dos Minor
+      corregidos (`reports/2026-12-23-adversarial-review-E3-H1.T7.md`).
+    - P-4: cada tarea tiene su commit (7.1 `5f49bec`, 7.2 `1838f54`, 7.3 `9c527fd`, 7.4 `4d895ec` y
+      `90d586e`).
+    - P-5: el diff no añade emails, IBAN ni firmas. P-6: sin términos nuevos del dominio.
+    - N-FUN-1: cierra CA-16, CA-17 y CA-18, cada uno con su scenario y sus tests en `tests/ui`.
+    - N-FUN-2: recorridos por el agente con Chromium automatizado (Playwright), no a mano con Chrome,
+      contra `./start.sh` a 1366 × 768 y con directorios temporales: CA-16 con un cierre forzado,
+      CA-17, CA-18 y la historia de punta a punta. Sin errores de consola. Fue antes de los arreglos
+      de la revisión, que cubren sus tests.
+    - C-UI-1: textos en castellano, con las fechas en su formato. C-UI-2: el bloqueo y su aviso se
+      prueban con la fixture `user`. C-UI-3: sin desplazamiento horizontal, en el recorrido y en
+      `tests/browser`. C-UI-4: `tests/ui/test_theme.py` pasa. C-UI-5: docstrings, catálogo y guía de
+      interfaz al día. C-UI-6: lista revisada sobre los siete estados del catálogo que toca el
+      ticket, en capturas a 1366 × 768.
+    - Condición propia: el README de E3 ya no tiene las notas «Pendiente de» E1-H2, E1-H3, E1-H4,
+      E1-H5 y E2-H1 (`f8cb714`).

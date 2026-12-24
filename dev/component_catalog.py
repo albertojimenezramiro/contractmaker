@@ -30,6 +30,7 @@ from contractmaker.ui.base import (
     PageHeader,
     StatusBadge,
 )
+from contractmaker.ui.contract_generation import ContractGeneration
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate, WorkOrderPicker
@@ -52,7 +53,8 @@ LONG_CLIENT_NAME = (
 
 
 def _open_jobs_on(repository: InMemoryJobRepository) -> OpenJobs:
-    """No state of the catalog generates a contract yet: an empty PDF and a directory that does not exist do."""
+    """No state of the catalog leaves a contract: it composes an empty PDF for a directory that does not exist, which is
+    also how the state of a contract that cannot be saved is reached."""
     return OpenJobs(repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")))
 
 
@@ -193,19 +195,62 @@ def _job_with_the_amounts_of_the_contract_20240024() -> Job:
     return Job(ContractNumber(2026, 25), deliverables=[deliverable])
 
 
+def _complete_job() -> Job:
+    """A job with everything its contract needs."""
+    job = _job_with_the_amounts_of_the_contract_20240024()
+    job.set_client_name("Interiorismos García")
+    job.set_project_name("Reforma para baño estrecho")
+    job.set_start_date(date(2027, 2, 5))
+    job.add_required_document(DOCUMENT_TYPES[0])
+    return job
+
+
+def _locked_job() -> Job:
+    """The job with data, with its PDF generated."""
+    job = _job_with_data()
+    job.mark_pdf_generated(GeneratedPdf(date(2026, 12, 10), "20260025 - Interiorismos García.pdf"))
+    return job
+
+
+def _contract_generation(job: Job | None = None) -> ContractGeneration:
+    job = job or _complete_job()
+    open_jobs = _open_jobs(job)
+    # Nothing is generated in the catalog and there is no other window, so there is nothing to draw again.
+    return ContractGeneration(
+        open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None, on_behind=lambda: None
+    )
+
+
+def _contract_generation_not_ready() -> None:
+    # A job without documentation and with a deliverable without hours, so that the notice says several things.
+    deliverable = _deliverable(INTERIOR, "Vista de zona de baño")
+    _contract_generation(Job(ContractNumber(2026, 25), deliverables=[deliverable])).generate()
+
+
+def _contract_generation_not_saved() -> None:
+    generation = _contract_generation()
+    # What the button does; the catalog has no one to press it.
+    generation.generate()
+
+
+def _contract_generation_changed_elsewhere() -> None:
+    # What the page does after drawing itself again; the catalog has no other window.
+    _contract_generation().show_changed_elsewhere()
+
+
 def _job_data_form(job: Job) -> JobDataForm:
     return JobDataForm(job, JobSaver(_open_jobs(job), job))
 
 
-def _date_field(text: str = "", error: str | None = None) -> None:
-    field = DateField("Fecha de comienzo")
+def _date_field(text: str = "", error: str | None = None, *, read_only: bool = False) -> None:
+    field = DateField("Fecha de comienzo", read_only=read_only)
     field.text = text
     if error is not None:
         field.show_error(error)
 
 
-def _hours_field(text: str = "", error: str | None = None) -> None:
-    field = HoursField()
+def _hours_field(text: str = "", error: str | None = None, *, read_only: bool = False) -> None:
+    field = HoursField(read_only=read_only)
     field.text = text
     if error is not None:
         field.show_error(error)
@@ -226,8 +271,10 @@ class _RefusingRepository(InMemoryJobRepository):
         raise JobNotSavedError
 
 
-def _deliverable_estimate(deliverable: Deliverable) -> None:
+def _deliverable_estimate(deliverable: Deliverable, *, locked: bool = False) -> None:
     job = Job(ContractNumber(2026, 25), deliverables=[deliverable])
+    if locked:
+        job.mark_pdf_generated(GeneratedPdf(date(2026, 12, 10), "20260025.pdf"))
     # Nothing is removed from the catalog: a removed deliverable would have no one to take its row away.
     saver = JobSaver(_open_jobs(job), job)
     # With a single deliverable, what may have changed is only this grid.
@@ -242,8 +289,10 @@ def _deliverable_list(job: Job) -> None:
     DeliverableList(job, JobSaver(_open_jobs(job), job), CATEGORIES)
 
 
-def _required_document_list(*documents: RequiredDocument) -> None:
+def _required_document_list(*documents: RequiredDocument, locked: bool = False) -> None:
     job = Job(ContractNumber(2026, 25), required_documents=documents)
+    if locked:
+        job.mark_pdf_generated(GeneratedPdf(date(2026, 12, 10), "20260025.pdf"))
     RequiredDocumentList(job, DOCUMENT_TYPES, JobSaver(_open_jobs(job), job))
 
 
@@ -288,11 +337,13 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "vacía": lambda: _date_field(),
         "con fecha": lambda: _date_field("05/02/2027"),
         "no válida": lambda: _date_field("31/02/2027", str(InvalidDateError())),
+        "solo lectura": lambda: _date_field("05/02/2027", read_only=True),
     },
     "HoursField": {
         "vacías": lambda: _hours_field(),
         "con horas": lambda: _hours_field("0,7"),
         "no válidas": lambda: _hours_field("0.5", str(InvalidHoursError())),
+        "solo lectura": lambda: _hours_field("0,7", read_only=True),
     },
     "ConfirmDialog": {
         "abierto": _confirm_dialog,
@@ -338,6 +389,7 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con datos": lambda: _job_page("20260025", _job_with_data()),
         "sin datos": lambda: _job_page("20260027", Job(ContractNumber(2026, 27))),
         "encargo que no existe": lambda: _job_page("20269999"),
+        "con PDF generado": lambda: _job_page("20260025", _locked_job()),
     },
     "JobAmounts": {
         "sin horas": lambda: JobAmounts(Job(ContractNumber(2026, 27))),
@@ -351,15 +403,18 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con datos": lambda: _job_data_form(_job_with_data()),
         "vacío": lambda: _job_data_form(Job(ContractNumber(2026, 27))),
         "fecha no válida": _job_data_form_with_a_wrong_date,
+        "solo lectura": lambda: _job_data_form(_locked_job()),
     },
     "DeliverableList": {
         "sin entregables": lambda: _deliverable_list(Job(ContractNumber(2026, 27))),
         "con entregables": lambda: _deliverable_list(_job_with_data()),
+        "solo lectura": lambda: _deliverable_list(_locked_job()),
     },
     "DeliverableEstimate": {
         "con horas": lambda: _deliverable_estimate(_deliverable(INTERIOR, with_hours=True)),
         "sin horas": lambda: _deliverable_estimate(_deliverable(INTERIOR)),
         "sin órdenes": lambda: _deliverable_estimate(Deliverable(INTERIOR.short_name, INTERIOR.description)),
+        "solo lectura": lambda: _deliverable_estimate(_deliverable(INTERIOR, with_hours=True), locked=True),
     },
     "WorkOrderPicker": {
         "sin elegir": lambda: _work_order_picker(),
@@ -373,6 +428,13 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "sin documentación": lambda: _required_document_list(),
         "con documentación": lambda: _required_document_list(*_job_with_data().required_documents),
         "documento que ya no está en el catálogo": lambda: _required_document_list(REMOVED_DOCUMENT),
+        "solo lectura": lambda: _required_document_list(*_job_with_data().required_documents, locked=True),
+    },
+    "ContractGeneration": {
+        "lista para generar": _contract_generation,
+        "falta algo": _contract_generation_not_ready,
+        "no se ha podido guardar": _contract_generation_not_saved,
+        "cambiado en otra ventana": _contract_generation_changed_elsewhere,
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,

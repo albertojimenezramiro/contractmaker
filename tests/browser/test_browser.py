@@ -2,16 +2,19 @@
 
 import re
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 from contractmaker.configuration.loader import load_configuration
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Deliverable, Job
+from contractmaker.domain.job import Deliverable, Job, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.reference_jobs import reference_job
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 INTERIOR = "Perspectiva peatonal interior"
@@ -420,3 +423,212 @@ def test_the_amounts_of_the_job_are_beside_their_labels_and_below_the_documentat
     assert abs(label_box["y"] - amount_box["y"]) < 4, "the total is not on the line of its label"
     assert amount_box["x"] > label_box["x"] + label_box["width"], "the total is not to the right of its label"
     assert title_box["y"] > last_document["y"] + last_document["height"], "the amounts are not below the documentation"
+
+
+def _job_ready_to_generate() -> Job:
+    """The reference job, with a start date that the clock of the application has not passed."""
+    job = reference_job()
+    job.set_start_date(date.today() + timedelta(days=30))
+    return job
+
+
+@pytest.mark.parametrize("pressed_with", ["mouse", "keyboard"])
+def test_hours_written_just_before_generating_come_in_the_contract(
+    start_app: Callable[..., str],
+    new_page: Callable[..., Page],
+    data_dir: Path,
+    output_dir: Path,
+    pressed_with: str,
+) -> None:
+    """RF-22, RNF-7, ADR-0021: with 9 written in a field of hours, "Generar contrato" is pressed: with the mouse, without
+    leaving the field, so that the browser sends the click before the leaving; with the keyboard, going to the button
+    with Tab. The job is generated with the 9 hours."""
+    page = new_page()
+    page.goto(start_app(_job_ready_to_generate()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    button = page.get_by_role("button", name="Generar contrato")
+    # In sight before writing, so that nothing moves under the pointer.
+    button.scroll_into_view_if_needed()
+    field = page.get_by_label("Horas").last
+    field.fill("9")
+
+    if pressed_with == "mouse":
+        button.click()
+    else:
+        for _ in range(40):
+            page.keyboard.press("Tab")
+            if button.evaluate("(element) => element === document.activeElement"):
+                break
+        expect(button).to_be_focused()
+        page.keyboard.press("Enter")
+
+    expect(page.get_by_text("PDF generado: 20260031 - Interiorismos García.pdf")).to_be_visible()
+    expect(button).to_have_count(0)
+    stored = _stored(data_dir)
+    assert stored.status is JobStatus.PDF_GENERATED
+    assert stored.deliverables[-1].estimate_lines[-1].hours == Decimal(9)
+    assert [each.name for each in output_dir.iterdir()] == ["20260031 - Interiorismos García.pdf"]
+
+
+def test_a_click_on_generate_is_not_lost_when_the_datum_being_written_takes_the_notice_off(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-22, RNF-9, ADR-0021: in a tall window, where the page does not fill it, the notice going would move the button
+    up before it is released. With the project written and not left, one click generates the contract."""
+    job = Job(JOB_NUMBER, "Interiorismos García", "", start_date=date.today() + timedelta(days=30))
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    interior = next(each for each in catalog.deliverable_types if each.short_name == INTERIOR)
+    job.set_hours(job.add_deliverable(interior), "140-110", Decimal(8))
+    job.add_required_document(catalog.required_document_types[0])
+    page = new_page()
+    page.set_viewport_size({"width": 3840, "height": 2160})
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    button = page.get_by_role("button", name="Generar contrato")
+    button.click()
+    expect(page.get_by_text("Falta el proyecto.")).to_be_visible()
+    page.get_by_label("Proyecto").fill("Reforma para baño estrecho")
+    box = button.bounding_box()
+    assert box is not None
+    # All of the page in sight: otherwise the browser would scroll, and the button would not move.
+    assert page.evaluate("document.documentElement.scrollHeight <= window.innerHeight")
+
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    # As long as a hand holds the button: the server has time to answer to the leaving of the field.
+    page.wait_for_timeout(120)
+    page.mouse.up()
+
+    expect(page.get_by_text("PDF generado: 20260031 - Interiorismos García.pdf")).to_be_visible()
+    assert _stored(data_dir).status is JobStatus.PDF_GENERATED
+
+
+def test_a_double_click_on_generate_does_not_generate_the_page_drawn_again(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, ADR-0021: with an earlier notice over the button, the page left behind is drawn again with another one of
+    the same height, so the button comes under the pointer; the second click must not generate the contract."""
+    url = start_app(_job_ready_to_generate()) + "/encargo/20260031"
+    first, second = new_page(), new_page()
+    for page in (first, second):
+        page.goto(url)
+        page.wait_for_load_state("networkidle")
+    button = second.get_by_role("button", name="Generar contrato")
+    output_dir.rmdir()
+    button.click()
+    expect(second.get_by_text("no se ha podido guardar el PDF")).to_be_visible()
+    output_dir.mkdir()
+    client = first.get_by_label("Cliente")
+    client.fill("Otro cliente")
+    client.press("Tab")
+    first.wait_for_timeout(600)
+
+    button.scroll_into_view_if_needed()
+    _double_click(second, button)
+
+    expect(second.get_by_text("ha cambiado en otra ventana")).to_be_visible()
+    second.wait_for_timeout(1500)
+    assert _stored(data_dir).status is JobStatus.DRAFT
+    assert list(output_dir.iterdir()) == []
+
+
+def test_a_long_word_in_a_notice_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-22, RNF-9, C-UI-3: the notice of the hours that are missing names the note of the deliverable, which may be
+    a single long word."""
+    note = "M" * 140
+    job = _job_ready_to_generate()
+    catalog = load_configuration(None, SAMPLE_DIR).catalog
+    interior = next(each for each in catalog.deliverable_types if each.short_name == INTERIOR)
+    job.set_deliverable_note(job.add_deliverable(interior), note)
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    page.get_by_role("button", name="Generar contrato").click()
+
+    expect(page.get_by_text("Faltan las horas del entregable")).to_contain_text(note)
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
+def test_the_notice_of_a_contract_that_cannot_be_saved_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page], output_dir: Path
+) -> None:
+    """RF-23, RNF-9, C-UI-3: with the long notice over the button, there is no horizontal scroll at 1366 x 768."""
+    page = new_page()
+    page.goto(start_app(_job_ready_to_generate()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    output_dir.rmdir()
+
+    page.get_by_role("button", name="Generar contrato").click()
+
+    expect(page.get_by_text("no se ha podido guardar el PDF")).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
+def _locked_job_with_long_texts() -> Job:
+    """The longest job, with a client, a project and a note as long as they can get, and its PDF generated."""
+    job = _longest_job()
+    job.set_client_name("Estudio de Arquitectura e Interiorismos García, Martínez y Asociados " * 2)
+    job.set_project_name("Rehabilitación" * 8)
+    job.set_start_date(date(2027, 2, 5))
+    job.set_deliverable_note(job.deliverables[0], "x" * 140)
+    job.mark_pdf_generated(GeneratedPdf(date(2027, 2, 1), "20260031 - García.pdf"))
+    return job
+
+
+def _values_of(page: Page) -> tuple[list[str], list[str | None]]:
+    """What the fields and the checkboxes of the page show."""
+    fields = [field.input_value() for field in page.locator("input:not([type=checkbox])").all()]
+    boxes = [box.get_attribute("aria-checked") for box in page.get_by_role("checkbox").all()]
+    return fields, boxes
+
+
+def _as_stored(data_dir: Path) -> tuple[object, ...]:
+    job = _stored(data_dir)
+    return (
+        job.client_name,
+        job.project_name,
+        job.start_date,
+        [(each.note, [line.hours for line in each.estimate_lines]) for each in job.deliverables],
+        [each.description for each in job.required_documents],
+    )
+
+
+def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-40, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever Tab
+    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways."""
+    page = new_page()
+    page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    expect(page.get_by_text("PDF generado el 01/02/2027.")).to_be_visible()
+    expect(page.get_by_role("button")).to_have_count(0)
+    boxes = page.get_by_role("checkbox")
+    expect(boxes.first).to_be_visible()
+    before, stored = _values_of(page), _as_stored(data_dir)
+
+    for field in page.locator("input:not([type=checkbox])").all():
+        field.click()
+        page.keyboard.type("9")
+        page.keyboard.press("Delete")
+        page.keyboard.press("Backspace")
+    for box in boxes.all():
+        box.scroll_into_view_if_needed()
+        place = box.bounding_box()
+        assert place is not None
+        page.mouse.click(place["x"] + 10, place["y"] + place["height"] / 2)
+    page.locator("body").click(position={"x": 2, "y": 2})
+    for _ in range(len(before[0]) + len(before[1]) + 10):
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.getAttribute('role')") != "checkbox"
+        page.keyboard.press("Space")
+
+    page.wait_for_timeout(600)
+    assert _values_of(page) == before
+    assert _as_stored(data_dir) == stored
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

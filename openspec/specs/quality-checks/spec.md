@@ -121,3 +121,12 @@ La comprobación está en el cierre del test, no en su cuerpo.
 - **GIVEN** una página que registra un error en la consola
 - **WHEN** un test de navegador la visita
 - **THEN** el test falla o termina con error al cerrarse, y dice qué error registró
+
+### Requirement: Solo el módulo del contrato usa las librerías que componen el PDF
+Solo el módulo que convierte los datos del contrato en PDF MUST importar Jinja2 y WeasyPrint
+(ADR-0023). Un test SHALL comprobarlo.
+
+#### Scenario: Import prohibido fuera del módulo del contrato
+- **GIVEN** un módulo de la aplicación, fuera del que compone el PDF, que importa Jinja2 o WeasyPrint
+- **WHEN** se ejecutan los tests
+- **THEN** el test de capas falla y nombra el módulo y el import

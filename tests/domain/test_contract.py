@@ -7,13 +7,15 @@ from decimal import Decimal
 import pytest
 
 from contractmaker.domain.calculation import contract_date
-from contractmaker.domain.catalog import DeliverableType
+from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract import (
     Contract,
     ContractDeliverable,
     ContractNotReadyError,
     ContractObstacle,
     ObstacleReason,
+    QuoteLine,
+    QuoteSummary,
     contract_file_name,
 )
 from contractmaker.domain.contract_number import ContractNumber
@@ -76,11 +78,20 @@ def test_the_contract_has_the_data_of_the_job() -> None:
         contract_date=date(2027, 2, 1),
         valid_until=date(2027, 3, 3),
         start_date=date(2027, 2, 5),
-        total=Decimal("448.18"),
-        deposit=Decimal("224.09"),
-        final_payment=Decimal("224.09"),
-        turnaround_days=5,
-        revision_days=10,
+        quote_summary=QuoteSummary(
+            lines=(
+                QuoteLine("Perspectiva frontal desde la puerta 4K", "", Decimal("159.40")),
+                QuoteLine("Perspectiva baño 4K", "", Decimal("117.60")),
+                QuoteLine("Perspectiva inodoro 4K", "", Decimal("93.40")),
+            ),
+            subtotal=Decimal("370.40"),
+            vat=Decimal("77.78"),
+            total=Decimal("448.18"),
+            deposit=Decimal("224.09"),
+            final_payment=Decimal("224.09"),
+            turnaround_days=5,
+            revision_days=10,
+        ),
         deliverables=tuple(ContractDeliverable(each.description, "") for each in job.deliverables),
         required_documents=(FLOOR_PLAN.description, ELEVATION_PLAN.description),
     )
@@ -152,9 +163,9 @@ def test_the_deposit_and_the_final_payment_are_not_swapped() -> None:
     job = reference_job()
     job.set_hours(job.deliverables[0], "140-100", Decimal("1.01"))
 
-    contract = job.contract(date(2027, 2, 1))
+    quote = job.contract(date(2027, 2, 1)).quote_summary
 
-    assert (contract.total, contract.deposit, contract.final_payment) == (
+    assert (quote.total, quote.deposit, quote.final_payment) == (
         Decimal("448.45"),
         Decimal("224.23"),
         Decimal("224.22"),
@@ -184,3 +195,34 @@ def test_a_cut_does_not_take_the_accent_off_a_decomposed_letter() -> None:
     file_name = contract_file_name(NUMBER, client_name)
 
     assert file_name == "20260031 - a" + "é" * 119 + ".pdf"
+
+
+def test_a_line_of_the_quote_has_the_short_name_and_the_note_of_its_deliverable() -> None:
+    """RF-28: the short name of the type, not its description, and the note apart."""
+    job = reference_job()
+    deliverable_type = DeliverableType(
+        "Perspectiva peatonal interior",
+        "Perspectiva peatonal interior a una resolución de 2160 px de alto",
+        (WORK_ORDERS["140-100"],),
+    )
+    added = job.add_deliverable(deliverable_type)
+    job.set_deliverable_note(added, "Vista de zona de baño")
+    job.set_hours(added, "140-100", Decimal(1))
+
+    *_, last = job.contract(date(2027, 2, 1)).quote_summary.lines
+
+    assert last == QuoteLine("Perspectiva peatonal interior", "Vista de zona de baño", Decimal("22.00"))
+
+
+def test_a_deliverable_of_no_amount_has_its_line() -> None:
+    """RF-28, RF-17: with hours only in a work order at 0,00 €/h, the line is there with 0,00 €."""
+    job = reference_job()
+    free = WorkOrder("140-107", "Sin coste", Decimal("0.00"), 11)
+    added = job.add_deliverable(DeliverableType("Sin coste", "Sin coste.", (free,)))
+    job.set_hours(added, "140-107", Decimal(1))
+
+    quote = job.contract(date(2027, 2, 1)).quote_summary
+
+    assert quote.lines[-1] == QuoteLine("Sin coste", "", Decimal("0.00"))
+    assert len(quote.lines) == 4
+    assert quote.subtotal == sum(line.amount for line in quote.lines)

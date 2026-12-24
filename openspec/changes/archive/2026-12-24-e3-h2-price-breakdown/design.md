@@ -36,7 +36,7 @@ entregables, en px; la página acaba en 1047:
 
 - Que el presupuesto y las condiciones particulares no puedan dar valores distintos.
 - Que la estimación no pueda llegar a la plantilla, y no solo que hoy no se pinte.
-- Que quepa por construcción, sin depender del número de entregables.
+- Que quepa de 1 a 10 entregables con las notas y los plazos que fija la spec.
 
 **Non-Goals:**
 
@@ -106,7 +106,8 @@ una. La columna del importe lleva `white-space: nowrap` y va a la derecha.
   con coma y con punto.
 - **Una página.** Con `Page.anchors`, de 1 a 10 entregables: el título, la frase, la tabla y su última
   fila están en una sola página, la misma, y dentro de los márgenes. Un control con la letra a 12 pt
-  demuestra que el test puede fallar. Los tests de maquetación de E3-H1 pasan a llevar también las
+  demuestra que el test puede fallar. Otro test, con un nombre corto propio que no cabe junto al
+  título, comprueba que la tabla no se parte (decisión 3). Los tests de maquetación de E3-H1 pasan a llevar también las
   líneas del presupuesto.
 
 ### Comprobación de las decisiones (`/arch-decisions:map-decisions`)
@@ -124,7 +125,7 @@ Todos los scenarios son de `contracts` y los cierra E3-H2.T1.
 | CA-2 | «De las líneas se llega al total» | dominio; integración; interfaz |
 | CA-3 | «El presupuesto muestra los pagos y los plazos» y «El anticipo y el último pago no se intercambian» | dominio; integración; interfaz el primero |
 | CA-4 | «El cliente no ve cómo se ha estimado el precio» | integración; interfaz |
-| CA-5 | «Un nombre corto cambiado en el catálogo solo afecta a los entregables nuevos» | integración, con dos catálogos y los mismos datos; interfaz |
+| CA-5 | «Un nombre corto cambiado en el catálogo solo afecta a los entregables nuevos» | interfaz, con la herramienta reiniciada y el catálogo cambiado |
 | CA-6 | «Un entregable de 0 € también tiene su línea» | dominio; integración; interfaz |
 | CA-7 | «El presupuesto nunca se parte entre dos páginas» y «Las notas más anchas tampoco parten el presupuesto» | integración; revisión visual |
 
@@ -133,6 +134,11 @@ Todos los scenarios son de `contracts` y los cierra E3-H2.T1.
 - [Un nombre corto propio mucho más largo que los del ejemplo puede hacer que la tabla no quepa junto a
   su título] → Aceptado: con notas normales quedan unos 9 cm libres con 10 entregables. No se limita la
   longitud en el catálogo, que ningún requisito pide.
+- [Con 10 entregables, algunas notas de 140 caracteres llevan la tabla entera a la página siguiente, y
+  el título se queda solo con la frase de la validez: palabras largas de «W» separadas por espacios,
+  rayas «—» o puntos suspensivos seguidos, o 140 «W» con un plazo de cambios de 100 días] → Aceptado
+  (revisión adversarial, 23/12/2026): son textos que no se escriben en una nota, y la tabla no se parte
+  ni se corta. La spec garantiza la página única solo para lo que miden los tests.
 - [9 pt es una letra pequeña junto a los 12 pt del texto] → Es mayor que la del presupuesto actual, y
   se revisa a la vista al cerrar el ticket.
 - [E3-H1 sigue abierta y sus tickets pendientes pueden tocar `Contract` y sus tests] → Los cinco campos

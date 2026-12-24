@@ -25,7 +25,9 @@ class DeliverableList(ui.column):
     added at the end. The click on "Quitar" may arrive before the leaving of the note that was being written in another
     row, which would be lost with its field.
 
-    States (in the state catalog): "sin entregables", "con entregables".
+    Those of a locked job only show their data: the note is read only and there is no "Quitar" (RF-40).
+
+    States (in the state catalog): "sin entregables", "con entregables", "solo lectura".
     """
 
     def __init__(self, job: Job, saver: JobSaver, categories: tuple[Category, ...]) -> None:
@@ -33,6 +35,7 @@ class DeliverableList(ui.column):
         self._job = job
         self._saver = saver
         self._categories = categories
+        self._read_only = job.is_locked
         # Two deliverables with the same data are different keys: they are compared by identity.
         self._row_of: dict[Deliverable, ui.column] = {}
         self._estimate_of: dict[Deliverable, DeliverableEstimate] = {}
@@ -44,9 +47,10 @@ class DeliverableList(ui.column):
 
     def add(self, deliverable_type: DeliverableType) -> None:
         """Add a deliverable of that type to the job and save it. If it cannot be saved, it is shown all the same."""
-        self._job.add_deliverable(deliverable_type)
-        self._update_rows()
-        self._saver.save()
+        with self._saver.unless_locked():
+            self._job.add_deliverable(deliverable_type)
+            self._update_rows()
+            self._saver.save()
 
     def _ask_to_remove(self, deliverable: Deliverable) -> Coroutine[None, None, None] | None:
         """What the button does. One without hours goes at once: the removal is not left for later. One with hours asks
@@ -69,11 +73,13 @@ class DeliverableList(ui.column):
 
     def _remove(self, deliverable: Deliverable) -> None:
         """Remove that deliverable from the job and save it. If it cannot be saved, it is not shown all the same."""
-        # Already removed in another tab, it is saved all the same: if that tab could not, this one has to say so too.
-        with suppress(UnknownDeliverableError):
-            self._job.remove_deliverable(deliverable)
-        self._update_rows()
-        self._saver.save()
+        with self._saver.unless_locked():
+            # Already removed in another tab, it is saved all the same: if that tab could not, this one has to say so
+            # too.
+            with suppress(UnknownDeliverableError):
+                self._job.remove_deliverable(deliverable)
+            self._update_rows()
+            self._saver.save()
 
     def _set_note(self, deliverable: Deliverable, note: str) -> None:
         try:
@@ -109,11 +115,13 @@ class DeliverableList(ui.column):
                     self._saver,
                     change=lambda note: self._set_note(deliverable, note),
                     current=lambda: deliverable.note,
+                    read_only=self._read_only,
                     # The browser does not let more be written or pasted.
                 ).classes("w-128").props(f"maxlength={NOTE_MAX_LENGTH}")
-                ui.button("Quitar").props("flat").on(
-                    "click", lambda: self._ask_to_remove(deliverable), js_handler=NOT_THE_SECOND_CLICK
-                )
+                if not self._read_only:
+                    ui.button("Quitar").props("flat").on(
+                        "click", lambda: self._ask_to_remove(deliverable), js_handler=NOT_THE_SECOND_CLICK
+                    )
             self._estimate_of[deliverable] = DeliverableEstimate(
                 self._job, deliverable, self._saver, self._categories, on_job_changed=self._update_rows
             )

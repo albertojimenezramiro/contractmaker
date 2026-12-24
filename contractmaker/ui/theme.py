@@ -29,6 +29,12 @@ STICKY_HEADER_CSS = f"""
 LINK_CSS = ".nicegui-link { color: var(--q-primary); }"
 
 
+# A checkbox of a job that cannot be changed: Quasar has no read only state for it, and the disabled one lowers its
+# contrast (docs/interfaz.md, §5). The pointer does not reach it; its "tabindex" keeps the keyboard out.
+READ_ONLY_CLASS = "read-only"
+READ_ONLY_CSS = f".{READ_ONLY_CLASS} {{ pointer-events: none; }}"
+
+
 def apply_theme() -> None:
     """Set the semantic colors and the default look of fields, buttons and tables, for the whole application."""
     app.colors(
@@ -45,3 +51,4 @@ def apply_theme() -> None:
     ui.table.default_props(TABLE_PROPS)
     ui.add_css(STICKY_HEADER_CSS, shared=True)
     ui.add_css(LINK_CSS, shared=True)
+    ui.add_css(READ_ONLY_CSS, shared=True)

@@ -7,8 +7,9 @@ from functools import partial
 
 from nicegui import ui
 
-from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.calculation import InvalidQuantityError, work_order_amount
 from contractmaker.domain.catalog import Category, WorkOrder
+from contractmaker.domain.contract import ContractObstacle, ObstacleReason
 from contractmaker.domain.formats import InvalidHoursError, format_hours, format_rate, parse_hours
 from contractmaker.domain.job import (
     Deliverable,
@@ -18,8 +19,9 @@ from contractmaker.domain.job import (
     UnknownDeliverableError,
     UnknownWorkOrderError,
 )
-from contractmaker.ui.base import AMOUNT_CLASSES, NOT_THE_SECOND_CLICK, Amount, EmptyState, HoursField
+from contractmaker.ui.base import AMOUNT_CLASSES, KEEP_THE_FOCUS, NOT_THE_SECOND_CLICK, Amount, EmptyState, HoursField
 from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.page_fields import Correction
 
 NO_WORK_ORDERS = "Este entregable no tiene órdenes de trabajo."
 HOURS_TOO_BIG = "Esas horas son demasiadas: su importe no se puede calcular. Escribe menos."
@@ -29,9 +31,14 @@ NUMERIC_COLUMNS = COLUMNS[2:]
 # text. The rows are not boxes of their own (they have no layout), so that their cells are in the columns of the grid.
 _GRID = "w-full grid grid-cols-[max-content_minmax(0,1fr)_max-content_max-content_max-content_max-content] gap-x-4 gap-y-1 items-baseline"
 _ROW_IN_THE_GRID = "contents"
-# Pressing "Quitar" does not take the focus from the field being written. Its error, shown on leaving it, would move the
-# rows below before the button is released: the click would be lost, and a second one would remove the row above.
-_KEEP_THE_FOCUS = "(e) => e.preventDefault()"
+
+
+def deliverable_name(job: Job, deliverable: Deliverable) -> str:
+    """What tells a deliverable apart in a notice: its place in the list, its short name and its note, if it has one.
+    One removed in another tab, which a page left behind still shows, has no place."""
+    place = f" {job.deliverables.index(deliverable) + 1}," if deliverable in job.deliverables else ""
+    name = f"entregable{place} «{deliverable.short_name}»"
+    return f"{name} («{deliverable.note}»)" if deliverable.note else name
 
 
 class EstimateLineRow(ui.element):
@@ -42,11 +49,13 @@ class EstimateLineRow(ui.element):
     `change_hours` takes the hours to the job and gives back the line with them, or None if the work order, or its
     deliverable, is no longer in the job. It raises InvalidQuantityError if the amount cannot be calculated. `on_left_unchanged` is called when the
     field is left with the hours it had, to show those the job has now. `on_remove` is what "Quitar" does: at once,
-    without asking (RF-42).
+    without asking (RF-42). `correction` tells what to correct while its hours are not valid.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows old hours never undoes a change made in another one (ADR-0016). Leaving it tries again a save
     that failed (RNF-7).
+
+    A read only row has its hours in a field that cannot be written in, and no "Quitar" (RF-40).
 
     Its states are those of the rows of DeliverableEstimate.
     """
@@ -58,6 +67,9 @@ class EstimateLineRow(ui.element):
         change_hours: Callable[[Decimal], EstimateLine | None],
         on_left_unchanged: Callable[[], None],
         on_remove: Callable[[], None],
+        correction: Callable[[], Correction],
+        *,
+        read_only: bool = False,
     ) -> None:
         super().__init__()
         self._work_order = line.work_order
@@ -72,13 +84,24 @@ class EstimateLineRow(ui.element):
             ui.label(line.work_order.code)
             ui.label(line.work_order.description)
             # No hours is an empty field, like any empty datum (docs/interfaz.md, §5).
-            self._hours = HoursField(on_commit=self._leave)
+            self._hours = HoursField(on_commit=self._leave, read_only=read_only)
             self._hours.text = self._known
+            if not read_only:
+                saver.fields.add(
+                    self._hours,
+                    lambda: self._hours.text != self._known,
+                    self._leave,
+                    lambda: correction() if self._needs_correction else None,
+                )
             ui.label(format_rate(line.work_order.rate)).classes(AMOUNT_CLASSES)
             self._amount = Amount(line.amount())
-            button = ui.button("Quitar").props("flat")
-            button.on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
-            button.on("mousedown", js_handler=_KEEP_THE_FOCUS)
+            if read_only:
+                # The cell of the column of "Quitar" has to be there.
+                ui.element()
+            else:
+                button = ui.button("Quitar").props("flat")
+                button.on("click", lambda: on_remove(), js_handler=NOT_THE_SECOND_CLICK)
+                button.on("mousedown", js_handler=KEEP_THE_FOCUS)
 
     def bring_up_to_date(self, line: EstimateLine) -> None:
         """Show the hours and the amount of that line, which another tab may have changed, unless the field has been
@@ -106,17 +129,31 @@ class EstimateLineRow(ui.element):
             # Too many to take, but written.
             return True
 
-    def _leave(self) -> None:
+    @property
+    def _needs_correction(self) -> bool:
+        """Whether the hours written cannot be taken. The text tells it, not only the error shown, which goes as soon as
+        the text changes. The error still tells what the text alone does not: that the totals of the job cannot be
+        calculated with them."""
+        if self._hours.has_error:
+            return True
         try:
-            self._take(self._hours.text)
-        except InvalidHoursError as error:
-            self._hours.show_error(str(error))
-            self._saver.retry()
-        except InvalidQuantityError:
-            # What gets here is only too big: the text has already the form of hours, without sign, and not too many
-            # decimals.
-            self._hours.show_error(HOURS_TOO_BIG)
-            self._saver.retry()
+            work_order_amount(parse_hours(self._hours.text), self._work_order.rate)
+        except InvalidHoursError, InvalidQuantityError:
+            return True
+        return False
+
+    def _leave(self) -> None:
+        with self._saver.unless_locked():
+            try:
+                self._take(self._hours.text)
+            except InvalidHoursError as error:
+                self._hours.show_error(str(error))
+                self._saver.retry()
+            except InvalidQuantityError:
+                # What gets here is only too big: the text has already the form of hours, without sign, and not too
+                # many decimals.
+                self._hours.show_error(HOURS_TOO_BIG)
+                self._saver.retry()
 
     def _take(self, text: str) -> None:
         """Take the hours written to the job and save it, if they are not those the field had. Raises InvalidHoursError
@@ -220,7 +257,9 @@ class DeliverableEstimate(ui.element):
     `on_job_changed` is called when other deliverables may have to be shown again: when a work order is added, which
     may move it in all of them (RF-41), and when another tab has removed this one.
 
-    States (in the state catalog): "con horas", "sin horas", "sin órdenes".
+    That of a locked job only shows its work orders: its rows are read only and it has no picker (RF-40).
+
+    States (in the state catalog): "con horas", "sin horas", "sin órdenes", "solo lectura".
     """
 
     def __init__(
@@ -237,6 +276,7 @@ class DeliverableEstimate(ui.element):
         self._deliverable = deliverable
         self._saver = saver
         self._on_job_changed = on_job_changed
+        self._read_only = job.is_locked
         # By the code of their work order.
         self._rows: dict[str, EstimateLineRow] = {}
         with self:
@@ -250,8 +290,10 @@ class DeliverableEstimate(ui.element):
             self._empty = EmptyState(NO_WORK_ORDERS).classes("col-span-6")
             ui.label("Importe del entregable").classes("col-span-4 text-right")
             self._amount = Amount(deliverable.amount(), bold=True)
-            self._picker = WorkOrderPicker(categories, on_add=self._add_work_order)
-            self._picker.classes("col-span-6")
+            self._picker: WorkOrderPicker | None = None
+            if not self._read_only:
+                self._picker = WorkOrderPicker(categories, on_add=self._add_work_order)
+                self._picker.classes("col-span-6")
         self.refresh()
 
     @property
@@ -277,6 +319,8 @@ class DeliverableEstimate(ui.element):
                         change_hours=partial(self._change_hours, code),
                         on_left_unchanged=self.refresh,
                         on_remove=partial(self._remove_work_order, code),
+                        correction=partial(self._hours_correction, code),
+                        read_only=self._read_only,
                     )
             else:
                 self._rows[code].bring_up_to_date(line)
@@ -286,38 +330,55 @@ class DeliverableEstimate(ui.element):
             label.set_visibility(bool(lines))
         self._empty.set_visibility(not lines)
         self._amount.set_value(self._deliverable.amount())
-        self._picker.set_taken(lines)
+        if self._picker is not None:
+            self._picker.set_taken(lines)
+
+    def _hours_correction(self, code: str) -> Correction:
+        """What the notice says of the hours of that work order while they are not valid."""
+        deliverables = self._job.deliverables
+        # Removed in another tab, the deliverable or the work order goes last.
+        deliverable_place = (
+            deliverables.index(self._deliverable) if self._deliverable in deliverables else len(deliverables)
+        )
+        codes = [line.work_order.code for line in self._deliverable.estimate_lines]
+        return Correction(
+            f"las horas de la orden {code} del {deliverable_name(self._job, self._deliverable)}",
+            (ContractObstacle(ObstacleReason.MISSING_HOURS, self._deliverable),),
+            (1, deliverable_place, codes.index(code) if code in codes else len(codes)),
+        )
 
     def _add_work_order(self, work_order: WorkOrder) -> None:
         """Add that work order to the deliverable and save it. If it cannot be saved, it is shown all the same."""
-        try:
-            self._job.add_work_order(self._deliverable, work_order)
-        except UnknownDeliverableError:
-            # Removed in another tab: saved all the same, in case that tab could not.
+        with self._saver.unless_locked():
+            try:
+                self._job.add_work_order(self._deliverable, work_order)
+            except UnknownDeliverableError:
+                # Removed in another tab: saved all the same, in case that tab could not.
+                self._on_job_changed()
+                self._saver.save()
+                return
+            except DuplicateWorkOrderError:
+                # Added in another tab: the page is brought up to date, and saved all the same, in case that tab could not.
+                pass
+            # It refreshes this grid and those of the other deliverables, where the work order may have moved.
             self._on_job_changed()
             self._saver.save()
-            return
-        except DuplicateWorkOrderError:
-            # Added in another tab: the page is brought up to date, and saved all the same, in case that tab could not.
-            pass
-        # It refreshes this grid and those of the other deliverables, where the work order may have moved.
-        self._on_job_changed()
-        self._saver.save()
 
     def _remove_work_order(self, code: str) -> None:
         """Remove that work order from the deliverable and save it. If it cannot be saved, it is not shown all the same."""
-        try:
-            self._job.remove_work_order(self._deliverable, code)
-        except UnknownDeliverableError:
-            # Removed in another tab: saved all the same, in case that tab could not.
-            self._on_job_changed()
+        with self._saver.unless_locked():
+            try:
+                self._job.remove_work_order(self._deliverable, code)
+            except UnknownDeliverableError:
+                # Removed in another tab: saved all the same, in case that tab could not.
+                self._on_job_changed()
+                self._saver.save()
+                return
+            except UnknownWorkOrderError:
+                # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
+                pass
+            self.refresh()
             self._saver.save()
-            return
-        except UnknownWorkOrderError:
-            # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
-            pass
-        self.refresh()
-        self._saver.save()
 
     def _change_hours(self, code: str, hours: Decimal) -> EstimateLine | None:
         try:

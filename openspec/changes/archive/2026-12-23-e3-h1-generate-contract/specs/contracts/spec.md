@@ -236,3 +236,21 @@ como dato que falta (RF-22, RNF-7).
 - **GIVEN** el encargo de referencia, con 8 horas en una orden de 7,00 €/h
 - **WHEN** el diseñador escribe 9 en esas horas y, sin salir del campo, pulsa «Generar contrato»
 - **THEN** el contrato sale con el importe de las 9 horas, y el encargo guardado tiene 9 horas
+
+### Requirement: Una página atrasada no genera el contrato
+Si otra ventana ha cambiado el encargo desde que se pintó la página, el contrato MUST NOT
+generarse: la página SHALL volver a pintarse con los datos del encargo y un aviso SHALL
+decirlo. Lo escrito en esta página y aún sin tomar SHALL tomarse antes (RF-22). Si algo de
+lo escrito no vale, la página SHALL quedarse como está, para corregirlo, y avisar de que no
+se puede generar.
+
+#### Scenario: Con el encargo cambiado en otra ventana no se genera
+- **GIVEN** el encargo de referencia abierto en dos ventanas, y que en la primera se ha cambiado el cliente a «Otro cliente»
+- **WHEN** el diseñador pulsa «Generar contrato» en la segunda, que aún muestra «Interiorismos García»
+- **THEN** no se genera, la página pasa a mostrar «Otro cliente» y ve «El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato.»
+- **AND** al volver a pulsar, el contrato sale con «Otro cliente»
+
+#### Scenario: Con un dato no válido, la página atrasada no se repinta
+- **GIVEN** el encargo de referencia abierto en dos ventanas, y que en la primera se ha cambiado el cliente
+- **WHEN** el diseñador escribe 31/02/2027 como fecha de comienzo en la segunda y pulsa «Generar contrato»
+- **THEN** no se genera, ve «No se puede generar el contrato.» y el campo conserva lo escrito
