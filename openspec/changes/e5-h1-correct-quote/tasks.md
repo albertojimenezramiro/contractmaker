@@ -95,8 +95,28 @@ final de cada grupo no producen commit salvo que cambien ficheros.
   encargo completo se genera y queda bloqueado; se abre desde la lista, se pone en preparación, se cambian unas
   horas y se genera de nuevo, el PDF se sustituye, y con la tarifa cambiada en el catálogo el encargo no varía;
   termina comparando con lo leído con un repositorio nuevo. Se verifica con `./tests.sh` en verde.
-- [ ] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3, C-APP-1, C-APP-2. A mano, con `./start.sh`,
+- [x] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3, C-APP-1, C-APP-2. A mano, con `./start.sh`,
   CA-6 a CA-13, abriendo los PDF.
+  - Comprobado el 24/12/2026, con `main` y E3-H3 traídas a la rama (`13fb61d`), 1321 tests en `./tests.sh`,
+    25 en `./tests-browser.sh` y todos los commits del ticket con el ámbito `E5-H1.T3`:
+    - P-1: en verde en local; la integración continua se mira tras el push.
+    - P-2: `tests/domain/test_test_citations.py` pasa.
+    - P-3: pendiente de la revisión adversarial del ticket.
+    - P-4: cada tarea tiene su commit (3.1 `be32173`, 3.2 `bf26314`, 3.3 `46481df` y la 3.4 el de esta
+      nota).
+    - P-5: en el diff, solo emails e IBAN de ejemplo, y la firma de los tests es una imagen generada.
+      P-6: sin términos nuevos del dominio.
+    - N-FUN-1: CA-11 a CA-13 tienen scenario y test.
+    - N-FUN-2: CA-6 a CA-13 recorridos contra la herramienta arrancada con `./start.sh`, con datos
+      temporales y sin errores en la consola. El agente la manejó con un script de Playwright y su
+      Chromium a 1366 × 768, y leyó los PDF con `pdftotext`. Los encargos de referencia se sembraron con
+      los tipos del catálogo de ejemplo; las fechas fueron las del día (24/12/2026) y no las de los
+      criterios, así que para CA-10 el comienzo se puso en el 01/12/2026. Para CA-11 a CA-13 se reinició
+      una vez con la tarifa, las bajas del catálogo y el IBAN cambiados a la vez, sobre un mismo encargo.
+    - N-FUN-3: `tests/ui/test_e5_journey.py`, visto fallar con un cambio temporal que daba al encargo las
+      tarifas actuales del catálogo. Arranca la herramienta dos veces, porque el catálogo solo se lee al
+      arrancar.
+    - C-APP-1: `tests/domain/test_layers.py` pasa. C-APP-2: el ticket no añade operaciones a `OpenJobs`.
 
 ## Workflow follow-up
 
