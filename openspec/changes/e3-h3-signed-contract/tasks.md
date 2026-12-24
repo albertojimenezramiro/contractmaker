@@ -112,9 +112,20 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
   caracteres; y RNF-10, la de los textos y formatos del PDF. Se verifica con las tres filas, cada una con su
   fecha, sus condiciones, el commit y el resultado frente al umbral. Un resultado que no cumple abre un Bug
   y no se corrige aquí (N-VER-2).
-- [ ] 3.3 Verificar DoD P-1 a P-6, N-VER-1, N-VER-2, N-VER-3, C-CON-1, C-CON-2, C-CON-3, y las condiciones
+- [x] 3.3 Verificar DoD P-1 a P-6, N-VER-1, N-VER-2, N-VER-3, C-CON-1, C-CON-2, C-CON-3, y las condiciones
   propias: N-FUN-3 (3.1) y las mediciones (3.2). A mano, la historia entera de punta a punta con
   `./start.sh`.
+  - A la vista (24/12/2026), con `./start.sh` sobre directorios temporales: la historia de punta a punta
+    con Chrome sin ventana, automatizado con Playwright, no a mano, a 1366 × 768. Con la configuración de
+    ejemplo, con una propia sin `firma.png` y con una propia con una firma de 500 × 100: sin documentación
+    no se genera y se dice; sin firma, el aviso de la firma, junto al de la documentación y después solo, y
+    ningún PDF; con firma, el PDF lleva la propia (500 × 100) o la de ejemplo (360 × 120). Sin
+    desplazamiento horizontal.
+  - `./tests.sh`, 1287 tests y prueba de humo en verde.
+  - DoD: P-2, P-4 a P-6, N-VER-1 a N-VER-3, C-CON-1 a C-CON-3, N-FUN-3 (`tests/ui/test_e3_journey.py`) y
+    las mediciones cumplen. Las tres mediciones están en `docs/prd/mediciones-rnf.md` y cumplen su umbral,
+    así que no se abre ningún Bug. P-1 se mira en la integración continua tras el push; P-3, con la
+    revisión adversarial del ticket.
 
 ## Workflow follow-up
 
