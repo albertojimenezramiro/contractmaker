@@ -12,7 +12,7 @@ E3-H2.T1, antes de la tarea 2.3; las dos historias terminadas, antes del grupo 3
 
 ## 1. E3-H3.T1 · No generar el contrato sin una firma válida
 
-- [ ] 1.1 Añadir `is_complete_png` e `is_16_bit_grayscale` en `configuration/png.py` (design, decisión 1).
+- [x] 1.1 Añadir `is_complete_png` e `is_16_bit_grayscale` en `configuration/png.py` (design, decisión 1).
   Tests en `tests/integration/test_png.py` (RF-30), con WeasyPrint importado: acepta la firma de ejemplo, los
   tres tamaños de CA-6 y un PNG con paleta, en grises y sin transparencia; rechaza uno vacío, un texto, un
   JPG, uno cortado a la mitad, sin su último bloque y sin su último byte, uno con un byte de la imagen
