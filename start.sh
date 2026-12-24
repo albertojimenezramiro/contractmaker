@@ -43,7 +43,7 @@ fi
 
 . "$script_dir/docker-build.sh"
 image=$(worktree_image "$script_dir" contractmaker)
-build_image "$image" "$script_dir"
+build_image "$script_dir" "$image"
 
 tty_flags=""
 if [ -t 0 ] && [ -t 1 ]; then

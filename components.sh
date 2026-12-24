@@ -7,7 +7,7 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 
 . "$script_dir/docker-build.sh"
 image=$(worktree_image "$script_dir" contractmaker:test)
-build_image "$image" --target test "$script_dir"
+build_image "$script_dir" "$image" --target test
 
 tty_flags=""
 if [ -t 0 ] && [ -t 1 ]; then

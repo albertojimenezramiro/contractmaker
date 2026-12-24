@@ -30,34 +30,38 @@ worktree_image_suffix() {
     printf '%s-%s\n' "$worktree_name" "$worktree_checksum"
 }
 
-# remove_worktree_images <directory>
+# build_image <directory> <image> <docker build arguments...>
 #
-# Removes the images of a linked worktree, to call before removing the worktree. In the main clone it does nothing.
-remove_worktree_images() {
-    worktree_suffix=$(worktree_image_suffix "$1")
-    if [ -z "$worktree_suffix" ]; then
-        return
-    fi
-    for worktree_tag in $(docker image ls --format '{{.Repository}}:{{.Tag}}' --filter "reference=contractmaker:*-$worktree_suffix"); do
-        docker rmi "$worktree_tag"
-    done
+# Builds the image from the worktree in that directory, labelled with its path, and then removes the images that nobody
+# needs any more. Without it, every rebuild with changed code moves the tag to the new image and leaves the old one as an
+# untagged image, and they pile up until the disk is full.
+build_image() {
+    image_worktree=$(cd "$1" && pwd -P)
+    image_tag=$2
+    shift 2
+    docker build --tag "$image_tag" --label "contractmaker.worktree=$image_worktree" "$@" "$image_worktree"
+    remove_stale_images "$image_worktree"
 }
 
-# build_image <tag> <docker build arguments...>
+# remove_stale_images <directory>
 #
-# Builds the image and then removes the one that had the tag before. Without it, every rebuild with changed code moves
-# the tag to the new image and leaves the old one as an untagged image, and they pile up until the disk is full.
-#
-# The old image is removed without --force: if a container uses it (the tool started with start.sh while the tests run),
-# docker refuses and the image stays. The build cache is not touched: it belongs to every project of the computer, and
+# Removes the untagged images of the worktree in that directory, and every image of the worktrees that no longer exist.
+# It looks for them by their label, so what could not be removed once (docker keeps an image that a container uses) goes
+# the next time. It never removes an image in use, nor the images of another worktree that exists, which can be at work,
+# nor those of other projects. The build cache is not touched: it belongs to every project of the computer, and
 # `docker builder prune` clears it by hand.
-build_image() {
-    image_tag=$1
-    shift
-    previous_id=$(docker image inspect --format '{{.Id}}' "$image_tag" 2>/dev/null || true)
-    docker build --tag "$image_tag" "$@"
-    current_id=$(docker image inspect --format '{{.Id}}' "$image_tag" 2>/dev/null || true)
-    if [ -n "$previous_id" ] && [ "$previous_id" != "$current_id" ]; then
-        docker rmi "$previous_id" >/dev/null 2>&1 || true
-    fi
+remove_stale_images() {
+    stale_worktree=$(cd "$1" && pwd -P)
+    docker image prune --force --filter "label=contractmaker.worktree=$stale_worktree" >/dev/null 2>&1 || true
+    docker image ls --quiet --no-trunc --filter label=contractmaker.worktree 2>/dev/null | sort -u |
+        while read -r stale_id; do
+            stale_path=$(docker image inspect --format '{{index .Config.Labels "contractmaker.worktree"}}' "$stale_id" \
+                2>/dev/null || true)
+            if [ -n "$stale_path" ] && [ ! -d "$stale_path" ]; then
+                # By its tags, because docker does not remove by id an image with several; by its id if it has none.
+                stale_tags=$(docker image inspect --format '{{join .RepoTags " "}}' "$stale_id" 2>/dev/null || true)
+                # shellcheck disable=SC2086 # One argument for each tag: a tag has no spaces.
+                docker rmi ${stale_tags:-"$stale_id"} >/dev/null 2>&1 || true
+            fi
+        done
 }

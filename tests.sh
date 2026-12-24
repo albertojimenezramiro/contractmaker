@@ -12,13 +12,17 @@ cd "$(dirname "$0")"
 test_image=$(worktree_image . contractmaker:test)
 production_image=$(worktree_image . contractmaker)
 
-build_image "$test_image" --quiet --target test . >/dev/null
-docker run --rm "$test_image" sh -c 'ruff check . && ruff format --check . && pytest "$@"' pytest "$@"
+build_image . "$test_image" --quiet --target test >/dev/null
+# --init: without it, the tests go on in the container when the script is interrupted, for example by a time limit.
+docker run --rm --init "$test_image" sh -c 'ruff check . && ruff format --check . && pytest "$@"' pytest "$@"
 
 echo "Smoke test of the production image..."
-build_image "$production_image" --quiet . >/dev/null
+build_image . "$production_image" --quiet >/dev/null
+# Removed however the script ends. sh does not run the EXIT trap when a signal ends it, so the signals call exit.
+container=""
+trap 'if [ -n "$container" ]; then docker rm --force "$container" >/dev/null; fi' EXIT
+trap 'exit 1' HUP INT TERM
 container=$(docker run --detach --user 54321:54321 --publish 127.0.0.1::8080 "$production_image")
-trap 'docker rm --force "$container" >/dev/null' EXIT
 port=$(docker port "$container" 8080/tcp | head -n 1 | cut -d: -f2)
 
 status_for_host() {
