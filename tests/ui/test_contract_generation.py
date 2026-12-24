@@ -6,7 +6,6 @@ composes the PDF and, with it, the text of the HTML.
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from html import unescape
@@ -17,12 +16,9 @@ from nicegui import ui
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
-from contractmaker import open_jobs
 from contractmaker.configuration.loader import load_configuration
-from contractmaker.contract_pdf import ContractPdfRenderer
-from contractmaker.domain import calculation
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
-from contractmaker.domain.contract import Contract, ContractDeliverable
+from contractmaker.domain.contract import ContractDeliverable
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
@@ -31,10 +27,11 @@ from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
 from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
+from tests.ui.conftest import Composed, set_clock
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
-GENERATED_ON = "PDF generado el 01/02/2027."
+GENERATED_ON = "PDF generado el 01/02/2027. Para cambiar algo, vuelve a ponerlo en preparación."
 GENERATED = f"PDF generado: {FILE_NAME}"
 NOT_READY = "No se puede generar el contrato."
 PDF_NOT_SAVED = (
@@ -68,48 +65,9 @@ FIX_DATE = f"{NOT_READY} Corrige la fecha de comienzo."
 FIX_HOURS = f"{NOT_READY} Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}»."
 
 
-@dataclass
-class _Composed:
-    """What has reached the composer of the PDF, and what it has made of it."""
-
-    contracts: list[Contract] = field(default_factory=list)
-    htmls: list[str] = field(default_factory=list)
-
-    @property
-    def contract(self) -> Contract:
-        [contract] = self.contracts
-        return contract
-
-    @property
-    def text(self) -> str:
-        """The text of the composed contract, without its tags."""
-        [html] = self.htmls
-        return " ".join(unescape(re.sub(r"<[^>]*>", " ", html)).split())
-
-
-@pytest.fixture
-def composed(monkeypatch: pytest.MonkeyPatch) -> _Composed:
-    seen = _Composed()
-    compose = ContractPdfRenderer.compose
-
-    def spy(renderer: ContractPdfRenderer, contract: Contract) -> str:
-        seen.contracts.append(contract)
-        seen.htmls.append(compose(renderer, contract))
-        return seen.htmls[-1]
-
-    monkeypatch.setattr(ContractPdfRenderer, "compose", spy)
-    return seen
-
-
-def _set_clock(monkeypatch: pytest.MonkeyPatch, instant: datetime) -> None:
-    """Make the tool take that instant for now when it dates a contract."""
-    contract_date = calculation.contract_date
-    monkeypatch.setattr(open_jobs, "contract_date", lambda _: contract_date(instant))
-
-
 @pytest.fixture(autouse=True)
 def clock(monkeypatch: pytest.MonkeyPatch) -> None:
-    _set_clock(monkeypatch, TODAY)
+    set_clock(monkeypatch, TODAY)
 
 
 def _store(data_dir: Path, job: Job) -> None:
@@ -148,6 +106,12 @@ def _notices(user: User) -> list[str]:
     return [each.text for notice in notices for each in notice.descendants() if isinstance(each, ui.label)]
 
 
+def _status(user: User) -> str:
+    """The status the page shows. Not looked for as a text: the notice of a job with a PDF says "en preparación" too."""
+    [badge] = user.find(ui.badge).elements
+    return badge.text
+
+
 def _button_texts(user: User) -> set[str]:
     """The texts of the buttons in sight: once the contract is generated there is none."""
     try:
@@ -182,7 +146,7 @@ def _one_deliverable(hours: str = "8") -> Callable[[Job], None]:
 
 
 async def test_the_contract_has_the_data_of_the_job(
-    user: User, data_dir: Path, output_dir: Path, composed: _Composed
+    user: User, data_dir: Path, output_dir: Path, composed: Composed
 ) -> None:
     """RF-23, RF-24, RNF-10: CA-1 and CA-10, the PDF is left in the output directory with the number and the client, the
     designer is told, and it has the data of the reference job."""
@@ -233,7 +197,7 @@ async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
         assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
         buttons = _button_texts(user)
-        assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato"}
+        assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
         if "Generar contrato" in buttons:
             _press_generate(user)
@@ -280,7 +244,7 @@ async def test_with_own_data_the_contract_is_signed_with_the_own_signature(
 
 
 async def test_the_designer_data_come_from_their_file(
-    other_designer: None, user: User, data_dir: Path, composed: _Composed
+    other_designer: None, user: User, data_dir: Path, composed: Composed
 ) -> None:
     """RF-24, RF-33: CA-2, the name, the email and the IBAN are those of the file, and none of the example ones."""
     await _generate(user, data_dir, reference_job())
@@ -292,7 +256,7 @@ async def test_the_designer_data_come_from_their_file(
 
 
 async def test_the_deliverables_come_with_their_description_and_note_in_their_order(
-    user: User, data_dir: Path, composed: _Composed
+    user: User, data_dir: Path, composed: Composed
 ) -> None:
     """RF-25, RF-9: CA-3."""
     interior = _types()[INTERIOR]
@@ -313,7 +277,7 @@ async def test_the_deliverables_come_with_their_description_and_note_in_their_or
 
 
 async def test_only_the_chosen_documentation_comes_in_the_order_of_the_catalog(
-    user: User, data_dir: Path, composed: _Composed
+    user: User, data_dir: Path, composed: Composed
 ) -> None:
     """RF-26, RF-12: CA-4, two documents added in the opposite order to that of the catalog."""
     job = _job_with(_one_deliverable())
@@ -338,14 +302,14 @@ async def test_only_the_chosen_documentation_comes_in_the_order_of_the_catalog(
 async def test_the_contract_has_the_date_of_spain_and_is_valid_for_30_days(
     user: User,
     data_dir: Path,
-    composed: _Composed,
+    composed: Composed,
     monkeypatch: pytest.MonkeyPatch,
     instant: datetime,
     day: str,
     valid_until: str,
 ) -> None:
     """RF-29: CA-5 and CA-6."""
-    _set_clock(monkeypatch, instant)
+    set_clock(monkeypatch, instant)
 
     await _generate(user, data_dir, reference_job())
 
@@ -353,7 +317,7 @@ async def test_the_contract_has_the_date_of_spain_and_is_valid_for_30_days(
     assert f"validez hasta la fecha {valid_until}" in composed.text
 
 
-async def test_a_term_of_one_day_is_written_in_the_singular(user: User, data_dir: Path, composed: _Composed) -> None:
+async def test_a_term_of_one_day_is_written_in_the_singular(user: User, data_dir: Path, composed: Composed) -> None:
     """RF-24: CA-8, 8 hours in total."""
     await _generate(user, data_dir, _job_with(_one_deliverable("8")))
 
@@ -363,7 +327,7 @@ async def test_a_term_of_one_day_is_written_in_the_singular(user: User, data_dir
 
 @pytest.mark.parametrize("count", [1, 10])
 async def test_a_long_job_is_generated_whole(
-    user: User, data_dir: Path, output_dir: Path, composed: _Composed, count: int
+    user: User, data_dir: Path, output_dir: Path, composed: Composed, count: int
 ) -> None:
     """RNF-4: CA-9, 1 and 10 deliverables with notes of 140 characters and a client of 100 characters. Its layout is
     checked in tests/integration/test_contract_pdf.py."""
@@ -392,7 +356,7 @@ async def test_a_long_job_is_generated_whole(
     ids=["slash", "colon and question mark", "too long"],
 )
 async def test_the_file_name_is_valid_and_the_contract_keeps_the_client_as_written(
-    user: User, data_dir: Path, output_dir: Path, composed: _Composed, client: str, file_name: str
+    user: User, data_dir: Path, output_dir: Path, composed: Composed, client: str, file_name: str
 ) -> None:
     """RF-23: CA-11."""
     await _generate(user, data_dir, _job_with(_one_deliverable(), client=client))
@@ -402,7 +366,7 @@ async def test_the_file_name_is_valid_and_the_contract_keeps_the_client_as_writt
     assert client in composed.text
 
 
-async def test_the_contract_has_the_logo(user: User, data_dir: Path, composed: _Composed) -> None:
+async def test_the_contract_has_the_logo(user: User, data_dir: Path, composed: Composed) -> None:
     """RF-24: CA-19. That it is the logo of the template and how it is placed is checked in
     tests/integration/test_contract_pdf.py."""
     await _generate(user, data_dir, reference_job())
@@ -420,7 +384,7 @@ async def test_a_pdf_that_cannot_be_saved_is_told_and_can_be_tried_again(
     await _generate(user, data_dir, reference_job())
 
     assert _notices(user) == [PDF_NOT_SAVED]
-    await user.should_see("en preparación")
+    assert _status(user) == "en preparación"
     await user.should_not_see(GENERATED)
     stored = _stored(data_dir)
     assert (stored.status, stored.last_pdf) == (JobStatus.DRAFT, None)
@@ -453,7 +417,7 @@ async def test_a_job_that_cannot_be_saved_is_told_and_is_not_locked(
     await _generate(user, data_dir, reference_job())
 
     assert _notices(user) == [JOB_NOT_SAVED]
-    await user.should_see("en preparación")
+    assert _status(user) == "en preparación"
     assert _stored(data_dir).status is JobStatus.DRAFT
 
     writable = True
@@ -581,7 +545,7 @@ async def test_a_notice_of_a_failure_is_not_taken_off_by_leaving_a_field(
     assert _notices(user) == [PDF_NOT_SAVED]
 
 
-async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_dir: Path, composed: _Composed) -> None:
+async def test_hours_written_and_not_left_come_in_the_contract(user: User, data_dir: Path, composed: Composed) -> None:
     """RF-22, RNF-7: the click may arrive before the leaving of the field, and the hours written count all the same."""
     _store(data_dir, _job_with(_one_deliverable("8")))
     await user.open("/encargo/20260031")
@@ -711,7 +675,7 @@ async def test_drawing_again_a_window_left_behind_does_not_leave_the_other_one_b
 
 
 async def test_a_job_generated_in_another_window_is_not_generated_again(
-    user: User, create_user: Callable[[], User], data_dir: Path, composed: _Composed
+    user: User, create_user: Callable[[], User], data_dir: Path, composed: Composed
 ) -> None:
     """RF-40: the window left behind is drawn again, without the button, and no second contract is composed."""
     other = await _open_in_two_windows(user, create_user, data_dir)
@@ -1043,7 +1007,7 @@ async def test_a_value_of_a_deliverable_removed_in_another_window_is_still_told(
 INTERIOR_DAY_AND_NIGHT = "Perspectiva peatonal interior con iluminación diurna y artificial"
 
 
-def _quote_rows(composed: _Composed) -> list[tuple[str, ...]]:
+def _quote_rows(composed: Composed) -> list[tuple[str, ...]]:
     """Every row of the table of the quote of the composed contract, from its header."""
     [html] = composed.htmls
     [table] = re.findall(r"<table[^>]*>(.*?)</table>", html, re.DOTALL)
@@ -1072,7 +1036,7 @@ def _quoted_reference_job() -> Job:
 
 
 async def test_the_quote_of_the_contract_has_the_lines_the_totals_the_payments_and_the_deadlines(
-    user: User, data_dir: Path, composed: _Composed
+    user: User, data_dir: Path, composed: Composed
 ) -> None:
     """RF-28, RF-17: CA-1, CA-2 and CA-3, the whole table, with the same payments and deadlines as the particular
     conditions and no rush surcharge."""
@@ -1102,7 +1066,7 @@ async def test_the_quote_of_the_contract_has_the_lines_the_totals_the_payments_a
 
 
 async def test_the_contract_of_the_page_does_not_show_the_estimate(
-    user: User, data_dir: Path, composed: _Composed
+    user: User, data_dir: Path, composed: Composed
 ) -> None:
     """RF-28: CA-4, hours and a rate that are no other piece of data of the contract."""
     secret = WorkOrder("987-654", "Trabajo reservado", Decimal("23.71"), 99)
@@ -1118,7 +1082,7 @@ async def test_the_contract_of_the_page_does_not_show_the_estimate(
         assert hidden not in html
 
 
-async def test_a_deliverable_of_no_amount_is_quoted_with_zero(user: User, data_dir: Path, composed: _Composed) -> None:
+async def test_a_deliverable_of_no_amount_is_quoted_with_zero(user: User, data_dir: Path, composed: Composed) -> None:
     """RF-28: CA-6, the hours of the second deliverable are only of a work order at 0,00 €/h."""
     free = WorkOrder("140-107", "Sin coste", Decimal("0.00"), 11)
 
@@ -1145,7 +1109,7 @@ def renamed_type(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_a_short_name_changed_in_the_catalog_is_only_that_of_the_new_deliverables(
-    renamed_type: None, user: User, data_dir: Path, composed: _Composed
+    renamed_type: None, user: User, data_dir: Path, composed: Composed
 ) -> None:
     """RF-33, RF-39: CA-5, the job was saved with the old name; the tool starts again with the new one and another
     deliverable of that type is added."""

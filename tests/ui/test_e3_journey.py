@@ -89,7 +89,7 @@ def _assert_no_way_to_write_the_text_nor_to_send(user: User) -> None:
         buttons = {each.text for each in user.find(kind=ui.button).elements}
     except AssertionError:  # None is left in sight.
         buttons = set()
-    assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato"}
+    assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
     assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
 
 

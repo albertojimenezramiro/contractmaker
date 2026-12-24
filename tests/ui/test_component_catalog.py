@@ -116,3 +116,12 @@ async def test_the_changed_elsewhere_state_of_the_contract_generation_shows_its_
 
     await user.should_see("El encargo ha cambiado en otra ventana.")
     await user.should_see(kind=ui.button, content="Generar contrato")
+
+
+async def test_the_not_saved_state_of_the_pdf_generated_notice_shows_its_notice(user: User) -> None:
+    """ADR-0017, C-UI-5: "no se ha podido guardar" shows the notice of a job that could not be put back "en
+    preparación"."""
+    await user.open("/pdfgeneratednotice/no-se-ha-podido-guardar")
+
+    await user.should_see("El encargo no se ha puesto en preparación, porque no se ha podido guardar.")
+    await user.should_see(kind=ui.button, content="Poner en preparación")
