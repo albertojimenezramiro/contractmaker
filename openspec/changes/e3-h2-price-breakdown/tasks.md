@@ -26,9 +26,21 @@ el backlog) se trae con un merge, nunca con un rebase de esta rama una vez subid
 - [x] 1.3 Con E3-H1.T5 traído con un merge, tests en `tests/ui` que generan el contrato desde la página
   (RF-28, RF-33): CA-1 a CA-6, comparando las filas de la tabla del contrato que se ha generado; en
   CA-5, con la herramienta reiniciada sobre los mismos datos. Se verifica con `./tests.sh` en verde.
-- [ ] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3, C-CON-1, C-CON-2,
+- [x] 1.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1, C-DOM-2, C-DOM-3, C-CON-1, C-CON-2,
   C-CON-3. A mano, con `./start.sh` y Chrome: CA-1 a CA-7, abriendo los PDF; en CA-7, con 1, 5 y 10
   entregables, y mirando que la tabla se lee bien a 9 pt.
+  - A la vista (23/12/2026), con `./start.sh` y Chromium automatizado con Playwright, no a mano con
+    Chrome (aceptado por el usuario), a 1366 × 768 y sobre directorios temporales: CA-1 a CA-7
+    recorridos desde la página, sin errores de consola. CA-1 a CA-3, con los importes, pagos y plazos
+    del encargo de referencia; CA-4, sin códigos de orden en el texto de los PDF; CA-5, con el
+    catálogo cambiado; CA-6, con la línea de 0,00 €; CA-7, con 1, 5 y 10 entregables y notas de 140
+    caracteres: la tabla, entera en su página, se lee bien a 9 pt y «Total» sale en negrita.
+  - `./tests.sh`, 1119 tests y prueba de humo en verde (24/12/2026); `./tests-browser.sh`, 22 en verde
+    (23/12/2026).
+  - DoD: P-2 a P-6, N-FUN-1, N-FUN-2, C-DOM-1 a C-DOM-3 y C-CON-1 a C-CON-3 cumplen. P-1 se mira en
+    la integración continua tras el push. La revisión adversarial está en
+    `reports/2026-12-24-adversarial-review-E3-H2.T1.md`.
+  - En la 1.1 los tests se escribieron a la vez que el código, sin verlos fallar antes.
 
 ## Workflow follow-up
 
