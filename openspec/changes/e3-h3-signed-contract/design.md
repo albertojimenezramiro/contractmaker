@@ -57,8 +57,14 @@ ella, en ninguna.
 
 `configuration/png.py`, con `is_complete_png(content: bytes) -> bool`. Recorre el fichero entero: la
 marca inicial; cada bloque, con su longitud y su suma de control (`zlib.crc32`); que el primero sea
-`IHDR`, con ancho y alto mayores que cero; que los datos de `IDAT` se descompriman hasta su final, y que
-haya un `IEND`. Lo que venga detrás de `IEND` no importa.
+`IHDR`, con ancho y alto mayores que cero, una combinación de tipo de color y profundidad que exista y
+compresión, filtro y entrelazado conocidos; que una imagen con paleta traiga su `PLTE`; que los datos de `IDAT`
+se descompriman hasta su final y den, al menos, para todos los píxeles de la cabecera (contando el
+entrelazado), y que haya un `IEND`. Lo que venga detrás de `IEND` no importa, ni los datos que sobren.
+
+Lo de la combinación, la paleta y el número de datos salió de la revisión adversarial de E3-H3.T1
+(24/12/2026): un PNG con los bloques bien cerrados, pero sin filas o con un formato imposible, se aceptaba, y
+el PDF saldría con la firma a medias o sin ella.
 
 En el mismo módulo, `is_16_bit_grayscale(content: bytes) -> bool` dice si un PNG completo tiene en su
 `IHDR` profundidad 16 y tipo de color 0, la única variante que WeasyPrint 70.0 pinta mal. Va aparte porque
