@@ -221,12 +221,22 @@ def _rename(pdf: Path, elsewhere: Path) -> dict[Path, bytes]:
     return {renamed: renamed.read_bytes()}
 
 
+def _rename_keeping_the_number(pdf: Path, elsewhere: Path) -> dict[Path, bytes]:
+    """A copy the designer tells apart by its name: it is not the PDF of the job any more, whatever it begins with."""
+    renamed = pdf.rename(pdf.with_name(f"{pdf.stem} (enviado).pdf"))
+    return {renamed: renamed.read_bytes()}
+
+
 @pytest.mark.parametrize(
     ("client", "file_name"),
     [("Interiorismos García", FILE_NAME), ("García Interiorismo", "20260031 - García Interiorismo.pdf")],
     ids=["same client", "other client"],
 )
-@pytest.mark.parametrize("take_away", [_delete, _move, _rename], ids=["deleted", "moved", "renamed"])
+@pytest.mark.parametrize(
+    "take_away",
+    [_delete, _move, _rename, _rename_keeping_the_number],
+    ids=["deleted", "moved", "renamed", "renamed keeping the number"],
+)
 async def test_a_previous_pdf_that_is_missing_does_not_stop_generating(
     user: User,
     data_dir: Path,
