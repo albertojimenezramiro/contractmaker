@@ -398,14 +398,20 @@ def test_a_deliverable_of_no_amount_has_its_row() -> None:
     assert ("Sin coste", "0,00 €") in _quote_rows(job.contract(date(2027, 2, 1)))
 
 
-def test_a_note_with_special_characters_goes_in_the_quote_as_it_was_written() -> None:
-    """RF-28, ADR-0023: the note cannot change the table."""
+def test_a_short_name_and_a_note_with_special_characters_go_in_the_quote_as_they_were_written() -> None:
+    """RF-28, ADR-0023: neither of them can change the table."""
     job = reference_job()
-    job.set_deliverable_note(job.deliverables[0], 'Baño & <aseo> "A"')
+    free = WorkOrder("140-107", "Sin coste", Decimal("0.00"), 11)
+    added = job.add_deliverable(DeliverableType('Baño & <aseo> "A"', "Baño.", (free,)))
+    job.set_deliverable_note(added, 'Ducha & <plato> "B"')
+    job.set_hours(added, "140-107", Decimal(1))
 
-    rows = _quote_rows(job.contract(date(2027, 2, 1)))
+    contract = job.contract(date(2027, 2, 1))
+    html = ContractPdfRenderer(DESIGNER).compose(contract)
 
-    assert rows[1] == ('Perspectiva frontal desde la puerta 4K. Baño & <aseo> "A"', "159,40 €")
+    assert "<aseo>" not in html
+    assert "<plato>" not in html
+    assert ('Baño & <aseo> "A". Ducha & <plato> "B"', "0,00 €") in _quote_rows(contract)
 
 
 def test_the_contract_shows_nothing_of_the_estimate() -> None:
