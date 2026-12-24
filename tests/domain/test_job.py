@@ -684,6 +684,10 @@ def test_hours_whose_amount_does_not_fit_do_not_change_the_work_order() -> None:
 
 # At 7,00 €/h, 54,6·10^24 €: a job can be priced with them, rush or not, but not with them twice.
 HOURS_THAT_FIT_ONCE = Decimal("78" + "0" * 23)
+# Its hours are its amount, so a test can choose the subtotal to the cent.
+AT_ONE_EURO = DeliverableType(
+    "Vista", "Vista", (WorkOrder("140-100", "Render - Dirección creativa", Decimal("1.00"), 1),)
+)
 
 
 def test_the_same_hours_are_accepted_where_their_amount_fits() -> None:
@@ -745,10 +749,12 @@ def test_hours_that_make_the_subtotal_of_the_job_not_fit_are_rejected() -> None:
     assert job.deposit() + job.final_payment() == job.total()
 
 
-def test_hours_that_only_fit_while_the_job_is_not_rush_are_rejected() -> None:
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_hours_that_only_fit_while_the_job_is_not_rush_are_rejected(is_rush: bool) -> None:
     """RF-14, RF-37, RNF-3: 10^25 hours at 7,00 €/h make 70·10^24 €, whose total fits without the rush surcharge but
-    not with it: they are rejected, so that marking the job as rush never leaves it without a price."""
-    job = Job(ContractNumber(2026, 31))
+    not with it: they are rejected, whether the job is rush or not, so that marking it does not leave it without a
+    price."""
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
     added = job.add_deliverable(FULL)
     job.set_hours(added, "140-110", Decimal(8))
 
@@ -759,18 +765,37 @@ def test_hours_that_only_fit_while_the_job_is_not_rush_are_rejected() -> None:
     assert str(added.amount()) == "56.00"
 
 
-def test_hours_that_only_fit_while_the_job_is_rush_are_rejected() -> None:
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_hours_that_only_fit_while_the_job_is_rush_are_rejected(is_rush: bool) -> None:
     """RF-14, RF-37, RNF-3, ADR-0012: the surcharge is rounded, so it can give a base whose VAT is exact when that of
-    the subtotal is not. Those hours are rejected too: unmarking the job never leaves it without a price."""
+    the subtotal is not. Those hours are rejected too, whether the job is rush or not: unmarking it does not leave it
+    without a price."""
     subtotal = Decimal("5" + "0" * 24 + ".13")
     with pytest.raises(InvalidQuantityError):
         vat(subtotal)
     base = sum_amounts((subtotal, rush_surcharge(subtotal)))
     total = sum_amounts((base, vat(base)))
     assert sum_amounts((total, -deposit(total))) > 0
-    one_euro = WorkOrder("140-100", "Render - Dirección creativa", Decimal("1.00"), 1)
-    job = Job(ContractNumber(2026, 31))
-    added = job.add_deliverable(DeliverableType("Vista", "Vista", (one_euro,)))
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
+    added = job.add_deliverable(AT_ONE_EURO)
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", subtotal)
+
+    assert _hours(added)["140-100"] == Decimal(0)
+
+
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_hours_whose_total_fits_but_not_its_payments_are_rejected(is_rush: bool) -> None:
+    """RF-14, RF-17, RF-37, RNF-3: with 12·10^24 + 0,40 € of subtotal the total can be calculated, rush or not, but not
+    the deposit of the rush one: the hours are rejected, because the page of the job shows the payments too."""
+    subtotal = Decimal("12" + "0" * 24 + ".40")
+    assert sum_amounts((subtotal, vat(subtotal))) > 0
+    base = sum_amounts((subtotal, rush_surcharge(subtotal)))
+    with pytest.raises(InvalidQuantityError):
+        deposit(sum_amounts((base, vat(base))))
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
+    added = job.add_deliverable(AT_ONE_EURO)
 
     with pytest.raises(InvalidQuantityError, match="demasiado grande"):
         job.set_hours(added, "140-100", subtotal)
