@@ -65,7 +65,7 @@ final de cada grupo no producen commit salvo que cambien ficheros.
 - [x] 2.3 Tests en el mismo fichero (RF-22, RF-23, RF-40): las dos causas de CA-10, con el aviso, el PDF
   anterior sin cambios, las correcciones guardadas y la fecha del último PDF. Se verifica con `./tests.sh` en
   verde.
-- [ ] 2.4 Con la aprobación del usuario, quitar del README de E5 la nota sobre el nombre del fichero
+- [x] 2.4 Con la aprobación del usuario, quitar del README de E5 la nota sobre el nombre del fichero
   (condición propia). Se verifica con `./tests.sh` en verde.
 - [ ] 2.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (el recorrido a mano es el de 3.4), C-APP-1, C-APP-2 y la
   condición propia (2.4).

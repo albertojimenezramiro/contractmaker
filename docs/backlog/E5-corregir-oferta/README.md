@@ -15,12 +15,6 @@ hay que corregirlo, lo vuelvo a poner en preparación, lo corrijo y lo genero de
 | RF | RF-7, RF-23 (sustituir el PDF anterior), RF-31, RF-39, RF-40 |
 | RNF | — |
 
-## Pendiente de las historias de E3
-
-- E3-H1 guarda el nombre del fichero generado (ADR-0023), pero no puede probar que se
-  vuelve a generar. Los criterios de E5 tienen que comprobar que el PDF nuevo sustituye
-  al anterior y que, si cambió el cliente, el antiguo se borra (RF-23).
-
 ## Historias
 
 En orden de entrega. El id no indica el orden.
