@@ -159,6 +159,10 @@ el contrato. Ocultas, las dos celdas no ocupan sitio en la rejilla. `JobDeadline
   ya guardado y lo lee con un repositorio nuevo, al abrirlo y en la lista.
 - [Un encargo guardado antes con horas del orden de 10^25 podría dejar de tener precio al marcarlo, porque la
   decisión 2 solo mira las horas nuevas] → Aceptado: ningún encargo real se acerca.
+- [Quitar un entregable o una orden puede dejar el encargo sin precio, o que lo pierda al marcarlo o desmarcarlo,
+  porque un subtotal menor puede no dar importes exactos aunque el mayor los diera] → Aceptado por el usuario el
+  24/12/2026: solo pasa con horas del orden de 10^24, sin urgencia ya pasaba, y comprobarlo haría que quitar algo
+  pudiera fallar.
 - [Hasta E4-H2, el contrato de un encargo urgente sale incompleto] → Aceptado por el usuario: no se envían
   contratos urgentes reales hasta entonces, y una nota del README de E4 lo dice (E4-H1.T3).
 - [E5-H1 cambia los mismos ficheros] → E4-H1.T3 no empieza hasta que esté en `main` y se traiga con un merge. Si

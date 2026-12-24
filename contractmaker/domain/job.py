@@ -469,8 +469,9 @@ class Job:
         hours. Raises UnknownDeliverableError if the deliverable is not in the job, UnknownWorkOrderError if it does not
         have that work order, and InvalidQuantityError, changing nothing, if the hours are negative, have more than 2
         decimals or leave an amount that cannot be calculated: that of the work order, that of the deliverable, or any
-        of those of the job, both as a rush job and as one that is not, so that a job can always be priced and marking
-        or unmarking it never fails (RF-37)."""
+        of those of the job, both as a rush job and as one that is not, so that no hours leave it without a price,
+        marked or not (RF-37). Taking out a deliverable or a work order is not checked: with hours of the order of
+        10^24, a smaller subtotal can have amounts that are not exact."""
         self._check_unlocked()
         self._check_contains(deliverable)
         deliverable._check_has_work_order(code)
