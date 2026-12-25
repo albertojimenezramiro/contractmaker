@@ -109,8 +109,7 @@ class EstimateLineRow(ui.element):
             ui.label(line.work_order.code)
             ui.label(line.work_order.description)
             # No hours is an empty field, like any empty datum (docs/interfaz.md, §5).
-            self._hours = HoursField(on_commit=self._leave, read_only=read_only)
-            self._hours.text = self._known_hours
+            self._hours = HoursField(on_commit=self._leave, text=self._known_hours, read_only=read_only)
             if not read_only:
                 saver.fields.add(
                     self._hours,
@@ -118,8 +117,7 @@ class EstimateLineRow(ui.element):
                     self._leave,
                     lambda: correction() if self._needs_correction else None,
                 )
-            self._rate = RateField(on_commit=self._leave_rate, read_only=read_only)
-            self._rate.text = self._known_rate
+            self._rate = RateField(on_commit=self._leave_rate, text=self._known_rate, read_only=read_only)
             self._amount = Amount(line.amount())
             if read_only:
                 # The cell of the column of "Quitar" has to be there.
