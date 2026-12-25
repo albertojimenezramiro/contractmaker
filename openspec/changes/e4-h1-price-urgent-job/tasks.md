@@ -75,7 +75,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 - [x] 3.5 En `tests/browser`: marcar y desmarcar la urgencia con la barra espaciadora conserva el foco en la casilla, y
   la página de un encargo urgente no tiene desplazamiento horizontal a 1366 × 768 (RNF-9, C-UI-3, ADR-0021). Se verifica
   con `./tests-browser.sh` en verde.
-- [ ] 3.6 Añadir al README de E4, con la aprobación del usuario, la nota de que, hasta E4-H2, el contrato de un encargo
+- [x] 3.6 Añadir al README de E4, con la aprobación del usuario, la nota de que, hasta E4-H2, el contrato de un encargo
   urgente sale sin la línea del recargo, con un plazo de cambios de 0 días y sin la cláusula «Urgencias», y no se envían
   contratos urgentes reales (condición propia). Se verifica con la nota en el fichero.
 - [x] 3.7 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se pulsa la casilla hasta que se ven los
