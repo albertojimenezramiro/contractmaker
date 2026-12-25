@@ -12,7 +12,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
   de todo el encargo se olvida; -1 y 22,505 se rechazan; una tarifa que solo cabe sin urgencia se rechaza y no
   cambia nada; con «PDF generado» se rechaza; una orden que el encargo no tiene. Se verifica con esos tests en
   verde.
-- [ ] 1.2 Añadir `parse_rate` y `format_rate_field` a `domain/formats.py` (design, decisión 3). Tests en
+- [x] 1.2 Añadir `parse_rate` y `format_rate_field` a `domain/formats.py` (design, decisión 3). Tests en
   `tests/domain/test_formats.py` con `22,50`, `0`, `30`, el vacío, `-1`, `22,505`, `abc` y `22.5`, y una tarifa de
   4 cifras que se vuelve a leer. Se verifica con esos tests en verde.
 - [ ] 1.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.

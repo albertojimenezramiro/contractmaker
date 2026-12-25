@@ -1,4 +1,4 @@
-"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", hours, "0,7", and working days, as the designer reads them (RNF-10).
+"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", hours, "0,7", rates, "22,50", and working days, as the designer reads them (RNF-10).
 For the UI and the PDF."""
 
 import re
@@ -9,7 +9,8 @@ from contractmaker.domain.calculation import round_to_cent, validate_quantity
 
 # [0-9] and not \d, which in Python also matches the digits of other scripts.
 _DATE_PATTERN = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
-_HOURS_PATTERN = re.compile(r"[0-9]+(?:,[0-9]{1,2})?")
+# Hours and rates, as they are typed in their fields.
+_QUANTITY_PATTERN = re.compile(r"[0-9]+(?:,[0-9]{1,2})?")
 # Python groups the thousands with a comma and marks the decimals with a dot: Spanish does the opposite.
 _SPANISH_SEPARATORS = str.maketrans(",.", ".,")
 
@@ -26,6 +27,14 @@ class InvalidHoursError(ValueError):
 
     def __init__(self) -> None:
         super().__init__("Escribe las horas con coma y como mucho 2 decimales, por ejemplo 0,5")
+
+
+class InvalidRateError(ValueError):
+    """A rate left empty, or not written with a decimal comma and 2 decimals at most. The message is in Spanish: the
+    designer reads it."""
+
+    def __init__(self) -> None:
+        super().__init__("Escribe la tarifa con coma y como mucho 2 decimales, por ejemplo 22,50")
 
 
 def parse_date(text: str) -> date | None:
@@ -79,11 +88,30 @@ def parse_hours(text: str) -> Decimal:
     stripped = text.strip()
     if not stripped:
         return Decimal(0)
-    if _HOURS_PATTERN.fullmatch(stripped) is None:
+    if _QUANTITY_PATTERN.fullmatch(stripped) is None:
         raise InvalidHoursError
     hours = Decimal(stripped.replace(",", "."))
     validate_quantity(hours)
     return hours
+
+
+def parse_rate(text: str) -> Decimal:
+    """The rate written with a decimal comma and 2 decimals at most, "22,50" (RF-16). Unlike hours, it cannot be empty.
+
+    Raises InvalidRateError, and InvalidQuantityError if the rate does not fit in a Decimal.
+    """
+    stripped = text.strip()
+    if _QUANTITY_PATTERN.fullmatch(stripped) is None:
+        raise InvalidRateError
+    rate = Decimal(stripped.replace(",", "."))
+    validate_quantity(rate)
+    return rate
+
+
+def format_rate_field(rate: Decimal) -> str:
+    """The rate as its field shows it, "1234,50": 2 decimals and no separator of thousands, so that parse_rate reads it
+    back. Like format_amount, it does not round."""
+    return format_amount(rate).removesuffix(" €").replace(".", "")
 
 
 def format_rate(rate: Decimal) -> str:
