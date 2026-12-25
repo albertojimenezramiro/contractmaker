@@ -590,12 +590,13 @@ def test_the_notice_of_a_contract_that_cannot_be_saved_does_not_make_the_page_sc
 
 
 def _locked_job_with_long_texts() -> Job:
-    """The longest job, with a client, a project and a note as long as they can get, and its PDF generated."""
+    """The longest job, rush, with a client, a project and a note as long as they can get, and its PDF generated."""
     job = _longest_job()
     job.set_client_name("Estudio de Arquitectura e Interiorismos García, Martínez y Asociados " * 2)
     job.set_project_name("Rehabilitación" * 8)
     job.set_start_date(date(2027, 2, 5))
     job.set_deliverable_note(job.deliverables[0], "x" * 140)
+    job.set_rush(True)
     job.mark_pdf_generated(GeneratedPdf(date(2027, 2, 1), "20260031 - García.pdf"))
     return job
 
@@ -613,6 +614,7 @@ def _as_stored(data_dir: Path) -> tuple[object, ...]:
         job.client_name,
         job.project_name,
         job.start_date,
+        job.is_rush,
         [(each.note, [line.hours for line in each.estimate_lines]) for each in job.deliverables],
         [each.description for each in job.required_documents],
     )
@@ -621,8 +623,8 @@ def _as_stored(data_dir: Path) -> tuple[object, ...]:
 def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
-    """RF-40, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever Tab
-    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways. Its only
+    """RF-40, RF-13, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever
+    Tab takes the focus change neither what the page shows nor the job, and the page does not scroll sideways. Its only
     button, the one that puts it back "en preparación", is not pressed."""
     page = new_page()
     page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
@@ -704,3 +706,39 @@ def test_nothing_covers_the_button_of_a_job_with_a_pdf_when_the_page_scrolls(
                 return element.contains(top);
             }"""
         ), f"covered after scrolling {offset} px"
+
+
+def test_the_rush_mark_is_pressed_with_the_keyboard_and_keeps_the_focus(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-13, C-UI-6, ADR-0021: Space marks and unmarks "Urgente", the line of the surcharge comes and goes, and the
+    focus stays on the box."""
+    page = new_page()
+    page.goto(start_app(reference_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    box = page.get_by_role("checkbox", name="Urgente")
+    surcharge = page.get_by_text("Recargo por urgencia (50 %)")
+    box.focus()
+
+    for checked in (True, False):
+        page.keyboard.press("Space")
+        expect(box).to_be_checked(checked=checked)
+        expect(surcharge).to_be_visible(visible=checked)
+        expect(box).to_be_focused()
+        page.wait_for_timeout(500)
+        assert _stored(data_dir).is_rush is checked
+
+
+def test_the_page_of_a_rush_job_has_no_horizontal_scroll_at_1366_by_768(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-9, C-UI-3, ADR-0021: the longest page of a job, with its mark and the line of the surcharge."""
+    job = _longest_job()
+    job.set_rush(True)
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    expect(page.get_by_text("Recargo por urgencia (50 %)")).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"

@@ -16,6 +16,7 @@ from contractmaker.domain.calculation import (
     deposit,
     revision_days,
     round_to_cent,
+    rush_surcharge,
     sum_amounts,
     turnaround_days,
     valid_until,
@@ -267,24 +268,42 @@ def test_deposit_is_half_the_total_rounded_to_the_cent_with_half_a_cent_going_up
     assert str(result) == expected
 
 
-@pytest.mark.parametrize("rule", [vat, deposit])
+@pytest.mark.parametrize(
+    ("subtotal", "expected"),
+    [
+        ("370.40", "185.20"),  # the contract 20240024
+        ("363.40", "181.70"),
+        ("99.77", "49.89"),  # 49,885 goes up; to even it would be 49,88
+        ("0.00", "0.00"),
+    ],
+)
+def test_the_rush_surcharge_is_half_the_subtotal_rounded_to_the_cent_with_half_a_cent_going_up(
+    subtotal: str, expected: str
+) -> None:
+    """RF-37, RNF-3, ADR-0012: the surcharge is exact and keeps its cents, and half a cent goes up and not to even."""
+    result = rush_surcharge(Decimal(subtotal))
+    assert isinstance(result, Decimal)
+    assert str(result) == expected
+
+
+@pytest.mark.parametrize("rule", [rush_surcharge, vat, deposit])
 def test_an_amount_that_does_not_fit_gives_an_invalid_quantity_and_not_an_invalid_operation(
     rule: Callable[[Decimal], Decimal],
 ) -> None:
-    """RF-17, RNF-3: a base with so many digits that its VAT or its deposit cannot keep the cents is rejected with the
-    error the designer reads, and not with the one of the arithmetic."""
+    """RF-17, RF-37, RNF-3: a base with so many digits that its surcharge, its VAT or its deposit cannot keep the cents
+    is rejected with the error the designer reads, and not with the one of the arithmetic."""
     with pytest.raises(InvalidQuantityError):
         rule(Decimal("9" * 27 + ".99"))
 
 
 @pytest.mark.parametrize(
     ("rule", "base"),
-    [(vat, "9" * 25 + ".99"), (deposit, "9" * 26 + ".99")],
+    [(rush_surcharge, "9" * 26 + ".99"), (vat, "9" * 25 + ".99"), (deposit, "9" * 26 + ".99")],
 )
 def test_an_amount_whose_product_would_be_rounded_twice_is_rejected(
     rule: Callable[[Decimal], Decimal], base: str
 ) -> None:
-    """RF-17, RNF-3, ADR-0012: the base fits with its cents, but its product by the rate has 29 digits, one more than a
+    """RF-17, RF-37, RNF-3, ADR-0012: the base fits with its cents, but its product by the rate has 29 digits, one more than a
     Decimal keeps, so rounding it to the cent would round twice: it is rejected and not rounded in silence."""
     with pytest.raises(InvalidQuantityError):
         rule(Decimal(base))

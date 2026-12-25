@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.calculation import InvalidQuantityError, deposit, rush_surcharge, sum_amounts, vat
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import ContractObstacle, GeneratedPdf, ObstacleReason
 from contractmaker.domain.contract_number import ContractNumber
@@ -131,6 +131,7 @@ def test_draft_job_accepts_changes() -> None:
         lambda job: job.set_client_name("Otro"),
         lambda job: job.set_project_name("Otro"),
         lambda job: job.set_start_date(date(2027, 2, 13)),
+        lambda job: job.set_rush(True),
         lambda job: job.add_deliverable(EXTERIOR),
         lambda job: job.remove_deliverable(job.deliverables[0]),
         lambda job: job.set_deliverable_note(job.deliverables[0], "Otra"),
@@ -144,6 +145,7 @@ def test_draft_job_accepts_changes() -> None:
         "client",
         "project",
         "start_date",
+        "rush",
         "add deliverable",
         "remove deliverable",
         "note",
@@ -161,6 +163,7 @@ def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -
     with pytest.raises(JobLockedError, match="20260025"):
         change(job)
     assert (job.client_name, job.project_name, job.start_date) == ("Interiorismos García", "Baño", date(2027, 2, 5))
+    assert not job.is_rush
     assert job.deliverables == deliverables
     assert job.required_documents == documents
     assert [each.note for each in deliverables] == ["Vista de zona de baño"]
@@ -170,7 +173,16 @@ def test_job_with_generated_pdf_rejects_changes(change: Callable[[Job], None]) -
 
 @pytest.mark.parametrize(
     "attribute",
-    ["contract_number", "client_name", "project_name", "start_date", "status", "deliverables", "required_documents"],
+    [
+        "contract_number",
+        "client_name",
+        "project_name",
+        "start_date",
+        "status",
+        "is_rush",
+        "deliverables",
+        "required_documents",
+    ],
 )
 def test_job_attributes_cannot_be_assigned_around_the_lock(attribute: str) -> None:
     """RF-40: the lock holds wherever the order comes from, so there is no direct assignment."""
@@ -670,14 +682,25 @@ def test_hours_whose_amount_does_not_fit_do_not_change_the_work_order() -> None:
     assert str(added.amount()) == "176.00"
 
 
+# At 7,00 €/h, 54,6·10^24 €: a job can be priced with them, rush or not, but not with them twice.
+HOURS_THAT_FIT_ONCE = Decimal("78" + "0" * 23)
+# Its hours are its amount, so a test can choose the subtotal to the cent.
+AT_ONE_EURO = DeliverableType(
+    "Vista", "Vista", (WorkOrder("140-100", "Render - Dirección creativa", Decimal("1.00"), 1),)
+)
+
+
 def test_the_same_hours_are_accepted_where_their_amount_fits() -> None:
-    """RF-14: there is no maximum of hours, only what the amount allows: at 7,00 €/h, 10^25 hours fit."""
+    """RF-14: there is no maximum of hours, only what the amount allows: 78·10^23 hours do not
+    fit at 22,00 €/h, but they do at 7,00 €/h."""
     job = Job(ContractNumber(2026, 31))
     added = job.add_deliverable(FULL)
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", HOURS_THAT_FIT_ONCE)
 
-    job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+    job.set_hours(added, "140-110", HOURS_THAT_FIT_ONCE)
 
-    assert str(added.amount()) == "70000000000000000000000000.00"
+    assert str(added.amount()) == "54600000000000000000000000.00"
 
 
 def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() -> None:
@@ -685,13 +708,13 @@ def test_hours_that_make_the_amount_of_the_deliverable_not_fit_are_rejected() ->
     and the earlier ones stay."""
     job = Job(ContractNumber(2026, 31))
     added = job.add_deliverable(FULL)
-    job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+    job.set_hours(added, "140-110", HOURS_THAT_FIT_ONCE)
 
     with pytest.raises(InvalidQuantityError, match="demasiado grande"):
         job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
 
     assert _hours(added)["140-100"] == Decimal(0)
-    assert str(added.amount()) == "70000000000000000000000000.00"
+    assert str(added.amount()) == "54600000000000000000000000.00"
 
 
 def test_hours_that_make_the_total_of_the_job_not_fit_are_rejected() -> None:
@@ -707,23 +730,77 @@ def test_hours_that_make_the_total_of_the_job_not_fit_are_rejected() -> None:
 
     assert _hours(added)["140-100"] == Decimal("8")
     assert str(job.total()) == "212.96"
-    job.set_hours(added, "140-100", Decimal("3" + "0" * 24))
-    assert str(job.total()) == "79860000000000000000000000.00"
+    job.set_hours(added, "140-100", Decimal("2" + "0" * 24))
+    assert str(job.total()) == "53240000000000000000000000.00"
 
 
 def test_hours_that_make_the_subtotal_of_the_job_not_fit_are_rejected() -> None:
-    """RF-14, RF-17, RNF-3: each of two deliverables of 7·10^25 € fits, but the subtotal of the job would not, so the
+    """RF-14, RF-17, RNF-3: each of two deliverables of 54,6·10^24 € fits, but the subtotal of the job would not, so the
     hours of the second are rejected, it stays without hours and the job can still be priced."""
     job = Job(ContractNumber(2026, 31))
     first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
-    job.set_hours(first, "140-110", Decimal("1" + "0" * 25))
+    job.set_hours(first, "140-110", HOURS_THAT_FIT_ONCE)
 
     with pytest.raises(InvalidQuantityError, match="demasiado grande"):
-        job.set_hours(second, "140-110", Decimal("1" + "0" * 25))
+        job.set_hours(second, "140-110", HOURS_THAT_FIT_ONCE)
 
     assert _hours(second)["140-110"] == Decimal(0)
-    assert str(job.subtotal()) == "70000000000000000000000000.00"
+    assert str(job.subtotal()) == "54600000000000000000000000.00"
     assert job.deposit() + job.final_payment() == job.total()
+
+
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_hours_that_only_fit_while_the_job_is_not_rush_are_rejected(is_rush: bool) -> None:
+    """RF-14, RF-37, RNF-3: 10^25 hours at 7,00 €/h make 70·10^24 €, whose total fits without the rush surcharge but
+    not with it: they are rejected, whether the job is rush or not, so that marking it does not leave it without a
+    price."""
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
+    added = job.add_deliverable(FULL)
+    job.set_hours(added, "140-110", Decimal(8))
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-110", Decimal("1" + "0" * 25))
+
+    assert _hours(added)["140-110"] == Decimal(8)
+    assert str(added.amount()) == "56.00"
+
+
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_hours_that_only_fit_while_the_job_is_rush_are_rejected(is_rush: bool) -> None:
+    """RF-14, RF-37, RNF-3, ADR-0012: the surcharge is rounded, so it can give a base whose VAT is exact when that of
+    the subtotal is not. Those hours are rejected too, whether the job is rush or not: unmarking it does not leave it
+    without a price."""
+    subtotal = Decimal("5" + "0" * 24 + ".13")
+    with pytest.raises(InvalidQuantityError):
+        vat(subtotal)
+    base = sum_amounts((subtotal, rush_surcharge(subtotal)))
+    total = sum_amounts((base, vat(base)))
+    assert sum_amounts((total, -deposit(total))) > 0
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
+    added = job.add_deliverable(AT_ONE_EURO)
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", subtotal)
+
+    assert _hours(added)["140-100"] == Decimal(0)
+
+
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_hours_whose_total_fits_but_not_its_payments_are_rejected(is_rush: bool) -> None:
+    """RF-14, RF-17, RF-37, RNF-3: with 12·10^24 + 0,40 € of subtotal the total can be calculated, rush or not, but not
+    the deposit of the rush one: the hours are rejected, because the page of the job shows the payments too."""
+    subtotal = Decimal("12" + "0" * 24 + ".40")
+    assert sum_amounts((subtotal, vat(subtotal))) > 0
+    base = sum_amounts((subtotal, rush_surcharge(subtotal)))
+    with pytest.raises(InvalidQuantityError):
+        deposit(sum_amounts((base, vat(base))))
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
+    added = job.add_deliverable(AT_ONE_EURO)
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_hours(added, "140-100", subtotal)
+
+    assert _hours(added)["140-100"] == Decimal(0)
 
 
 def _in_catalog(*codes_and_positions: tuple[str, int]) -> DeliverableType:
@@ -1228,6 +1305,103 @@ def test_the_deadlines_of_a_job_come_from_its_total_hours(job: Job, turnaround: 
     """RF-18, RF-19, CA-1, CA-2, CA-4, CA-5, CA-7."""
     assert job.turnaround_days() == turnaround
     assert job.revision_days() == revision
+
+
+def _rush(job: Job) -> Job:
+    job.set_rush(True)
+    return job
+
+
+def test_a_new_job_is_not_rush() -> None:
+    """RF-13, CA-10: a job is not rush until the designer marks it, so it has no surcharge, which is not one of 0,00 €."""
+    job = Job(ContractNumber(2026, 31))
+    assert job.is_rush is False
+    assert job.rush_surcharge() is None
+
+
+def test_a_job_is_created_with_the_rush_mark_it_already_had() -> None:
+    """RF-13: also with its PDF generated, when marking it is no longer allowed."""
+    job = Job(ContractNumber(2026, 31), status=JobStatus.PDF_GENERATED, last_pdf=SOME_PDF, is_rush=True)
+    assert job.is_rush is True
+
+
+def test_a_rush_job_has_a_surcharge_that_counts_in_the_vat_and_the_total() -> None:
+    """RF-17, RF-37, RNF-3, CA-1: 185,20 € of surcharge on 370,40 €, and the VAT is that of 555,60 € (116,676)."""
+    job = _rush(job_20240024())
+    assert str(job.rush_surcharge()) == "185.20"
+    assert _prices(job) == ["370.40", "116.68", "672.28", "336.14", "336.14"]
+
+
+def test_the_surcharge_of_a_job_rounds_half_a_cent_up() -> None:
+    """RF-17, RF-37, RNF-3, CA-4: 99,77 € of subtotal give 49,89 € of surcharge (49,885; to even it would be 49,88), and
+    the two payments add up to the total."""
+    job = Job(ContractNumber(2026, 31))
+    work_orders = (WORK_ORDERS["140-100"], WORK_ORDERS["140-110"])
+    deliverable = job.add_deliverable(DeliverableType("Vista", "Vista", work_orders))
+    job.set_hours(deliverable, "140-100", Decimal("4.5"))
+    job.set_hours(deliverable, "140-110", Decimal("0.11"))
+    job.set_rush(True)
+
+    assert str(job.rush_surcharge()) == "49.89"
+    assert _prices(job) == ["99.77", "31.43", "181.09", "90.55", "90.54"]
+    assert job.deposit() + job.final_payment() == job.total()
+
+
+def test_the_surcharge_of_a_rush_job_follows_a_change_of_hours() -> None:
+    """RF-17, RF-37, CA-5, ADR-0014: the 140-110 of the "Perspectiva baño 4K" from 8 to 7 hours."""
+    job = _rush(job_20240024())
+    job.set_hours(job.deliverables[1], "140-110", Decimal(7))
+    assert str(job.rush_surcharge()) == "181.70"
+    assert _prices(job) == ["363.40", "114.47", "659.57", "329.79", "329.78"]
+
+
+def test_a_rush_job_without_hours_has_a_surcharge_of_zero() -> None:
+    """RF-37, RNF-3, CA-6: a surcharge of 0,00 €, an exact quantity, and not the lack of one."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(INTERIOR)
+    job.set_rush(True)
+    assert isinstance(job.rush_surcharge(), Decimal)
+    assert str(job.rush_surcharge()) == "0.00"
+    assert _prices(job) == ["0.00"] * 5
+
+
+def test_a_rush_job_has_no_time_for_changes_and_keeps_its_turnaround() -> None:
+    """RF-19, CA-2: 0 working days for changes, and the turnaround is still 5."""
+    job = _rush(job_20240024())
+    assert (job.turnaround_days(), job.revision_days()) == (5, 0)
+
+
+def test_unmarking_a_rush_job_brings_back_its_prices_and_its_time_for_changes() -> None:
+    """RF-13, RF-17, RF-19, RF-37, CA-3."""
+    job = _rush(job_20240024())
+    job.set_rush(False)
+    assert job.is_rush is False
+    assert job.rush_surcharge() is None
+    assert _prices(job) == ["370.40", "77.78", "448.18", "224.09", "224.09"]
+    assert (job.turnaround_days(), job.revision_days()) == (5, 10)
+
+
+def test_marking_a_rush_job_again_is_not_an_error() -> None:
+    """RF-13, ADR-0016: another tab may have marked it before."""
+    job = _rush(job_20240024())
+    job.set_rush(True)
+    assert job.is_rush is True
+
+
+def test_a_rush_job_keeps_its_mark_with_its_pdf_and_back_in_preparation() -> None:
+    """RF-13, RF-40, CA-14, CA-16: with "PDF generado" it cannot be unmarked; back "en preparación" it is still rush and
+    it can."""
+    job = _rush(job_20240024())
+    job.mark_pdf_generated(SOME_PDF)
+    with pytest.raises(JobLockedError):
+        job.set_rush(False)
+    assert job.is_rush is True
+
+    job.reopen()
+
+    assert job.is_rush is True
+    job.set_rush(False)
+    assert job.is_rush is False
 
 
 PDF = GeneratedPdf(date(2027, 2, 1), "20260025 - Interiorismos García.pdf")
