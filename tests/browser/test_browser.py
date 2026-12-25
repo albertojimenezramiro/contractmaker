@@ -198,6 +198,24 @@ def test_a_field_of_hours_with_its_error_does_not_make_the_page_scroll_sideways(
     assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
 
 
+def test_a_field_of_rate_with_its_error_does_not_make_the_page_scroll_sideways(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-16, RNF-9, RNF-10, C-UI-3: with an error below the field of a rate, in the longest page, there is still no
+    horizontal scroll at 1366 x 768, and the error is in sight."""
+    page = new_page()
+    page.goto(start_app(_longest_job()) + "/encargo/20260031")
+    fields = page.get_by_label("Tarifa")
+    expect(fields).to_have_count(12)
+
+    fields.nth(0).fill("22.5")
+    fields.nth(0).press("Tab")
+
+    expect(page.get_by_text("Escribe la tarifa con coma y como mucho 2 decimales, por ejemplo 22,50")).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"
+
+
 def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_the_next_with_tab(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:

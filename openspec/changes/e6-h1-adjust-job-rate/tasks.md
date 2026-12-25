@@ -37,7 +37,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
   verifica con esos tests en verde.
 - [x] 2.4 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de cambiar una
   tarifa» (`job-storage`). Se verifica con ese test en verde.
-- [ ] 2.5 Test en `tests/browser` de que la página, con un error de tarifa a la vista, no se desplaza en horizontal
+- [x] 2.5 Test en `tests/browser` de que la página, con un error de tarifa a la vista, no se desplaza en horizontal
   a 1366 × 768. Se verifica con `./tests-browser.sh` en verde.
 - [ ] 2.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6.
 
