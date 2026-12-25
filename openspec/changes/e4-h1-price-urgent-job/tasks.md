@@ -69,7 +69,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   medio céntimo, de cambiar unas horas de un encargo urgente, del encargo sin horas y de los plazos; y con los de `jobs`
   «Un encargo recién creado no es urgente», «Un encargo anterior a la urgencia no es urgente», «Desmarcar también se
   conserva» y «La lista muestra el total de un encargo urgente». Se verifica con esos tests y `./tests-browser.sh` en verde.
-- [ ] 3.4 Tests en `tests/ui/test_job_page.py` con los scenarios de `jobs` «Si no se puede guardar la urgencia, se
+- [x] 3.4 Tests en `tests/ui/test_job_page.py` con los scenarios de `jobs` «Si no se puede guardar la urgencia, se
   avisa» y «La urgencia guarda lo pendiente», y con el de `estimates` «La urgencia se aplica en 1 segundo o menos en un
   encargo grande», que comprueba que todo se pone al día. Se verifica con esos tests en verde.
 - [ ] 3.5 En `tests/browser`: marcar y desmarcar la urgencia con la barra espaciadora conserva el foco en la casilla, y

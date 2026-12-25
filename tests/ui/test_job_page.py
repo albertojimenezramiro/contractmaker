@@ -36,6 +36,7 @@ from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.page_fields import PageFields
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from contractmaker.ui.rush_mark import RushMark
 from contractmaker.ui.theme import READ_ONLY_CLASS
 from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
 from tests.ui.estimate_steps import texts
@@ -2764,6 +2765,75 @@ async def test_the_deadlines_of_a_large_job_are_brought_up_to_date(user: User, d
     _write_hours(user, 9, "140-100", "10")
 
     assert _deadlines(user) == ["188,5 horas", "24 días laborables", "48 días laborables"]
+
+
+def _press_rush(user: User) -> None:
+    [mark] = user.find(RushMark).elements
+    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
+    UserInteraction(user, {box}, None).click()
+
+
+def _stored_job(data_dir: Path) -> Job:
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return job
+
+
+async def test_the_designer_is_told_when_the_rush_mark_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-13, RNF-7, RNF-10: CA-12 of E4-H1, the box stays checked and the amounts have the surcharge."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    refused = _refuse_to_save(monkeypatch)
+
+    _press_rush(user)
+
+    assert refused
+    await user.should_see(CHANGE_NOT_SAVED)
+    [mark] = user.find(RushMark).elements
+    assert [each.value for each in mark.descendants() if isinstance(each, ui.checkbox)] == [True]
+    assert _amounts(user)[1:4] == ["185,20 €", "116,68 €", "672,28 €"]
+
+
+async def test_marking_a_job_as_rush_saves_the_pending_datum(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-13, RNF-7: the notice goes, and both the client that could not be saved and the mark are on disk."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as refusing:
+        _refuse_to_save(refusing)
+        _write(user, "Cliente", "Otro cliente")
+        await user.should_see(CHANGE_NOT_SAVED)
+
+    _press_rush(user)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    job = _stored_job(data_dir)
+    assert (job.client_name, job.is_rush) == ("Otro cliente", True)
+
+
+async def test_the_rush_mark_of_a_large_job_brings_everything_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-13, RF-37, RNF-5: CA-9 of E4-H1, with 10 deliverables of 12 work orders with 1,50 hours each, marking and
+    unmarking. The time is measured by hand (docs/prd/mediciones-rnf.md)."""
+    job = _job_with_deliverables(10)
+    for deliverable in job.deliverables:
+        for line in deliverable.estimate_lines:
+            job.set_hours(deliverable, line.work_order.code, Decimal("1.5"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    amounts, deadlines = _amounts(user), _deadlines(user)
+
+    _press_rush(user)
+
+    assert _amounts(user) == ["3.405,00 €", "1.702,50 €", "1.072,58 €", "6.180,08 €", "3.090,04 €", "3.090,04 €"]
+    assert _deadlines(user) == ["180 horas", "23 días laborables", "0 días laborables"]
+
+    _press_rush(user)
+
+    assert (_amounts(user), _deadlines(user)) == (amounts, deadlines)
 
 
 def _page_fields_of(user: User) -> PageFields:
