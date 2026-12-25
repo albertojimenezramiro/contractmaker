@@ -12,20 +12,28 @@ from weasyprint import HTML, Document
 from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 from contractmaker.domain.contract import Contract
-from contractmaker.domain.designer import Designer
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.formats import format_amount, format_date, format_working_days
 
 _PACKAGE_DIR = Path(__file__).parent
 _TEMPLATE = "template.html"
+# The address by which the template asks for the signature of the designer, which is not a file of the package.
+_SIGNATURE_URL = f"{_PACKAGE_DIR.as_uri()}/signature.png"
 
 
 class _PackageFetcher(URLFetcher):
-    """Reads only the files of this package, the style sheet and the logo: any other address stops the contract."""
+    """Reads the files of this package, the style sheet and the logo, and gives the signature of the designer: any other
+    address stops the contract, and so does asking for a signature that there is not (RF-30)."""
 
-    def __init__(self) -> None:
+    def __init__(self, signature: bytes | SignatureProblem) -> None:
         super().__init__(allowed_protocols=("file",), fail_on_errors=True)
+        self._signature = signature
 
     def fetch(self, url: str, headers: dict[str, str] | None = None) -> URLFetcherResponse:
+        if url == _SIGNATURE_URL:
+            if isinstance(self._signature, SignatureProblem):
+                raise ValueError("there is no signature for the contract")
+            return URLFetcherResponse(url, self._signature, {"Content-Type": "image/png"})
         # Resolved, so that ".." or a link cannot lead out of the package.
         path = Path(url2pathname(urlsplit(url).path)).resolve()
         if not path.is_relative_to(_PACKAGE_DIR.resolve()):
@@ -49,7 +57,9 @@ class ContractPdfRenderer:
 
     def layout(self, html: str) -> Document:
         """The pages of a composed contract."""
-        source = HTML(string=html, base_url=f"{_PACKAGE_DIR.as_uri()}/", url_fetcher=_PackageFetcher())
+        source = HTML(
+            string=html, base_url=f"{_PACKAGE_DIR.as_uri()}/", url_fetcher=_PackageFetcher(self._designer.signature)
+        )
         return source.render()
 
     def render(self, contract: Contract) -> bytes:

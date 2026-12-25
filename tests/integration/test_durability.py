@@ -45,11 +45,13 @@ from pathlib import Path
 
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_project_name("Reforma para baño estrecho")
@@ -58,7 +60,7 @@ print("saved", flush=True)
 time.sleep(60)
 """
 
-# Adds a deliverable with a note to the job 20260031, already stored, as the page of a job will: with OpenJobs.
+# Adds a deliverable with a note to the job 20260031, already stored, as its page does: with OpenJobs.
 ANNOTATING_CHILD = """
 import sys
 import time
@@ -68,11 +70,13 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 deliverable = job.add_deliverable(DeliverableType("Perspectiva peatonal interior", "Perspectiva interior, en *.JPG.", ()))
@@ -84,7 +88,7 @@ time.sleep(60)
 """
 
 
-# Adds a required document to the job 20260031, already stored, as the page of a job will: with OpenJobs.
+# Adds a required document to the job 20260031, already stored, as its page does: with OpenJobs.
 ASKING_CHILD = """
 import sys
 import time
@@ -94,11 +98,13 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.add_required_document(RequiredDocumentType("Plano arquitectónico ortogonal de planta.", 1))
@@ -118,11 +124,13 @@ from pathlib import Path
 
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_hours(job.deliverables[0], "140-110", Decimal(8))
@@ -144,11 +152,13 @@ from pathlib import Path
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 deliverable = job.deliverables[0]
@@ -177,13 +187,16 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from tests.png_files import png
 
-renderer = ContractPdfRenderer(Designer("Berta Ejemplo", "berta@example.org", "ES11", None))
+designer = Designer("Berta Ejemplo", "berta@example.org", "ES11", png())
+renderer = ContractPdfRenderer(designer)
 open_jobs = OpenJobs(
     SqliteJobRepository(Path(sys.argv[1])),
     lambda: datetime(2027, 2, 1, 12, 0, tzinfo=UTC),
     renderer.render,
     ContractFolder(Path(sys.argv[1]) / "output"),
+    designer,
 )
 open_jobs.generate_contract(open_jobs.get(ContractNumber(2026, 31)))
 print("saved", flush=True)
@@ -191,7 +204,7 @@ time.sleep(60)
 """
 
 
-# Marks the job 20260031, already stored, as rush, as the page of a job will: with OpenJobs.
+# Marks the job 20260031, already stored, as rush, as its page does: with OpenJobs.
 RUSHING_CHILD = """
 import sys
 import time
@@ -200,15 +213,40 @@ from pathlib import Path
 
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 
 open_jobs = OpenJobs(
-    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1]))
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
 )
 job = open_jobs.get(ContractNumber(2026, 31))
 job.set_rush(True)
 open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
+# Puts the job 20260031, already stored with its PDF generated, back "en preparación", as its page does: with OpenJobs.
+REOPENING_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from contractmaker.contract_folder import ContractFolder
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
+)
+open_jobs.reopen(open_jobs.get(ContractNumber(2026, 31)))
 print("saved", flush=True)
 time.sleep(60)
 """
@@ -372,3 +410,21 @@ def test_a_saved_rush_mark_survives_sigkill(tmp_path: Path) -> None:
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
     assert (job.is_rush, job.total()) == (True, Decimal("672.28"))
+
+
+def test_a_reopened_job_survives_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-40: CA-4, killing the process right after putting 20260031 back "en preparación" keeps it so, with the
+    date and the name of its last PDF."""
+    pdf = GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf")
+    job = reference_job()
+    job.mark_pdf_generated(pdf)
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(job)
+    repository.close()
+
+    _kill_once_saved(REOPENING_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (job.status, job.last_pdf) == (JobStatus.DRAFT, pdf)

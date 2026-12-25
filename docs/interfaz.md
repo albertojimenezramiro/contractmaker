@@ -32,6 +32,8 @@ guía choca con alguno de los dos, mandan ellos y la guía se corrige.
   navegador.
 - Un número que no existe muestra «No existe el encargo 20269999.» y el enlace a la
   lista.
+- Una dirección que no existe muestra «Esta página no existe.», y una página que falla,
+  «No se ha podido mostrar la página», las dos con «← Encargos» (`ErrorPage`).
 - No hay menú ni barra lateral.
 
 ## 3. Tema
@@ -116,7 +118,7 @@ su nombre y su comportamiento.
 | Pieza | Para qué | Estados | Primera vez |
 |---|---|---|---|
 | `DateField` | Fecha «dd/mm/aaaa», escrita con máscara o elegida en un calendario | vacía, con fecha, no válida, solo lectura | E1-1.3 |
-| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto; una palabra que no cabe se parte | uno por tono, texto largo | E1-1.3 |
+| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto; puede llevar un botón principal; una palabra que no cabe se parte | uno por tono, texto largo, con botón | E1-1.3 |
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
@@ -145,7 +147,9 @@ con su texto.
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo, solo lectura |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
-| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, no se ha podido guardar, cambiado en otra ventana |
+| `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
+| `ErrorPage` | `ui/error_page.py` | dirección que no existe, página que falla |
+| `PdfGeneratedNotice` | `ui/pdf_generated_notice.py` | con PDF generado, no se ha podido guardar |
 
 ### Botones
 
@@ -294,6 +298,7 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
 - `DateField` es un campo de texto con la máscara `##/##/####` y un icono de calendario
   que abre `ui.date` en un menú. El calendario sale en castellano y empieza en lunes
   (`language="es"`).
+- El calendario no tiene cabecera (`minimal`): la de Quasar pone el mes antes del día.
 - Una fecha siempre se muestra como «dd/mm/aaaa», también en la lista.
 - Una fecha que no existe se queda en el campo con su error y no se guarda: sigue
   valiendo la anterior.

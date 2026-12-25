@@ -279,6 +279,26 @@ def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
     assert _stored(data_dir, ContractNumber(int(created[1]), int(created[2]))).start_date == date(2027, 2, 5)
 
 
+def test_the_calendar_is_in_spanish_from_monday_and_shows_no_month_before_the_day(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-10: the calendar is in Spanish and its week starts on Monday, whatever the browser's language. The header of
+    Quasar's calendar says "Vie, Dic 25" whatever the language, so it has none."""
+    page = new_page(locale="en-US")
+    job = Job(JOB_NUMBER, "Interiorismos García", "", start_date=date(2026, 12, 25))
+    page.goto(start_app(job) + "/encargo/20260031")
+
+    page.locator("i.q-icon", has_text="event").click()
+
+    calendar = page.locator(".q-date")
+    expect(calendar.get_by_role("button", name="Diciembre", exact=True)).to_be_visible()
+    expect(calendar.locator(".q-date__calendar-weekdays > div")).to_have_text(
+        ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+    )
+    expect(calendar).not_to_contain_text("Dic 25")
+    expect(page.get_by_label("Fecha de comienzo")).to_have_value("25/12/2026")
+
+
 def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_focus(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
@@ -602,12 +622,14 @@ def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
     """RF-40, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever Tab
-    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways."""
+    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways. Its only
+    button, the one that puts it back "en preparación", is not pressed."""
     page = new_page()
     page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
     page.wait_for_load_state("networkidle")
     expect(page.get_by_text("PDF generado el 01/02/2027.")).to_be_visible()
-    expect(page.get_by_role("button")).to_have_count(0)
+    expect(page.get_by_role("button")).to_have_count(1)
+    expect(page.get_by_role("button", name="Poner en preparación")).to_be_visible()
     boxes = page.get_by_role("checkbox")
     expect(boxes.first).to_be_visible()
     before, stored = _values_of(page), _as_stored(data_dir)
@@ -626,9 +648,59 @@ def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     for _ in range(len(before[0]) + len(before[1]) + 10):
         page.keyboard.press("Tab")
         assert page.evaluate("document.activeElement.getAttribute('role')") != "checkbox"
-        page.keyboard.press("Space")
+        # Pressing it is what puts the job back.
+        if page.evaluate("document.activeElement.textContent.trim()") != "Poner en preparación":
+            page.keyboard.press("Space")
 
     page.wait_for_timeout(600)
     assert _values_of(page) == before
     assert _as_stored(data_dir) == stored
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_a_job_put_back_in_draft_takes_what_is_typed_in_it(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-40, ADR-0021: the button is reached after scrolling down, and then a field can be written, without loading the
+    page again."""
+    page = new_page()
+    page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    page.mouse.wheel(0, 2000)
+    button = page.get_by_role("button", name="Poner en preparación")
+    expect(button).to_be_in_viewport()
+
+    button.click()
+
+    expect(button).to_have_count(0)
+    client = page.get_by_label("Cliente", exact=True)
+    client.fill("Otro cliente")
+    client.press("Tab")
+    expect(client).to_have_value("Otro cliente")
+    page.wait_for_timeout(600)
+    stored = _stored(data_dir)
+    assert (stored.client_name, stored.status) == ("Otro cliente", JobStatus.DRAFT)
+
+
+def test_nothing_covers_the_button_of_a_job_with_a_pdf_when_the_page_scrolls(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RF-40, RNF-9, ADR-0021: the notice stays on top of the fields that scroll under it, so a click on its button
+    reaches it at any height."""
+    page = new_page()
+    page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    button = page.get_by_role("button", name="Poner en preparación")
+    expect(button).to_be_visible()
+
+    height = page.evaluate("document.documentElement.scrollHeight - window.innerHeight")
+    assert height > 0
+    for offset in range(0, height + 1, 25):
+        page.evaluate(f"window.scrollTo(0, {offset})")
+        assert button.evaluate(
+            """(element) => {
+                const place = element.getBoundingClientRect();
+                const top = document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2);
+                return element.contains(top);
+            }"""
+        ), f"covered after scrolling {offset} px"

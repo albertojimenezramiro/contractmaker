@@ -65,6 +65,7 @@ def build() -> None:
         clock=lambda: datetime.now(UTC),
         compose_pdf=ContractPdfRenderer(configuration.designer).render,
         contract_store=_contract_folder(os.environ.get("CONTRACTMAKER_OUTPUT_DIR")),
+        designer=configuration.designer,
     )
     setup(configuration, open_jobs, demo_mode=not data_dir)
 

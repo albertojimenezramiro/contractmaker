@@ -13,6 +13,7 @@ from contractmaker.domain.job import Job, JobLockedError, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.job_saver import JobSaver
+from tests.reference_jobs import DESIGNER
 
 
 class _Repository(InMemoryJobRepository):
@@ -35,7 +36,7 @@ async def _saver(user: User) -> tuple[JobSaver, _Repository, list[str]]:
     repository = _Repository()
     job = Job(ContractNumber(2026, 31))
     repository.add(job)
-    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")))
+    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")), DESIGNER)
     savers: list[JobSaver] = []
     calls: list[str] = []
 

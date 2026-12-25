@@ -105,6 +105,11 @@ header p {
     margin-top: 1cm;
 }
 
+/* The clause that is signed goes in one page, with its heading, its text and the signatures (RNF-4). */
+.conformity {
+    break-inside: avoid;
+}
+
 /* The client on the left and the designer on the right, each with room above to sign. */
 .signatures {
     display: table;
@@ -112,8 +117,21 @@ header p {
     width: 100%;
 }
 
-.signatures p {
+.signatures > div {
     display: table-cell;
-    padding-top: 1.5cm;
     padding-bottom: 2cm;
+}
+
+/* The same room above both names, whatever the size of the signature, which is shrunk into it and never enlarged. */
+.signing {
+    position: relative;
+    height: 2.5cm;
+}
+
+.signing img {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    max-width: 7.5cm;
+    max-height: 2.5cm;
 }

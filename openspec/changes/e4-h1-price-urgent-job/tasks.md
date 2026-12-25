@@ -55,7 +55,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 
 ## 3. E4-H1.T3 · Marcar un encargo como urgente en su página
 
-- [ ] 3.1 Comprobar que E5-H1 está en `main` y traer `main` a la rama con un merge; si no lo está, parar. Se verifica
+- [x] 3.1 Comprobar que E5-H1 está en `main` y traer `main` a la rama con un merge; si no lo está, parar. Se verifica
   con `./tests.sh` en verde después del merge y con `openspec validate e4-h1-price-urgent-job --strict`.
 - [ ] 3.2 Mostrar en `JobAmounts` la línea «Recargo por urgencia (50 %)» de un encargo urgente, que `refresh()` muestra
   u oculta sin repintar (design, decisión 5), con los estados «urgente» y «urgente sin horas» en el docstring, el
