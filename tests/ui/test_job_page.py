@@ -19,7 +19,7 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.formats import format_amount, format_date, format_rate
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
+from contractmaker.ui.base import ConfirmDialog, EmptyState, HoursField, Notice, RateField
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import (
@@ -39,7 +39,7 @@ from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.rush_mark import RushMark
 from contractmaker.ui.theme import READ_ONLY_CLASS
 from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
-from tests.ui.estimate_steps import texts
+from tests.ui.estimate_steps import field_of, texts
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -1217,9 +1217,7 @@ def _hours_fields(user: User, deliverable: int) -> dict[str, ui.input]:
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
     return {
-        texts(row)[0]: next(each for each in row.descendants() if isinstance(each, ui.input))
-        for row in estimate.descendants()
-        if isinstance(row, EstimateLineRow)
+        texts(row)[0]: field_of(row, HoursField) for row in estimate.descendants() if isinstance(row, EstimateLineRow)
     }
 
 
@@ -1232,9 +1230,10 @@ def _shown_estimates(user: User) -> list[list[list[str]]]:
             rows = []
             for row in estimate.descendants():
                 if isinstance(row, EstimateLineRow):
-                    code, description, rate, amount = texts(row)
-                    [field] = [each for each in row.descendants() if isinstance(each, ui.input)]
-                    rows.append([code, description, field.value or "", rate, amount])
+                    code, description, amount = texts(row)
+                    hours = field_of(row, HoursField).value or ""
+                    rate = f"{field_of(row, RateField).value} €/h"
+                    rows.append([code, description, hours, rate, amount])
             estimates.append(rows)
     return estimates
 
@@ -1338,7 +1337,7 @@ async def test_the_amounts_of_a_deliverable_cannot_be_written(user: User, data_d
 
     [shown] = user.find(DeliverableList).elements
     fields = [each for each in shown.descendants() if isinstance(each, ui.input | ui.number | ui.textarea)]
-    assert [field.props.get("label") for field in fields] == ["Nota"] + ["Horas"] * 12
+    assert [field.props.get("label") for field in fields] == ["Nota"] + ["Horas", "Tarifa"] * 12
 
 
 async def test_a_deliverable_saved_before_the_work_orders_says_it_has_none(user: User, data_dir: Path) -> None:

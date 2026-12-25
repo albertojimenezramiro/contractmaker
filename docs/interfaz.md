@@ -288,7 +288,7 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
   varias líneas. La última columna, sin cabecera, es el botón secundario «Quitar», que quita
   la orden al momento y guarda. Solo responde al primer clic de un doble clic, porque la
   fila de abajo sube bajo el puntero. Con el teclado, de unas horas a las de la orden
-  siguiente hay dos Tab: el primero pasa por «Quitar».
+  siguiente hay tres Tab: los dos primeros pasan por la tarifa y por «Quitar».
 - Se muestran todas las filas, sin paginar, con la cabecera fija. Si la lista de 500
   encargos pasa de 2 segundos, se activa el desplazamiento virtual de Quasar.
 - El texto largo se parte en varias líneas (`wrap-cells`), nunca se recorta ni obliga a

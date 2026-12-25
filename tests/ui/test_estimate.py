@@ -19,13 +19,35 @@ from contractmaker.configuration.loader import load_configuration
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType, WorkOrder
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Deliverable, Job
+from contractmaker.domain.formats import InvalidRateError
+from contractmaker.domain.job import Deliverable, Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
-from contractmaker.ui.estimate import NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow, WorkOrderPicker
-from contractmaker.ui.job_saver import JobSaver
-from tests.reference_jobs import DESIGNER
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField, RateField
+from contractmaker.ui.estimate import (
+    NO_WORK_ORDERS,
+    RATE_TOO_BIG,
+    DeliverableEstimate,
+    EstimateLineRow,
+    WorkOrderPicker,
+)
+from contractmaker.ui.job_amounts import JobAmounts
+from contractmaker.ui.job_deadlines import JobDeadlines
+from contractmaker.ui.job_list import JobList
+from contractmaker.ui.job_saver import CHANGE_NOT_SAVED, JobSaver
+from tests.reference_jobs import DESIGNER, reference_job
+from tests.ui.estimate_steps import (
+    add_deliverable,
+    field_of,
+    press_rush_mark,
+    rates_of,
+    rows,
+    texts,
+    total,
+    write_hours,
+    write_rate,
+)
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 HEADER = ["Código", "Descripción", "Horas", "Tarifa", "Importe"]
@@ -95,8 +117,9 @@ def _rows(estimate: DeliverableEstimate) -> list[list[str]]:
     rows = []
     for row in estimate.descendants():
         if isinstance(row, EstimateLineRow):
-            code, description, rate, amount = _texts(row)
+            code, description, amount = _texts(row)
             [hours] = [each.text for each in row.descendants() if isinstance(each, HoursField)]
+            [rate] = [each.text for each in row.descendants() if isinstance(each, RateField)]
             rows.append([code, description, hours, rate, amount])
     return rows
 
@@ -106,7 +129,7 @@ async def test_each_work_order_shows_its_code_description_hours_rate_and_amount(
     estimate = await _open(user, _job(BATHROOM_4K))
 
     rows = {row[0]: row for row in _rows(estimate)}
-    assert rows["140-110"] == ["140-110", "Render – Renderizado", "8", "7,00 €/h", "56,00 €"]
+    assert rows["140-110"] == ["140-110", "Render – Renderizado", "8", "7,00", "56,00 €"]
     assert rows["140-102"][2] == "0,3"
     assert rows["140-102"][4] == "6,60 €"
 
@@ -149,13 +172,14 @@ async def test_a_deliverable_without_work_orders_says_so_and_is_at_zero(user: Us
     assert _texts(estimate)[-1] == "0,00 €"
 
 
-async def test_only_the_hours_can_be_written_and_never_an_amount_or_a_rate(user: User) -> None:
-    """RF-14, RF-35: CA-10, the only fields of the estimate are the 12 of the hours; the amounts and the rates are texts."""
+async def test_only_the_hours_and_the_rates_can_be_written_and_never_an_amount(user: User) -> None:
+    """RF-14, RF-16, RF-35: the only fields of the estimate are the 12 of the hours and the 12 of the rates; the amounts
+    are texts."""
     estimate = await _open(user, _job(BATHROOM_4K))
 
     fields = [each for each in estimate.descendants() if isinstance(each, ui.input | ui.number | ui.textarea)]
-    assert len(fields) == 12
-    assert {each.props["label"] for each in fields} == {"Horas"}
+    assert len(fields) == 24
+    assert [each.props["label"] for each in fields] == ["Horas", "Tarifa"] * 12
     assert len([each for each in estimate.descendants() if isinstance(each, HoursField)]) == 12
 
 
@@ -335,26 +359,29 @@ async def test_the_amount_of_the_deliverable_follows_the_work_orders_of_the_job(
 
 
 @pytest.mark.parametrize(
-    ("changes", "expected"),
+    ("changes", "expected", "drawn_again"),
     [
-        ({"rate": Decimal("9.00")}, ["140-110", "Render – Renderizado", "", "9,00 €/h", "0,00 €"]),
-        ({"description": "Otra"}, ["140-110", "Otra", "", "7,00 €/h", "0,00 €"]),
+        ({"rate": Decimal("9.00")}, ["140-110", "Render – Renderizado", "", "9,00", "0,00 €"], False),
+        ({"description": "Otra"}, ["140-110", "Otra", "", "7,00", "0,00 €"], True),
     ],
     ids=["only the rate", "only the description"],
 )
-async def test_a_work_order_with_another_rate_or_description_is_drawn_again(
-    user: User, changes: dict[str, Any], expected: list[str]
+async def test_a_work_order_with_another_rate_or_description_shows_what_is_new(
+    user: User, changes: dict[str, Any], expected: list[str], drawn_again: bool
 ) -> None:
-    """RF-39, RF-21: removed and added again from another catalog, the row shows what is new, whichever of the two it is."""
+    """RF-39, RF-21, RF-16: removed and added again from another catalog, the row shows what is new. Another description
+    draws the row again; another rate goes to its field."""
     job = _job({})
     estimate = await _open(user, job)
     deliverable = job.deliverables[0]
+    row = _row_elements(estimate)["140-110"]
 
     job.remove_work_order(deliverable, "140-110")
     job.add_work_order(deliverable, replace(_work_order("140-110"), **changes))
     estimate.refresh()
 
-    assert {row[0]: row for row in _rows(estimate)}["140-110"] == expected
+    assert {shown[0]: shown for shown in _rows(estimate)}["140-110"] == expected
+    assert (_row_elements(estimate)["140-110"] is not row) is drawn_again
 
 
 async def test_the_header_and_the_empty_state_follow_the_work_orders(user: User) -> None:
@@ -406,3 +433,208 @@ async def test_removing_takes_that_work_order_off_the_deliverable_and_the_grid(u
     assert list(after) == [code for code in before if code != "140-110"]
     assert all(after[code] is before[code] for code in after)
     assert _texts(estimate)[-1] == "61,60 €"
+
+
+def _store(data_dir: Path, *jobs: Job) -> None:
+    repository = SqliteJobRepository(data_dir)
+    for job in jobs:
+        repository.add(job)
+    repository.close()
+
+
+def _stored(data_dir: Path, number: int = 31) -> Job:
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, number))
+    repository.close()
+    return job
+
+
+def _stored_rates(data_dir: Path, code: str) -> list[Decimal]:
+    lines = [line for each in _stored(data_dir).deliverables for line in each.estimate_lines]
+    return [line.work_order.rate for line in lines if line.work_order.code == code]
+
+
+async def _open_reference(user: User, data_dir: Path, *, rate: str | None = None) -> None:
+    """The page of the reference job, the 20260031, with the 140-100 at that rate if one is given."""
+    job = reference_job()
+    if rate is not None:
+        job.set_rate("140-100", Decimal(rate))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+
+
+def _job_figures(user: User) -> list[str]:
+    [block] = user.find(JobAmounts).elements
+    return texts(block)
+
+
+def _figure(user: User, name: str) -> str:
+    shown = _job_figures(user)
+    return shown[shown.index(name) + 1]
+
+
+def _deadlines(user: User) -> list[str]:
+    [block] = user.find(JobDeadlines).elements
+    return texts(block)
+
+
+def _deliverable_amounts(user: User) -> list[str]:
+    return [texts(each)[-1] for each in _estimates(user)]
+
+
+def _estimates(user: User) -> list[DeliverableEstimate]:
+    return sorted(user.find(DeliverableEstimate).elements, key=lambda each: each.id)
+
+
+def _count_saves(monkeypatch: pytest.MonkeyPatch) -> list[Job]:
+    saved: list[Job] = []
+    original = SqliteJobRepository.save
+
+    def save(repository: SqliteJobRepository, job: Job) -> None:
+        original(repository, job)
+        saved.append(job)
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+    return saved
+
+
+async def test_a_rate_changes_in_every_deliverable_and_in_the_price_of_the_job(user: User, data_dir: Path) -> None:
+    """RF-16, RF-35, RNF-7: CA-1, at 30 in one deliverable, the three take it, with the same hours and deadlines, and
+    the list shows the new total."""
+    await _open_reference(user, data_dir)
+    deadlines = _deadlines(user)
+
+    write_rate(user, 1, "140-100", "30")
+
+    assert rates_of(user, "140-100") == ["30,00 €/h"] * 3
+    assert _deliverable_amounts(user) == ["167,40 €", "121,60 €", "95,00 €"]
+    assert _figure(user, "Subtotal") == "384,00 €"
+    assert total(user) == "464,64 €"
+    assert (_figure(user, "Anticipo (50 %)"), _figure(user, "Último pago")) == ("232,32 €", "232,32 €")
+    assert _deadlines(user) == deadlines
+    assert _stored_rates(data_dir, "140-100") == [Decimal(30)] * 3
+    await user.open("/")
+    [job_list] = user.find(JobList).elements
+    [table] = [each for each in job_list if isinstance(each, ui.table)]
+    assert [row["total"] for row in table.rows] == ["464,64 €"]
+
+
+async def test_another_job_and_a_new_one_keep_the_rate_of_the_catalog(user: User, data_dir: Path) -> None:
+    """RF-16, RF-39: CA-2."""
+    other = Job(ContractNumber(2026, 32))
+    other.set_hours(other.add_deliverable(_interior()), "140-100", Decimal(1))
+    _store(data_dir, reference_job(), other)
+    await user.open("/encargo/20260031")
+
+    write_rate(user, 0, "140-100", "30")
+
+    await user.open("/encargo/20260032")
+    assert (rates_of(user, "140-100"), total(user)) == (["22,00 €/h"], "26,62 €")
+    add_deliverable(user, "Perspectiva peatonal interior")
+    assert rates_of(user, "140-100") == ["22,00 €/h"] * 2
+    _store(data_dir, Job(ContractNumber(2026, 33)))
+    await user.open("/encargo/20260033")
+    add_deliverable(user, "Perspectiva peatonal interior")
+    assert rates_of(user, "140-100") == ["22,00 €/h"]
+
+
+@pytest.mark.parametrize(
+    ("text", "shown", "subtotal", "expected_total"),
+    [("22,50", "22,50 €/h", "371,25 €", "449,21 €"), ("0", "0,00 €/h", "333,00 €", "402,93 €")],
+)
+async def test_a_rate_takes_two_decimals_and_can_be_zero(
+    user: User, data_dir: Path, text: str, shown: str, subtotal: str, expected_total: str
+) -> None:
+    """RF-16, RNF-10: CA-6 and CA-7."""
+    await _open_reference(user, data_dir)
+    deadlines = _deadlines(user)
+
+    write_rate(user, 0, "140-100", text)
+
+    assert rates_of(user, "140-100") == [shown] * 3
+    assert (_figure(user, "Subtotal"), total(user)) == (subtotal, expected_total)
+    assert _deadlines(user) == deadlines
+
+
+async def test_the_surcharge_of_a_rush_job_comes_from_the_new_amounts(user: User, data_dir: Path) -> None:
+    """RF-37, RF-16: CA-12."""
+    await _open_reference(user, data_dir)
+    press_rush_mark(user)
+
+    write_rate(user, 0, "140-100", "30")
+
+    assert (_figure(user, "Recargo por urgencia (50 %)"), total(user)) == ("192,00 €", "696,96 €")
+
+
+async def test_leaving_a_rate_as_it_was_saves_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-16, RNF-7, ADR-0016: also written another way, "22"."""
+    await _open_reference(user, data_dir)
+    saved = _count_saves(monkeypatch)
+
+    write_rate(user, 0, "140-100", "22,00")
+    write_rate(user, 0, "140-100", "22")
+
+    assert saved == []
+    assert rates_of(user, "140-100") == ["22,00 €/h"] * 3
+
+
+async def test_changing_a_rate_keeps_what_is_written_and_not_taken(user: User, data_dir: Path) -> None:
+    """RF-16, RNF-7: the hours with an error keep their text and their error, and their order shows the amount of the
+    hour the job has."""
+    await _open_reference(user, data_dir)
+    write_hours(user, 0, "140-100", Decimal("0.333"))
+    hours = field_of(rows(user, 0)["140-100"], HoursField)
+    error = hours.error
+
+    write_rate(user, 1, "140-100", "30")
+
+    assert error is not None
+    assert (hours.value, hours.error) == ("0,333", error)
+    assert texts(rows(user, 0)["140-100"])[-1] == "30,00 €"
+
+
+async def test_a_rate_that_cannot_be_saved_is_told_and_stays_in_its_field(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RNF-7, RF-16."""
+    await _open_reference(user, data_dir)
+
+    def save(repository: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+
+    write_rate(user, 0, "140-100", "30")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert field_of(rows(user, 0)["140-100"], RateField).value == "30,00"
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("-1", str(InvalidRateError())),
+        ("22,505", str(InvalidRateError())),
+        ("abc", str(InvalidRateError())),
+        ("22.5", str(InvalidRateError())),
+        ("", str(InvalidRateError())),
+        ("1" + "0" * 27, RATE_TOO_BIG),
+    ],
+)
+async def test_a_rate_that_is_not_valid_is_told_in_its_field_and_not_taken(
+    user: User, data_dir: Path, text: str, message: str
+) -> None:
+    """RF-16, RF-37, RNF-10: CA-8; the field keeps what was written and the job, the rate it had."""
+    await _open_reference(user, data_dir, rate="30")
+
+    write_rate(user, 0, "140-100", text)
+
+    field = field_of(rows(user, 0)["140-100"], RateField)
+    assert (field.value, field.error) == (text, message)
+    assert _stored_rates(data_dir, "140-100") == [Decimal(30)] * 3
+    assert total(user) == "464,64 €"
+
+    write_rate(user, 0, "140-100", "30")
+    assert field.error is None

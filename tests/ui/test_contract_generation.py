@@ -196,7 +196,7 @@ async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_
 
     for _ in ("before generating", "after generating"):
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
-        assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
+        assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas", "Tarifa"}
         buttons = _button_texts(user)
         assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}

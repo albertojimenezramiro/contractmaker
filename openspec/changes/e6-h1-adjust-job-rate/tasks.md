@@ -28,7 +28,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
   tarifa (design, decisión 4), y añadir la pieza a `ui/base.py`, con sus estados en el catálogo. Test en
   `tests/ui/test_base.py`. Se verifica con ese test y el del catálogo de estados en verde. Sin la aprobación,
   parar.
-- [ ] 2.2 Usar `RateField` en `EstimateLineRow`: guardar al salir, errores, y poner al día todas las filas e
+- [x] 2.2 Usar `RateField` en `EstimateLineRow`: guardar al salir, errores, y poner al día todas las filas e
   importes sin repintar (design, decisiones 1 y 5). Tests en `tests/ui/test_estimate.py` con los scenarios de
   `estimates` de «Cambiar la tarifa de una orden en un encargo» y «Solo tarifas válidas», y pasar a tres Tab el
   test de teclado de `tests/browser`. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.

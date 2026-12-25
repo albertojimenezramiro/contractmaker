@@ -202,7 +202,7 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
     """RF-14, RNF-5, RNF-7, C-UI-6, E2-H1 AR-1: writing 8 hours and pressing Tab saves them and shows the amounts, and
-    a second Tab, after the "Quitar" of the row, leaves the focus in the field of the next work order, where what is
+    two more, after the rate and the "Quitar" of the row, leave the focus in the field of the next work order, where what is
     written at once is kept: nothing is drawn again under the keyboard."""
     job = Job(JOB_NUMBER)
     job.add_deliverable(
@@ -218,6 +218,7 @@ def test_the_hours_are_written_with_the_keyboard_passing_from_one_work_order_to_
 
     fields.nth(10).fill("8")
     fields.nth(10).press("Tab")
+    page.keyboard.press("Tab")
     page.keyboard.press("Tab")
     # At once, without waiting for the server: if the amounts drew the rows again, this field would be drawn again
     # and would lose the focus and the text when the answer arrives.
