@@ -113,9 +113,21 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   marca», que comprueba la casilla, el aviso y lo guardado, y «De vuelta en preparación, la marca se conserva y se puede
   cambiar», con el botón de E5-H1. Nacen en verde: cada uno se ve fallar con un cambio temporal que no se confirma. Se
   verifica con esos tests en verde.
-- [ ] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a 1366 × 768:
+- [x] 4.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a 1366 × 768:
   CA-13 a CA-16; con `./components.sh`, «solo lectura» de `RushMark`; y, al terminar la historia, N-FUN-2 de E4-H1.T1 y
   E4-H1.T2.
+  - `./tests.sh` (1390 tests, lint, formato y prueba de humo) y `./tests-browser.sh` (28 tests), en verde (25/12/2026).
+  - A mano (25/12/2026), la herramienta de `32d8e4e` arrancada con `./start.sh`, configuración de ejemplo, Google
+    Chrome 156 sin interfaz a 1366 × 768, manejado por el agente: CA-13 a CA-16 cumplen, con las cifras de los
+    criterios. Sin desplazamiento horizontal en las ventanas recorridas.
+  - Con `./components.sh`, «solo lectura» de `RushMark`: la lista de la guía (§7) cumple.
+  - N-FUN-2 de E4-H1.T1 y E4-H1.T2: no cierran ningún criterio; los criterios a los que contribuyen se han recorrido
+    al cerrarlos E4-H1.T3 y este ticket.
+  - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6 cumplen. P-1 se mira en la integración continua tras el
+    push, y P-3 con la revisión adversarial.
+  - En la 4.2 y la 4.3 los tests nacieron en verde; cada uno se vio fallar con un cambio temporal (la casilla sin solo
+    lectura, `set_rush` sin comprobar el bloqueo y `reopen` quitando la marca). El de la 4.1 «Marcar lo que ya se marcó
+    en otra ventana» también nació en verde y no se ha visto fallar.
 
 ## Workflow follow-up
 
