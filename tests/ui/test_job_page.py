@@ -3375,6 +3375,36 @@ async def test_a_removal_confirmed_after_generating_in_another_window_removes_no
     await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)
 
 
+async def test_another_window_cannot_mark_as_rush_a_job_with_a_pdf(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RF-40, RNF-7: CA-15 of E4-H1, the box of a window drawn before generating does not stay checked."""
+    other = await _generate_with_two_windows(user, create_user, data_dir)
+    user.find(kind=ui.button, content="Generar contrato").click()
+
+    _press_rush(other)
+
+    await other.should_see(f"PDF generado el {format_date(contract_date(datetime.now(UTC)))}.")
+    assert (_rush_box(other).value, _is_rush_box_read_only(other)) == (False, True)
+    assert _amounts(other)[2] == "448,18 €"
+    job = _stored_job(data_dir)
+    assert (job.is_rush, job.total()) == (False, Decimal("448.18"))
+
+
+async def test_a_rush_job_put_back_in_draft_keeps_the_mark_and_can_be_unmarked(user: User, data_dir: Path) -> None:
+    """RF-13, RF-40: CA-16 of E4-H1."""
+    _store(data_dir, _rush_reference_job_with_a_pdf())
+    await user.open("/encargo/20260031")
+
+    _reopen(user)
+
+    assert (_rush_box(user).value, _is_rush_box_read_only(user)) == (True, False)
+    assert _stored_job(data_dir).is_rush
+    _press_rush(user)
+    assert not _stored_job(data_dir).is_rush
+    assert _amounts(user)[2] == "448,18 €"
+
+
 def _reopen(window: User) -> None:
     window.find(kind=ui.button, content=REOPEN).click()
 

@@ -109,7 +109,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   urgente en el test de `tests/browser` que comprueba que ni el ratón ni el teclado cambian un encargo con PDF. Nacen en
   verde, porque la solo lectura viene de la tarea 3.3: cada uno se ve fallar con un cambio temporal que no se confirma. Se
   verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 4.3 Tests en `tests/ui/test_job_page.py` con los scenarios de `jobs` «Otra ventana abierta tampoco puede cambiar la
+- [x] 4.3 Tests en `tests/ui/test_job_page.py` con los scenarios de `jobs` «Otra ventana abierta tampoco puede cambiar la
   marca», que comprueba la casilla, el aviso y lo guardado, y «De vuelta en preparación, la marca se conserva y se puede
   cambiar», con el botón de E5-H1. Nacen en verde: cada uno se ve fallar con un cambio temporal que no se confirma. Se
   verifica con esos tests en verde.
