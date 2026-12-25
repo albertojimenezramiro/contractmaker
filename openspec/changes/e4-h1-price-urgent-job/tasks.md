@@ -34,7 +34,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 
 ## 2. E4-H1.T2 · Guardar la marca de urgente
 
-- [ ] 2.1 Añadir la migración 7, con la columna `is_rush` (design, decisión 3), y pasar a 7 la versión que esperan los
+- [x] 2.1 Añadir la migración 7, con la columna `is_rush` (design, decisión 3), y pasar a 7 la versión que esperan los
   tests. Test en `tests/integration/test_migrations.py` con el scenario «Base de datos anterior a la urgencia»
   (`job-storage`), con su copia previa. Se verifica con ese test en verde y con que el repositorio sigue guardando y
   leyendo encargos.

@@ -117,6 +117,11 @@ def _add_last_pdf(connection: sqlite3.Connection) -> None:
     )
 
 
+def _add_rush_mark(connection: sqlite3.Connection) -> None:
+    """Whether a job is rush, as 0 or 1 (RF-13); 0 in every job before it."""
+    connection.execute("ALTER TABLE jobs ADD COLUMN is_rush INTEGER NOT NULL DEFAULT 0 CHECK (is_rush IN (0, 1))")
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
 MIGRATIONS: tuple[Migration, ...] = (
     _create_jobs,
@@ -125,6 +130,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _create_required_documents,
     _create_work_orders_and_estimate_lines,
     _add_last_pdf,
+    _add_rush_mark,
 )
 
 
