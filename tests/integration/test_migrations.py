@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import JobStatus
 from contractmaker.persistence.migrations import MIGRATIONS, SchemaTooNewError, migrate
@@ -69,7 +70,7 @@ def test_new_database_gets_the_last_version_without_a_copy(tmp_path: Path) -> No
     the required documents, the work orders with their hours and the last PDF, and nothing to copy."""
     SqliteJobRepository(tmp_path).close()
     with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
-        assert _version(database) == 6
+        assert _version(database) == 7
         assert "start_date" in _columns(database)
         assert {"last_pdf_date", "last_pdf_file_name"} <= set(_columns(database))
         assert _columns(database, "deliverables") == ["id", "contract_number", "short_name", "description", "note"]
@@ -116,7 +117,7 @@ def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_p
         None,
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 6
+        assert _version(database) == 7
     [copy_path] = database_path.parent.glob("contractmaker-v1-*.sqlite3")
     with closing(sqlite3.connect(copy_path)) as copy:
         assert _version(copy) == 1
@@ -146,7 +147,7 @@ def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path:
         (),
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 6
+        assert _version(database) == 7
         assert database.execute("SELECT count(*) FROM deliverables").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v2-")
@@ -189,7 +190,7 @@ def test_a_database_before_the_documentation_keeps_its_jobs_and_deliverables(tmp
     )
     assert job.required_documents == ()
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 6
+        assert _version(database) == 7
         assert database.execute("SELECT count(*) FROM required_documents").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v3-")
@@ -236,7 +237,7 @@ def test_a_database_before_the_work_orders_keeps_its_jobs_and_has_none(tmp_path:
     )
     assert [document.description for document in job.required_documents] == ["Plano de planta"]
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 6
+        assert _version(database) == 7
         assert database.execute("SELECT count(*) FROM job_work_orders").fetchone() == (0,)
         assert database.execute("SELECT count(*) FROM estimate_lines").fetchone() == (0,)
         assert database.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -249,7 +250,7 @@ def test_a_database_before_the_work_orders_keeps_its_jobs_and_has_none(tmp_path:
 
 
 def test_a_database_before_the_last_pdf_keeps_its_jobs_with_no_pdf(tmp_path: Path) -> None:
-    """RF-4, RF-5, ADR-0016, ADR-0019: a database at version 5 is copied, goes to version 6 and keeps the data of
+    """RF-4, RF-5, ADR-0016, ADR-0019: a database at version 5 is copied, goes to the last version and keeps the data of
     20260025, its deliverable with its hours and its document, "en preparación" and with no last PDF."""
     database_path = tmp_path / DATABASE_NAME
     with closing(sqlite3.connect(database_path, autocommit=True)) as database:
@@ -291,7 +292,7 @@ def test_a_database_before_the_last_pdf_keeps_its_jobs_with_no_pdf(tmp_path: Pat
     assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [("140-110", Decimal(8))]
     assert [document.description for document in job.required_documents] == ["Plano de planta"]
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 6
+        assert _version(database) == 7
         assert database.execute("SELECT last_pdf_date, last_pdf_file_name FROM jobs").fetchall() == [(None, None)]
         assert database.execute("PRAGMA foreign_key_check").fetchall() == []
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
@@ -300,6 +301,79 @@ def test_a_database_before_the_last_pdf_keeps_its_jobs_with_no_pdf(tmp_path: Pat
         assert _version(copy) == 5
         assert "last_pdf_date" not in _columns(copy)
         assert copy.execute("SELECT hours FROM estimate_lines").fetchall() == [("8",)]
+
+
+def test_a_database_before_the_rush_mark_keeps_its_jobs_and_none_is_rush(tmp_path: Path) -> None:
+    """RF-4, RF-13, ADR-0016: a database at version 6 is copied, goes to the last version and keeps the data, the status
+    and the last PDF of 20260025, with its hours, and of 20260026, with its PDF generated, and neither is rush."""
+    database_path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(database_path, autocommit=True)) as database:
+        migrate(database, database_path, MIGRATIONS[:6])
+        database.executemany(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status, start_date, last_pdf_date, "
+            "last_pdf_file_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (20260025, "Interiorismos García", "Reforma para baño estrecho", "draft", "2027-02-05", None, None),
+                (20260026, "Interiorismos García", "Cocina", "pdf_generated", None, "2027-02-01", "20260026.pdf"),
+            ],
+        )
+        database.execute(
+            "INSERT INTO deliverables (id, contract_number, short_name, description, note) VALUES (?, ?, ?, ?, ?)",
+            (1, 20260025, "Perspectiva peatonal interior", "Perspectiva interior.", "Vista de zona de baño"),
+        )
+        database.execute(
+            "INSERT INTO job_work_orders (contract_number, code, description, rate, position) VALUES (?, ?, ?, ?, ?)",
+            (20260025, "140-110", "Render – Renderizado", "7.00", 11),
+        )
+        database.execute(
+            "INSERT INTO estimate_lines (deliverable_id, contract_number, code, hours) VALUES (?, ?, ?, ?)",
+            (1, 20260025, "140-110", "8"),
+        )
+
+    repository = SqliteJobRepository(tmp_path)
+    draft = repository.get(ContractNumber(2026, 25))
+    generated = repository.get(ContractNumber(2026, 26))
+    repository.close()
+
+    assert (draft.client_name, draft.project_name, draft.start_date, draft.status, draft.last_pdf, draft.is_rush) == (
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        date(2027, 2, 5),
+        JobStatus.DRAFT,
+        None,
+        False,
+    )
+    [deliverable] = draft.deliverables
+    assert deliverable.note == "Vista de zona de baño"
+    assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [("140-110", Decimal(8))]
+    assert (generated.project_name, generated.status, generated.last_pdf, generated.is_rush) == (
+        "Cocina",
+        JobStatus.PDF_GENERATED,
+        GeneratedPdf(date(2027, 2, 1), "20260026.pdf"),
+        False,
+    )
+    with closing(sqlite3.connect(database_path)) as database:
+        assert _version(database) == 7
+        assert database.execute("SELECT is_rush FROM jobs").fetchall() == [(0,), (0,)]
+        assert database.execute("PRAGMA foreign_key_check").fetchall() == []
+    [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
+    assert copy_path.name.startswith("contractmaker-v6-")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        assert _version(copy) == 6
+        assert "is_rush" not in _columns(copy)
+        assert copy.execute("SELECT count(*) FROM jobs").fetchone() == (2,)
+
+
+@pytest.mark.parametrize("is_rush", [2, None], ids=["neither yes nor no", "empty"])
+def test_the_database_keeps_the_rush_mark_as_yes_or_no(tmp_path: Path, is_rush: int | None) -> None:
+    """RF-13, ADR-0016: the schema itself rejects anything but 0 and 1."""
+    SqliteJobRepository(tmp_path).close()
+    insert = "INSERT INTO jobs (contract_number, client_name, project_name, status, is_rush) VALUES (?, ?, ?, ?, ?)"
+    with (
+        closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database,
+        pytest.raises(sqlite3.IntegrityError),
+    ):
+        database.execute(insert, (20260025, "", "", "draft", is_rush))
 
 
 @pytest.mark.parametrize(

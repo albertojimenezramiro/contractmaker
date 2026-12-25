@@ -36,8 +36,10 @@ from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.page_fields import PageFields
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from contractmaker.ui.rush_mark import RushMark
 from contractmaker.ui.theme import READ_ONLY_CLASS
 from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
+from tests.ui.estimate_steps import texts
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -1040,7 +1042,7 @@ async def test_a_checked_document_is_saved_and_is_there_when_the_job_is_opened_a
     await user.open("/encargo/20260031")
     assert _checked(user) == [1]
     assert [box.text for box in _checkboxes(user)].count(_sample_documents()[0].description) == 1
-    assert len(user.find(ui.checkbox).elements) == 6
+    assert len(_checkboxes(user)) == 6
 
 
 async def test_an_unchecked_document_is_removed_and_can_be_checked_again(user: User, data_dir: Path) -> None:
@@ -1215,14 +1217,10 @@ def _hours_fields(user: User, deliverable: int) -> dict[str, ui.input]:
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
     return {
-        _texts(row)[0]: next(each for each in row.descendants() if isinstance(each, ui.input))
+        texts(row)[0]: next(each for each in row.descendants() if isinstance(each, ui.input))
         for row in estimate.descendants()
         if isinstance(row, EstimateLineRow)
     }
-
-
-def _texts(element: ui.element) -> list[str]:
-    return [each.text for each in element.descendants() if isinstance(each, ui.label)]
 
 
 def _shown_estimates(user: User) -> list[list[list[str]]]:
@@ -1234,7 +1232,7 @@ def _shown_estimates(user: User) -> list[list[list[str]]]:
             rows = []
             for row in estimate.descendants():
                 if isinstance(row, EstimateLineRow):
-                    code, description, rate, amount = _texts(row)
+                    code, description, rate, amount = texts(row)
                     [field] = [each for each in row.descendants() if isinstance(each, ui.input)]
                     rows.append([code, description, field.value or "", rate, amount])
             estimates.append(rows)
@@ -1431,7 +1429,7 @@ def _total(user: User, deliverable: int) -> str:
     """The amount of the deliverable in that position, counting from 0, as it is shown."""
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
-    return _texts(estimate)[-1]
+    return texts(estimate)[-1]
 
 
 def _leave_hours(user: User, deliverable: int, code: str) -> None:
@@ -2311,7 +2309,7 @@ def _remove_work_order(user: User, deliverable: int, code: str) -> None:
     """Press the "Quitar" of that work order of the deliverable in that position, counting from 0."""
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
-    [row] = [each for each in estimate.descendants() if isinstance(each, EstimateLineRow) and _texts(each)[0] == code]
+    [row] = [each for each in estimate.descendants() if isinstance(each, EstimateLineRow) and texts(each)[0] == code]
     [button] = [each for each in row.descendants() if isinstance(each, ui.button)]
     UserInteraction(user, {button}, None).click()
 
@@ -2535,7 +2533,7 @@ def _amounts(user: User) -> list[str]:
     """Subtotal, VAT, total, deposit and final payment of the job, as the page shows them."""
     [block] = user.find(JobAmounts).elements
     # The title, and then each label with its amount.
-    return _texts(block)[2::2]
+    return texts(block)[2::2]
 
 
 AMOUNTS_20240024 = ["370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,09 €"]
@@ -2547,7 +2545,7 @@ def _deadlines(user: User) -> list[str]:
     """Total of hours, turnaround and time for revisions of the job, as the page shows them."""
     [block] = user.find(JobDeadlines).elements
     # The title, and then each label with its value.
-    return _texts(block)[2::2]
+    return texts(block)[2::2]
 
 
 DEADLINES_20240024 = ["33,2 horas", "5 días laborables", "10 días laborables"]
@@ -2769,6 +2767,173 @@ async def test_the_deadlines_of_a_large_job_are_brought_up_to_date(user: User, d
     assert _deadlines(user) == ["188,5 horas", "24 días laborables", "48 días laborables"]
 
 
+def _rush_box(user: User) -> ui.checkbox:
+    [mark] = user.find(RushMark).elements
+    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
+    return box
+
+
+def _press_rush(user: User) -> None:
+    UserInteraction(user, {_rush_box(user)}, None).click()
+
+
+def _stored_job(data_dir: Path) -> Job:
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return job
+
+
+async def test_the_designer_is_told_when_the_rush_mark_is_not_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-13, RNF-7, RNF-10: CA-12 of E4-H1, the box stays checked and the amounts have the surcharge."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    refused = _refuse_to_save(monkeypatch)
+
+    _press_rush(user)
+
+    assert refused
+    await user.should_see(CHANGE_NOT_SAVED)
+    [mark] = user.find(RushMark).elements
+    assert [each.value for each in mark.descendants() if isinstance(each, ui.checkbox)] == [True]
+    assert _amounts(user)[1:4] == ["185,20 €", "116,68 €", "672,28 €"]
+
+
+async def test_marking_a_job_as_rush_saves_the_pending_datum(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-13, RNF-7: the notice goes, and both the client that could not be saved and the mark are on disk."""
+    _store(data_dir, job_20240024())
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as refusing:
+        _refuse_to_save(refusing)
+        _write(user, "Cliente", "Otro cliente")
+        await user.should_see(CHANGE_NOT_SAVED)
+
+    _press_rush(user)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    job = _stored_job(data_dir)
+    assert (job.client_name, job.is_rush) == ("Otro cliente", True)
+
+
+async def test_the_rush_mark_of_a_large_job_brings_everything_up_to_date(user: User, data_dir: Path) -> None:
+    """RF-13, RF-37, RNF-5: CA-9 of E4-H1, with 10 deliverables of 12 work orders with 1,50 hours each, marking and
+    unmarking. The time is measured by hand (docs/prd/mediciones-rnf.md)."""
+    job = _job_with_deliverables(10)
+    for deliverable in job.deliverables:
+        for line in deliverable.estimate_lines:
+            job.set_hours(deliverable, line.work_order.code, Decimal("1.5"))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    amounts, deadlines = _amounts(user), _deadlines(user)
+
+    _press_rush(user)
+
+    assert _amounts(user) == ["3.405,00 €", "1.702,50 €", "1.072,58 €", "6.180,08 €", "3.090,04 €", "3.090,04 €"]
+    assert _deadlines(user) == ["180 horas", "23 días laborables", "0 días laborables"]
+
+    _press_rush(user)
+
+    assert (_amounts(user), _deadlines(user)) == (amounts, deadlines)
+
+
+def _rush_reference_job_with_a_pdf() -> Job:
+    job = reference_job()
+    job.set_rush(True)
+    job.mark_pdf_generated(SOME_PDF)
+    return job
+
+
+def _is_rush_box_read_only(window: User) -> bool:
+    box = _rush_box(window)
+    return READ_ONLY_CLASS in box.classes and box.props.get("tabindex") == -1
+
+
+async def test_the_rush_mark_of_a_job_with_a_pdf_is_seen_in_read_only(user: User, data_dir: Path) -> None:
+    """RF-13, RF-40: CA-14 of E4-H1, checked and with the surcharge. That neither the pointer nor the keyboard changes
+    it is checked in a real browser."""
+    _store(data_dir, _rush_reference_job_with_a_pdf())
+
+    await user.open("/encargo/20260031")
+
+    assert (_rush_box(user).value, _is_rush_box_read_only(user)) == (True, True)
+    assert _amounts(user)[1] == "185,20 €"
+
+
+async def test_a_change_of_hours_in_a_tab_left_behind_keeps_the_rush_mark_and_shows_it(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RNF-7, ADR-0016: CA-13 of E4-H1, the first tab marks the job and the second, which still shows it
+    unmarked, changes some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+    assert not _rush_box(other).value
+
+    _write_hours(other, 1, "140-110", "7")
+
+    assert _rush_box(other).value
+    assert _amounts(other)[3] == "659,57 €"
+    job = _stored_job(data_dir)
+    assert (job.is_rush, dict(_stored_lines(data_dir)[1])["140-110"]) == (True, Decimal(7))
+
+
+async def test_marking_what_another_tab_already_marked_leaves_it_marked(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RNF-7, ADR-0016: the second tab still shows it unmarked, and marking it there is no error."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+
+    _press_rush(other)
+
+    assert _rush_box(other).value
+    assert _amounts(other)[3] == "672,28 €"
+    assert _stored_job(data_dir).is_rush
+    await other.should_not_see(CHANGE_NOT_SAVED)
+
+
+async def test_leaving_a_field_unchanged_shows_the_rush_mark_of_another_tab_without_saving_again(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-13, RF-37, RF-19, RNF-7, ADR-0016: the second tab comes up to date, and giving its box the mark is not taken
+    as pressing it."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+    saves = _count_saves(monkeypatch)
+
+    _leave(other, "Cliente")
+
+    assert _rush_box(other).value
+    assert _amounts(other)[1:4] == ["185,20 €", "116,68 €", "672,28 €"]
+    assert _deadlines(other)[2] == "0 días laborables"
+    assert saves == []
+
+
+async def test_leaving_a_field_unchanged_shows_that_another_tab_unmarked_the_job(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RF-37, RF-19, RNF-7, ADR-0016: the second tab, which still shows the job as rush, comes up to date."""
+    job = job_20240024()
+    job.set_rush(True)
+    _store(data_dir, job)
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+    assert _rush_box(other).value
+
+    _leave(other, "Cliente")
+
+    assert not _rush_box(other).value
+    assert _amounts(other)[2] == "448,18 €"
+    assert _deadlines(other)[2] == "10 días laborables"
+    assert not _stored_job(data_dir).is_rush
+
+
 def _page_fields_of(user: User) -> PageFields:
     """The register of the fields of the job page, which its JobSaver keeps. Looked up from the page, as a JobSaver
     with nothing to say is hidden and find() does not see it."""
@@ -2928,7 +3093,7 @@ async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user
 
     assert _shown_estimates(user) == REFERENCE_ESTIMATES
     [amounts] = user.find(JobAmounts).elements
-    assert _texts(amounts)[1:] == [
+    assert texts(amounts)[1:] == [
         "Subtotal",
         "370,40 €",
         "IVA (21 %)",
@@ -2941,7 +3106,7 @@ async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user
         "224,09 €",
     ]
     [deadlines] = user.find(JobDeadlines).elements
-    assert _texts(deadlines)[1:] == [
+    assert texts(deadlines)[1:] == [
         "Total de horas",
         "33,2 horas",
         "Plazo de realización",
@@ -2972,7 +3137,7 @@ async def test_the_documentation_of_a_job_with_a_pdf_cannot_be_checked_or_unchec
     pointer, and without being disabled."""
     await _open_locked(user, data_dir)
 
-    boxes = list(user.find(ui.checkbox).elements)
+    boxes = _checkboxes(user)
     catalog = load_configuration(None, SAMPLE_DIR).catalog
     offered = {each.description for each in catalog.required_document_types}
     asked = {each.description for each in _locked_job().required_documents}
@@ -3227,6 +3392,36 @@ async def test_a_removal_confirmed_after_generating_in_another_window_removes_no
     _answer(other, "Quitar")
 
     await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)
+
+
+async def test_another_window_cannot_mark_as_rush_a_job_with_a_pdf(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RF-40, RNF-7: CA-15 of E4-H1, the box of a window drawn before generating does not stay checked."""
+    other = await _generate_with_two_windows(user, create_user, data_dir)
+    user.find(kind=ui.button, content="Generar contrato").click()
+
+    _press_rush(other)
+
+    await other.should_see(f"PDF generado el {format_date(contract_date(datetime.now(UTC)))}.")
+    assert (_rush_box(other).value, _is_rush_box_read_only(other)) == (False, True)
+    assert _amounts(other)[2] == "448,18 €"
+    job = _stored_job(data_dir)
+    assert (job.is_rush, job.total()) == (False, Decimal("448.18"))
+
+
+async def test_a_rush_job_put_back_in_draft_keeps_the_mark_and_can_be_unmarked(user: User, data_dir: Path) -> None:
+    """RF-13, RF-40: CA-16 of E4-H1."""
+    _store(data_dir, _rush_reference_job_with_a_pdf())
+    await user.open("/encargo/20260031")
+
+    _reopen(user)
+
+    assert (_rush_box(user).value, _is_rush_box_read_only(user)) == (True, False)
+    assert _stored_job(data_dir).is_rush
+    _press_rush(user)
+    assert not _stored_job(data_dir).is_rush
+    assert _amounts(user)[2] == "448,18 €"
 
 
 def _reopen(window: User) -> None:
