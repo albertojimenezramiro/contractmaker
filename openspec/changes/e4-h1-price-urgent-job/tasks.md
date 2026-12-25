@@ -124,7 +124,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   - N-FUN-2 de E4-H1.T1 y E4-H1.T2: no cierran ningún criterio; los criterios a los que contribuyen se han recorrido
     al cerrarlos E4-H1.T3 y este ticket.
   - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6 cumplen. P-1 se mira en la integración continua tras el
-    push, y P-3 con la revisión adversarial.
+    push. La revisión adversarial está en `reports/2026-12-25-adversarial-review-E4-H1.T4.md`.
   - En la 4.2 y la 4.3 los tests nacieron en verde; cada uno se vio fallar con un cambio temporal (la casilla sin solo
     lectura, `set_rush` sin comprobar el bloqueo y `reopen` quitando la marca). El de la 4.1 «Marcar lo que ya se marcó
     en otra ventana» también nació en verde y no se ha visto fallar.
