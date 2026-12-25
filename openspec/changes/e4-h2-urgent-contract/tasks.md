@@ -14,7 +14,7 @@ Las tareas 1.1 a 1.3 se pueden implementar ya. La 1.4 no empieza hasta que E4-H1
   es urgente; y 0,00 € con todas sus órdenes a 0 €/h. En `tests/integration/test_contract_pdf.py`: la tabla entera del contrato
   urgente, el recargo de 0,00 € con su fila, y que un contrato urgente al que le falta un dato que escribe no se compone. Se
   verifica con esos tests en verde y con que la tabla del que no es urgente no cambia.
-- [ ] 1.2 Poner en la plantilla la cláusula «Urgencias» y quitar el párrafo del plazo de cambios si el encargo es urgente
+- [x] 1.2 Poner en la plantilla la cláusula «Urgencias» y quitar el párrafo del plazo de cambios si el encargo es urgente
   (decisión 2). Tests en `tests/integration/test_contract_pdf.py` (decisión 3): el texto entero contra el `.odt`, con el
   contrato urgente y con el que no lo es; las diferencias entre los dos son solo las de CA-5; los importes de las condiciones
   particulares son los de la tabla; y la cláusula sale también con el recargo a 0,00 €. Se verifica con esos tests en verde.

@@ -40,6 +40,10 @@
 <li>{{ document }}</li>
 {%- endfor %}
 </ul>
+{%- if is_rush %}
+<h2>- Urgencias -</h2>
+<p>Debido al carácter de urgencia del servicio, no se aceptarán cambios ni modificaciones de ningún tipo. El cliente no tendrá derecho a realizar ninguna reclamación por el resultado. Ver cláusula de “<em>urgencias</em>” de las condiciones del servicio para saber más sobre las particularidades de un trabajo calificado como urgente.</p>
+{%- endif %}
 <h2>- Tarifa y forma de pago -</h2>
 <p>El importe total del servicio es de {{ contract.quote_summary.total | amount }} (ver presupuesto para más detalle), impuestos incluidos. El cliente abonará este importe en dos plazos:</p>
 <ul>
@@ -52,7 +56,9 @@
 <p>No obstante, para poder comenzar a trabajar en la fecha propuesta, el diseñador debe haber recibido la documentación indicada en la cláusula de “<em>documentación requerida</em>”, el contrato firmado y el abono del anticipo indicado en la cláusula “<em>tarifa y forma de pago</em>”. Para más información, ver la cláusula de “<em>condiciones de comienzo del servicio</em>” en las condiciones generales del servicio.</p>
 <h2>- Tiempo del servicio y de cambios -</h2>
 <p>El tiempo de realización del proyecto es de {{ term(contract.quote_summary.turnaround_days) }} desde la fecha de comienzo propuesta en la cláusula de “<em>comienzo de la prestación del servicio</em>” si se cumplen todas sus condiciones.</p>
+{%- if not is_rush %}
 <p>El tiempo para cambios es de {{ term(contract.quote_summary.revision_days) }} el mismo día que el tiempo de realización del proyecto. En este periodo, el cliente tendrá derecho a pedir hasta 3 cambios o revisiones que no contradigan la especificación del proyecto, de manera gratuita.</p>
+{%- endif %}
 <h2>- Propiedad intelectual -</h2>
 <p>La propiedad intelectual de los entregables es del diseñador, que podrá reproducirlos y publicarlos según considere, siempre ocultando o anonimizando los datos personales.</p>
 <p>El diseñador autoriza al cliente a reproducir las imágenes, pero no podrá transferirlas a terceros ni comerciar con ellas, salvo autorización explícita del diseñador por escrito.</p>
