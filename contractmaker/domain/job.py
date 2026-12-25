@@ -560,8 +560,9 @@ class Job:
         self._status = JobStatus.DRAFT
 
     def _pinned_work_orders(self) -> dict[str, WorkOrder]:
-        """The work orders the job keeps, by code: those of its deliverables, which are the description and the rate
-        the catalog had when each one came in (RF-39). Raises ValueError if a code has two versions."""
+        """The work orders the job keeps, by code: those of its deliverables, with the description the catalog had when
+        each one came in and its rate, or the one agreed since (RF-16, RF-39). Raises ValueError if a code has two
+        versions."""
         pinned: dict[str, WorkOrder] = {}
         for deliverable in self._deliverables:
             for line in deliverable.estimate_lines:
