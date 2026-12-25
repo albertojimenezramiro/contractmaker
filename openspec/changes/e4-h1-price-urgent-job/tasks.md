@@ -38,7 +38,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   tests. Test en `tests/integration/test_migrations.py` con el scenario «Base de datos anterior a la urgencia»
   (`job-storage`), con su copia previa. Se verifica con ese test en verde y con que el repositorio sigue guardando y
   leyendo encargos.
-- [ ] 2.2 Guardar y leer la marca en `SqliteJobRepository` y copiarla en `InMemoryJobRepository`. Tests en
+- [x] 2.2 Guardar y leer la marca en `SqliteJobRepository` y copiarla en `InMemoryJobRepository`. Tests en
   `tests/integration/test_job_repository.py`, con los dos repositorios, con el scenario «Marcar y desmarcar un encargo
   ya guardado se conserva» (`job-storage`), al abrirlo y al listar y, en SQLite, con un repositorio nuevo; y un
   encargo que ya es urgente al crearlo. Se verifica con esos tests en verde.

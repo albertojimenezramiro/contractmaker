@@ -204,6 +204,47 @@ def test_the_last_pdf_is_there_with_a_new_repository(tmp_path: Path) -> None:
     assert rows == [("2027-02-01", "20260031 - Interiorismos García.pdf")]
 
 
+def _rush_marks(repository: JobRepository) -> tuple[bool, bool]:
+    """Whether 20260025 is rush, obtained and listed."""
+    [listed] = repository.list_jobs()
+    return repository.get(ContractNumber(2026, 25)).is_rush, listed.is_rush
+
+
+@pytest.mark.parametrize("is_rush", [True, False], ids=["rush", "not rush"])
+def test_the_rush_mark_is_kept_when_added(repository: JobRepository, is_rush: bool) -> None:
+    """RF-13, RF-4: a job added as rush, or not, is it when it is obtained and when it is listed."""
+    repository.add(Job(ContractNumber(2026, 25), is_rush=is_rush))
+    assert _rush_marks(repository) == (is_rush, is_rush)
+
+
+def test_marking_and_unmarking_a_stored_job_is_kept(repository: JobRepository) -> None:
+    """RF-13, RF-4, RNF-7: marking a stored job as rush and saving keeps it; unmarking it and saving, too."""
+    job = Job(ContractNumber(2026, 25))
+    repository.add(job)
+
+    job.set_rush(True)
+    repository.save(job)
+    assert _rush_marks(repository) == (True, True)
+
+    job.set_rush(False)
+    repository.save(job)
+    assert _rush_marks(repository) == (False, False)
+
+
+def test_the_rush_mark_is_there_with_a_new_repository(tmp_path: Path) -> None:
+    """RF-13, RF-4, RNF-7: after each save, another repository on the same database reads the mark."""
+    job = Job(ContractNumber(2026, 25))
+    with closing(SqliteJobRepository(tmp_path)) as first:
+        first.add(job)
+
+    for is_rush in (True, False):
+        job.set_rush(is_rush)
+        with closing(SqliteJobRepository(tmp_path)) as writer:
+            writer.save(job)
+        with closing(SqliteJobRepository(tmp_path)) as reader:
+            assert _rush_marks(reader) == (is_rush, is_rush)
+
+
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).
 MODELING = WorkOrder("140-108", "Modelado – Edificación", Decimal("22.50"), 9)
 RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)

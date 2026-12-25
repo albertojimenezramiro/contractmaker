@@ -20,6 +20,7 @@ def _copy(job: Job) -> Job:
         ],
         # The documents cannot change, so only the list of them is a new one.
         required_documents=job.required_documents,
+        is_rush=job.is_rush,
     )
 
 

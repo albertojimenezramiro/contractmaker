@@ -24,9 +24,9 @@ from contractmaker.persistence.transaction import transaction
 
 DATABASE_NAME = "contractmaker.sqlite3"
 
-_COLUMNS = "contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name"
+_COLUMNS = "contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name, is_rush"
 _SELECT = f"SELECT {_COLUMNS} FROM jobs"
-_INSERT = f"INSERT INTO jobs ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)"
+_INSERT = f"INSERT INTO jobs ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
 _UPSERT = f"""{_INSERT}
     ON CONFLICT (contract_number) DO UPDATE SET
         client_name = excluded.client_name,
@@ -34,7 +34,8 @@ _UPSERT = f"""{_INSERT}
         status = excluded.status,
         start_date = excluded.start_date,
         last_pdf_date = excluded.last_pdf_date,
-        last_pdf_file_name = excluded.last_pdf_file_name
+        last_pdf_file_name = excluded.last_pdf_file_name,
+        is_rush = excluded.is_rush
 """
 
 _SELECT_DELIVERABLES = "SELECT id, contract_number, short_name, description, note FROM deliverables"
@@ -66,7 +67,7 @@ _INSERT_DOCUMENT = "INSERT INTO required_documents (contract_number, description
 
 
 # A row of jobs, in the order of _COLUMNS.
-_JobRow = tuple[int, str, str, str, str | None, str | None, str | None]
+_JobRow = tuple[int, str, str, str, str | None, str | None, str | None, int]
 
 
 def _to_row(job: Job) -> _JobRow:
@@ -82,6 +83,7 @@ def _to_row(job: Job) -> _JobRow:
         start_date,
         last_pdf_date,
         last_pdf_file_name,
+        job.is_rush,
     )
 
 
@@ -130,7 +132,7 @@ def _to_job(
     deliverables: Iterable[Deliverable],
     required_documents: Iterable[RequiredDocument],
 ) -> Job:
-    contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name = row
+    contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name, is_rush = row
     return Job(
         ContractNumber.from_int(contract_number),
         client_name,
@@ -140,6 +142,7 @@ def _to_job(
         None if last_pdf_date is None else GeneratedPdf(date.fromisoformat(last_pdf_date), last_pdf_file_name),
         deliverables=deliverables,
         required_documents=required_documents,
+        is_rush=bool(is_rush),
     )
 
 
