@@ -104,6 +104,8 @@ class QuoteSummary:
 
     lines: tuple[QuoteLine, ...]
     subtotal: Decimal
+    # None if the job is not rush, which is what tells the two contracts apart: one of 0,00 € is shown (RF-28).
+    rush_surcharge: Decimal | None
     vat: Decimal
     total: Decimal
     deposit: Decimal

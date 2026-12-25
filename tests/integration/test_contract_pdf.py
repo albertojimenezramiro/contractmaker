@@ -31,7 +31,7 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.job import Job
 from tests.png_files import png
-from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
+from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, job_of_no_amount, reference_job
 
 ROOT = Path(__file__).resolve().parents[2]
 ODT = ROOT / "docs" / "flujo actual" / "plantillas" / "Contrato renderización arquitectónica.odt"
@@ -154,8 +154,9 @@ def _items_after(blocks: list[str], opening: str, following: str) -> list[str]:
     return blocks[start + 1 : blocks.index(following)]
 
 
-def _reference_contract() -> Contract:
+def _reference_contract(*, is_rush: bool = False) -> Contract:
     job = reference_job()
+    job.set_rush(is_rush)
     _, second, third = job.deliverables
     job.set_deliverable_note(second, "Vista de zona de baño")
     job.set_deliverable_note(third, "Vista de zona privada")
@@ -319,10 +320,19 @@ def test_a_missing_piece_of_data_stops_the_contract(missing: str) -> None:
         ContractPdfRenderer(DESIGNER).compose(incomplete)
 
 
-@pytest.mark.parametrize("missing", [field.name for field in fields(QuoteSummary)])
-def test_a_missing_value_of_the_quote_stops_the_contract(missing: str) -> None:
-    """RF-24, RF-28, ADR-0023: nor with a gap in its quote."""
-    contract = _reference_contract()
+@pytest.mark.parametrize(
+    ("missing", "is_rush"),
+    [
+        (field.name, is_rush)
+        for is_rush in (False, True)
+        for field in fields(QuoteSummary)
+        # The contract of a rush job does not write its time for changes.
+        if not (is_rush and field.name == "revision_days")
+    ],
+)
+def test_a_missing_value_of_the_quote_stops_the_contract(missing: str, is_rush: bool) -> None:
+    """RF-24, RF-28, ADR-0023: nor with a gap in its quote, rush or not."""
+    contract = _reference_contract(is_rush=is_rush)
     values = {field.name: getattr(contract, field.name) for field in fields(Contract)}
     incomplete = SimpleNamespace(**{**values, "quote_summary": _without(contract.quote_summary, missing)})
 
@@ -388,6 +398,36 @@ def test_the_quote_has_a_line_per_deliverable_and_from_them_reaches_the_total() 
         ("Plazo de realización", "5 días laborables"),
         ("Plazo de cambios", "10 días laborables"),
     ]
+
+
+def test_the_quote_of_a_rush_job_has_its_surcharge_and_no_time_for_changes() -> None:
+    """RF-28, RF-17, RF-37: CA-2 and CA-3, the whole table of the reference job marked as rush."""
+    rows = _quote_rows(_reference_contract(is_rush=True))
+
+    assert rows == [
+        ("Concepto", "Importe"),
+        ("Perspectiva frontal desde la puerta 4K", "159,40 €"),
+        ("Perspectiva baño 4K. Vista de zona de baño", "117,60 €"),
+        ("Perspectiva inodoro 4K. Vista de zona privada", "93,40 €"),
+        ("Subtotal", "370,40 €"),
+        ("Recargo por urgencia (50 %)", "185,20 €"),
+        ("IVA (21 %)", "116,68 €"),
+        ("Total", "672,28 €"),
+        ("Anticipo", "336,14 €"),
+        ("Último pago", "336,14 €"),
+        ("Plazo de realización", "5 días laborables"),
+    ]
+
+
+def test_a_rush_surcharge_of_no_amount_has_its_row() -> None:
+    """RF-28: CA-3, in a rush job with all its hours at 0,00 €/h it is written as 0,00 €."""
+    job = job_of_no_amount()
+    job.set_rush(True)
+
+    rows = _quote_rows(job.contract(date(2027, 2, 1)))
+
+    assert ("Recargo por urgencia (50 %)", "0,00 €") in rows
+    assert "Plazo de cambios" not in [concept for concept, _ in rows]
 
 
 def test_a_deliverable_of_no_amount_has_its_row() -> None:

@@ -140,3 +140,14 @@ def reference_job() -> Job:
     job.add_required_document(FLOOR_PLAN)
     job.add_required_document(ELEVATION_PLAN)
     return job
+
+
+def job_of_no_amount() -> Job:
+    """The reference job with a single deliverable, whose hours are all in a work order at 0,00 €/h."""
+    job = reference_job()
+    for deliverable in job.deliverables:
+        job.remove_deliverable(deliverable)
+    free = WorkOrder("140-107", "Sin coste", Decimal("0.00"), 11)
+    added = job.add_deliverable(DeliverableType("Sin coste", "Sin coste.", (free,)))
+    job.set_hours(added, free.code, Decimal(1))
+    return job

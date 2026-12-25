@@ -8,7 +8,7 @@ Las tareas 1.1 a 1.3 se pueden implementar ya. La 1.4 no empieza hasta que E4-H1
 
 ## 1. E4-H2.T1 · Las condiciones de urgencia en el contrato
 
-- [ ] 1.1 Añadir `rush_surcharge` a `QuoteSummary` y rellenarlo en `Job` (design, decisión 1), y mostrar en la tabla del
+- [x] 1.1 Añadir `rush_surcharge` a `QuoteSummary` y rellenarlo en `Job` (design, decisión 1), y mostrar en la tabla del
   presupuesto la fila «Recargo por urgencia (50 %)» y no la de «Plazo de cambios» si el encargo es urgente (decisión 2). Tests en
   `tests/domain/test_contract.py`: el recargo del encargo de referencia urgente, con su IVA, su total y sus pagos; `None` si no
   es urgente; y 0,00 € con todas sus órdenes a 0 €/h. En `tests/integration/test_contract_pdf.py`: la tabla entera del contrato

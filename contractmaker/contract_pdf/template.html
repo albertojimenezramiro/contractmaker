@@ -3,6 +3,7 @@
 {%- macro term(days) -%}
 {{ days | working_days }}, que {{ 'empezará' if days == 1 else 'empezarán' }} a contar
 {%- endmacro -%}
+{%- set is_rush = contract.quote_summary.rush_surcharge is not none -%}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -67,12 +68,17 @@
 <tr><td>{{ line.short_name }}{% if line.note %}. {{ line.note }}{% endif %}</td><td class="amount">{{ line.amount | amount }}</td></tr>
 {%- endfor %}
 <tr><td>Subtotal</td><td class="amount">{{ quote.subtotal | amount }}</td></tr>
+{%- if is_rush %}
+<tr><td>Recargo por urgencia (50 %)</td><td class="amount">{{ quote.rush_surcharge | amount }}</td></tr>
+{%- endif %}
 <tr><td>IVA (21 %)</td><td class="amount">{{ quote.vat | amount }}</td></tr>
 <tr class="total"><td>Total</td><td class="amount">{{ quote.total | amount }}</td></tr>
 <tr><td>Anticipo</td><td class="amount">{{ quote.deposit | amount }}</td></tr>
 <tr><td>Último pago</td><td class="amount">{{ quote.final_payment | amount }}</td></tr>
 <tr><td>Plazo de realización</td><td class="amount">{{ quote.turnaround_days | working_days }}</td></tr>
+{%- if not is_rush %}
 <tr><td>Plazo de cambios</td><td class="amount">{{ quote.revision_days | working_days }}</td></tr>
+{%- endif %}
 </tbody>
 </table>
 <h1 class="new-page">Condiciones generales del servicio</h1>
