@@ -100,7 +100,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 
 ## 4. E4-H1.T4 · La marca con dos ventanas y con el PDF generado
 
-- [ ] 4.1 Poner al día la casilla de una ventana atrasada con `RushMark.refresh()`, apuntado en `JobSaver.on_save`, sin que
+- [x] 4.1 Poner al día la casilla de una ventana atrasada con `RushMark.refresh()`, apuntado en `JobSaver.on_save`, sin que
   cuente como una pulsación (design, decisión 4). Tests en `tests/ui/test_job_page.py`, con dos ventanas, con los
   scenarios de `jobs` «Un cambio de horas en una ventana atrasada conserva la marca», leyendo después con un repositorio
   nuevo, y «Marcar lo que ya se marcó en otra ventana», y con el de `estimates` «Al salir de un campo sin tocarlo, se ve

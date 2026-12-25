@@ -2767,10 +2767,14 @@ async def test_the_deadlines_of_a_large_job_are_brought_up_to_date(user: User, d
     assert _deadlines(user) == ["188,5 horas", "24 días laborables", "48 días laborables"]
 
 
-def _press_rush(user: User) -> None:
+def _rush_box(user: User) -> ui.checkbox:
     [mark] = user.find(RushMark).elements
     [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
-    UserInteraction(user, {box}, None).click()
+    return box
+
+
+def _press_rush(user: User) -> None:
+    UserInteraction(user, {_rush_box(user)}, None).click()
 
 
 def _stored_job(data_dir: Path) -> Job:
@@ -2834,6 +2838,58 @@ async def test_the_rush_mark_of_a_large_job_brings_everything_up_to_date(user: U
     _press_rush(user)
 
     assert (_amounts(user), _deadlines(user)) == (amounts, deadlines)
+
+
+async def test_a_change_of_hours_in_a_tab_left_behind_keeps_the_rush_mark_and_shows_it(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RNF-7, ADR-0016: CA-13 of E4-H1, the first tab marks the job and the second, which still shows it
+    unmarked, changes some hours."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+    assert not _rush_box(other).value
+
+    _write_hours(other, 1, "140-110", "7")
+
+    assert _rush_box(other).value
+    assert _amounts(other)[3] == "659,57 €"
+    job = _stored_job(data_dir)
+    assert (job.is_rush, dict(_stored_lines(data_dir)[1])["140-110"]) == (True, Decimal(7))
+
+
+async def test_marking_what_another_tab_already_marked_leaves_it_marked(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RNF-7, ADR-0016: the second tab still shows it unmarked, and marking it there is no error."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+
+    _press_rush(other)
+
+    assert _rush_box(other).value
+    assert _amounts(other)[3] == "672,28 €"
+    assert _stored_job(data_dir).is_rush
+    await other.should_not_see(CHANGE_NOT_SAVED)
+
+
+async def test_leaving_a_field_unchanged_shows_the_rush_mark_of_another_tab_without_saving_again(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-13, RF-37, RF-19, RNF-7, ADR-0016: the second tab comes up to date, and giving its box the mark is not taken
+    as pressing it."""
+    _store(data_dir, job_20240024())
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+    saves = _count_saves(monkeypatch)
+
+    _leave(other, "Cliente")
+
+    assert _rush_box(other).value
+    assert _amounts(other)[1:4] == ["185,20 €", "116,68 €", "672,28 €"]
+    assert _deadlines(other)[2] == "0 días laborables"
+    assert saves == []
 
 
 def _page_fields_of(user: User) -> PageFields:

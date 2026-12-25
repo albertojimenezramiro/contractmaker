@@ -89,7 +89,7 @@ class JobPage(ui.column):
                     DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
             RequiredDocumentList(job, self._catalog.required_document_types, saver)
             # Right above the amounts, so that what changes with it is seen beside it.
-            RushMark(job, saver)
+            saver.on_save(RushMark(job, saver).refresh)
             saver.on_save(JobAmounts(job).refresh)
             saver.on_save(JobDeadlines(job).refresh)
             # Drawing again must not lose the notice of a change that is not saved: trying again shows it if it fails.
