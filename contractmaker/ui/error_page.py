@@ -1,11 +1,15 @@
 """What is seen instead of a page, when the address does not exist or the page fails while it is drawn. It takes the
 place of the pages of NiceGUI, which are in English (RNF-10)."""
 
+import logging
+
 from fastapi import Request, Response
 from nicegui import Client, app, ui
 from nicegui.page import page
 
 from contractmaker.ui.base import PageHeader
+
+logger = logging.getLogger(__name__)
 
 NO_SUCH_PAGE = "Esta página no existe."
 PAGE_FAILED = "No se ha podido mostrar la página"
@@ -28,6 +32,8 @@ class ErrorPage(ui.element):
 
 
 async def _no_such_page(request: Request, exception: Exception) -> Response:
+    # The page does not say which address it was, and it can be a file that the interface itself asks for.
+    logger.warning("%s not found", request.url)
     with Client(page(""), request=request) as client:
         ErrorPage()
     return client.build_response(request, 404)

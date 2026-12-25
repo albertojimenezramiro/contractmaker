@@ -44,6 +44,17 @@ async def test_the_page_of_an_address_that_does_not_exist_leads_back_to_the_jobs
     await user.should_see("Crear encargo")
 
 
+async def test_an_address_that_does_not_exist_is_written_in_the_log(
+    user: User, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RNF-10: the page does not say which address failed, so the log does, also when it is a file the interface needs."""
+    await _open_with_status(user, "/noexiste", 404)
+
+    warnings = [record.getMessage() for record in caplog.records if record.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert "/noexiste" in warnings[0]
+
+
 async def test_a_page_that_cannot_be_shown_says_so_in_spanish(
     user: User, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
