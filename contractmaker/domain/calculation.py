@@ -49,6 +49,9 @@ class InvalidDaysError(ValueError):
     """A number of days that cannot be agreed. The message is in Spanish: the designer reads it."""
 
 
+NOT_WHOLE_DAYS = "Escribe un número entero de días, 1 o más"
+
+
 def round_to_cent(value: Decimal) -> Decimal:
     """Round to the cent, with half a cent going up."""
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
@@ -135,7 +138,7 @@ def revision_days(turnaround_days: int) -> int:
 def validate_agreed_days(days: int) -> None:
     """Check the days agreed with a client: from 1 to MAX_AGREED_DAYS (RF-38)."""
     if days < 1:
-        raise InvalidDaysError("Escribe un número entero de días, 1 o más")
+        raise InvalidDaysError(NOT_WHOLE_DAYS)
     if days > MAX_AGREED_DAYS:
         raise InvalidDaysError(f"Escribe como mucho {MAX_AGREED_DAYS} días")
 
