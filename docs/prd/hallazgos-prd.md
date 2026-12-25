@@ -1168,7 +1168,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   desde H-53. Para quitar la lectura literal, la fila del no-alcance pasa a decir
   «Editar cláusulas del contrato desde la herramienta», como RF-34.
 
-### H-59 — Un plazo de cambios manual puede quedar más corto que el de realización
+### H-59 — Un plazo de cambios manual puede quedar más corto que el de realización [RESUELTO]
 
 - **Clasificación:** confirmado. Severidad: media. Afecta a E6.
 - **Qué ocurre:** el valor manual del plazo de cambios se queda fijo aunque crezca el de
@@ -1183,6 +1183,11 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
 - **Propuesta:** decidir la regla y escribirla en RF-20 con su escenario: por ejemplo,
   que el valor manual no pueda ser menor que el de realización, o que RF-22 lo avise
   antes de generar.
+- **Decisión (25/12/2026):** en un encargo no urgente, con un plazo de cambios menor que el
+  de realización, no se genera el PDF y se avisa (RF-22). El valor manual se sigue pudiendo
+  poner y queda fijo (RF-20), porque rechazarlo no bastaría: las horas pueden crecer
+  después. Si los dos plazos son iguales, se genera. En un encargo urgente no se comprueba.
+  El glosario deja de decir que el plazo de cambios siempre dura más que el de realización.
 
 ### H-60 — Ampliar un catálogo para atender una petición no lo registra ninguna métrica
 

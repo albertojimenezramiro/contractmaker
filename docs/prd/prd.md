@@ -589,8 +589,10 @@ calculado por un valor manual, un número entero de días laborables mayor o igu
 y volver al automático. Mientras está en automático, se
 recalcula al momento cada vez que cambian las horas o la urgencia. Si se pone un valor
 manual, se queda fijo hasta que el diseñador vuelva al automático, y en ese momento se
-recalcula. Marcar el encargo como urgente no borra el valor manual: mientras es urgente
-el plazo de cambios es 0, y al desmarcarlo vuelve el valor manual.
+recalcula. Un valor manual menor que el plazo de realización se acepta y se mantiene,
+pero impide generar el PDF (RF-22). Marcar el encargo como urgente no borra el valor
+manual: mientras es urgente el plazo de cambios es 0, y al desmarcarlo vuelve el valor
+manual.
 
 - **Aceptación:** en automático, al pasar de 4 a 5 días de realización, el plazo pasa de
   8 a 10 días. Con un valor manual de 7 días, al añadir horas el plazo sigue en 7, y al
@@ -663,18 +665,24 @@ El sistema debe generar el PDF solo si el encargo tiene nombre del cliente, nomb
 proyecto, fecha de comienzo, al menos un entregable, al menos un tipo de documentación y
 más de 0 horas en cada entregable, y si la fecha de comienzo no es anterior a la fecha
 del contrato, que es la del día de la generación (RF-29). Tampoco debe generarlo mientras
-en la página del encargo haya un dato no válido sin corregir. Si no se cumple algo, debe
-indicar qué falla.
+en la página del encargo haya un dato no válido sin corregir. Si el encargo no es
+urgente, tampoco debe generarlo cuando el plazo de cambios sea menor que el de
+realización. Si no se cumple algo, debe indicar qué falla.
 
 - **Aceptación:** si a un encargo solo le falta la documentación, no se genera el PDF y
   el aviso dice exactamente que falta la documentación. Si la fecha de comienzo es
   anterior al día de hoy, no se genera el PDF y el aviso dice que la fecha de comienzo
   es anterior a la fecha del contrato. Si es el mismo día, se genera. Si en un encargo
   completo se escribe «31/02/2027» en la fecha de comienzo, no se genera el PDF y el aviso
-  dice que hay que corregir esa fecha.
+  dice que hay que corregir esa fecha. Con 5 días de realización y un plazo de cambios
+  manual de 4, no se genera el PDF y el aviso dice que el plazo de cambios es menor que el
+  de realización; con un valor manual de 5, se genera. Ese mismo encargo, con el valor
+  manual de 4 y marcado como urgente, se genera.
 - **Traza:** Sirve a: JTBD-2.
 - **Motivo:** un dato no válido no se guarda, así que el contrato saldría con el valor
-  anterior y no con lo que el diseñador ve en pantalla.
+  anterior y no con lo que el diseñador ve en pantalla. Un plazo de cambios puesto a mano
+  no crece con las horas (RF-20), y el contrato podría dar menos días para pedir cambios
+  que para hacer el trabajo.
 
 ### RF-23 — Generar el contrato en PDF
 
