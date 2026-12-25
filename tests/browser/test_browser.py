@@ -623,8 +623,8 @@ def _as_stored(data_dir: Path) -> tuple[object, ...]:
 def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:
-    """RF-40, RF-13, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever Tab
-    takes the focus change neither what the page shows nor the job, and the page does not scroll sideways. Its only
+    """RF-40, RF-13, RNF-9, ADR-0021: typing in its fields, clicking its checkboxes and pressing the space bar wherever
+    Tab takes the focus change neither what the page shows nor the job, and the page does not scroll sideways. Its only
     button, the one that puts it back "en preparación", is not pressed."""
     page = new_page()
     page.goto(start_app(_locked_job_with_long_texts()) + "/encargo/20260031")
