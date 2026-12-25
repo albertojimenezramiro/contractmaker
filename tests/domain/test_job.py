@@ -1448,7 +1448,7 @@ def test_a_job_that_is_no_longer_rush_uses_the_calculated_turnaround_and_keeps_t
     assert (job.turnaround_days(), job.revision_days()) == (3, 0)
 
 
-@pytest.mark.parametrize("days", [4, None], ids=["put", "take off"])
+@pytest.mark.parametrize("days", [4, None, 0], ids=["put", "take off", "out of range"])
 def test_a_job_that_is_not_rush_does_not_take_a_change_of_the_agreed_turnaround(days: int | None) -> None:
     """RF-38: neither a new one nor taking off the one it keeps."""
     job = _rush_with_agreed_days(3)
@@ -1474,14 +1474,15 @@ def test_an_agreed_turnaround_out_of_range_is_rejected(days: int, message: str) 
     assert job.agreed_turnaround_days == 3
 
 
+@pytest.mark.parametrize("is_rush", [True, False], ids=["rush", "not rush"])
 @pytest.mark.parametrize("days", [4, None], ids=["put", "take off"])
-def test_the_agreed_turnaround_of_a_job_with_its_pdf_cannot_be_changed(days: int | None) -> None:
+def test_the_agreed_turnaround_of_a_job_with_its_pdf_cannot_be_changed(days: int | None, is_rush: bool) -> None:
     """RF-38, RF-40."""
     job = Job(
         ContractNumber(2026, 31),
         status=JobStatus.PDF_GENERATED,
         last_pdf=SOME_PDF,
-        is_rush=True,
+        is_rush=is_rush,
         agreed_turnaround_days=3,
     )
 
