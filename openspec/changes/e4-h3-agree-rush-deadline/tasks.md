@@ -45,9 +45,23 @@
 - [x] 3.4 Tests en `tests/ui` con los scenarios de `contracts` de «El contrato lleva el plazo acordado», y de
   `jobs` «Si no se puede guardar el plazo acordado, se avisa» y «El plazo acordado se conserva aunque la
   herramienta se cierre de golpe».
-- [ ] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia (el patrón en la
+- [x] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia (el patrón en la
   guía de interfaz). A mano, con `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-8, CA-11 y CA-12, y entrar y
   salir del campo sin escribir.
+  - `./tests.sh` (1475 tests, lint, formato y prueba de humo) y `./tests-browser.sh` (28 tests), en verde
+    (26/12/2026).
+  - A mano (26/12/2026), la herramienta arrancada con `./start.sh`, configuración de ejemplo, Google Chrome 156 sin
+    interfaz a 1366 × 768, manejado por el agente: CA-1 a CA-8, CA-11 y CA-12 cumplen, con las cifras de los
+    criterios, y entrar y salir del campo vacío no acuerda nada. CA-8, leyendo los PDF; CA-11, matando el
+    contenedor; CA-12, quitando el permiso de escritura al directorio de datos. Sin errores de consola ni
+    desplazamiento horizontal.
+  - Con `./components.sh`, los estados de `DaysField`, `AgreedTurnaroundField` y `JobDeadlines`: la lista de la
+    guía (§7) cumple.
+  - El campo de un encargo con «PDF generado» ya es de solo lectura, con su estado en el catálogo, adelantado de
+    la tarea 4.2: un test existente de RF-40 exige que ningún campo de esa página admita escritura. Los scenarios
+    del plazo con «PDF generado» siguen en la 4.2.
+  - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia cumplen. P-1 se mira en la
+    integración continua tras el push, y P-3 con la revisión adversarial.
 
 ## 4. E4-H3.T4 · El plazo al generar, con el PDF generado y con dos ventanas
 
