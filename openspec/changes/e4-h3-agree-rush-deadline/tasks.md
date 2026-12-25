@@ -38,7 +38,7 @@
   `tests/domain/test_formats.py`.
 - [x] 3.2 Añadir `DaysField` a `ui/base.py`, con sus estados en el catálogo, su fila en la guía de interfaz (§4)
   y tests en `tests/ui/test_base.py`.
-- [ ] 3.3 Añadir `AgreedTurnaroundField` y ponerlo en `JobDeadlines` (design, decisión 3), apuntado en
+- [x] 3.3 Añadir `AgreedTurnaroundField` y ponerlo en `JobDeadlines` (design, decisión 3), apuntado en
   `JobSaver.on_save` y en `JobSaver.fields`, con sus estados en el catálogo y, en la guía, su fila y el patrón
   de §5. Tests en `tests/ui/test_job_deadlines.py` con los scenarios de `estimates` de «Plazo de realización
   acordado en la página» y el de «El total de horas y los plazos solo se leen».

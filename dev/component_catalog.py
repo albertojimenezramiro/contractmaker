@@ -22,6 +22,7 @@ from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
+from contractmaker.ui.agreed_turnaround import AgreedTurnaroundField
 from contractmaker.ui.base import (
     Amount,
     ConfirmDialog,
@@ -341,6 +342,33 @@ def _rush_mark(job: Job) -> None:
     RushMark(job, JobSaver(_open_jobs(job), job))
 
 
+def _job_deadlines(job: Job) -> None:
+    JobDeadlines(job, JobSaver(_open_jobs(job), job))
+
+
+def _rush_with_agreed_turnaround() -> Job:
+    job = _rush(_job_with_the_amounts_of_the_contract_20240024())
+    job.set_agreed_turnaround_days(3)
+    return job
+
+
+def _agreed_turnaround(job: Job) -> AgreedTurnaroundField:
+    return AgreedTurnaroundField(job, JobSaver(_open_jobs(job), job))
+
+
+def _agreed_turnaround_not_valid() -> None:
+    field = _agreed_turnaround(_rush(_job_with_the_amounts_of_the_contract_20240024()))
+    # What the designer would write in the field and leaving it; the catalog has no one to type it.
+    field._field.text = "2,5"
+    field._leave()
+
+
+def _locked_rush_with_agreed_turnaround() -> Job:
+    job = _rush_with_agreed_turnaround()
+    job.mark_pdf_generated(GeneratedPdf(date(2026, 12, 10), "20260025.pdf"))
+    return job
+
+
 def _job_page(number: str, *jobs: Job) -> None:
     JobPage(_open_jobs(*jobs), CATALOG_OF_TYPES, number)
 
@@ -460,8 +488,15 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "urgente sin horas": lambda: JobAmounts(_rush(Job(ContractNumber(2026, 27)))),
     },
     "JobDeadlines": {
-        "sin horas": lambda: JobDeadlines(Job(ContractNumber(2026, 27))),
-        "con horas": lambda: JobDeadlines(_job_with_the_amounts_of_the_contract_20240024()),
+        "sin horas": lambda: _job_deadlines(Job(ContractNumber(2026, 27))),
+        "con horas": lambda: _job_deadlines(_job_with_the_amounts_of_the_contract_20240024()),
+        "urgente": lambda: _job_deadlines(_rush_with_agreed_turnaround()),
+    },
+    "AgreedTurnaroundField": {
+        "sin plazo acordado": lambda: _agreed_turnaround(_rush(_job_with_the_amounts_of_the_contract_20240024())),
+        "con plazo acordado": lambda: _agreed_turnaround(_rush_with_agreed_turnaround()),
+        "no válido": _agreed_turnaround_not_valid,
+        "solo lectura": lambda: _agreed_turnaround(_locked_rush_with_agreed_turnaround()),
     },
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),

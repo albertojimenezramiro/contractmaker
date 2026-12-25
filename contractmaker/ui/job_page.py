@@ -91,7 +91,7 @@ class JobPage(ui.column):
             # Right above the amounts, so that what changes with it is seen beside it.
             saver.on_save(RushMark(job, saver).refresh)
             saver.on_save(JobAmounts(job).refresh)
-            saver.on_save(JobDeadlines(job).refresh)
+            saver.on_save(JobDeadlines(job, saver).refresh)
             # Drawing again must not lose the notice of a change that is not saved: trying again shows it if it fails.
             # A locked job has nothing left to save: it was saved whole when its contract was generated.
             if has_unsaved_change and not job.is_locked:

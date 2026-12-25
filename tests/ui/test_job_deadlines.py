@@ -1,18 +1,28 @@
 """The deadlines of a job: its total of hours, its turnaround and its time for revisions."""
 
+from collections.abc import Callable
+from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from nicegui import ui
 from nicegui.testing import User
+from nicegui.testing.user_interaction import UserInteraction
 
+from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_deadlines import JobDeadlines
-from tests.reference_jobs import WORK_ORDERS, job_20230023, job_20240024
+from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.rush_mark import RushMark
+from tests.reference_jobs import DESIGNER, WORK_ORDERS, job_20230023, job_20240024
+from tests.ui.estimate_steps import total, write_hours
 
 LABELS = ("Total de horas", "Plazo de realización", "Plazo de cambios")
 
@@ -26,9 +36,13 @@ def _job_without_hours() -> Job:
 async def _open(user: User, job: Job) -> None:
     """The deadlines of the job on their own page."""
 
+    repository = InMemoryJobRepository()
+    repository.add(job)
+    open_jobs = OpenJobs(repository, lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path("unused")), DESIGNER)
+
     @ui.page("/job-deadlines-check")
     def page() -> None:
-        JobDeadlines(job)
+        JobDeadlines(job, JobSaver(open_jobs, job))
 
     await user.open("/job-deadlines-check")
 
@@ -37,6 +51,17 @@ def _shown(user: User) -> list[str]:
     """The texts of the block of deadlines, in the order they are drawn."""
     [block] = user.find(JobDeadlines).elements
     return [each.text for each in block.descendants() if isinstance(each, ui.label)]
+
+
+def _fields_in_sight(user: User) -> list[ui.input | ui.number | ui.select]:
+    """The fields of the block of deadlines that can be seen."""
+    [block] = user.find(JobDeadlines).elements
+    return [
+        each
+        for each in block.descendants()
+        if isinstance(each, ui.input | ui.number | ui.select)
+        and all(shown.visible for shown in (each, *each.ancestors()))
+    ]
 
 
 def _expected(*values: str) -> list[str]:
@@ -72,7 +97,7 @@ async def test_the_deadlines_of_a_job_can_only_be_read_in_its_page_after_the_amo
     user: User, data_dir: Path
 ) -> None:
     """RF-35, RF-18, RF-19: CA-8 of E2-H4, the page of the job has its deadlines, after its amounts, and no field to
-    write any of them in."""
+    write any of them in, as it is not rush."""
     repository = SqliteJobRepository(data_dir)
     repository.add(job_20240024())
     repository.close()
@@ -81,7 +106,236 @@ async def test_the_deadlines_of_a_job_can_only_be_read_in_its_page_after_the_amo
 
     assert _shown(user) == _expected("33,2 horas", "5 días laborables", "10 días laborables")
     [block] = user.find(JobDeadlines).elements
-    assert not [each for each in block.descendants() if isinstance(each, ui.input | ui.number | ui.select)]
+    assert not _fields_in_sight(user)
     [amounts] = user.find(JobAmounts).elements
     siblings = amounts.parent_slot.children
     assert siblings.index(block) == siblings.index(amounts) + 1
+
+
+LABEL = "Plazo acordado (días laborables)"
+NOT_A_WHOLE_NUMBER = "Escribe un número entero de días, 1 o más"
+
+
+def _rush_job(agreed: int | None = None) -> Job:
+    """The job 20260031 of the contract 20240024, rush: 33,2 hours and 672,28 €."""
+    job = job_20240024()
+    job.set_rush(True)
+    if agreed is not None:
+        job.set_agreed_turnaround_days(agreed)
+    return job
+
+
+def _store(data_dir: Path, job: Job) -> None:
+    repository = SqliteJobRepository(data_dir)
+    repository.add(job)
+    repository.close()
+
+
+async def _open_job(user: User, data_dir: Path, job: Job) -> None:
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+
+
+def _field(user: User) -> ui.input:
+    [field] = _fields_in_sight(user)
+    assert isinstance(field, ui.input)
+    assert field.props["label"] == LABEL
+    return field
+
+
+def _leave(user: User) -> None:
+    UserInteraction(user, {_field(user)}, None).trigger("blur")
+
+
+def _write(user: User, text: str) -> None:
+    _field(user).value = text
+    _leave(user)
+
+
+def _error(user: User) -> str | None:
+    field = _field(user)
+    return field.props["error-message"] if field.props.get("error") else None
+
+
+def _turnaround(user: User) -> str:
+    return _shown(user)[4]
+
+
+def _revisions(user: User) -> str:
+    return _shown(user)[6]
+
+
+def _press_rush(user: User) -> None:
+    [mark] = user.find(RushMark).elements
+    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
+    UserInteraction(user, {box}, None).click()
+
+
+async def test_an_agreed_turnaround_is_shown_instead_of_the_calculated_one(user: User, data_dir: Path) -> None:
+    """RF-38: CA-1 of E4-H3, 3 days instead of 5, with the same total, and they are kept."""
+    await _open_job(user, data_dir, _rush_job())
+    assert (_turnaround(user), _field(user).value) == ("5 días laborables", "")
+
+    _write(user, "3")
+
+    assert (_turnaround(user), _revisions(user), total(user)) == ("3 días laborables", "0 días laborables", "672,28 €")
+    await user.open("/encargo/20260031")
+    assert (_turnaround(user), _field(user).value) == ("3 días laborables", "3")
+
+
+async def test_an_agreed_turnaround_may_be_shorter_or_longer_than_the_calculated_one(
+    user: User, data_dir: Path
+) -> None:
+    """RF-38: CA-2 of E4-H3."""
+    await _open_job(user, data_dir, _rush_job())
+
+    _write(user, "1")
+    assert _turnaround(user) == "1 día laborable"
+
+    _write(user, "12")
+    assert _turnaround(user) == "12 días laborables"
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("0", NOT_A_WHOLE_NUMBER),
+        ("-1", NOT_A_WHOLE_NUMBER),
+        ("2,5", NOT_A_WHOLE_NUMBER),
+        ("tres", NOT_A_WHOLE_NUMBER),
+        ("10000", "Escribe como mucho 9999 días"),
+    ],
+)
+async def test_an_agreed_turnaround_that_is_not_valid_is_not_taken(
+    user: User, data_dir: Path, text: str, message: str
+) -> None:
+    """RF-38, RNF-10: CA-3 of E4-H3, the error below the field, which keeps what was written."""
+    await _open_job(user, data_dir, _rush_job(3))
+
+    _write(user, text)
+
+    assert (_error(user), _field(user).value, _turnaround(user)) == (message, text, "3 días laborables")
+    # Saving another part of the page does not take it off.
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+    assert (_error(user), _field(user).value) == (message, text)
+    await user.open("/encargo/20260031")
+    assert (_error(user), _field(user).value, _turnaround(user)) == (None, "3", "3 días laborables")
+
+
+@pytest.mark.parametrize(
+    ("text", "shown", "turnaround"),
+    [("4", "4", "4 días laborables"), ("03", "3", "3 días laborables"), ("3", "3", "3 días laborables")],
+    ids=["another one", "the same written another way", "back to the one it had"],
+)
+async def test_correcting_the_agreed_turnaround_takes_the_error_off(
+    user: User, data_dir: Path, text: str, shown: str, turnaround: str
+) -> None:
+    """RF-38."""
+    await _open_job(user, data_dir, _rush_job(3))
+    _write(user, "0")
+
+    _write(user, text)
+
+    assert (_error(user), _field(user).value, _turnaround(user)) == (None, shown, turnaround)
+
+
+async def test_the_agreed_turnaround_does_not_change_with_the_hours(user: User, data_dir: Path) -> None:
+    """RF-38: CA-4 of E4-H3, 32 hours instead of 33,2."""
+    await _open_job(user, data_dir, _rush_job(3))
+
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+
+    assert (_shown(user)[2], _turnaround(user), _field(user).value) == ("32 horas", "3 días laborables", "3")
+
+
+async def test_erasing_the_agreed_turnaround_brings_back_the_calculated_one(user: User, data_dir: Path) -> None:
+    """RF-38: CA-5 of E4-H3, 4 days for 32 hours and 5 for 33,2."""
+    await _open_job(user, data_dir, _rush_job(3))
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+
+    _write(user, "")
+
+    assert (_error(user), _field(user).value, _turnaround(user)) == (None, "", "4 días laborables")
+    write_hours(user, 1, "140-110", Decimal(8))
+    assert _turnaround(user) == "5 días laborables"
+
+
+async def test_entering_and_leaving_the_empty_field_agrees_nothing(user: User, data_dir: Path) -> None:
+    """RF-38: CA-5 of E4-H3, the field is never filled with the calculated turnaround."""
+    await _open_job(user, data_dir, _rush_job())
+
+    _leave(user)
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+
+    assert (_field(user).value, _turnaround(user)) == ("", "4 días laborables")
+
+
+async def test_a_job_that_is_not_rush_has_no_field_for_the_turnaround(user: User, data_dir: Path) -> None:
+    """RF-38, RF-35: CA-6 of E4-H3."""
+    await _open_job(user, data_dir, job_20240024())
+
+    assert _fields_in_sight(user) == []
+
+
+async def test_unmarking_the_job_as_rush_keeps_the_agreed_turnaround(user: User, data_dir: Path) -> None:
+    """RF-38: CA-7 of E4-H3, without loading the page again."""
+    await _open_job(user, data_dir, _rush_job(3))
+
+    _press_rush(user)
+
+    assert (_turnaround(user), _revisions(user)) == ("5 días laborables", "10 días laborables")
+    assert _fields_in_sight(user) == []
+
+    _press_rush(user)
+
+    assert (_turnaround(user), _revisions(user), _field(user).value) == ("3 días laborables", "0 días laborables", "3")
+
+
+async def test_what_was_written_in_the_field_does_not_count_once_the_job_is_not_rush(
+    user: User, data_dir: Path
+) -> None:
+    """RF-38: a value that is not valid goes with its error, and the field comes back with that of the job."""
+    await _open_job(user, data_dir, _rush_job(3))
+    _write(user, "0")
+
+    _press_rush(user)
+    _press_rush(user)
+
+    assert (_error(user), _field(user).value, _turnaround(user)) == (None, "3", "3 días laborables")
+
+
+async def _open_in_two_windows(user: User, create_user: Callable[[], User], data_dir: Path, job: Job) -> User:
+    _store(data_dir, job)
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    return other
+
+
+async def test_leaving_the_field_of_a_window_left_behind_does_not_undo_what_another_one_agreed(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-38, RNF-7, ADR-0016: the field not changed there shows what the job has now."""
+    other = await _open_in_two_windows(user, create_user, data_dir, _rush_job())
+    _write(other, "3")
+
+    _leave(user)
+
+    assert (_field(user).value, _turnaround(user)) == ("3", "3 días laborables")
+
+
+async def test_a_window_still_showing_the_field_of_a_job_no_longer_rush_takes_nothing_from_it(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-38: unmarked in another window, what is written is not taken, and the field goes."""
+    other = await _open_in_two_windows(user, create_user, data_dir, _rush_job(3))
+    _press_rush(other)
+
+    _write(user, "7")
+
+    assert _fields_in_sight(user) == []
+    assert _turnaround(user) == "5 días laborables"
+    _press_rush(other)
+    await user.open("/encargo/20260031")
+    assert _field(user).value == "3"

@@ -148,7 +148,8 @@ con su texto.
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo, solo lectura |
 | `RushMark` | `ui/rush_mark.py` | sin marcar, marcado, solo lectura |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes, urgente, urgente sin horas |
-| `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
+| `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas, urgente |
+| `AgreedTurnaroundField` | `ui/agreed_turnaround.py` | sin plazo acordado, con plazo acordado, no válido, solo lectura |
 | `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
 | `ErrorPage` | `ui/error_page.py` | dirección que no existe, página que falla |
 | `PdfGeneratedNotice` | `ui/pdf_generated_notice.py` | con PDF generado, no se ha podido guardar |
@@ -214,6 +215,10 @@ la interfaz lo llama.
   al lado lo que cambia.
 - Una línea que solo existe a veces, como el recargo por urgencia, se pinta siempre y se oculta, sin repintar
   el bloque. Lo que decide es el dato, no el importe: un recargo de 0,00 € se ve.
+- **Sustituir un valor calculado.** La fila del valor calculado sigue mostrando, solo para leer, el que
+  cuenta. Debajo, un campo aparte para el valor a mano: vacío significa el calculado, nunca se rellena con
+  él, y borrarlo vuelve al calculado. Se guarda al salir. Cuando no se admite un valor a mano, como en un
+  encargo que no es urgente, el campo se oculta, y lo escrito en él deja de contar.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
   en castellano y diciendo qué se espera: «La fecha no existe. Escríbela como
   dd/mm/aaaa». El valor no se guarda, pero el campo conserva lo escrito para corregirlo.
