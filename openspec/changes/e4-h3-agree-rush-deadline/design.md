@@ -128,8 +128,6 @@ de realización» en el glosario, en E4-H3.T1.
   leyendo cada vez con un repositorio nuevo.
 - [`blur` del campo y clic en «Urgente» o «Generar contrato» llegan en otro orden] → Lo pendiente se toma antes
   de generar, y un campo oculto no tiene nada pendiente.
-- [Hasta E4-H3.T4, el campo de un encargo con PDF generado se puede escribir] → El dominio lo rechaza y la
-  página se vuelve a pintar; la historia no se fusiona sin T4.
 
 ## Migration Plan
 

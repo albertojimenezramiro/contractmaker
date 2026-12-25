@@ -68,9 +68,8 @@
 - [ ] 4.1 Dar a `PageFields` la corrección del campo (design, decisión 3). Tests en
   `tests/ui/test_contract_generation.py` con los scenarios de «Un plazo acordado no válido impide generar
   mientras el encargo es urgente», también desmarcando la urgencia sin salir antes del campo.
-- [ ] 4.2 Poner el campo en solo lectura en un encargo con «PDF generado», con su estado «solo lectura» en el
-  catálogo. Tests con los scenarios de `jobs` «El plazo acordado de un encargo con “PDF generado”», el segundo
-  con dos ventanas.
+- [ ] 4.2 Tests con los scenarios de `jobs` «El plazo acordado de un encargo con “PDF generado”», el segundo con dos
+  ventanas. El campo ya es de solo lectura desde E4-H3.T3.
 - [ ] 4.3 Test con dos ventanas del scenario «Un cambio de proyecto en una ventana atrasada conserva el plazo».
 - [ ] 4.4 Comprobar que E4-H2.T1 está en `main` y traer `main` a la rama con un merge; si no lo está, parar. Se
   verifica con `./tests.sh` en verde tras el merge.
