@@ -704,3 +704,39 @@ def test_nothing_covers_the_button_of_a_job_with_a_pdf_when_the_page_scrolls(
                 return element.contains(top);
             }"""
         ), f"covered after scrolling {offset} px"
+
+
+def test_the_rush_mark_is_pressed_with_the_keyboard_and_keeps_the_focus(
+    start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
+) -> None:
+    """RF-13, C-UI-6, ADR-0021: Space marks and unmarks "Urgente", the line of the surcharge comes and goes, and the
+    focus stays on the box."""
+    page = new_page()
+    page.goto(start_app(reference_job()) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+    box = page.get_by_role("checkbox", name="Urgente")
+    surcharge = page.get_by_text("Recargo por urgencia (50 %)")
+    box.focus()
+
+    for checked in (True, False):
+        page.keyboard.press("Space")
+        expect(box).to_be_checked(checked=checked)
+        expect(surcharge).to_be_visible(visible=checked)
+        expect(box).to_be_focused()
+        page.wait_for_timeout(500)
+        assert _stored(data_dir).is_rush is checked
+
+
+def test_the_page_of_a_rush_job_has_no_horizontal_scroll_at_1366_by_768(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-9, C-UI-3, ADR-0021: the longest page of a job, with its mark and the line of the surcharge."""
+    job = _longest_job()
+    job.set_rush(True)
+    page = new_page()
+    page.goto(start_app(job) + "/encargo/20260031")
+    page.wait_for_load_state("networkidle")
+
+    expect(page.get_by_text("Recargo por urgencia (50 %)")).to_be_visible()
+    widths = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert widths[0] <= widths[1], f"scrollWidth {widths[0]} > clientWidth {widths[1]}"

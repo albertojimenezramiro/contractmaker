@@ -72,7 +72,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 - [x] 3.4 Tests en `tests/ui/test_job_page.py` con los scenarios de `jobs` «Si no se puede guardar la urgencia, se
   avisa» y «La urgencia guarda lo pendiente», y con el de `estimates` «La urgencia se aplica en 1 segundo o menos en un
   encargo grande», que comprueba que todo se pone al día. Se verifica con esos tests en verde.
-- [ ] 3.5 En `tests/browser`: marcar y desmarcar la urgencia con la barra espaciadora conserva el foco en la casilla, y
+- [x] 3.5 En `tests/browser`: marcar y desmarcar la urgencia con la barra espaciadora conserva el foco en la casilla, y
   la página de un encargo urgente no tiene desplazamiento horizontal a 1366 × 768 (RNF-9, C-UI-3, ADR-0021). Se verifica
   con `./tests-browser.sh` en verde.
 - [ ] 3.6 Añadir al README de E4, con la aprobación del usuario, la nota de que, hasta E4-H2, el contrato de un encargo
