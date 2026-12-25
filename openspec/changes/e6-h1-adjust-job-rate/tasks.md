@@ -35,7 +35,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
 - [x] 2.3 Tests en `tests/ui` con los scenarios de `estimates` de la tarifa que se conserva y se olvida (con el
   catálogo cambiado y la herramienta reiniciada) y el de `jobs` de la ventana atrasada, con dos ventanas. Se
   verifica con esos tests en verde.
-- [ ] 2.4 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de cambiar una
+- [x] 2.4 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de cambiar una
   tarifa» (`job-storage`). Se verifica con ese test en verde.
 - [ ] 2.5 Test en `tests/browser` de que la página, con un error de tarifa a la vista, no se desplaza en horizontal
   a 1366 × 768. Se verifica con `./tests-browser.sh` en verde.

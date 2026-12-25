@@ -252,6 +252,32 @@ time.sleep(60)
 """
 
 
+# Agrees 30 €/h for the 140-100 of the job 20260031, already stored, as its page does: with OpenJobs.
+AGREEING_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from contractmaker.contract_folder import ContractFolder
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
+)
+job = open_jobs.get(ContractNumber(2026, 31))
+job.set_rate("140-100", Decimal(30))
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
 def _kill_once_saved(script: str, data_dir: Path) -> None:
     """Run the script in a process of its own and kill it with SIGKILL as soon as it says it has saved."""
     with subprocess.Popen(
@@ -428,3 +454,24 @@ def test_a_reopened_job_survives_sigkill(tmp_path: Path) -> None:
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
     assert (job.status, job.last_pdf) == (JobStatus.DRAFT, pdf)
+
+
+def test_an_agreed_rate_survives_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-16, ADR-0016: CA-13 of E6-H1, killing the process right after agreeing 30 €/h for the 140-100 of
+    20260031 keeps it in its three deliverables, and its total is 464,64 €."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(reference_job())
+    repository.close()
+
+    _kill_once_saved(AGREEING_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    rates = [
+        line.work_order.rate
+        for deliverable in job.deliverables
+        for line in deliverable.estimate_lines
+        if line.work_order.code == "140-100"
+    ]
+    assert (rates, job.total()) == ([Decimal(30)] * 3, Decimal("464.64"))
