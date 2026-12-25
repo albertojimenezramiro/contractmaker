@@ -357,8 +357,8 @@ un encargo urgente se acuerda con el cliente. Ejemplo: 5 días laborables en el 
 20240024.
 
 **No confundir con:** [plazo de cambios](#plazo-de-cambios), que empieza a contar el
-mismo día pero dura más. **No usar:** *tiempo de realización* (salvo en el texto fijo
-del contrato, que conserva esa forma), *duración*.
+mismo día y, salvo que se ponga a mano, dura el doble. **No usar:** *tiempo de
+realización* (salvo en el texto fijo del contrato, que conserva esa forma), *duración*.
 **Relacionado:** [Estimación](#estimación), [Plazo de cambios](#plazo-de-cambios),
 [Urgente](#urgente)
 
