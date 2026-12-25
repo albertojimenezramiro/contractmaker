@@ -30,8 +30,20 @@ Las tareas 1.1 a 1.3 se pueden implementar ya. La 1.4 no empieza hasta que E4-H1
   que no se confirma. Se verifica con esos tests en verde.
 - [x] 1.6 Quitar del README de E4 la nota sobre el contrato urgente incompleto (condición propia). Se verifica con que el README
   ya no la tiene.
-- [ ] 1.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1 a C-DOM-3, C-CON-1 a C-CON-3 y la condición propia. A mano, con
+- [x] 1.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1 a C-DOM-3, C-CON-1 a C-CON-3 y la condición propia. A mano, con
   `./start.sh` y Chrome: CA-1 a CA-7, marcando la urgencia en la página y abriendo los PDF; en CA-6, con 1, 5 y 10 entregables.
+  - `./tests.sh`: 1436 en verde (25/12/2026), con las pruebas de humo y las comprobaciones de la imagen.
+  - `./tests-browser.sh`: 28 en verde (25/12/2026).
+  - A mano, sobre `07a4a57` (después solo cambian tests y documentos): `./start.sh` con la configuración de ejemplo
+    sobre datos temporales, y Google Chrome 156 sin ventana, manejado por el agente, a 1366 × 768. CA-1 a CA-5 y CA-7
+    cumplen, mirados con el texto de los PDF y su diferencia entre el urgente y el que no lo es. CA-6 cumple con 1, 5
+    y 10 entregables, con notas, cliente y proyecto largos: nada fuera de los márgenes, ningún título solo, y el
+    presupuesto y la «Conformidad» enteros.
+  - DoD: P-2 a P-6, N-FUN-1, N-FUN-2, C-DOM-1 a C-DOM-3, C-CON-1 a C-CON-3 y la condición propia cumplen. P-1 se mira
+    en la integración continua tras el push. La revisión adversarial está en
+    `reports/2026-12-25-adversarial-review-E4-H2.T1.md`.
+  - Nacieron en verde y se vieron fallar con un cambio temporal: el test de los importes de las condiciones
+    particulares (1.2), los de maquetación con contratos urgentes (1.3) y los de `tests/ui` (1.5).
 
 ## Workflow follow-up
 
