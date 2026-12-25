@@ -105,7 +105,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   scenarios de `jobs` «Un cambio de horas en una ventana atrasada conserva la marca», leyendo después con un repositorio
   nuevo, y «Marcar lo que ya se marcó en otra ventana», y con el de `estimates` «Al salir de un campo sin tocarlo, se ve
   la urgencia marcada en otra pestaña»; y que ponerse al día no guarda otra vez. Se verifica con esos tests en verde.
-- [ ] 4.2 Test en `tests/ui` con el scenario de `jobs` «Con “PDF generado”, la marca se ve, pero no se cambia», y un encargo
+- [x] 4.2 Test en `tests/ui` con el scenario de `jobs` «Con “PDF generado”, la marca se ve, pero no se cambia», y un encargo
   urgente en el test de `tests/browser` que comprueba que ni el ratón ni el teclado cambian un encargo con PDF. Nacen en
   verde, porque la solo lectura viene de la tarea 3.3: cada uno se ve fallar con un cambio temporal que no se confirma. Se
   verifica con `./tests.sh` y `./tests-browser.sh` en verde.

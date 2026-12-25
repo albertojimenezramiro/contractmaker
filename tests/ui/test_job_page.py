@@ -2840,6 +2840,29 @@ async def test_the_rush_mark_of_a_large_job_brings_everything_up_to_date(user: U
     assert (_amounts(user), _deadlines(user)) == (amounts, deadlines)
 
 
+def _rush_reference_job_with_a_pdf() -> Job:
+    job = reference_job()
+    job.set_rush(True)
+    job.mark_pdf_generated(SOME_PDF)
+    return job
+
+
+def _is_rush_box_read_only(window: User) -> bool:
+    box = _rush_box(window)
+    return READ_ONLY_CLASS in box.classes and box.props.get("tabindex") == -1
+
+
+async def test_the_rush_mark_of_a_job_with_a_pdf_is_seen_in_read_only(user: User, data_dir: Path) -> None:
+    """RF-13, RF-40: CA-14 of E4-H1, checked and with the surcharge. That neither the pointer nor the keyboard changes
+    it is checked in a real browser."""
+    _store(data_dir, _rush_reference_job_with_a_pdf())
+
+    await user.open("/encargo/20260031")
+
+    assert (_rush_box(user).value, _is_rush_box_read_only(user)) == (True, True)
+    assert _amounts(user)[1] == "185,20 €"
+
+
 async def test_a_change_of_hours_in_a_tab_left_behind_keeps_the_rush_mark_and_shows_it(
     user: User, create_user: Callable[[], User], data_dir: Path
 ) -> None:
