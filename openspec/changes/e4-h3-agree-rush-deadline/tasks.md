@@ -23,7 +23,14 @@
   un encargo desmarcado.
 - [x] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de acordar el
   plazo».
-- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
+- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
+  - `./tests.sh`, en verde (25/12/2026): 1428 tests, cobertura del 99 %, lint, formato y prueba de humo.
+  - La verificación del grupo no encontró nada crítico ni avisos.
+  - El fixture de E4-H1 que simula una base de datos anterior a la urgencia (`tests/ui/test_rush_mark.py`)
+    quita ahora también la columna nueva.
+  - DoD: P-2 a P-6, C-DAT-1 y C-DAT-2 cumplen. N-FUN-1 no tiene criterios que mirar, porque el ticket no cierra
+    ninguno. N-FUN-2 se hace al terminar la historia. P-1 se mira en la integración continua tras el push. La
+    revisión adversarial está en `reports/2026-12-25-adversarial-review-E4-H3.T2.md`.
 
 ## 3. E4-H3.T3 · Poner el plazo acordado en la página
 
