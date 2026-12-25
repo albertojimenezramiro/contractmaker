@@ -562,9 +562,10 @@ el estado (versión 1 del esquema) y la fecha de comienzo (versión 2), `Deliver
 `job_work_orders`, que guarda la orden tal como quedó fijada en el encargo, con su
 descripción, su tarifa y su lugar en el catálogo) y `EstimateLine` (la tabla
 `estimate_lines`); en la versión 6, `Job` guarda la fecha y el nombre del fichero de su
-último PDF. Al guardar un encargo se borran sus líneas, sus entregables, sus órdenes
-fijadas y su documentación requerida y se insertan los actuales en orden: por eso el `id`
-de `Deliverable` da también el orden en que se añadieron (RF-9), y el de `RequiredDocument`,
+último PDF; y, en la versión 7, `Job` guarda si es urgente. Al guardar un encargo se
+borran sus líneas, sus entregables, sus órdenes fijadas y su documentación requerida y se
+insertan los actuales en orden: por eso el `id` de `Deliverable` da también el orden en que
+se añadieron (RF-9), y el de `RequiredDocument`,
 el orden entre dos documentos con la misma posición en el catálogo (RF-12). Los dos cambian
 en cada guardado, y nada fuera de la persistencia los usa; las líneas de un entregable se
 escriben con el `id` que acaba de recibir. Las claves foráneas entre tablas se comprueban,
