@@ -46,6 +46,7 @@ from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.new_job_form import NewJobForm
 from contractmaker.ui.pdf_generated_notice import PdfGeneratedNotice
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from contractmaker.ui.rush_mark import RushMark
 from contractmaker.ui.theme import apply_theme
 
 PORT = 8081
@@ -327,6 +328,10 @@ def _required_document_list(*documents: RequiredDocument, locked: bool = False) 
     RequiredDocumentList(job, DOCUMENT_TYPES, JobSaver(_open_jobs(job), job))
 
 
+def _rush_mark(job: Job) -> None:
+    RushMark(job, JobSaver(_open_jobs(job), job))
+
+
 def _job_page(number: str, *jobs: Job) -> None:
     JobPage(_open_jobs(*jobs), CATALOG_OF_TYPES, number)
 
@@ -427,6 +432,11 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "sin datos": lambda: _job_page("20260027", Job(ContractNumber(2026, 27))),
         "encargo que no existe": lambda: _job_page("20269999"),
         "con PDF generado": lambda: _job_page("20260025", _locked_job()),
+    },
+    "RushMark": {
+        "sin marcar": lambda: _rush_mark(_job_with_data()),
+        "marcado": lambda: _rush_mark(_rush(_job_with_data())),
+        "solo lectura": lambda: _rush_mark(_locked_job()),
     },
     "JobAmounts": {
         "sin horas": lambda: JobAmounts(Job(ContractNumber(2026, 27))),

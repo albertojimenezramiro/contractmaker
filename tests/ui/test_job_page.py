@@ -1041,7 +1041,7 @@ async def test_a_checked_document_is_saved_and_is_there_when_the_job_is_opened_a
     await user.open("/encargo/20260031")
     assert _checked(user) == [1]
     assert [box.text for box in _checkboxes(user)].count(_sample_documents()[0].description) == 1
-    assert len(user.find(ui.checkbox).elements) == 6
+    assert len(_checkboxes(user)) == 6
 
 
 async def test_an_unchecked_document_is_removed_and_can_be_checked_again(user: User, data_dir: Path) -> None:
@@ -2969,7 +2969,7 @@ async def test_the_documentation_of_a_job_with_a_pdf_cannot_be_checked_or_unchec
     pointer, and without being disabled."""
     await _open_locked(user, data_dir)
 
-    boxes = list(user.find(ui.checkbox).elements)
+    boxes = _checkboxes(user)
     catalog = load_configuration(None, SAMPLE_DIR).catalog
     offered = {each.description for each in catalog.required_document_types}
     asked = {each.description for each in _locked_job().required_documents}

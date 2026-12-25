@@ -145,6 +145,7 @@ con su texto.
 | `WorkOrderPicker` | `ui/estimate.py` | sin elegir, orden elegida |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo, solo lectura |
+| `RushMark` | `ui/rush_mark.py` | sin marcar, marcado, solo lectura |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes, urgente, urgente sin horas |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
 | `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
@@ -206,6 +207,12 @@ la interfaz lo llama.
   marcado en su posición y desaparece al desmarcarlo. Si no hay nada marcado, lo dice un
   `EmptyState` encima de las casillas. Las casillas no se repintan al marcar, para que el
   teclado no pierda su sitio.
+- **Marcar un sí o no.** Un dato del encargo que es sí o no, como la urgencia, es una sola casilla con el
+  término del glosario como etiqueta. Se guarda al momento, sin botón, y se pone al día con lo que se cambie en
+  otra ventana cuando la página guarda. «Urgente» va justo encima de los importes del encargo, para que se vea
+  al lado lo que cambia.
+- Una línea que solo existe a veces, como el recargo por urgencia, se pinta siempre y se oculta, sin repintar
+  el bloque. Lo que decide es el dato, no el importe: un recargo de 0,00 € se ve.
 - **Validar.** Al salir del campo. Si el valor no vale, el error sale debajo del campo,
   en castellano y diciendo qué se espera: «La fecha no existe. Escríbela como
   dd/mm/aaaa». El valor no se guarda, pero el campo conserva lo escrito para corregirlo.

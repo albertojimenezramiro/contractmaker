@@ -62,7 +62,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   catálogo y la tabla de la guía. Tests en `tests/ui/test_job_amounts.py` con los scenarios de `estimates` «El precio
   de un encargo urgente lleva la línea del recargo» y «El recargo solo se lee», el recargo a 0,00 €, y que sin urgencia
   la línea no se ve. Se verifica con esos tests en verde.
-- [ ] 3.3 Añadir `RushMark` y ponerlo en `JobPage` encima de los importes (design, decisión 4), con sus estados en el
+- [x] 3.3 Añadir `RushMark` y ponerlo en `JobPage` encima de los importes (design, decisión 4), con sus estados en el
   docstring y en el catálogo. Con «PDF generado» nace ya en solo lectura: el test de `tests/browser` que recorre un encargo
   con PDF exige que el teclado no llegue a ninguna casilla. En la guía de interfaz: el patrón de la decisión 4, con su texto ya aprobado, y
   `RushMark` en la tabla de componentes. Tests en `tests/ui` con los scenarios de `estimates` de marcar y desmarcar, del

@@ -16,6 +16,7 @@ from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.pdf_generated_notice import PdfGeneratedNotice
 from contractmaker.ui.required_document_list import RequiredDocumentList
+from contractmaker.ui.rush_mark import RushMark
 
 NO_SUCH_JOB = "No existe el encargo {number}."
 
@@ -38,7 +39,7 @@ def _find_job(open_jobs: OpenJobs, number: str) -> Job | None:
 
 class JobPage(ui.column):
     """A job, from the number in its address: its contract number, its status, its data, its deliverables, the
-    documentation it asks for, its amounts and its deadlines, with the way back and, while it has no PDF, the button
+    documentation it asks for, its rush mark, its amounts and its deadlines, with the way back and, while it has no PDF, the button
     that generates its contract. Once generated, the page is drawn again as the job has been left, and also when that
     button finds that another page has changed the job.
 
@@ -87,6 +88,8 @@ class JobPage(ui.column):
                 if not job.is_locked:
                     DeliverablePicker(self._catalog.deliverable_types, on_add=deliverables.add)
             RequiredDocumentList(job, self._catalog.required_document_types, saver)
+            # Right above the amounts, so that what changes with it is seen beside it.
+            RushMark(job, saver)
             saver.on_save(JobAmounts(job).refresh)
             saver.on_save(JobDeadlines(job).refresh)
             # Drawing again must not lose the notice of a change that is not saved: trying again shows it if it fails.
