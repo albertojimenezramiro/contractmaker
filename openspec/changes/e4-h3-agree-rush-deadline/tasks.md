@@ -36,7 +36,7 @@
 
 - [x] 3.1 Añadir `parse_days()` a `domain/formats.py` (design, decisión 3), con sus tests en
   `tests/domain/test_formats.py`.
-- [ ] 3.2 Añadir `DaysField` a `ui/base.py`, con sus estados en el catálogo, su fila en la guía de interfaz (§4)
+- [x] 3.2 Añadir `DaysField` a `ui/base.py`, con sus estados en el catálogo, su fila en la guía de interfaz (§4)
   y tests en `tests/ui/test_base.py`.
 - [ ] 3.3 Añadir `AgreedTurnaroundField` y ponerlo en `JobDeadlines` (design, decisión 3), apuntado en
   `JobSaver.on_save` y en `JobSaver.fields`, con sus estados en el catálogo y, en la guía, su fila y el patrón

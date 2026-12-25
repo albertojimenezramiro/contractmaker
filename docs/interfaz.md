@@ -1,6 +1,6 @@
 # Guía de interfaz
 
-Actualizado: 22/12/2026.
+Actualizado: 25/12/2026.
 
 Cómo se ven y se comportan las pantallas de *ContractMaker*: el tema, el catálogo de
 componentes, los patrones, el tono y cómo se prueba. Se aplica a `contractmaker/ui/` y la
@@ -124,6 +124,7 @@ su nombre y su comportamiento.
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
 | `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2-H1 |
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas, solo lectura | E2-H1 |
+| `DaysField` | Número de días laborables, con teclado numérico | vacío, con días, no válido, solo lectura | E4-H3 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
 `StatusBadge` pinta «en preparación» en `primary` y «PDF generado» en `positive`, siempre

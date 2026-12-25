@@ -13,6 +13,7 @@ from pathlib import Path
 from nicegui import background_tasks, ui
 
 from contractmaker.contract_folder import ContractFolder
+from contractmaker.domain.calculation import NOT_WHOLE_DAYS
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
@@ -25,6 +26,7 @@ from contractmaker.ui.base import (
     Amount,
     ConfirmDialog,
     DateField,
+    DaysField,
     EmptyState,
     HoursField,
     Notice,
@@ -288,6 +290,13 @@ def _hours_field(text: str = "", error: str | None = None, *, read_only: bool = 
         field.show_error(error)
 
 
+def _days_field(text: str = "", error: str | None = None, *, read_only: bool = False) -> None:
+    field = DaysField("Plazo acordado (días laborables)", read_only=read_only)
+    field.text = text
+    if error is not None:
+        field.show_error(error)
+
+
 def _confirm_dialog() -> None:
     # Nobody answers it: the state is the dialog open, waiting.
     background_tasks.create(ConfirmDialog(REMOVAL_QUESTION.format(name=INTERIOR.short_name), "Quitar").ask())
@@ -380,6 +389,12 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con horas": lambda: _hours_field("0,7"),
         "no válidas": lambda: _hours_field("0.5", str(InvalidHoursError())),
         "solo lectura": lambda: _hours_field("0,7", read_only=True),
+    },
+    "DaysField": {
+        "vacío": lambda: _days_field(),
+        "con días": lambda: _days_field("3"),
+        "no válido": lambda: _days_field("2,5", NOT_WHOLE_DAYS),
+        "solo lectura": lambda: _days_field("3", read_only=True),
     },
     "ConfirmDialog": {
         "abierto": _confirm_dialog,
