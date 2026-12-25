@@ -32,7 +32,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
   importes sin repintar (design, decisiones 1 y 5). Tests en `tests/ui/test_estimate.py` con los scenarios de
   `estimates` de «Cambiar la tarifa de una orden en un encargo» y «Solo tarifas válidas», y pasar a tres Tab el
   test de teclado de `tests/browser`. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde.
-- [ ] 2.3 Tests en `tests/ui` con los scenarios de `estimates` de la tarifa que se conserva y se olvida (con el
+- [x] 2.3 Tests en `tests/ui` con los scenarios de `estimates` de la tarifa que se conserva y se olvida (con el
   catálogo cambiado y la herramienta reiniciada) y el de `jobs` de la ventana atrasada, con dos ventanas. Se
   verifica con esos tests en verde.
 - [ ] 2.4 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de cambiar una

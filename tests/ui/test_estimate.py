@@ -3,7 +3,7 @@ ADR-0017)."""
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -24,7 +24,8 @@ from contractmaker.domain.job import Deliverable, Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField, RateField
+from contractmaker.ui.base import AMOUNT_CLASSES, Amount, ConfirmDialog, EmptyState, HoursField, Notice, RateField
+from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.estimate import (
     NO_WORK_ORDERS,
     RATE_TOO_BIG,
@@ -37,8 +38,10 @@ from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_saver import CHANGE_NOT_SAVED, JobSaver
 from tests.reference_jobs import DESIGNER, reference_job
+from tests.ui.conftest import change_the_rate
 from tests.ui.estimate_steps import (
     add_deliverable,
+    add_work_order,
     field_of,
     press_rush_mark,
     rates_of,
@@ -638,3 +641,112 @@ async def test_a_rate_that_is_not_valid_is_told_in_its_field_and_not_taken(
 
     write_rate(user, 0, "140-100", "30")
     assert field.error is None
+
+
+@pytest.fixture
+def dearer_rate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The catalog of the designer after they have changed the rate of the 140-100 from 22 to 25 €/h. Ask for it before
+    `user`: the tool reads the catalog when it starts."""
+    directory = tmp_path / "config"
+    directory.mkdir()
+    monkeypatch.setenv("CONTRACTMAKER_CONFIG_DIR", str(directory))
+    change_the_rate(directory, "140-100", "22.00", "25.00")
+
+
+def _press(user: User, button: ui.element) -> None:
+    UserInteraction(user, {button}, None).click()
+
+
+def _remove_work_order(user: User, deliverable: int, code: str) -> None:
+    _press(user, _remove_button(rows(user, deliverable)[code]))
+
+
+async def _remove_first_deliverable(user: User) -> None:
+    """Press the "Quitar" of the first deliverable and confirm it: it has hours."""
+    [shown] = user.find(DeliverableList).elements
+    of_rows = {each for row in shown.descendants() if isinstance(row, EstimateLineRow) for each in row.descendants()}
+    buttons = [
+        each
+        for each in shown.descendants()
+        if isinstance(each, ui.button) and each.text == "Quitar" and each not in of_rows
+    ]
+    _press(user, buttons[0])
+    await user.should_see(kind=ConfirmDialog)
+    [dialog] = user.find(ConfirmDialog).elements
+    [confirm] = [each for each in dialog._dialog.descendants() if isinstance(each, ui.button) and each.text == "Quitar"]
+    _press(user, confirm)
+    await user.should_not_see(kind=ConfirmDialog)
+
+
+async def test_a_rate_changed_in_the_catalog_does_not_undo_the_agreed_one(
+    dearer_rate: None, user: User, data_dir: Path
+) -> None:
+    """RF-39, RF-16: CA-3, with the tool started on a catalog at 25 €/h, the job keeps its 30 €/h."""
+    await _open_reference(user, data_dir, rate="30")
+
+    assert rates_of(user, "140-100") == ["30,00 €/h"] * 3
+    assert total(user) == "464,64 €"
+
+
+async def test_what_is_added_later_takes_the_agreed_rate(user: User, data_dir: Path) -> None:
+    """RF-39, RF-16: CA-4, the work order removed and added again, and a deliverable that has it among its usual ones."""
+    await _open_reference(user, data_dir, rate="30")
+
+    _remove_work_order(user, 1, "140-100")
+    add_work_order(user, 1, "140-100")
+    add_deliverable(user, "Perspectiva peatonal interior")
+
+    assert rates_of(user, "140-100") == ["30,00 €/h"] * 4
+    assert _stored_rates(data_dir, "140-100") == [Decimal(30)] * 4
+
+
+async def test_the_agreed_rate_of_a_work_order_gone_with_its_deliverable_is_forgotten(
+    user: User, data_dir: Path
+) -> None:
+    """RF-39, RF-42: CA-5, the 150-102, only in the first deliverable, comes back at 22 €/h without any notice."""
+    job = reference_job()
+    job.set_rate("150-102", Decimal(30))
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    assert rates_of(user, "150-102") == ["30,00 €/h"]
+
+    await _remove_first_deliverable(user)
+    add_work_order(user, 0, "150-102")
+
+    assert rates_of(user, "150-102") == ["22,00 €/h"]
+    assert _stored_rates(data_dir, "150-102") == [Decimal(22)]
+    await user.should_not_see(kind=Notice)
+
+
+async def test_removing_a_work_order_from_every_deliverable_forgets_its_agreed_rate(user: User, data_dir: Path) -> None:
+    """RF-39, RF-42: CA-5."""
+    await _open_reference(user, data_dir, rate="30")
+
+    for deliverable in range(3):
+        _remove_work_order(user, deliverable, "140-100")
+    add_work_order(user, 0, "140-100")
+
+    assert rates_of(user, "140-100") == ["22,00 €/h"]
+
+
+async def test_a_window_left_behind_does_not_bring_the_old_rate_back(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-16, RNF-7, ADR-0016: in the second window, leaving the field of the rate untouched and changing some hours
+    keeps the 30 €/h of the first one, and shows it."""
+    _store(data_dir, reference_job())
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    with user:
+        write_rate(user, 0, "140-100", "30")
+    assert rates_of(other, "140-100") == ["22,00 €/h"] * 3
+
+    with other:
+        field = field_of(rows(other, 1)["140-100"], RateField)
+        UserInteraction(other, {field}, None).trigger("blur")
+        write_hours(other, 2, "140-100", Decimal("0.3"))
+
+    assert rates_of(other, "140-100") == ["30,00 €/h"] * 3
+    assert _stored_rates(data_dir, "140-100") == [Decimal(30)] * 3
