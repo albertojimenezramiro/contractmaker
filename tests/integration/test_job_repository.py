@@ -256,6 +256,80 @@ def test_a_locked_job_is_read_with_its_rush_mark(repository: JobRepository) -> N
         repository.get(ContractNumber(2026, 25)).set_rush(False)
 
 
+def _agreed_turnarounds(repository: JobRepository) -> tuple[int | None, int | None]:
+    """The agreed turnaround of 20260025, obtained and listed."""
+    [listed] = repository.list_jobs()
+    return repository.get(ContractNumber(2026, 25)).agreed_turnaround_days, listed.agreed_turnaround_days
+
+
+@pytest.mark.parametrize("days", [3, None], ids=["agreed", "none"])
+def test_the_agreed_turnaround_is_kept_when_added(repository: JobRepository, days: int | None) -> None:
+    """RF-38, RF-4: a rush job added with an agreed turnaround, or without it, is read so, obtained and listed."""
+    repository.add(Job(ContractNumber(2026, 25), is_rush=True, agreed_turnaround_days=days))
+    assert _agreed_turnarounds(repository) == (days, days)
+
+
+def test_setting_and_removing_the_agreed_turnaround_of_a_stored_job_is_kept(repository: JobRepository) -> None:
+    """RF-38, RF-4, RNF-7: agreeing the turnaround of a stored job and saving keeps it; removing it and saving, too."""
+    job = Job(ContractNumber(2026, 25), is_rush=True)
+    repository.add(job)
+
+    job.set_agreed_turnaround_days(3)
+    repository.save(job)
+    assert _agreed_turnarounds(repository) == (3, 3)
+
+    job.set_agreed_turnaround_days(None)
+    repository.save(job)
+    assert _agreed_turnarounds(repository) == (None, None)
+
+
+def test_the_agreed_turnaround_of_a_job_unmarked_as_rush_is_kept(repository: JobRepository) -> None:
+    """RF-38, RF-4: unmarking a rush job with an agreed turnaround and saving keeps the days."""
+    job = Job(ContractNumber(2026, 25), is_rush=True, agreed_turnaround_days=3)
+    repository.add(job)
+
+    job.set_rush(False)
+    repository.save(job)
+
+    assert _agreed_turnarounds(repository) == (3, 3)
+    assert repository.get(ContractNumber(2026, 25)).is_rush is False
+
+
+def test_an_unsaved_agreed_turnaround_is_not_kept(repository: JobRepository) -> None:
+    """RF-38, ADR-0016: days agreed in the job and not saved are not in the repository."""
+    job = Job(ContractNumber(2026, 25), is_rush=True)
+    repository.add(job)
+
+    job.set_agreed_turnaround_days(3)
+
+    assert _agreed_turnarounds(repository) == (None, None)
+
+
+def test_the_agreed_turnaround_is_there_with_a_new_repository(tmp_path: Path) -> None:
+    """RF-38, RF-4, RNF-7: after each save, another repository on the same database reads the days, or none."""
+    job = Job(ContractNumber(2026, 25), is_rush=True)
+    with closing(SqliteJobRepository(tmp_path)) as first:
+        first.add(job)
+
+    for days in (3, None):
+        job.set_agreed_turnaround_days(days)
+        with closing(SqliteJobRepository(tmp_path)) as writer:
+            writer.save(job)
+        with closing(SqliteJobRepository(tmp_path)) as reader:
+            assert _agreed_turnarounds(reader) == (days, days)
+
+
+def test_a_locked_job_is_read_with_its_agreed_turnaround(repository: JobRepository) -> None:
+    """RF-40, RF-38: a job with the PDF generated is read with its agreed turnaround, and is still locked."""
+    job = Job(ContractNumber(2026, 25), is_rush=True, agreed_turnaround_days=3)
+    job.mark_pdf_generated(SOME_PDF)
+    repository.add(job)
+
+    assert _agreed_turnarounds(repository) == (3, 3)
+    with pytest.raises(JobLockedError):
+        repository.get(ContractNumber(2026, 25)).set_agreed_turnaround_days(5)
+
+
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).
 MODELING = WorkOrder("140-108", "Modelado – Edificación", Decimal("22.50"), 9)
 RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)

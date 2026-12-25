@@ -18,7 +18,7 @@
 - [x] 2.1 Añadir la migración 8 (design, decisión 2) y pasar a 8 la versión que esperan los tests. Test en
   `tests/integration/test_migrations.py` con el scenario «Base de datos anterior al plazo acordado», con su
   copia previa.
-- [ ] 2.2 Guardar y leer el plazo acordado en `SqliteJobRepository` y copiarlo en `InMemoryJobRepository`. Tests
+- [x] 2.2 Guardar y leer el plazo acordado en `SqliteJobRepository` y copiarlo en `InMemoryJobRepository`. Tests
   en `tests/integration/test_job_repository.py`, con los dos repositorios, de ponerlo, quitarlo y conservarlo en
   un encargo desmarcado.
 - [ ] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de acordar el
