@@ -9,6 +9,7 @@ from nicegui.testing.user_interaction import UserInteraction
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate, EstimateLineRow, WorkOrderPicker
+from contractmaker.ui.job_amounts import JobAmounts
 
 
 def texts(element: ui.element) -> list[str]:
@@ -46,3 +47,23 @@ def write_hours(user: User, deliverable: int, code: str, hours: Decimal) -> None
     [field] = [each for each in rows(user, deliverable)[code].descendants() if isinstance(each, ui.input)]
     field.value = str(hours).replace(".", ",")
     UserInteraction(user, {field}, None).trigger("blur")
+
+
+def hours_of(user: User, code: str) -> list[ui.input]:
+    """The fields of hours of that work order, one per deliverable that has it, from top to bottom."""
+    lines = sorted(user.find(EstimateLineRow).elements, key=lambda each: each.id)
+    return [
+        field for line in lines if texts(line)[0] == code for field in line.descendants() if isinstance(field, ui.input)
+    ]
+
+
+def rates_of(user: User, code: str) -> list[str]:
+    """The rate shown for that work order, one per deliverable that has it."""
+    return [shown[2] for shown in map(texts, user.find(EstimateLineRow).elements) if shown[0] == code]
+
+
+def total(user: User) -> str:
+    """The total of the job, as its page shows it."""
+    [block] = user.find(JobAmounts).elements
+    shown = texts(block)
+    return shown[shown.index("Total") + 1]

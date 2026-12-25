@@ -204,6 +204,29 @@ time.sleep(60)
 """
 
 
+# Puts the job 20260031, already stored with its PDF generated, back "en preparación", as its page does: with OpenJobs.
+REOPENING_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from contractmaker.contract_folder import ContractFolder
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
+)
+open_jobs.reopen(open_jobs.get(ContractNumber(2026, 31)))
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
 def _kill_once_saved(script: str, data_dir: Path) -> None:
     """Run the script in a process of its own and kill it with SIGKILL as soon as it says it has saved."""
     with subprocess.Popen(
@@ -347,3 +370,21 @@ def test_a_generated_contract_survives_sigkill(tmp_path: Path) -> None:
     content = pdf.read_bytes()
     assert content.startswith(b"%PDF-")
     assert content.rstrip().endswith(b"%%EOF")
+
+
+def test_a_reopened_job_survives_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-40: CA-4, killing the process right after putting 20260031 back "en preparación" keeps it so, with the
+    date and the name of its last PDF."""
+    pdf = GeneratedPdf(date(2027, 2, 1), "20260031 - Interiorismos García.pdf")
+    job = reference_job()
+    job.mark_pdf_generated(pdf)
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(job)
+    repository.close()
+
+    _kill_once_saved(REOPENING_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (job.status, job.last_pdf) == (JobStatus.DRAFT, pdf)

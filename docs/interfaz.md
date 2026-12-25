@@ -118,7 +118,7 @@ su nombre y su comportamiento.
 | Pieza | Para qué | Estados | Primera vez |
 |---|---|---|---|
 | `DateField` | Fecha «dd/mm/aaaa», escrita con máscara o elegida en un calendario | vacía, con fecha, no válida, solo lectura | E1-1.3 |
-| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto; una palabra que no cabe se parte | uno por tono, texto largo | E1-1.3 |
+| `Notice` | Aviso en pantalla con tono `negative`, `warning` o `positive` y su texto; puede llevar un botón principal; una palabra que no cabe se parte | uno por tono, texto largo, con botón | E1-1.3 |
 | `EmptyState` | Qué falta y dónde se pone, en el sitio del contenido | texto corto, texto largo | E1-H2 |
 | `StatusBadge` | Estado del encargo, siempre con su texto | en preparación, PDF generado | E1-H2 |
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
@@ -149,6 +149,7 @@ con su texto.
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
 | `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
 | `ErrorPage` | `ui/error_page.py` | dirección que no existe, página que falla |
+| `PdfGeneratedNotice` | `ui/pdf_generated_notice.py` | con PDF generado, no se ha podido guardar |
 
 ### Botones
 

@@ -54,10 +54,14 @@ class Notice(ui.element):
 
     It is hidden and shown again with set_visibility(), and its text changes with set_text() while it stays.
 
-    States (in the state catalog): "negative", "warning", "positive", "texto largo".
+    With `button`, it carries a primary button of that text that calls `on_click`, once also on a double click.
+
+    States (in the state catalog): "negative", "warning", "positive", "texto largo", "con botón".
     """
 
-    def __init__(self, text: str, tone: NoticeTone) -> None:
+    def __init__(
+        self, text: str, tone: NoticeTone, *, button: str | None = None, on_click: Callable[[], None] | None = None
+    ) -> None:
         super().__init__("q-banner")
         # The tone colors of the theme are dark: "dark" makes Quasar write the text in a light color on them.
         self.props("dense rounded dark")
@@ -68,6 +72,11 @@ class Notice(ui.element):
             # A notice may carry what the designer has written: a word that does not fit is split, and does not widen
             # the page (RNF-9).
             self._label = ui.label(text).classes("[overflow-wrap:anywhere]")
+        if button is not None:
+            assert on_click is not None, "a button does something"
+            with self.add_slot("action"):
+                # The action may draw the page again: the second click would reach a button of the new one.
+                ui.button(button).on("click", lambda: on_click(), js_handler=NOT_THE_SECOND_CLICK)
 
     def set_text(self, text: str) -> None:
         self._label.text = text
