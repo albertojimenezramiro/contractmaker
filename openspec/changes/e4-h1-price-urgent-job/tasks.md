@@ -42,7 +42,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
   `tests/integration/test_job_repository.py`, con los dos repositorios, con el scenario «Marcar y desmarcar un encargo
   ya guardado se conserva» (`job-storage`), al abrirlo y al listar y, en SQLite, con un repositorio nuevo; y un
   encargo que ya es urgente al crearlo. Se verifica con esos tests en verde.
-- [ ] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de marcar la
+- [x] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de marcar la
   urgencia» (`job-storage`), que comprueba también el total de 672,28 € al volver a abrir (CA-11). Se verifica con ese
   test en verde.
 - [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
