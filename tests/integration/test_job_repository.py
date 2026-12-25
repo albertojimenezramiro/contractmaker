@@ -262,7 +262,7 @@ def _agreed_turnarounds(repository: JobRepository) -> tuple[int | None, int | No
     return repository.get(ContractNumber(2026, 25)).agreed_turnaround_days, listed.agreed_turnaround_days
 
 
-@pytest.mark.parametrize("days", [3, None], ids=["agreed", "none"])
+@pytest.mark.parametrize("days", [1, 3, 9999, None], ids=["one day", "agreed", "the most", "none"])
 def test_the_agreed_turnaround_is_kept_when_added(repository: JobRepository, days: int | None) -> None:
     """RF-38, RF-4: a rush job added with an agreed turnaround, or without it, is read so, obtained and listed."""
     repository.add(Job(ContractNumber(2026, 25), is_rush=True, agreed_turnaround_days=days))
