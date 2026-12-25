@@ -349,12 +349,15 @@ cambios* (salvo en el texto fijo del contrato, que conserva esa forma).
 **Relacionado:** [Plazo de realización](#plazo-de-realización), [Urgente](#urgente)
 
 ### Plazo de realización
-**En código:** `turnaround_days`
+**En código:** `turnaround_days`; el plazo acordado, `agreed_turnaround_days`
 
 Días laborables que el diseñador necesita para hacer el trabajo de un encargo, contados
 desde la [fecha de comienzo](#fecha-de-comienzo). Normalmente sale de la estimación; en
 un encargo urgente se acuerda con el cliente. Ejemplo: 5 días laborables en el encargo
 20240024.
+
+El **plazo acordado** es el que el diseñador pone a mano en un encargo urgente y
+sustituye al que sale de la estimación.
 
 **No confundir con:** [plazo de cambios](#plazo-de-cambios), que empieza a contar el
 mismo día pero dura más. **No usar:** *tiempo de realización* (salvo en el texto fijo

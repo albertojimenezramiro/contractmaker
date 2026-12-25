@@ -2,7 +2,7 @@
 
 ## 1. E4-H3.T1 · El plazo de realización acordado
 
-- [ ] 1.1 Añadir a `Job` `agreed_turnaround_days`, `set_agreed_turnaround_days()`, `JobNotRushError` e
+- [x] 1.1 Añadir a `Job` `agreed_turnaround_days`, `set_agreed_turnaround_days()`, `JobNotRushError` e
   `InvalidDaysError`, y hacer que `turnaround_days()` devuelva el acordado solo en un urgente (design, decisión
   1). Tests en `tests/domain/test_job.py` con los scenarios de «Plazo de realización acordado», incluidos los 5
   y 10 días al desmarcar. Añadir al glosario «Plazo acordado», en «Plazo de realización».

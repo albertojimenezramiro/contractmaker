@@ -7,7 +7,14 @@ from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.calculation import InvalidQuantityError, deposit, rush_surcharge, sum_amounts, vat
+from contractmaker.domain.calculation import (
+    InvalidDaysError,
+    InvalidQuantityError,
+    deposit,
+    rush_surcharge,
+    sum_amounts,
+    vat,
+)
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import ContractObstacle, GeneratedPdf, ObstacleReason
 from contractmaker.domain.contract_number import ContractNumber
@@ -19,6 +26,7 @@ from contractmaker.domain.job import (
     EstimateLine,
     Job,
     JobLockedError,
+    JobNotRushError,
     JobStatus,
     NoteTooLongError,
     RequiredDocument,
@@ -1386,6 +1394,101 @@ def test_marking_a_rush_job_again_is_not_an_error() -> None:
     job = _rush(job_20240024())
     job.set_rush(True)
     assert job.is_rush is True
+
+
+def _rush_with_agreed_days(days: int) -> Job:
+    job = _rush(job_20240024())
+    job.set_agreed_turnaround_days(days)
+    return job
+
+
+def test_a_new_job_has_no_agreed_turnaround() -> None:
+    """RF-38: until the designer agrees one, the turnaround of a rush job comes from its hours."""
+    job = _rush(job_20240024())
+    assert job.agreed_turnaround_days is None
+    assert job.turnaround_days() == 5
+
+
+def test_an_agreed_turnaround_replaces_the_calculated_one_of_a_rush_job() -> None:
+    """RF-38: 3 days instead of the 5 of its 33,2 hours, still with no time for changes and the same total."""
+    job = _rush_with_agreed_days(3)
+
+    assert job.agreed_turnaround_days == 3
+    assert (job.turnaround_days(), job.revision_days()) == (3, 0)
+    assert str(job.total()) == "672.28"
+
+
+@pytest.mark.parametrize("days", [1, 12, 9999])
+def test_an_agreed_turnaround_may_be_shorter_or_longer_than_the_calculated_one(days: int) -> None:
+    """RF-38: any whole number of days from 1 to 9999."""
+    assert _rush_with_agreed_days(days).turnaround_days() == days
+
+
+def test_an_agreed_turnaround_does_not_follow_the_hours_and_taking_it_off_does() -> None:
+    """RF-38: at 32 hours it stays at 3 days; without it, the 4 days of those hours."""
+    job = _rush_with_agreed_days(3)
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+    assert (job.total_hours(), job.turnaround_days()) == (Decimal(32), 3)
+
+    job.set_agreed_turnaround_days(None)
+
+    assert job.agreed_turnaround_days is None
+    assert job.turnaround_days() == 4
+
+
+def test_a_job_that_is_no_longer_rush_uses_the_calculated_turnaround_and_keeps_the_agreed_one() -> None:
+    """RF-19, RF-38: 5 days, and 10 for changes, not 3 and 6; marking it again brings back 3 and 0."""
+    job = _rush_with_agreed_days(3)
+
+    job.set_rush(False)
+    assert (job.turnaround_days(), job.revision_days()) == (5, 10)
+    assert job.agreed_turnaround_days == 3
+
+    job.set_rush(True)
+    assert (job.turnaround_days(), job.revision_days()) == (3, 0)
+
+
+@pytest.mark.parametrize("days", [4, None], ids=["put", "take off"])
+def test_a_job_that_is_not_rush_does_not_take_a_change_of_the_agreed_turnaround(days: int | None) -> None:
+    """RF-38: neither a new one nor taking off the one it keeps."""
+    job = _rush_with_agreed_days(3)
+    job.set_rush(False)
+
+    with pytest.raises(JobNotRushError):
+        job.set_agreed_turnaround_days(days)
+
+    assert job.agreed_turnaround_days == 3
+
+
+@pytest.mark.parametrize(
+    ("days", "message"),
+    [(0, "1 o más"), (-1, "1 o más"), (10000, "como mucho 9999")],
+)
+def test_an_agreed_turnaround_out_of_range_is_rejected(days: int, message: str) -> None:
+    """RF-38: the job keeps the one it had."""
+    job = _rush_with_agreed_days(3)
+
+    with pytest.raises(InvalidDaysError, match=message):
+        job.set_agreed_turnaround_days(days)
+
+    assert job.agreed_turnaround_days == 3
+
+
+@pytest.mark.parametrize("days", [4, None], ids=["put", "take off"])
+def test_the_agreed_turnaround_of_a_job_with_its_pdf_cannot_be_changed(days: int | None) -> None:
+    """RF-38, RF-40."""
+    job = Job(
+        ContractNumber(2026, 31),
+        status=JobStatus.PDF_GENERATED,
+        last_pdf=SOME_PDF,
+        is_rush=True,
+        agreed_turnaround_days=3,
+    )
+
+    with pytest.raises(JobLockedError):
+        job.set_agreed_turnaround_days(days)
+
+    assert job.agreed_turnaround_days == 3
 
 
 def test_a_rush_job_keeps_its_mark_with_its_pdf_and_back_in_preparation() -> None:
