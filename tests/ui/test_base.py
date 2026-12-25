@@ -1,4 +1,4 @@
-"""Base pieces of the interface: Notice, DateField, HoursField, ConfirmDialog, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, HoursField, RateField, ConfirmDialog, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
 
 import asyncio
 from decimal import Decimal
@@ -7,6 +7,7 @@ import pytest
 from nicegui import ui
 from nicegui.testing import User
 
+from contractmaker.domain.formats import InvalidRateError
 from contractmaker.domain.job import JobStatus
 from contractmaker.ui.base import (
     AMOUNT_CLASSES,
@@ -18,6 +19,7 @@ from contractmaker.ui.base import (
     HoursField,
     Notice,
     PageHeader,
+    RateField,
     StatusBadge,
 )
 
@@ -378,3 +380,66 @@ async def test_a_confirm_dialog_answers_no_on_closing_it_without_answering(user:
 
     assert await answer is False
     await user.should_not_see(QUESTION)
+
+
+async def _open_rate_field(user: User, commits: list[str] | None = None, *, read_only: bool = False) -> RateField:
+    fields: list[RateField] = []
+
+    @ui.page("/rate-field-check")
+    def page() -> None:
+        on_commit = None if commits is None else lambda: commits.append(fields[0].text)
+        fields.append(RateField(on_commit=on_commit, read_only=read_only))
+
+    await user.open("/rate-field-check")
+    [field] = fields
+    return field
+
+
+async def test_a_rate_field_has_its_unit_and_is_aligned_to_the_right_with_a_decimal_keyboard(user: User) -> None:
+    """RF-16, RNF-10: "Tarifa" in "€/h", with the text to the right and figures of the same width like the amounts."""
+    field = await _open_rate_field(user)
+    [text] = user.find("Tarifa").elements
+
+    assert field.text == ""
+    assert text.props["suffix"] == "€/h"
+    assert text.props["inputmode"] == "decimal"
+    assert {"text-right", "tabular-nums"} <= set(text.props["input-class"].split())
+
+
+async def test_a_rate_field_is_committed_on_leaving_it_and_not_while_writing(user: User) -> None:
+    """RF-16: what was written is taken on leaving the field, so that "22," is never taken half written."""
+    commits: list[str] = []
+    field = await _open_rate_field(user, commits)
+
+    field.text = "22,5"
+    assert commits == []
+    user.find(kind=ui.input).trigger("blur")
+    assert commits == ["22,5"]
+
+
+async def test_a_read_only_rate_field_is_never_committed(user: User) -> None:
+    """RF-40: it only shows its rate, which can be read and copied."""
+    commits: list[str] = []
+    await _open_rate_field(user, commits, read_only=True)
+    [text] = user.find("Tarifa").elements
+
+    user.find(kind=ui.input).trigger("blur")
+
+    assert "readonly" in text.props
+    assert commits == []
+
+
+async def test_a_rate_field_shows_its_error_below_and_keeps_what_was_written(user: User) -> None:
+    """RF-16, RNF-10: the error goes below the field, in Spanish, and the text stays to be corrected."""
+    message = str(InvalidRateError())
+    field = await _open_rate_field(user)
+    user.find("Tarifa").type("22.5")
+
+    field.show_error(message)
+    [text] = user.find("Tarifa").elements
+    assert (text.props["error"], text.props["error-message"]) == (True, message)
+    assert field.text == "22.5"
+    assert field.has_error
+
+    field.hide_error()
+    assert not field.has_error

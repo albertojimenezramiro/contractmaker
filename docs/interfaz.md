@@ -1,6 +1,6 @@
 # Guía de interfaz
 
-Actualizado: 22/12/2026.
+Actualizado: 25/12/2026.
 
 Cómo se ven y se comportan las pantallas de *ContractMaker*: el tema, el catálogo de
 componentes, los patrones, el tono y cómo se prueba. Se aplica a `contractmaker/ui/` y la
@@ -124,6 +124,7 @@ su nombre y su comportamiento.
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
 | `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2-H1 |
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas, solo lectura | E2-H1 |
+| `RateField` | Tarifa con coma decimal y hasta 2 decimales, en €/h | con tarifa, no válida, solo lectura | E6-H1 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
 `StatusBadge` pinta «en preparación» en `primary` y «PDF generado» en `positive`, siempre
@@ -190,6 +191,8 @@ la interfaz lo llama.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
     clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
     lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.
+- **Tarifa de una orden.** Cada fila la tiene en un campo, con dos decimales. Es del encargo, no del
+  entregable: al salir del campo cambia en todas las filas de esa orden. Vacía no vale.
 - **Añadir desde el catálogo.** Un desplegable con los tipos, en el orden del catálogo, y
   el botón secundario que añade el elegido, deshabilitado hasta que se elige uno. La
   descripción completa del tipo elegido se ve debajo, antes de añadirlo. Elegir no añade

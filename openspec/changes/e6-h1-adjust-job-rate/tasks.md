@@ -24,7 +24,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
 
 ## 2. E6-H1.T2 · Cambiar la tarifa en la página
 
-- [ ] 2.1 Con la aprobación del usuario, escribir en la guía de interfaz la pieza `RateField` y el patrón de la
+- [x] 2.1 Con la aprobación del usuario, escribir en la guía de interfaz la pieza `RateField` y el patrón de la
   tarifa (design, decisión 4), y añadir la pieza a `ui/base.py`, con sus estados en el catálogo. Test en
   `tests/ui/test_base.py`. Se verifica con ese test y el del catálogo de estados en verde. Sin la aprobación,
   parar.

@@ -129,24 +129,22 @@ class DateField(ui.element):
         self._input.error = None
 
 
-class HoursField(ui.element):
-    """The hours of a work order, written with a decimal comma, with its error below the field (RF-14).
+class _QuantityField(ui.element):
+    """A quantity written with a decimal comma, with its error below the field. What HoursField and RateField share.
 
-    The format is checked by parse_hours in the domain, not here. The text is aligned to the right with figures of the
-    same width, like the amounts, and a phone or a tablet shows its numeric keyboard.
+    The format is checked in the domain, not here. The text is aligned to the right with figures of the same width, like
+    the amounts, and a phone or a tablet shows its numeric keyboard.
 
-    `on_commit` is called when what the field has is to be taken: on leaving it. A read only one only shows its hours:
+    `on_commit` is called when what the field has is to be taken: on leaving it. A read only one only shows its value:
     `on_commit` is never called (RF-40).
-
-    States (in the state catalog): "vacías", "con horas", "no válidas", "solo lectura".
     """
 
-    def __init__(self, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
+    def __init__(self, label: str, width: str, on_commit: Callable[[], None] | None, *, read_only: bool) -> None:
         super().__init__()
         with self:
-            self._input = ui.input("Horas").props('inputmode="decimal" input-class="text-right tabular-nums"')
+            self._input = ui.input(label).props('inputmode="decimal" input-class="text-right tabular-nums"')
             # Wide enough for its error to take few lines: it goes below the field, in the width of the field.
-            self._input.classes("w-48")
+            self._input.classes(width)
             if read_only:
                 self._input.props("readonly")
             elif on_commit is not None:
@@ -154,7 +152,7 @@ class HoursField(ui.element):
 
     @property
     def text(self) -> str:
-        """What is written in the field, which may be empty or not hours."""
+        """What is written in the field, which may be empty or not a quantity."""
         return self._input.value or ""
 
     @text.setter
@@ -172,6 +170,27 @@ class HoursField(ui.element):
 
     def hide_error(self) -> None:
         self._input.error = None
+
+
+class HoursField(_QuantityField):
+    """The hours of a work order (RF-14), checked by parse_hours in the domain.
+
+    States (in the state catalog): "vacías", "con horas", "no válidas", "solo lectura".
+    """
+
+    def __init__(self, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
+        super().__init__("Horas", "w-48", on_commit, read_only=read_only)
+
+
+class RateField(_QuantityField):
+    """The rate of a work order in a job, in "€/h" (RF-16), checked by parse_rate in the domain.
+
+    States (in the state catalog): "con tarifa", "no válida", "solo lectura".
+    """
+
+    def __init__(self, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
+        super().__init__("Tarifa", "w-40", on_commit, read_only=read_only)
+        self._input.props('suffix="€/h"')
 
 
 class ConfirmDialog(ui.element):
