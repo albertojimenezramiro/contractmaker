@@ -45,7 +45,13 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 - [x] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de marcar la
   urgencia» (`job-storage`), que comprueba también el total de 672,28 € al volver a abrir (CA-11). Se verifica con ese
   test en verde.
-- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
+- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
+  - `./tests.sh`, en verde (25/12/2026): 1187 tests, lint, formato y prueba de humo.
+  - La verificación del grupo no encontró nada que arreglar.
+  - DoD: P-2 a P-6, C-DAT-1 y C-DAT-2 cumplen. N-FUN-1 no tiene criterios que mirar, porque el ticket no cierra ninguno.
+    N-FUN-2 se hace al terminar la historia (tarea 4.4). P-1 se mira en la integración continua tras el push. La
+    revisión adversarial está en `reports/2026-12-25-adversarial-review-E4-H1.T2.md`.
+  - En la 2.3, el test del cierre forzado nació en verde; se vio fallar con un cambio temporal.
 
 ## 3. E4-H1.T3 · Marcar un encargo como urgente en su página
 
