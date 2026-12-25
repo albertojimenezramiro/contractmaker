@@ -12,6 +12,6 @@
   en inglés, que falla sin la corrección, y con `./tests-browser.sh` en verde.
 - [x] 1.4 Llevar a `docs/interfaz.md` los tres cambios de `design.md`, ya aprobados, y quitar del README de
   E3 la nota del Bug. Se verifica leyendo el diff.
-- [ ] 1.5 Repetir la revisión de RNF-10 sobre lo que cambia, con `./start.sh` y Chrome en inglés, y anotar la
+- [x] 1.5 Repetir la revisión de RNF-10 sobre lo que cambia, con `./start.sh` y Chrome en inglés, y anotar la
   fila en `docs/prd/mediciones-rnf.md`. Se verifica con la fila, aprobada por el usuario.
 - [ ] 1.6 Verificar DoD P-1 a P-6, N-BUG-1, N-BUG-2 y C-UI-1 a C-UI-6.
