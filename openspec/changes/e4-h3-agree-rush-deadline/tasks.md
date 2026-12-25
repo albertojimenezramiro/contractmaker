@@ -6,7 +6,12 @@
   `InvalidDaysError`, y hacer que `turnaround_days()` devuelva el acordado solo en un urgente (design, decisión
   1). Tests en `tests/domain/test_job.py` con los scenarios de «Plazo de realización acordado», incluidos los 5
   y 10 días al desmarcar. Añadir al glosario «Plazo acordado», en «Plazo de realización».
-- [ ] 1.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+- [x] 1.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+  - `./tests.sh`, en verde (25/12/2026): 1408 tests, cobertura del 99 %, lint, formato y prueba de humo.
+  - La verificación del grupo no encontró nada crítico ni avisos.
+  - DoD: P-2 a P-6 y C-DOM-1 a C-DOM-3 cumplen. N-FUN-1 no tiene criterios que mirar, porque el ticket no cierra
+    ninguno. N-FUN-2 se hace al terminar la historia. P-1 se mira en la integración continua tras el push. La
+    revisión adversarial está en `reports/2026-12-25-adversarial-review-E4-H3.T1.md`.
 
 ## 2. E4-H3.T2 · Guardar el plazo acordado
 
