@@ -2915,6 +2915,25 @@ async def test_leaving_a_field_unchanged_shows_the_rush_mark_of_another_tab_with
     assert saves == []
 
 
+async def test_leaving_a_field_unchanged_shows_that_another_tab_unmarked_the_job(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-13, RF-37, RF-19, RNF-7, ADR-0016: the second tab, which still shows the job as rush, comes up to date."""
+    job = job_20240024()
+    job.set_rush(True)
+    _store(data_dir, job)
+    other = await _open_twice(user, create_user)
+    _press_rush(user)
+    assert _rush_box(other).value
+
+    _leave(other, "Cliente")
+
+    assert not _rush_box(other).value
+    assert _amounts(other)[2] == "448,18 €"
+    assert _deadlines(other)[2] == "10 días laborables"
+    assert not _stored_job(data_dir).is_rush
+
+
 def _page_fields_of(user: User) -> PageFields:
     """The register of the fields of the job page, which its JobSaver keeps. Looked up from the page, as a JobSaver
     with nothing to say is hidden and find() does not see it."""
