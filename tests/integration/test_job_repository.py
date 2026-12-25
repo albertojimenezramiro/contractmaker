@@ -245,6 +245,17 @@ def test_the_rush_mark_is_there_with_a_new_repository(tmp_path: Path) -> None:
             assert _rush_marks(reader) == (is_rush, is_rush)
 
 
+def test_a_locked_job_is_read_with_its_rush_mark(repository: JobRepository) -> None:
+    """RF-40, RF-13: a rush job with the PDF generated is read as rush, obtained and listed, and is still locked."""
+    job = Job(ContractNumber(2026, 25), is_rush=True)
+    job.mark_pdf_generated(SOME_PDF)
+    repository.add(job)
+
+    assert _rush_marks(repository) == (True, True)
+    with pytest.raises(JobLockedError):
+        repository.get(ContractNumber(2026, 25)).set_rush(False)
+
+
 # Their texts are in no catalog: what is read can only come from what was stored (RF-39).
 MODELING = WorkOrder("140-108", "Modelado – Edificación", Decimal("22.50"), 9)
 RENDERING = WorkOrder("140-110", "Render – Renderizado", Decimal("7.00"), 11)
