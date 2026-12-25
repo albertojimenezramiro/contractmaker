@@ -102,8 +102,8 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 | 24/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e3/e3-h3-signed-contract` (`b05ab98`) arrancada con `start.sh`, configuración de ejemplo, Google Chrome 156 sin interfaz en inglés (`navigator.language` = `en-US`), ventana de 1366 × 768. Se recorren la lista, el encargo y sus desplegables, diálogo, calendario, avisos, errores de campo, direcciones que no existen y la conexión perdida; los estados de fallo y el modo de demostración, en el catálogo de estados. La revisión la hace el agente. No incluye los mensajes del terminal | 2 textos o formatos fuera del castellano o del formato español: la página de error de NiceGUI en una dirección que no existe («This page doesn't exist.») y la cabecera del calendario («Vie, Dic 25»). El resto, 0 | No, la interfaz |
 | 25/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `fix/rnf-10-interface-texts` (`51da727`) arrancada con `start.sh`, configuración de ejemplo, Google Chrome 156 sin interfaz en inglés (`navigator.language` = `en-US`), ventana de 1366 × 768. Se revisa lo que cambia el arreglo de los 2 hallazgos del 24/12/2026: direcciones que no existen, una página que falla y el calendario; también en el catálogo de estados. La revisión la hace el agente | 0 textos o formatos fuera del castellano o del formato español: «Esta página no existe.», «No se ha podido mostrar la página» y el calendario sin cabecera, con el campo como «25/12/2026» | Sí, la interfaz |
 
-- La cabecera del calendario pone «Vie, Dic 25», con el mes antes del día, aunque los
-  nombres estén en castellano. Cuando E1 añada la fecha de comienzo: ocultar la cabecera
-  (`minimal`) o darle el formato «vie, 25 dic».
+- La cabecera del calendario de Quasar pone «Vie, Dic 25», con el mes antes del día,
+  aunque los nombres estén en castellano. Por eso el calendario no la muestra
+  (`minimal`), desde el arreglo del 25/12/2026.
 - Con `language="es"` basta para el calendario. La vía de `.props()`, que ADR-0010
   dejaba «No comprobado», también funciona, pero no hace falta.
