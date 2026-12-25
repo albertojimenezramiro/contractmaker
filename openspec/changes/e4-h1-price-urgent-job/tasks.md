@@ -81,9 +81,22 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 - [x] 3.7 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se pulsa la casilla hasta que se ven los
   importes y los plazos nuevos, al marcar y al desmarcar, en Chrome, y anotarlo en `docs/prd/mediciones-rnf.md`. Se
   verifica con 1 segundo o menos las dos veces; si no cumple, se para.
-- [ ] 3.8 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las dos condiciones propias (el patrón en la guía
+- [x] 3.8 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las dos condiciones propias (el patrón en la guía
   y la nota del README). A mano, con `./start.sh` y Chrome a 1366 × 768: CA-1 a CA-12; con `./components.sh`, los estados
   de `RushMark` y los nuevos de `JobAmounts`.
+  - `./tests.sh` (1384 tests, lint, formato y prueba de humo) y `./tests-browser.sh` (28 tests), en verde (25/12/2026).
+  - A mano (25/12/2026), la herramienta de `bc0f557` arrancada con `./start.sh`, configuración de ejemplo, Google
+    Chrome 156 sin interfaz a 1366 × 768, manejado por el agente: CA-1 a CA-12 cumplen, con las cifras de los
+    criterios. CA-10, con una base de datos dejada en la versión 6, que se migra con su copia previa, y con un encargo
+    nuevo; CA-11, matando el contenedor; CA-12, quitando el permiso de escritura al directorio de datos. Sin
+    desplazamiento horizontal en ninguna pantalla recorrida.
+  - Con `./components.sh`, los tres estados de `RushMark` y «urgente» y «urgente sin horas» de `JobAmounts`: la lista de
+    la guía (§7) cumple.
+  - DoD: P-2 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las dos condiciones propias cumplen. P-1 se mira en la
+    integración continua tras el push. La revisión adversarial está en
+    `reports/2026-12-25-adversarial-review-E4-H1.T3.md`.
+  - En la 3.4 y la 3.5 los tests nacieron en verde. Los de la 3.4 se vieron fallar quitando el guardado de la casilla,
+    como cambio temporal; los de la 3.5 no se han visto fallar.
 
 ## 4. E4-H1.T4 · La marca con dos ventanas y con el PDF generado
 
