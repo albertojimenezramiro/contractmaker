@@ -48,6 +48,14 @@ def _store(data_dir: Path, job: Job) -> None:
     repository.close()
 
 
+def _stored_job(data_dir: Path) -> Job:
+    """The job 20260031 as it is on disk, not as the running application holds it."""
+    repository = SqliteJobRepository(data_dir)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    return job
+
+
 def _job_with_hours(hours: dict[str, str]) -> Job:
     """The job 20260031 with one deliverable that has those hours in those work orders."""
     job = Job(ContractNumber(2026, 31))
@@ -144,6 +152,7 @@ async def test_unmarking_a_rush_job_brings_back_the_price_and_the_time_for_revis
     _press(user)
 
     assert (_amounts(user), _deadlines(user)) == (AMOUNTS, DEADLINES)
+    assert not _stored_job(data_dir).is_rush
     await user.open("/encargo/20260031")
     assert (_box(user).value, _amounts(user)) == (False, AMOUNTS)
 
