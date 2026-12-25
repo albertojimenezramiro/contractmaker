@@ -436,7 +436,7 @@ class Job:
         work_orders = self._as_the_job_keeps(deliverable_type.default_work_orders)
         lines = [EstimateLine(work_order, Decimal(0)) for work_order in work_orders]
         deliverable = Deliverable(deliverable_type.short_name, deliverable_type.description, estimate_lines=lines)
-        self._update_places(work_orders)
+        self._replace_in_all(work_orders)
         self._deliverables.append(deliverable)
         return deliverable
 
@@ -453,7 +453,7 @@ class Job:
         if any(line.work_order.code == work_order.code for line in deliverable.estimate_lines):
             raise DuplicateWorkOrderError(work_order.code)
         [kept] = self._as_the_job_keeps([work_order])
-        self._update_places([kept])
+        self._replace_in_all([kept])
         line = EstimateLine(kept, Decimal(0))
         deliverable._add_line(line)
         return line
@@ -483,6 +483,28 @@ class Job:
             self._check_can_be_priced()
         except InvalidQuantityError:
             deliverable._restore_lines(previous)
+            raise
+
+    def set_rate(self, code: str, rate: Decimal) -> None:
+        """Agree the rate of the work order with that code: all the deliverables that have it take it, and keep their
+        hours (RF-16). The job keeps it as long as one has it, and what comes in later takes it (RF-39).
+
+        Raises UnknownWorkOrderError if no deliverable has that work order, and InvalidQuantityError, changing nothing,
+        if the rate is negative, has more than 2 decimals or leaves an amount that cannot be calculated, as a rush job
+        or as one that is not (RF-37).
+        """
+        self._check_unlocked()
+        validate_quantity(rate)
+        pinned = self._pinned_work_orders()
+        if code not in pinned:
+            raise UnknownWorkOrderError(code)
+        previous = [(deliverable, deliverable.estimate_lines) for deliverable in self._deliverables]
+        self._replace_in_all([replace(pinned[code], rate=rate)])
+        try:
+            self._check_can_be_priced()
+        except InvalidQuantityError:
+            for deliverable, lines in previous:
+                deliverable._restore_lines(lines)
             raise
 
     def remove_work_order(self, deliverable: Deliverable, code: str) -> None:
@@ -556,7 +578,7 @@ class Job:
             for work_order in work_orders
         ]
 
-    def _update_places(self, work_orders: Iterable[WorkOrder]) -> None:
+    def _replace_in_all(self, work_orders: Iterable[WorkOrder]) -> None:
         """Puts those work orders in all the deliverables that have them, without touching their hours."""
         for work_order in work_orders:
             for each in self._deliverables:

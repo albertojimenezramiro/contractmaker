@@ -7,7 +7,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
 
 ## 1. E6-H1.T1 · La tarifa pactada en el encargo
 
-- [ ] 1.1 Añadir `Job.set_rate(code, rate)` (design, decisión 1). Tests en `tests/domain/test_job.py`: cambia en
+- [x] 1.1 Añadir `Job.set_rate(code, rate)` (design, decisión 1). Tests en `tests/domain/test_job.py`: cambia en
   todos los entregables sin tocar horas ni orden; no cambia otro encargo; lo que entra después la toma y al salir
   de todo el encargo se olvida; -1 y 22,505 se rechazan; una tarifa que solo cabe sin urgencia se rechaza y no
   cambia nada; con «PDF generado» se rechaza; una orden que el encargo no tiene. Se verifica con esos tests en
