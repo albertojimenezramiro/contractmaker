@@ -29,7 +29,7 @@ JOB_NOT_SAVED = (
 )
 CHANGED_ELSEWHERE = "El encargo ha cambiado en otra ventana. Comprueba los datos y vuelve a generar el contrato."
 GENERATED = "PDF generado: {file_name}"
-# What the notice says of each thing the job lacks, but for the hours, which name their deliverable.
+# What the notice says of each thing the job or the designer lacks, but for the hours, which name their deliverable.
 _OBSTACLE_TEXTS = {
     ObstacleReason.MISSING_CLIENT: "Falta el cliente.",
     ObstacleReason.MISSING_PROJECT: "Falta el proyecto.",
@@ -37,6 +37,19 @@ _OBSTACLE_TEXTS = {
     ObstacleReason.START_DATE_BEFORE_CONTRACT: "La fecha de comienzo es anterior a la fecha del contrato.",
     ObstacleReason.MISSING_DELIVERABLES: "Faltan los entregables.",
     ObstacleReason.MISSING_DOCUMENTS: "Falta la documentación requerida.",
+    ObstacleReason.MISSING_SIGNATURE: (
+        "Falta tu firma, «firma.png», en tu directorio de configuración. Después de ponerla, reinicia la herramienta."
+    ),
+    ObstacleReason.INVALID_SIGNATURE: (
+        "Tu firma, «firma.png», no es una imagen PNG válida. Después de cambiarla, reinicia la herramienta."
+    ),
+    ObstacleReason.TOO_LARGE_SIGNATURE: (
+        "Tu firma, «firma.png», es demasiado grande. Redúcela y reinicia la herramienta."
+    ),
+    ObstacleReason.SIXTEEN_BIT_GRAYSCALE_SIGNATURE: (
+        "Tu firma, «firma.png», está en grises de 16 bits y no saldría bien en el PDF. "
+        "Guárdala en 8 bits y reinicia la herramienta."
+    ),
 }
 _MISSING_HOURS = "Faltan las horas del {deliverable}."
 
@@ -47,7 +60,7 @@ class ContractGeneration(ui.column):
     """The button that generates the contract of a job, the only primary one of its page, and above it the notice of why
     the last attempt did not generate it, which stays until the next one.
 
-    The notice of a job that cannot be generated says at once everything it lacks and every value of the page that is not
+    The notice of a job that cannot be generated says at once everything that it or the designer lacks and every value of the page that is not
     valid. It follows the job as it is saved and goes when nothing is left to complete or correct.
 
     What has been written in a field and not left counts too: it is taken before generating, and if it is not valid the
@@ -55,7 +68,7 @@ class ContractGeneration(ui.column):
     generated from a page left behind by another one: `on_behind` is called instead, to draw it again, unless
     something written in it is not valid, which would be lost.
 
-    States (in the state catalog): "lista para generar", "falta algo", "no se ha podido guardar", "cambiado en otra ventana".
+    States (in the state catalog): "lista para generar", "falta algo", "falta la firma", "no se ha podido guardar", "cambiado en otra ventana".
     """
 
     def __init__(

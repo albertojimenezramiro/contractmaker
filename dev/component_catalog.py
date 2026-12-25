@@ -16,6 +16,7 @@ from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import Catalog, Category, DeliverableType, RequiredDocumentType, WorkOrder
 from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
@@ -33,6 +34,7 @@ from contractmaker.ui.base import (
 from contractmaker.ui.contract_generation import ContractGeneration
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
+from contractmaker.ui.error_page import ErrorPage
 from contractmaker.ui.estimate import DeliverableEstimate, WorkOrderPicker
 from contractmaker.ui.home_page import DEMO_MODE_NOTICE, HomePage
 from contractmaker.ui.job_amounts import JobAmounts
@@ -42,6 +44,7 @@ from contractmaker.ui.job_list import JobList
 from contractmaker.ui.job_page import JobPage
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.new_job_form import NewJobForm
+from contractmaker.ui.pdf_generated_notice import PdfGeneratedNotice
 from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.theme import apply_theme
 
@@ -52,10 +55,16 @@ LONG_CLIENT_NAME = (
 )
 
 
-def _open_jobs_on(repository: InMemoryJobRepository) -> OpenJobs:
+# Nothing is composed with it: it is only there so that nothing of the designer is missing.
+_DESIGNER = Designer("Alex Ejemplo García", "alex.ejemplo@example.com", "ES00 0000 0000 0000 0000 0000", b"signature")
+
+
+def _open_jobs_on(repository: InMemoryJobRepository, designer: Designer = _DESIGNER) -> OpenJobs:
     """No state of the catalog leaves a contract: it composes an empty PDF for a directory that does not exist, which is
     also how the state of a contract that cannot be saved is reached."""
-    return OpenJobs(repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")))
+    return OpenJobs(
+        repository, _fixed_clock, lambda contract: b"", ContractFolder(Path("no-output-in-the-catalog")), designer
+    )
 
 
 def _open_jobs(*jobs: Job) -> OpenJobs:
@@ -212,9 +221,11 @@ def _locked_job() -> Job:
     return job
 
 
-def _contract_generation(job: Job | None = None) -> ContractGeneration:
+def _contract_generation(job: Job | None = None, designer: Designer = _DESIGNER) -> ContractGeneration:
     job = job or _complete_job()
-    open_jobs = _open_jobs(job)
+    repository = InMemoryJobRepository()
+    repository.add(job)
+    open_jobs = _open_jobs_on(repository, designer)
     # Nothing is generated in the catalog and there is no other window, so there is nothing to draw again.
     return ContractGeneration(
         open_jobs, job, JobSaver(open_jobs, job), on_generated=lambda: None, on_behind=lambda: None
@@ -227,6 +238,11 @@ def _contract_generation_not_ready() -> None:
     _contract_generation(Job(ContractNumber(2026, 25), deliverables=[deliverable])).generate()
 
 
+def _contract_generation_without_signature() -> None:
+    designer = Designer(_DESIGNER.name, _DESIGNER.email, _DESIGNER.iban, SignatureProblem.MISSING)
+    _contract_generation(designer=designer).generate()
+
+
 def _contract_generation_not_saved() -> None:
     generation = _contract_generation()
     # What the button does; the catalog has no one to press it.
@@ -236,6 +252,16 @@ def _contract_generation_not_saved() -> None:
 def _contract_generation_changed_elsewhere() -> None:
     # What the page does after drawing itself again; the catalog has no other window.
     _contract_generation().show_changed_elsewhere()
+
+
+def _pdf_generated_notice(open_jobs: OpenJobs) -> PdfGeneratedNotice:
+    # There is no page to draw again in the catalog.
+    return PdfGeneratedNotice(open_jobs, _locked_job(), on_reopened=lambda: None)
+
+
+def _pdf_generated_notice_not_saved() -> None:
+    # What the button does; the catalog has no one to press it.
+    _pdf_generated_notice(_open_jobs_on(_RefusingRepository())).reopen()
 
 
 def _job_data_form(job: Job) -> JobDataForm:
@@ -353,6 +379,8 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "warning": lambda: Notice(DEMO_MODE_NOTICE, "warning"),
         "positive": lambda: Notice("Todos los datos del contrato están completos.", "positive"),
         "texto largo": lambda: Notice(LONG_NOTICE, "warning"),
+        # Nothing to do in the catalog: the state is the strip with its button.
+        "con botón": lambda: Notice(NOT_SAVED, "warning", button="Reintentar", on_click=lambda: None),
     },
     "Amount": {
         "cero": lambda: Amount(Decimal("0.00")),
@@ -370,6 +398,10 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "PageHeader": {
         "con enlace de vuelta": lambda: PageHeader("Encargo 20260025", back=True),
         "sin enlace de vuelta": lambda: PageHeader("ContractMaker"),
+    },
+    "ErrorPage": {
+        "dirección que no existe": ErrorPage,
+        "página que falla": lambda: ErrorPage(failed=True),
     },
     "HomePage": {
         "normal": lambda: HomePage(_open_jobs(*_sample_jobs()), demo_mode=False),
@@ -433,8 +465,13 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "ContractGeneration": {
         "lista para generar": _contract_generation,
         "falta algo": _contract_generation_not_ready,
+        "falta la firma": _contract_generation_without_signature,
         "no se ha podido guardar": _contract_generation_not_saved,
         "cambiado en otra ventana": _contract_generation_changed_elsewhere,
+    },
+    "PdfGeneratedNotice": {
+        "con PDF generado": lambda: _pdf_generated_notice(_open_jobs()),
+        "no se ha podido guardar": _pdf_generated_notice_not_saved,
     },
     "JobSaver": {
         "no guardado": _job_saver_not_saved,

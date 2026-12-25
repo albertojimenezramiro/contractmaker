@@ -1,11 +1,17 @@
-"""Starts the real application, or the module given as second argument, on the port given as first argument."""
+"""Starts the application, or the module given as second argument, with its own `ui.run`, moved to this host and to the
+port given as first argument, so what it passes there (the language, for one) is what the tests see."""
 
-import importlib
+import runpy
 import sys
 
 from nicegui import ui
 
-# The application, and the state catalog, are built on import.
-importlib.import_module(sys.argv[2] if len(sys.argv) > 2 else "main")
+run = ui.run
 
-ui.run(host="127.0.0.1", port=int(sys.argv[1]), reload=False, show=False, title="ContractMaker", language="es")
+
+def run_for_tests(**options: object) -> None:
+    run(**options | {"host": "127.0.0.1", "port": int(sys.argv[1])})
+
+
+ui.run = run_for_tests
+runpy.run_module(sys.argv[2] if len(sys.argv) > 2 else "main", run_name="__main__")

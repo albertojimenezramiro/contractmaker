@@ -16,6 +16,22 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 - Si una medición no cumple, se aplica el disparador del ADR que la pide y se anota qué
   se hizo.
 
+## RNF-4 — Presentación del PDF
+
+- **Métrica:** número de defectos de maquetación: el presupuesto partido entre dos
+  páginas, el apartado «Conformidad» (su título, su texto, la firma y los nombres del
+  cliente y del diseñador) partido entre dos páginas, texto fuera de los márgenes, o un
+  título de cláusula solo al final de una página.
+- **Umbral:** 0.
+- **Condición:** encargos de 1 a 10 entregables, con notas de hasta 140 caracteres.
+- **Cómo se mide:** revisión visual de las páginas, además de los tests de maquetación
+  (ADR-0023).
+- **Cuándo:** en E3, con el contrato completo y firmado.
+
+| Fecha | Condición | Resultado | Cumple |
+|---|---|---|---|
+| 24/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e3/e3-h3-signed-contract` (`9cb6a7b`) arrancada con `start.sh`, configuración de ejemplo; 10 encargos de 1 a 10 entregables, todos con notas de 140 caracteres, toda la documentación y nombres largos de cliente y de proyecto, cargados con un script de un solo uso y generados desde la página. Las páginas de los PDF se revisan como imágenes. La revisión la hace el agente | 0 defectos en los 10 contratos, de 8 páginas cada uno: el presupuesto y «Conformidad» están enteros, no hay texto fuera de los márgenes y ningún título de cláusula queda solo al final de una página | Sí |
+
 ## RNF-5 — Rapidez de respuesta
 
 - **Métrica:** tiempo desde que se confirma un cambio hasta que se ven los totales
@@ -33,6 +49,7 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 | 22/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e2/e2-h2-adjust-work-orders` (`27be334`) arrancada con `start.sh`, Google Chrome 156 sin interfaz, ventana de 1366 × 768; un encargo con 10 entregables «Perspectiva peatonal interior», cada uno con sus 12 órdenes de trabajo y 1,50 horas en cada una (120 líneas), cargado con un script de un solo uso. Se elige una orden en el desplegable de un entregable, se pulsa «Añadir orden» y se mide, con el reloj de la página, desde el clic hasta el segundo fotograma pintado después de que aparece la fila nueva | De 81 a 162 ms en 13 medidas, en el primer entregable, en el último y en uno del medio, hasta 133 líneas. La primera fue la de 162 ms. La orden entra sin horas, así que ningún importe cambia: mide lo que tarda en verse la orden añadida | Sí, añadir una orden |
 | 22/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e2/e2-h3-know-job-price` (`c714b34`) arrancada con `start.sh`, Google Chrome 156 sin interfaz, ventana de 1366 × 768; un encargo con 10 entregables «Perspectiva peatonal interior», cada uno con sus 12 órdenes de trabajo y 1,50 horas en cada una (120 líneas), cargado con un script de un solo uso. Se cambian las horas de la 140-110, se sale del campo con la tecla Tab y se mide, con el reloj de la página, desde que el campo pierde el foco hasta el segundo fotograma pintado después de que se ve el total nuevo del encargo | De 89 a 133 ms en 13 medidas, en el primer entregable, en el último y en uno del medio. Es el recálculo con el total del encargo; el PDF aún no existe | Sí, el recálculo |
 | 22/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e2/e2-h4-know-job-deadlines` (`9224a5b`) arrancada con `start.sh`, Google Chrome 156 sin interfaz, ventana de 1366 × 768; un encargo con 10 entregables «Perspectiva peatonal interior», cada uno con sus 12 órdenes de trabajo y 1,50 horas en cada una (120 líneas), cargado con un script de un solo uso. Se cambian las horas de la 140-110, se sale del campo con la tecla Tab y se mide, con el reloj de la página, desde que el campo pierde el foco hasta el segundo fotograma pintado después de que se ven el total de horas y los plazos nuevos | De 76 a 116 ms en 13 medidas, en el primer entregable, en el último y en uno del medio | Sí, el recálculo |
+| 24/12/2026 | Equipo del diseñador (Linux, 12 núcleos, con una carga media de unos 12 por otros tests que corrían a la vez), herramienta de la rama `e3/e3-h3-signed-contract` (`9cb6a7b`) arrancada con `start.sh`, Google Chrome 156 sin interfaz, ventana de 1366 × 768; 7 encargos con 10 entregables de los tipos del catálogo, cada uno con 12 órdenes de trabajo y 1,50 horas en cada una (120 líneas) y con su nota, cargados con un script de un solo uso. Se pulsa «Generar contrato» y se mide desde el clic hasta que el PDF está en el directorio de salida y hasta que se ve el aviso «PDF generado» | El PDF está en el directorio de salida entre 1,95 y 2,43 s en 7 generaciones, la primera de ellas, la más lenta, con la herramienta recién arrancada. El aviso se ve entre 2,81 y 3,50 s | Sí, el PDF |
 
 ## RNF-6 — Capacidad de la lista
 
@@ -81,9 +98,12 @@ Las reglas son las del PRD. Si este documento y el PRD discrepan, manda el PRD.
 | Fecha | Condición | Resultado | Cumple |
 |---|---|---|---|
 | 11/12/2026 | Equipo del diseñador (Linux), Google Chrome 156 sin interfaz en inglés (`navigator.language` = `en-US`), NiceGUI 4.1; prueba de concepto de la rama `poc/i0-t3-formatos` (`00eeb2f`) | «0,2» se interpreta como 0,2 y «25/12/2026» como el 25 de diciembre de 2026; los campos son de texto, no numéricos ni de fecha del navegador. El calendario sale en castellano, con la semana empezando en lunes, tanto con `language="es"` en `ui.run`, como el producto, como con `locale` pasado con `.props()`. Capturas en [mediciones/rnf-10](mediciones/rnf-10/). | Sí, la regla de ADR-0010 |
+| 24/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e3/e3-h3-signed-contract` (`9cb6a7b`) arrancada con `start.sh`, configuración de ejemplo; los 10 contratos de la revisión de RNF-4 de esta fecha, de 1 a 10 entregables. Se revisan los textos y los formatos del PDF. La revisión la hace el agente | 0 textos o formatos fuera del castellano o del formato español: importes como «4.120,05 €» y fechas como «11/01/2027». «• - Anticipo», con viñeta y guion, y «clausula», sin tilde, en «Descripción del servicio», son copia literal de la plantilla y del contrato 20240024 | Sí, el PDF |
+| 24/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `e3/e3-h3-signed-contract` (`b05ab98`) arrancada con `start.sh`, configuración de ejemplo, Google Chrome 156 sin interfaz en inglés (`navigator.language` = `en-US`), ventana de 1366 × 768. Se recorren la lista, el encargo y sus desplegables, diálogo, calendario, avisos, errores de campo, direcciones que no existen y la conexión perdida; los estados de fallo y el modo de demostración, en el catálogo de estados. La revisión la hace el agente. No incluye los mensajes del terminal | 2 textos o formatos fuera del castellano o del formato español: la página de error de NiceGUI en una dirección que no existe («This page doesn't exist.») y la cabecera del calendario («Vie, Dic 25»). El resto, 0 | No, la interfaz |
+| 25/12/2026 | Equipo del diseñador (Linux), herramienta de la rama `fix/rnf-10-interface-texts` (`51da727`) arrancada con `start.sh`, configuración de ejemplo, Google Chrome 156 sin interfaz en inglés (`navigator.language` = `en-US`), ventana de 1366 × 768. Se revisa lo que cambia el arreglo de los 2 hallazgos del 24/12/2026: direcciones que no existen, una página que falla y el calendario; también en el catálogo de estados. La revisión la hace el agente | 0 textos o formatos fuera del castellano o del formato español: «Esta página no existe.», «No se ha podido mostrar la página» y el calendario sin cabecera, con el campo como «25/12/2026» | Sí, la interfaz |
 
-- La cabecera del calendario pone «Vie, Dic 25», con el mes antes del día, aunque los
-  nombres estén en castellano. Cuando E1 añada la fecha de comienzo: ocultar la cabecera
-  (`minimal`) o darle el formato «vie, 25 dic».
+- La cabecera del calendario de Quasar pone «Vie, Dic 25», con el mes antes del día,
+  aunque los nombres estén en castellano. Por eso el calendario no la muestra
+  (`minimal`), desde el arreglo del 25/12/2026.
 - Con `language="es"` basta para el calendario. La vía de `.props()`, que ADR-0010
   dejaba «No comprobado», también funciona, pero no hace falta.

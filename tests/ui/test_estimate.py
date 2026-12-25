@@ -25,6 +25,7 @@ from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.ui.base import AMOUNT_CLASSES, Amount, EmptyState, HoursField
 from contractmaker.ui.estimate import NO_WORK_ORDERS, DeliverableEstimate, EstimateLineRow, WorkOrderPicker
 from contractmaker.ui.job_saver import JobSaver
+from tests.reference_jobs import DESIGNER
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 HEADER = ["Código", "Descripción", "Horas", "Tarifa", "Importe"]
@@ -70,7 +71,7 @@ async def _open(user: User, job: Job) -> DeliverableEstimate:
     repository = InMemoryJobRepository()
     repository.add(job)
     saver_jobs = OpenJobs(
-        repository, lambda: datetime(2026, 12, 21, tzinfo=UTC), lambda _: b"", ContractFolder(Path("unused"))
+        repository, lambda: datetime(2026, 12, 21, tzinfo=UTC), lambda _: b"", ContractFolder(Path("unused")), DESIGNER
     )
 
     @ui.page("/estimate-check")

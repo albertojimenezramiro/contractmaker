@@ -16,7 +16,7 @@ from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.calculation import contract_date
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import format_date, format_rate
+from contractmaker.domain.formats import format_amount, format_date, format_rate
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
@@ -42,7 +42,12 @@ from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
 INVALID_DATE = "La fecha no existe. Escríbela como dd/mm/aaaa"
-GENERATED_ON = "PDF generado el 01/02/2027."
+GENERATED_ON = "PDF generado el 01/02/2027. Para cambiar algo, vuelve a ponerlo en preparación."
+REOPEN = "Poner en preparación"
+NOT_REOPENED = (
+    "El encargo no se ha puesto en preparación, porque no se ha podido guardar. "
+    "Comprueba que se puede escribir en el directorio de datos."
+)
 CHANGE_NOT_SAVED = "No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos."
 NO_DELIVERABLES = "Este encargo aún no tiene entregables. Añade el primero desde el catálogo."
 EXTERIOR = "Perspectiva peatonal exterior"
@@ -199,7 +204,7 @@ async def test_the_page_of_a_job_shows_its_number_its_data_and_its_status(user: 
     await user.open("/encargo/20260031")
 
     await user.should_see("Encargo 20260031")
-    await user.should_see("en preparación")
+    assert _status(user) == "en preparación"
     await user.should_see("← Encargos")
     assert [_field(user, label).value for label in FIELDS] == ["Interiorismos García", "", ""]
 
@@ -260,8 +265,7 @@ async def test_the_page_of_a_job_with_a_pdf_says_so(user: User, data_dir: Path) 
 
     await user.open("/encargo/20260031")
 
-    await user.should_see("PDF generado")
-    await user.should_not_see("en preparación")
+    assert _status(user) == "PDF generado"
 
 
 async def test_a_change_is_saved_on_leaving_the_field_and_is_in_the_list(user: User, data_dir: Path) -> None:
@@ -2833,6 +2837,17 @@ async def _open_locked(user: User, data_dir: Path) -> None:
     await user.open("/encargo/20260031")
 
 
+def _button_texts(user: User) -> list[str]:
+    [page] = user.find(JobPage).elements
+    return [each.text for each in page.descendants() if isinstance(each, ui.button)]
+
+
+def _status(window: User) -> str:
+    """The status the page shows. Not looked for as a text: the notice of a job with a PDF says "en preparación" too."""
+    [badge] = window.find(ui.badge).elements
+    return badge.text
+
+
 def _inputs(user: User) -> list[ui.input]:
     return sorted(user.find(ui.input).elements, key=lambda each: each.id)
 
@@ -2936,7 +2951,9 @@ async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user
     ]
 
 
-async def test_a_job_with_a_pdf_has_no_buttons_and_no_lists_to_choose_from(user: User, data_dir: Path) -> None:
+async def test_a_job_with_a_pdf_has_nothing_to_add_or_remove_and_no_lists_to_choose_from(
+    user: User, data_dir: Path
+) -> None:
     """RF-40: its deliverables and work orders are shown with their amounts, without anything to add or remove."""
     await _open_locked(user, data_dir)
 
@@ -2944,7 +2961,7 @@ async def test_a_job_with_a_pdf_has_no_buttons_and_no_lists_to_choose_from(user:
     for short_name in (each.short_name for each in _locked_job().deliverables):
         await user.should_see(short_name)
     await user.should_see("448,18 €")
-    await user.should_not_see(kind=ui.button)
+    assert _button_texts(user) == [REOPEN]
     await user.should_not_see(kind=ui.select)
     await user.should_not_see(kind=DeliverablePicker)
     await user.should_not_see(kind=WorkOrderPicker)
@@ -2984,13 +3001,14 @@ async def test_leaving_a_field_of_a_job_with_a_pdf_saves_nothing(
 
 
 async def test_a_job_with_a_pdf_says_the_day_it_was_generated(user: User, data_dir: Path) -> None:
-    """RF-5, RF-40, RNF-10: CA-17, a warning notice says "PDF generado el 01/02/2027." and stays in sight when the page
-    scrolls."""
+    """RF-5, RF-40, RNF-10: CA-17, a warning notice says "PDF generado el 01/02/2027." and what to do to change
+    something, and stays in sight when the page scrolls."""
     await _open_locked(user, data_dir)
 
     [notice] = user.find(Notice).elements
     assert [each.text for each in notice.descendants() if isinstance(each, ui.label)] == [GENERATED_ON]
     assert "bg-warning" in notice.classes
+    assert [each.text for each in notice.descendants() if isinstance(each, ui.button)] == [REOPEN]
     holder = notice.parent_slot.parent
     assert "sticky" in holder.classes
     assert isinstance(holder.parent_slot.parent, JobPage)
@@ -3005,12 +3023,13 @@ async def test_a_job_without_a_pdf_has_no_such_notice(user: User, data_dir: Path
 
 
 async def test_a_job_with_a_pdf_offers_no_element_that_changes_it(user: User, data_dir: Path) -> None:
-    """RF-40: CA-17, of all the elements of the page, none that takes a value or an action can be used."""
+    """RF-40: CA-17, of all the elements of the page, none that takes a value or an action can be used, but for the
+    button that puts the job back "en preparación"."""
     await _open_locked(user, data_dir)
 
     [page] = user.find(JobPage).elements
     elements = list(page.descendants())
-    assert [each for each in elements if isinstance(each, ui.button)] == []
+    assert [each.text for each in elements if isinstance(each, ui.button)] == [REOPEN]
     values = [each for each in elements if isinstance(each, ValueElement)]
     assert values
     for element in values:
@@ -3033,7 +3052,7 @@ async def test_the_page_of_a_job_just_generated_says_so_and_cannot_change_it(use
     today = format_date(contract_date(datetime.now(UTC)))
     await user.should_see(f"PDF generado el {today}.")
     assert list(user.find(JobPage).elements) == [page]
-    assert [each for each in page.descendants() if isinstance(each, ui.button)] == []
+    assert _button_texts(user) == [REOPEN]
     assert all(_is_read_only(field) for field in _inputs(user))
 
 
@@ -3208,3 +3227,168 @@ async def test_a_removal_confirmed_after_generating_in_another_window_removes_no
     _answer(other, "Quitar")
 
     await _assert_left_as_generated(other, data_dir, output_dir, job, pdfs)
+
+
+def _reopen(window: User) -> None:
+    window.find(kind=ui.button, content=REOPEN).click()
+
+
+def _notice_texts(window: User) -> list[str]:
+    notices = sorted(window.find(Notice).elements, key=lambda each: each.id)
+    return [label.text for notice in notices for label in notice.descendants() if isinstance(label, ui.label)]
+
+
+def _list_row(window: User) -> dict[str, object]:
+    [job_list] = window.find(JobList).elements
+    [table] = [element for element in job_list if isinstance(element, ui.table)]
+    [row] = table.rows
+    return row
+
+
+async def test_a_job_with_a_pdf_is_put_back_in_draft_with_one_click(user: User, data_dir: Path) -> None:
+    """RF-40, RF-5, RF-7: CA-1, without any question, and the list shows it "en preparación" with the date of its last
+    PDF."""
+    await _open_locked(user, data_dir)
+    [page] = user.find(JobPage).elements
+
+    _reopen(user)
+
+    # The same page, already drawn to be changed.
+    assert list(user.find(JobPage).elements) == [page]
+    await user.should_not_see(kind=ConfirmDialog)
+    await user.should_not_see(Notice)
+    assert _status(user) == "en preparación"
+    assert REOPEN not in _button_texts(user)
+    assert "Generar contrato" in _button_texts(user)
+    assert not any(_is_read_only(field) for field in _inputs(user))
+    assert _everything_of(data_dir)[-2:] == (JobStatus.DRAFT, SOME_PDF)
+
+    await user.open("/")
+    row = _list_row(user)
+    assert (row["status"], row["last_pdf"]) == ("en preparación", "01/02/2027")
+
+
+def _data_shown(window: User) -> tuple[object, ...]:
+    """What the page shows of the job, in the order in which it is seen: the order of creation of its fields changes
+    with the rows added and removed."""
+    return (
+        [_field(window, label).value for label in FIELDS],
+        _shown_deliverables(window),
+        _shown_notes(window),
+        _shown_estimates(window),
+        [box.text for box in _checkboxes(window) if box.value],
+    )
+
+
+async def test_everything_of_a_job_put_back_in_draft_can_be_changed(user: User, data_dir: Path) -> None:
+    """RF-7, RF-40: CA-2, the client, the project, the start date, a note and some hours, and a deliverable, a work
+    order and a kind of documentation added and removed, are all there when the job is opened again."""
+    await _open_locked(user, data_dir)
+    _reopen(user)
+    before = _everything_of(data_dir)
+
+    for change in (
+        "client",
+        "project",
+        "start date",
+        "note",
+        "hours",
+        "add a deliverable",
+        "remove a deliverable",
+        "add a work order",
+        "remove a work order",
+        "check a document",
+        "uncheck a document",
+    ):
+        saved = _everything_of(data_dir)
+        done = CHANGES[change](user)
+        if asyncio.iscoroutine(done):
+            await done
+        # A removal goes on once its question is answered.
+        await user.should_not_see(ConfirmDialog)
+        assert _everything_of(data_dir) != saved, change
+
+    after = _everything_of(data_dir)
+    assert after[:3] == ("Otro", "Otro", date(2030, 3, 1))
+    assert after != before
+    shown = _data_shown(user)
+    await user.open("/encargo/20260031")
+    assert _data_shown(user) == shown
+    repository = SqliteJobRepository(data_dir)
+    total = repository.get(ContractNumber(2026, 31)).total()
+    repository.close()
+    await user.open("/")
+    row = _list_row(user)
+    assert (row["client"], row["project"], row["total"]) == ("Otro", "Otro", format_amount(total))
+
+
+async def test_the_pdf_stays_as_it_was_while_the_job_is_corrected(user: User, data_dir: Path, output_dir: Path) -> None:
+    """RF-40, RF-7: CA-3, putting the job back "en preparación" and changing it does not touch its PDF."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    user.find(kind=ui.button, content="Generar contrato").click()
+    pdfs = _pdfs_of(output_dir)
+    assert list(pdfs) == ["20260031 - Interiorismos García.pdf"]
+
+    _reopen(user)
+    _write_and_leave(user, _first_field(user, "Cliente"), "Otro cliente")
+    _write_and_leave(user, _first_field(user, "Horas"), "99")
+
+    assert _everything_of(data_dir)[0] == "Otro cliente"
+    assert _pdfs_of(output_dir) == pdfs
+
+
+async def test_a_job_that_cannot_be_put_back_in_draft_says_so_and_can_be_tried_again(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-40, RNF-7, RNF-10: CA-5, the notice says what to check, the job stays locked in every window and on disk, and
+    once it can be written the same button puts it back."""
+    await _open_locked(user, data_dir)
+    before = _everything_of(data_dir)
+
+    with monkeypatch.context() as unwritable:
+        _refuse_to_save(unwritable)
+        _reopen(user)
+        _reopen(user)
+
+        # Once, however many times it has failed.
+        assert _notice_texts(user) == [GENERATED_ON, NOT_REOPENED]
+        [_, failure] = sorted(user.find(Notice).elements, key=lambda each: each.id)
+        assert "bg-negative" in failure.classes
+        assert all(_is_read_only(field) for field in _inputs(user))
+        assert _button_texts(user) == [REOPEN]
+        assert _everything_of(data_dir) == before
+        other = create_user()
+        other.http_client.base_url = "http://localhost"
+        await other.open("/encargo/20260031")
+        assert _notice_texts(other) == [GENERATED_ON]
+        assert all(_is_read_only(field) for field in _inputs(other))
+
+    _reopen(user)
+
+    await user.should_not_see(Notice)
+    assert not any(_is_read_only(field) for field in _inputs(user))
+    assert _everything_of(data_dir)[-2:] == (JobStatus.DRAFT, SOME_PDF)
+
+
+async def test_a_window_left_behind_putting_the_job_back_in_draft_undoes_nothing(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-40, RNF-7: CA-14, no error, and the window shows the job as the other one has left it, to be changed."""
+    await _open_locked(user, data_dir)
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await other.open("/encargo/20260031")
+    _reopen(user)
+    _write_and_leave(user, _first_field(user, "Proyecto"), "Reforma de baño y aseo")
+
+    _reopen(other)
+
+    await other.should_not_see(Notice)
+    assert not other.notify.messages
+    assert _status(other) == "en preparación"
+    assert _first_field(other, "Proyecto").value == "Reforma de baño y aseo"
+    assert not any(_is_read_only(field) for field in _inputs(other))
+    assert _everything_of(data_dir)[1] == "Reforma de baño y aseo"
+    _write_and_leave(other, _first_field(other, "Cliente"), "Otro cliente")
+    assert _everything_of(data_dir)[:2] == ("Otro cliente", "Reforma de baño y aseo")
