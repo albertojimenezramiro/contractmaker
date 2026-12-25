@@ -18,7 +18,7 @@ Las tareas 1.1 a 1.3 se pueden implementar ya. La 1.4 no empieza hasta que E4-H1
   (decisión 2). Tests en `tests/integration/test_contract_pdf.py` (decisión 3): el texto entero contra el `.odt`, con el
   contrato urgente y con el que no lo es; las diferencias entre los dos son solo las de CA-5; los importes de las condiciones
   particulares son los de la tabla; y la cláusula sale también con el recargo a 0,00 €. Se verifica con esos tests en verde.
-- [ ] 1.3 Pasar los tests de maquetación también con contratos urgentes: el que hace todas las comprobaciones, de 1 a 10
+- [x] 1.3 Pasar los tests de maquetación también con contratos urgentes: el que hace todas las comprobaciones, de 1 a 10
   entregables, y el que mueve los saltos de página, con 1 y con 10. Nacen en verde: se ven fallar con un cambio temporal del CSS
   que no se confirma. Se verifica con esos tests en verde.
 - [ ] 1.4 Comprobar que E4-H1 está en `main`, con su cambio archivado, y traer `main` a la rama con un merge; si no lo está,

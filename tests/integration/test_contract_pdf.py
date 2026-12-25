@@ -546,12 +546,12 @@ def _quote_of(contract: Contract, short_names: list[str], note: str) -> QuoteSum
     return replace(contract.quote_summary, lines=lines)
 
 
-def _long_contract(deliverables: int, words: str) -> Contract:
+def _long_contract(deliverables: int, words: str, *, is_rush: bool = False) -> Contract:
     """A contract with every document of the sample catalog and the longest names and notes."""
     catalog = load_configuration(None, ROOT / "config-sample").catalog
     client_name, project_name, note = LONG_DATA[words]
     types = [catalog.deliverable_types[index % len(catalog.deliverable_types)] for index in range(deliverables)]
-    reference = _reference_contract()
+    reference = _reference_contract(is_rush=is_rush)
     return replace(
         reference,
         client_name=client_name[:100],
@@ -621,11 +621,13 @@ def _sweep(contract: Contract, style: str = "") -> tuple[list[str], list[str]]:
     return outside, lonely
 
 
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
 @pytest.mark.parametrize("words", list(LONG_DATA))
 @pytest.mark.parametrize("deliverables", [1, 10])
-def test_no_text_is_outside_the_margins_and_no_heading_is_alone(deliverables: int, words: str) -> None:
-    """RNF-4: with 1 and 10 deliverables, the 6 documents and the longest names and notes, wherever the pages break."""
-    outside, lonely = _sweep(_long_contract(deliverables, words))
+def test_no_text_is_outside_the_margins_and_no_heading_is_alone(deliverables: int, words: str, is_rush: bool) -> None:
+    """RNF-4: rush or not, with 1 and 10 deliverables, the 6 documents and the longest names and notes, wherever the
+    pages break."""
+    outside, lonely = _sweep(_long_contract(deliverables, words, is_rush=is_rush))
 
     assert outside == []
     assert lonely == []
@@ -846,12 +848,14 @@ def test_the_check_of_the_conformity_clause_sees_it_split() -> None:
     assert _split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }")
 
 
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
 @pytest.mark.parametrize("words", list(LONG_DATA))
 @pytest.mark.parametrize("deliverables", range(1, 11))
-def test_the_complete_contract_passes_every_check_of_its_layout(deliverables: int, words: str) -> None:
-    """RNF-4, ADR-0023: from 1 to 10 deliverables with notes of 140 characters, every document and the longest names,
-    all the checks at once on the same contract, signature included. The control of each check is next to it."""
-    document, html = _laid_out(_long_contract(deliverables, words))
+def test_the_complete_contract_passes_every_check_of_its_layout(deliverables: int, words: str, is_rush: bool) -> None:
+    """RNF-4, ADR-0023: CA-6, rush or not, from 1 to 10 deliverables with notes of 140 characters, every document and the
+    longest names, all the checks at once on the same contract, signature included. The control of each check is next to
+    it."""
+    document, html = _laid_out(_long_contract(deliverables, words, is_rush=is_rush))
 
     assert _outside_margins(document) == []
     assert _lonely_headings(document, html) == []
