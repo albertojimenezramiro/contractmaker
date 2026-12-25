@@ -42,7 +42,7 @@
   `JobSaver.on_save` y en `JobSaver.fields`, con sus estados en el catálogo y, en la guía, su fila y el patrón
   de §5. Tests en `tests/ui/test_job_deadlines.py` con los scenarios de `estimates` de «Plazo de realización
   acordado en la página» y el de «El total de horas y los plazos solo se leen».
-- [ ] 3.4 Tests en `tests/ui` con los scenarios de `contracts` de «El contrato lleva el plazo acordado», y de
+- [x] 3.4 Tests en `tests/ui` con los scenarios de `contracts` de «El contrato lleva el plazo acordado», y de
   `jobs` «Si no se puede guardar el plazo acordado, se avisa» y «El plazo acordado se conserva aunque la
   herramienta se cierre de golpe».
 - [ ] 3.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y la condición propia (el patrón en la

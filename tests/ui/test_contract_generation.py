@@ -1192,3 +1192,50 @@ async def test_what_the_job_and_the_signature_lack_is_said_at_once(
 
     assert _notices(user) == [f"{NOT_READY} {NO_SIGNATURE}"]
     assert _pdfs(output_dir) == []
+
+
+AGREED_TURNAROUND = "Plazo acordado (días laborables)"
+
+
+def _rush_reference_job(agreed: int | None = None) -> Job:
+    """The reference job, rush: 33,2 hours and 672,28 €."""
+    job = reference_job()
+    job.set_rush(True)
+    if agreed is not None:
+        job.set_agreed_turnaround_days(agreed)
+    return job
+
+
+@pytest.mark.parametrize(
+    ("days", "conditions", "term"),
+    [
+        (3, "3 días laborables, que empezarán a contar", "3 días laborables"),
+        (1, "1 día laborable, que empezará a contar", "1 día laborable"),
+    ],
+    ids=["several days", "one day"],
+)
+async def test_the_contract_has_the_agreed_turnaround(
+    user: User, data_dir: Path, composed: Composed, days: int, conditions: str, term: str
+) -> None:
+    """RF-38, RF-24, RF-28: CA-8 of E4-H3, in the particular conditions and in the quote, instead of the 5 days of its
+    hours."""
+    await _generate(user, data_dir, _rush_reference_job(days))
+
+    assert composed.contract.quote_summary.turnaround_days == days
+    assert conditions in composed.text
+    assert composed.text.count(term) == 2
+
+
+async def test_an_agreed_turnaround_written_and_not_left_comes_in_the_contract(
+    user: User, data_dir: Path, composed: Composed
+) -> None:
+    """RF-38, RF-22: CA-8 of E4-H3, the click may arrive before the leaving of the field."""
+    _store(data_dir, _rush_reference_job())
+    await user.open("/encargo/20260031")
+    _fields(user, AGREED_TURNAROUND)[0].value = "3"
+
+    _press_generate(user)
+
+    assert composed.contract.quote_summary.turnaround_days == 3
+    assert "3 días laborables, que empezarán a contar" in composed.text
+    assert _stored(data_dir).agreed_turnaround_days == 3

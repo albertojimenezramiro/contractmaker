@@ -13,13 +13,13 @@ from nicegui.testing.user_interaction import UserInteraction
 from contractmaker.contract_folder import ContractFolder
 from contractmaker.domain.catalog import DeliverableType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.job import Job
+from contractmaker.domain.job import Job, JobNotSavedError
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_deadlines import JobDeadlines
-from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.job_saver import CHANGE_NOT_SAVED, JobSaver
 from contractmaker.ui.rush_mark import RushMark
 from tests.reference_jobs import DESIGNER, WORK_ORDERS, job_20230023, job_20240024
 from tests.ui.estimate_steps import total, write_hours
@@ -337,5 +337,43 @@ async def test_a_window_still_showing_the_field_of_a_job_no_longer_rush_takes_no
     assert _fields_in_sight(user) == []
     assert _turnaround(user) == "5 días laborables"
     _press_rush(other)
+    await user.open("/encargo/20260031")
+    assert _field(user).value == "3"
+
+
+async def test_the_agreed_turnaround_is_kept_as_soon_as_its_field_is_left(user: User, data_dir: Path) -> None:
+    """RF-38, RNF-7: CA-11 of E4-H3, it is on disk without doing anything else, so that closing the tool by force does
+    not lose it (the killed process is in tests/integration/test_durability.py)."""
+    await _open_job(user, data_dir, _rush_job())
+
+    _write(user, "3")
+
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.agreed_turnaround_days, stored.turnaround_days()) == (3, 3)
+
+
+async def test_an_agreed_turnaround_that_cannot_be_saved_is_told_and_saved_later(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-38, RNF-7, RNF-10: CA-12 of E4-H3, the field keeps what was written, and leaving it again saves it."""
+    await _open_job(user, data_dir, _rush_job())
+    save = SqliteJobRepository.save
+
+    def refuse(self: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "save", refuse)
+
+    _write(user, "3")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert (_field(user).value, _turnaround(user)) == ("3", "3 días laborables")
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+    _leave(user)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
     await user.open("/encargo/20260031")
     assert _field(user).value == "3"
