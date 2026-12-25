@@ -251,6 +251,19 @@ def test_the_rest_of_the_text_does_not_depend_on_the_job_being_rush() -> None:
     assert without_data(_without_rush_clause(rush_particular)) == expected
 
 
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_every_title_of_a_clause_is_a_heading(is_rush: bool) -> None:
+    """RNF-4: the check of the layout only keeps a heading with what follows it, so no title of a clause can be a
+    paragraph."""
+    html = ContractPdfRenderer(DESIGNER).compose(_reference_contract(is_rush=is_rush))
+
+    titles = re.findall(r"<(\w+)[^>]*>\s*(- [^<]+ -)\s*<", html)
+
+    assert [(tag, title) for tag, title in titles if tag != "h2"] == []
+    # The general conditions have their own "Urgencias", whatever the job.
+    assert [title for _, title in titles].count(RUSH_HEADING) == (2 if is_rush else 1)
+
+
 def test_the_particular_conditions_of_a_rush_job_have_the_amounts_of_its_quote() -> None:
     """RF-27, RF-28: CA-4, the total and the two payments are the same in both parts."""
     contract = _reference_contract(is_rush=True)
