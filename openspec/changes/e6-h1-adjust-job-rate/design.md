@@ -50,7 +50,7 @@ sigue igual, y la versión anterior de la herramienta abre la nueva.
 `format_rate_field(rate)`, que da «22,00»: siempre 2 decimales y sin separador de miles, para que
 `parse_rate` lo vuelva a leer.
 
-### 4. `RateField`: una pieza base nueva (pendiente de tu aprobación)
+### 4. `RateField`: una pieza base nueva (aprobada el 25/12/2026)
 
 Un campo con la etiqueta «Tarifa», el sufijo «€/h», el texto a la derecha y el error debajo, en cada fila,
 en la columna «Tarifa». Comparte con `HoursField` la implementación.
@@ -62,7 +62,7 @@ en la columna «Tarifa». Comparte con `HoursField` la implementación.
 **Consecuencia para el teclado:** de unas horas a las de la orden siguiente pasan a ser tres Tab (tarifa,
 «Quitar», horas) en lugar de dos.
 
-**Texto propuesto para la guía** (se escribe en E6-H1.T2, cuando lo apruebes): en §4, `RateField` («Tarifa
+**Texto aprobado para la guía** (escrito en E6-H1.T2): en §4, `RateField` («Tarifa
 con coma decimal y hasta 2 decimales, en €/h»; estados: con tarifa, no válida, solo lectura) y, en §5:
 
 > - **Tarifa de una orden.** Cada fila la tiene en un campo, con dos decimales. Es del encargo, no del
