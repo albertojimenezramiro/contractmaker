@@ -20,7 +20,14 @@ from contractmaker.domain.contract import (
 )
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import JobLockedError
-from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, SOME_PDF, WORK_ORDERS, reference_job
+from tests.reference_jobs import (
+    ELEVATION_PLAN,
+    FLOOR_PLAN,
+    SOME_PDF,
+    WORK_ORDERS,
+    job_of_no_amount,
+    reference_job,
+)
 
 NUMBER = ContractNumber(2026, 31)
 
@@ -66,7 +73,8 @@ def test_a_name_of_exactly_255_bytes_is_not_cut() -> None:
 
 
 def test_the_contract_has_the_data_of_the_job() -> None:
-    """RF-24, RF-29: the data of the reference job, with its amounts and deadlines already calculated."""
+    """RF-24, RF-28, RF-29: the data of the reference job, with its amounts and deadlines already calculated. It is not
+    rush, so it has no surcharge, which is not one of 0,00 €."""
     job = reference_job()
 
     contract = job.contract(date(2027, 2, 1))
@@ -85,6 +93,7 @@ def test_the_contract_has_the_data_of_the_job() -> None:
                 QuoteLine("Perspectiva inodoro 4K", "", Decimal("93.40")),
             ),
             subtotal=Decimal("370.40"),
+            rush_surcharge=None,
             vat=Decimal("77.78"),
             total=Decimal("448.18"),
             deposit=Decimal("224.09"),
@@ -226,3 +235,30 @@ def test_a_deliverable_of_no_amount_has_its_line() -> None:
     assert quote.lines[-1] == QuoteLine("Sin coste", "", Decimal("0.00"))
     assert len(quote.lines) == 4
     assert quote.subtotal == sum(line.amount for line in quote.lines)
+
+
+def test_the_quote_of_a_rush_job_has_its_surcharge_and_the_amounts_that_count_it() -> None:
+    """RF-28, RF-17, RF-37: CA-3 and CA-4, the reference job marked as rush."""
+    job = reference_job()
+    job.set_rush(True)
+
+    quote = job.contract(date(2027, 2, 1)).quote_summary
+
+    assert (quote.subtotal, quote.rush_surcharge, quote.vat, quote.total) == (
+        Decimal("370.40"),
+        Decimal("185.20"),
+        Decimal("116.68"),
+        Decimal("672.28"),
+    )
+    assert (quote.deposit, quote.final_payment) == (Decimal("336.14"), Decimal("336.14"))
+
+
+def test_the_quote_of_a_rush_job_of_no_amount_has_a_surcharge_of_zero() -> None:
+    """RF-28, RF-37: CA-3, the surcharge is there because of the mark of the job, not because of its amount."""
+    job = job_of_no_amount()
+    job.set_rush(True)
+
+    quote = job.contract(date(2027, 2, 1)).quote_summary
+
+    # None would not be equal to it.
+    assert quote.rush_surcharge == Decimal("0.00")
