@@ -15,7 +15,12 @@ tareas de verificación no producen commit salvo que cambien ficheros.
 - [x] 1.2 Añadir `parse_rate` y `format_rate_field` a `domain/formats.py` (design, decisión 3). Tests en
   `tests/domain/test_formats.py` con `22,50`, `0`, `30`, el vacío, `-1`, `22,505`, `abc` y `22.5`, y una tarifa de
   4 cifras que se vuelve a leer. Se verifica con esos tests en verde.
-- [ ] 1.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+- [x] 1.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+  - `./tests.sh` sobre `dbbbf0c`: 1471 en verde (25/12/2026), con las pruebas de humo y las comprobaciones de la
+    imagen. Los tests de `set_rate`, `parse_rate` y `format_rate_field` se vieron fallar antes del código.
+  - DoD: P-2, P-4 a P-6 y C-DOM-1 a C-DOM-3 cumplen. N-FUN-1 no aplica todavía: el ticket no cierra ningún criterio.
+    N-FUN-2 queda para el final de la historia. P-1 se mira en la integración continua tras el push, y P-3 es el
+    informe de la revisión adversarial, en `reports/`.
 
 ## 2. E6-H1.T2 · Cambiar la tarifa en la página
 
