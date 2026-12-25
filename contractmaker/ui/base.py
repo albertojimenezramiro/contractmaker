@@ -101,8 +101,10 @@ class DateField(ui.element):
                 self._input.props("readonly")
                 return
             with self._input.add_slot("append"), ui.icon("event").classes("cursor-pointer"), ui.menu() as menu:
-                # The calendar speaks the language of the tool (Spanish) and starts on Monday.
+                # The calendar speaks the language of the tool (Spanish) and starts on Monday. It has no header
+                # ("minimal"): Quasar writes there the month before the day, whatever the language (RNF-10).
                 calendar = ui.date(mask="DD/MM/YYYY", on_change=menu.close).bind_value(self._input)
+                calendar.props("minimal")
             if on_commit is not None:
                 self._input.on("blur", on_commit)
                 # Choosing a day does not leave the field. This runs after the calendar's own handler, so the field

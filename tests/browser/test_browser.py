@@ -279,6 +279,26 @@ def test_a_date_written_as_dd_mm_aaaa_is_taken_in_a_browser_in_english(
     assert _stored(data_dir, ContractNumber(int(created[1]), int(created[2]))).start_date == date(2027, 2, 5)
 
 
+def test_the_calendar_is_in_spanish_from_monday_and_shows_no_month_before_the_day(
+    start_app: Callable[..., str], new_page: Callable[..., Page]
+) -> None:
+    """RNF-10: the calendar is in Spanish and its week starts on Monday, whatever the browser's language. The header of
+    Quasar's calendar says "Vie, Dic 25" whatever the language, so it has none."""
+    page = new_page(locale="en-US")
+    job = Job(JOB_NUMBER, "Interiorismos García", "", start_date=date(2026, 12, 25))
+    page.goto(start_app(job) + "/encargo/20260031")
+
+    page.locator("i.q-icon", has_text="event").click()
+
+    calendar = page.locator(".q-date")
+    expect(calendar.get_by_role("button", name="Diciembre", exact=True)).to_be_visible()
+    expect(calendar.locator(".q-date__calendar-weekdays > div")).to_have_text(
+        ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+    )
+    expect(calendar).not_to_contain_text("Dic 25")
+    expect(page.get_by_label("Fecha de comienzo")).to_have_value("25/12/2026")
+
+
 def test_a_documentation_checkbox_is_toggled_with_the_keyboard_and_keeps_the_focus(
     start_app: Callable[..., str], new_page: Callable[..., Page], data_dir: Path
 ) -> None:

@@ -655,3 +655,14 @@ el encargo tal como está, y dejar editarlo (RF-40, RNF-7).
 - **GIVEN** que el encargo 20260031 está abierto en dos ventanas con «PDF generado», y que en la primera el diseñador lo ha puesto en preparación y ha cambiado el proyecto a «Reforma de baño y aseo»
 - **WHEN** en la segunda pulsa «Poner en preparación»
 - **THEN** no aparece ningún error, y la segunda ventana muestra el encargo «en preparación», con el proyecto «Reforma de baño y aseo», y deja editarlo
+
+### Requirement: Calendario sin fechas en otro formato
+El calendario de la fecha de comienzo MUST NOT mostrar ninguna fecha fuera del formato español. No tiene
+cabecera con la fecha elegida, que se ve en el campo como «dd/mm/aaaa». Los nombres de los meses y de los
+días MUST salir en castellano, con la semana empezando en lunes (RF-43, RNF-10).
+
+#### Scenario: El calendario no pone el mes antes del día
+- **GIVEN** un encargo con la fecha de comienzo 25 de diciembre de 2026 y el navegador en inglés
+- **WHEN** el diseñador abre el calendario de la fecha de comienzo
+- **THEN** no ve «Vie, Dic 25» ni ninguna otra fecha con el mes antes del día
+- **AND** el campo muestra «25/12/2026»
