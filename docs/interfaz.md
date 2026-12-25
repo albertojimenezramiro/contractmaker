@@ -145,7 +145,7 @@ con su texto.
 | `WorkOrderPicker` | `ui/estimate.py` | sin elegir, orden elegida |
 | `DeliverablePicker` | `ui/deliverable_picker.py` | sin elegir, tipo elegido |
 | `RequiredDocumentList` | `ui/required_document_list.py` | sin documentación, con documentación, documento que ya no está en el catálogo, solo lectura |
-| `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes |
+| `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes, urgente, urgente sin horas |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas |
 | `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
 | `ErrorPage` | `ui/error_page.py` | dirección que no existe, página que falla |

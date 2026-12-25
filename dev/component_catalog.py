@@ -204,6 +204,11 @@ def _job_with_the_amounts_of_the_contract_20240024() -> Job:
     return Job(ContractNumber(2026, 25), deliverables=[deliverable])
 
 
+def _rush(job: Job) -> Job:
+    job.set_rush(True)
+    return job
+
+
 def _complete_job() -> Job:
     """A job with everything its contract needs."""
     job = _job_with_the_amounts_of_the_contract_20240024()
@@ -426,6 +431,8 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
     "JobAmounts": {
         "sin horas": lambda: JobAmounts(Job(ContractNumber(2026, 27))),
         "con importes": lambda: JobAmounts(_job_with_the_amounts_of_the_contract_20240024()),
+        "urgente": lambda: JobAmounts(_rush(_job_with_the_amounts_of_the_contract_20240024())),
+        "urgente sin horas": lambda: JobAmounts(_rush(Job(ContractNumber(2026, 27)))),
     },
     "JobDeadlines": {
         "sin horas": lambda: JobDeadlines(Job(ContractNumber(2026, 27))),

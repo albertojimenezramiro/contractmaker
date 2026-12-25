@@ -38,6 +38,7 @@ from contractmaker.ui.page_fields import PageFields
 from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.theme import READ_ONLY_CLASS
 from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
+from tests.ui.estimate_steps import texts
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -1215,14 +1216,10 @@ def _hours_fields(user: User, deliverable: int) -> dict[str, ui.input]:
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
     return {
-        _texts(row)[0]: next(each for each in row.descendants() if isinstance(each, ui.input))
+        texts(row)[0]: next(each for each in row.descendants() if isinstance(each, ui.input))
         for row in estimate.descendants()
         if isinstance(row, EstimateLineRow)
     }
-
-
-def _texts(element: ui.element) -> list[str]:
-    return [each.text for each in element.descendants() if isinstance(each, ui.label)]
 
 
 def _shown_estimates(user: User) -> list[list[list[str]]]:
@@ -1234,7 +1231,7 @@ def _shown_estimates(user: User) -> list[list[list[str]]]:
             rows = []
             for row in estimate.descendants():
                 if isinstance(row, EstimateLineRow):
-                    code, description, rate, amount = _texts(row)
+                    code, description, rate, amount = texts(row)
                     [field] = [each for each in row.descendants() if isinstance(each, ui.input)]
                     rows.append([code, description, field.value or "", rate, amount])
             estimates.append(rows)
@@ -1431,7 +1428,7 @@ def _total(user: User, deliverable: int) -> str:
     """The amount of the deliverable in that position, counting from 0, as it is shown."""
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
-    return _texts(estimate)[-1]
+    return texts(estimate)[-1]
 
 
 def _leave_hours(user: User, deliverable: int, code: str) -> None:
@@ -2311,7 +2308,7 @@ def _remove_work_order(user: User, deliverable: int, code: str) -> None:
     """Press the "Quitar" of that work order of the deliverable in that position, counting from 0."""
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
-    [row] = [each for each in estimate.descendants() if isinstance(each, EstimateLineRow) and _texts(each)[0] == code]
+    [row] = [each for each in estimate.descendants() if isinstance(each, EstimateLineRow) and texts(each)[0] == code]
     [button] = [each for each in row.descendants() if isinstance(each, ui.button)]
     UserInteraction(user, {button}, None).click()
 
@@ -2535,7 +2532,7 @@ def _amounts(user: User) -> list[str]:
     """Subtotal, VAT, total, deposit and final payment of the job, as the page shows them."""
     [block] = user.find(JobAmounts).elements
     # The title, and then each label with its amount.
-    return _texts(block)[2::2]
+    return texts(block)[2::2]
 
 
 AMOUNTS_20240024 = ["370,40 €", "77,78 €", "448,18 €", "224,09 €", "224,09 €"]
@@ -2547,7 +2544,7 @@ def _deadlines(user: User) -> list[str]:
     """Total of hours, turnaround and time for revisions of the job, as the page shows them."""
     [block] = user.find(JobDeadlines).elements
     # The title, and then each label with its value.
-    return _texts(block)[2::2]
+    return texts(block)[2::2]
 
 
 DEADLINES_20240024 = ["33,2 horas", "5 días laborables", "10 días laborables"]
@@ -2928,7 +2925,7 @@ async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user
 
     assert _shown_estimates(user) == REFERENCE_ESTIMATES
     [amounts] = user.find(JobAmounts).elements
-    assert _texts(amounts)[1:] == [
+    assert texts(amounts)[1:] == [
         "Subtotal",
         "370,40 €",
         "IVA (21 %)",
@@ -2941,7 +2938,7 @@ async def test_a_job_with_a_pdf_shows_its_work_orders_amounts_and_deadlines(user
         "224,09 €",
     ]
     [deadlines] = user.find(JobDeadlines).elements
-    assert _texts(deadlines)[1:] == [
+    assert texts(deadlines)[1:] == [
         "Total de horas",
         "33,2 horas",
         "Plazo de realización",

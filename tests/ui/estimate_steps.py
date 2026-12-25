@@ -13,7 +13,13 @@ from contractmaker.ui.job_amounts import JobAmounts
 
 
 def texts(element: ui.element) -> list[str]:
-    return [each.text for each in element.descendants() if isinstance(each, ui.label)]
+    """The texts of the labels in sight inside the element: not those of what is hidden, like the line of the rush
+    surcharge of a job that is not rush."""
+    return [
+        each.text
+        for each in element.descendants()
+        if isinstance(each, ui.label) and all(shown.visible for shown in (each, *each.ancestors()))
+    ]
 
 
 def estimate(user: User, deliverable: int) -> DeliverableEstimate:
