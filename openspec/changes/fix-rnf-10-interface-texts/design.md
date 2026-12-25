@@ -44,7 +44,7 @@ está en el campo.
 La cabecera la pinta el navegador, así que `User` solo puede comprobar que está la prop. El test va en
 `tests/browser` (ADR-0021: idioma y formatos en el navegador, y N-BUG-1).
 
-### Cambios en la guía de interfaz (pendientes de aprobación)
+### Cambios en la guía de interfaz (aprobados)
 
 - §2, detrás del punto del número que no existe: «Una dirección que no existe muestra "Esta página no
   existe.", y una página que falla, "No se ha podido mostrar la página", las dos con "← Encargos"
