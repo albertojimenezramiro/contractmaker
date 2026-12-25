@@ -78,7 +78,7 @@ Los grupos 1 y 2 se pueden implementar ya. El grupo 3 no empieza hasta que E5-H1
 - [ ] 3.6 Añadir al README de E4, con la aprobación del usuario, la nota de que, hasta E4-H2, el contrato de un encargo
   urgente sale sin la línea del recargo, con un plazo de cambios de 0 días y sin la cláusula «Urgencias», y no se envían
   contratos urgentes reales (condición propia). Se verifica con la nota en el fichero.
-- [ ] 3.7 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se pulsa la casilla hasta que se ven los
+- [x] 3.7 Medir RNF-5 con un encargo de 10 entregables con 12 órdenes: desde que se pulsa la casilla hasta que se ven los
   importes y los plazos nuevos, al marcar y al desmarcar, en Chrome, y anotarlo en `docs/prd/mediciones-rnf.md`. Se
   verifica con 1 segundo o menos las dos veces; si no cumple, se para.
 - [ ] 3.8 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-UI-1 a C-UI-6 y las dos condiciones propias (el patrón en la guía
