@@ -1566,20 +1566,41 @@ def _rates(job: Job, code: str) -> list[Decimal]:
 
 
 def test_setting_a_rate_changes_it_in_every_deliverable_and_keeps_hours_and_order() -> None:
-    """RF-16, RF-35: the agreed rate is of the job, so all its deliverables take it; only the rate changes."""
+    """RF-16, RF-35, RF-39: the agreed rate is of the job, so all its deliverables take it; nothing else of the work
+    order, not even its place among the others, changes, nor do the hours."""
     job = Job(ContractNumber(2026, 31))
     first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
     job.set_hours(first, "140-100", Decimal("1"))
     job.set_hours(second, "140-100", Decimal("0.5"))
     job.set_hours(second, "140-110", Decimal("8"))
-    before = [[(line.work_order.code, line.hours) for line in each.estimate_lines] for each in job.deliverables]
+    before = [each.estimate_lines for each in job.deliverables]
 
-    job.set_rate("140-100", Decimal("30"))
+    # Not the first of the deliverable, so that losing its place would move it.
+    job.set_rate("140-110", Decimal("30"))
 
-    assert _rates(job, "140-100") == [Decimal("30"), Decimal("30")]
-    assert _rates(job, "140-110") == [Decimal("7.00"), Decimal("7.00")]
-    assert [[(line.work_order.code, line.hours) for line in each.estimate_lines] for each in job.deliverables] == before
-    assert str(job.subtotal()) == "101.00"
+    assert [each.estimate_lines for each in job.deliverables] == [
+        tuple(
+            replace(line, work_order=replace(line.work_order, rate=Decimal("30")))
+            if line.work_order.code == "140-110"
+            else line
+            for line in lines
+        )
+        for lines in before
+    ]
+    assert str(job.subtotal()) == "273.00"
+
+
+def test_a_rate_of_zero_is_accepted() -> None:
+    """RF-16, RF-18: a work order can be given away; its amount is 0,00 € and its hours still count."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(INTERIOR)
+    job.set_hours(added, "140-100", Decimal("8"))
+    days = job.turnaround_days()
+
+    job.set_rate("140-100", Decimal("0"))
+
+    assert str(added.amount()) == "0.00"
+    assert (job.total_hours(), job.turnaround_days()) == (Decimal("8"), days)
 
 
 def test_setting_a_rate_does_not_change_another_job() -> None:
