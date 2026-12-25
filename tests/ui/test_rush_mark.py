@@ -203,6 +203,7 @@ def job_of_before_the_rush_mark(data_dir: Path) -> None:
     _store(data_dir, job_20240024())
     with closing(sqlite3.connect(data_dir / DATABASE_NAME, autocommit=True)) as database:
         database.execute("ALTER TABLE jobs DROP COLUMN is_rush")
+        database.execute("ALTER TABLE jobs DROP COLUMN agreed_turnaround_days")
         database.execute("PRAGMA user_version = 6")
 
 

@@ -15,7 +15,7 @@
 
 ## 2. E4-H3.T2 · Guardar el plazo acordado
 
-- [ ] 2.1 Añadir la migración 8 (design, decisión 2) y pasar a 8 la versión que esperan los tests. Test en
+- [x] 2.1 Añadir la migración 8 (design, decisión 2) y pasar a 8 la versión que esperan los tests. Test en
   `tests/integration/test_migrations.py` con el scenario «Base de datos anterior al plazo acordado», con su
   copia previa.
 - [ ] 2.2 Guardar y leer el plazo acordado en `SqliteJobRepository` y copiarlo en `InMemoryJobRepository`. Tests
