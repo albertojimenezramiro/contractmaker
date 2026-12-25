@@ -28,7 +28,7 @@ Las tareas 1.1 a 1.3 se pueden implementar ya. La 1.4 no empieza hasta que E4-H1
   `test_contract_generation.py`, CA-1 a CA-4, con la tabla y las condiciones particulares; en `test_contract_correction.py`,
   CA-7 entero, desde el contrato urgente hasta el que ya no lo es. Nacen en verde: cada uno se ve fallar con un cambio temporal
   que no se confirma. Se verifica con esos tests en verde.
-- [ ] 1.6 Quitar del README de E4 la nota sobre el contrato urgente incompleto (condición propia). Se verifica con que el README
+- [x] 1.6 Quitar del README de E4 la nota sobre el contrato urgente incompleto (condición propia). Se verifica con que el README
   ya no la tiene.
 - [ ] 1.7 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, C-DOM-1 a C-DOM-3, C-CON-1 a C-CON-3 y la condición propia. A mano, con
   `./start.sh` y Chrome: CA-1 a CA-7, marcando la urgencia en la página y abriendo los PDF; en CA-6, con 1, 5 y 10 entregables.
