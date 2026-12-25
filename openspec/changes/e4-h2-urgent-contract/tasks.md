@@ -24,7 +24,7 @@ Las tareas 1.1 a 1.3 se pueden implementar ya. La 1.4 no empieza hasta que E4-H1
 - [x] 1.4 Comprobar que E4-H1 está en `main`, con su cambio archivado, y traer `main` a la rama con un merge; si no lo está,
   parar. Se verifica con `./tests.sh` y `./tests-browser.sh` en verde después del merge y con
   `openspec validate e4-h2-urgent-contract --strict`.
-- [ ] 1.5 Tests en `tests/ui` que marcan la casilla «Urgente» en la página y generan el contrato: en
+- [x] 1.5 Tests en `tests/ui` que marcan la casilla «Urgente» en la página y generan el contrato: en
   `test_contract_generation.py`, CA-1 a CA-4, con la tabla y las condiciones particulares; en `test_contract_correction.py`,
   CA-7 entero, desde el contrato urgente hasta el que ya no lo es. Nacen en verde: cada uno se ve fallar con un cambio temporal
   que no se confirma. Se verifica con esos tests en verde.

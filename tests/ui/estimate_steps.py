@@ -10,6 +10,7 @@ from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate, EstimateLineRow, WorkOrderPicker
 from contractmaker.ui.job_amounts import JobAmounts
+from contractmaker.ui.rush_mark import RushMark
 
 
 def texts(element: ui.element) -> list[str]:
@@ -73,3 +74,10 @@ def total(user: User) -> str:
     [block] = user.find(JobAmounts).elements
     shown = texts(block)
     return shown[shown.index("Total") + 1]
+
+
+def press_rush_mark(user: User) -> None:
+    """Press the checkbox "Urgente" of the page of the job."""
+    [mark] = user.find(RushMark).elements
+    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
+    UserInteraction(user, {box}, None).click()
