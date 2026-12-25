@@ -377,3 +377,28 @@ async def test_an_agreed_turnaround_that_cannot_be_saved_is_told_and_saved_later
     await user.should_not_see(CHANGE_NOT_SAVED)
     await user.open("/encargo/20260031")
     assert _field(user).value == "3"
+
+
+@pytest.mark.parametrize("text", ["0", "03"], ids=["not valid", "the same days written another way"])
+async def test_a_change_not_saved_is_tried_again_on_leaving_an_agreed_turnaround_that_takes_nothing(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """RNF-7, RF-38: leaving any field tries again, also the agreed turnaround when it gives nothing new to the job."""
+    await _open_job(user, data_dir, _rush_job(3))
+    save = SqliteJobRepository.save
+
+    def refuse(self: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "save", refuse)
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+    await user.should_see(CHANGE_NOT_SAVED)
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+
+    _write(user, text)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.total_hours(), stored.agreed_turnaround_days) == (Decimal(32), 3)
