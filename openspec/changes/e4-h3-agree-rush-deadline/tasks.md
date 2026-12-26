@@ -70,7 +70,7 @@
   mientras el encargo es urgente», también desmarcando la urgencia sin salir antes del campo.
 - [x] 4.2 Tests con los scenarios de `jobs` «El plazo acordado de un encargo con “PDF generado”», el segundo con dos
   ventanas. El campo ya es de solo lectura desde E4-H3.T3.
-- [ ] 4.3 Test con dos ventanas del scenario «Un cambio de proyecto en una ventana atrasada conserva el plazo».
+- [x] 4.3 Test con dos ventanas del scenario «Un cambio de proyecto en una ventana atrasada conserva el plazo».
 - [ ] 4.4 Comprobar que E4-H2.T1 está en `main` y traer `main` a la rama con un merge; si no lo está, parar. Se
   verifica con `./tests.sh` en verde tras el merge.
 - [ ] 4.5 Añadir `tests/ui/test_e4_journey.py`, que recorre el «Terminada cuando» del README de E4 (N-FUN-3).

@@ -449,3 +449,21 @@ async def test_a_window_left_behind_cannot_agree_a_turnaround_once_the_job_has_i
     stored = repository.get(ContractNumber(2026, 31))
     repository.close()
     assert (stored.agreed_turnaround_days, stored.turnaround_days()) == (None, 5)
+
+
+async def test_a_change_of_project_in_a_window_left_behind_keeps_the_agreed_turnaround(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-38, RNF-7, ADR-0016: CA-13 of E4-H3, both changes are there when the job is opened again."""
+    other = await _open_in_two_windows(user, create_user, data_dir, _rush_job())
+    _write(user, "3")
+    assert _field(other).value == ""
+    [project] = other.find(kind=ui.input, content="Proyecto").elements
+
+    project.value = "Reforma de baño y aseo"
+    UserInteraction(other, {project}, None).trigger("blur")
+
+    await user.open("/encargo/20260031")
+    assert (_turnaround(user), _field(user).value) == ("3 días laborables", "3")
+    [project] = user.find(kind=ui.input, content="Proyecto").elements
+    assert project.value == "Reforma de baño y aseo"
