@@ -29,6 +29,7 @@ from contractmaker.ui.rush_mark import RushMark
 from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 from tests.ui.conftest import Composed, set_clock
+from tests.ui.estimate_steps import press_rush_mark
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
@@ -1064,6 +1065,43 @@ async def test_the_quote_of_the_contract_has_the_lines_the_totals_the_payments_a
         "es de 10 días laborables",
     ):
         assert condition in composed.text
+
+
+async def test_the_contract_of_a_job_marked_as_rush_in_its_page_has_the_rush_conditions(
+    user: User, data_dir: Path, composed: Composed
+) -> None:
+    """RF-27, RF-28, RF-37: CA-1 to CA-4 of E4-H2, the clause, no time for changes, the line of the surcharge and the
+    same amounts in the particular conditions and in the quote."""
+    _store(data_dir, _quoted_reference_job())
+    await user.open("/encargo/20260031")
+
+    press_rush_mark(user)
+    _press_generate(user)
+
+    assert _quote_rows(composed) == [
+        ("Concepto", "Importe"),
+        (INTERIOR_DAY_AND_NIGHT, "159,40 €"),
+        (f"{INTERIOR_DAY_AND_NIGHT}. Vista de zona de baño", "117,60 €"),
+        (f"{INTERIOR_DAY_AND_NIGHT}. Vista de zona privada", "93,40 €"),
+        ("Subtotal", "370,40 €"),
+        ("Recargo por urgencia (50 %)", "185,20 €"),
+        ("IVA (21 %)", "116,68 €"),
+        ("Total", "672,28 €"),
+        ("Anticipo", "336,14 €"),
+        ("Último pago", "336,14 €"),
+        ("Plazo de realización", "5 días laborables"),
+    ]
+    particular = composed.text.partition(" Presupuesto ")[0]
+    for condition in (
+        "- Urgencias - Debido al carácter de urgencia del servicio, no se aceptarán cambios",
+        "calificado como urgente. - Tarifa y forma de pago -",
+        "El importe total del servicio es de 672,28 €",
+        "- Anticipo: Con un importe de 336,14 €",
+        "el importe restante de 336,14 €",
+        "es de 5 días laborables",
+    ):
+        assert condition in particular
+    assert "El tiempo para cambios es de" not in particular
 
 
 async def test_the_contract_of_the_page_does_not_show_the_estimate(

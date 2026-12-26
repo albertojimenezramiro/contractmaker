@@ -31,7 +31,7 @@ from contractmaker.ui.job_list import JobList
 from tests.png_files import png
 from tests.reference_jobs import reference_job
 from tests.ui.conftest import SAMPLE_DIR, Composed, change_the_rate, set_clock
-from tests.ui.estimate_steps import hours_of, rates_of, total
+from tests.ui.estimate_steps import hours_of, press_rush_mark, rates_of, total
 
 INTERIOR = "Perspectiva peatonal interior"
 # Both made up: the one of the sample file and the one the designer changes it to.
@@ -166,6 +166,32 @@ async def test_a_contract_can_be_generated_again_without_changing_anything(
         assert text in composed.text
     stored = _stored(data_dir)
     assert (stored.status, stored.last_pdf_date) == (JobStatus.PDF_GENERATED, date(2027, 2, 4))
+
+
+async def test_a_job_unmarked_after_its_rush_contract_gets_one_with_nothing_of_the_rush(
+    user: User, data_dir: Path, composed: Composed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-27, RF-28, RF-31: CA-7 of E4-H2, from the rush contract to the one generated after unmarking the job."""
+    set_clock(monkeypatch, FIRST_DAY)
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    press_rush_mark(user)
+    _press(user, GENERATE)
+    for text in ("- Urgencias - Debido al carácter", "Recargo por urgencia (50 %) 185,20 €", "672,28 €"):
+        assert text in composed.text
+    composed.forget()
+
+    _press(user, REOPEN)
+    press_rush_mark(user)
+    _press(user, GENERATE)
+
+    particular = composed.text.partition(" Presupuesto ")[0]
+    assert "- Urgencias -" not in particular
+    assert "El tiempo para cambios es de 10 días laborables" in particular
+    assert "Recargo por urgencia" not in composed.text
+    assert "Plazo de cambios 10 días laborables" in composed.text
+    assert "Total 448,18 €" in composed.text
+    assert composed.contract.quote_summary.total == Decimal("448.18")
 
 
 @pytest.mark.parametrize(

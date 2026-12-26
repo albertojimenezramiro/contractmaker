@@ -418,6 +418,7 @@ class Job:
         return QuoteSummary(
             lines=tuple(QuoteLine(each.short_name, each.note, each.amount()) for each in self._deliverables),
             subtotal=self.subtotal(),
+            rush_surcharge=self.rush_surcharge(),
             vat=self.vat(),
             total=self.total(),
             deposit=self.deposit(),

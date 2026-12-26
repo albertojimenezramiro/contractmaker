@@ -31,7 +31,7 @@ from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer, SignatureProblem
 from contractmaker.domain.job import Job
 from tests.png_files import png
-from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
+from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, job_of_no_amount, reference_job
 
 ROOT = Path(__file__).resolve().parents[2]
 ODT = ROOT / "docs" / "flujo actual" / "plantillas" / "Contrato renderización arquitectónica.odt"
@@ -154,30 +154,43 @@ def _items_after(blocks: list[str], opening: str, following: str) -> list[str]:
     return blocks[start + 1 : blocks.index(following)]
 
 
-def _reference_contract() -> Contract:
+def _reference_contract(*, is_rush: bool = False) -> Contract:
     job = reference_job()
+    job.set_rush(is_rush)
     _, second, third = job.deliverables
     job.set_deliverable_note(second, "Vista de zona de baño")
     job.set_deliverable_note(third, "Vista de zona privada")
     return job.contract(date(2027, 2, 1))
 
 
-def _expected_blocks() -> list[str]:
-    """The template with the data of the reference contract in its places, without the clause "Urgencias" of the
-    particular conditions."""
-    contract = _reference_contract()
-    template = _template_blocks()
-    # The first "Urgencias" is the one of the particular conditions; the general ones keep theirs.
-    urgent = template.index("- Urgencias -")
-    del template[urgent : urgent + 2]
+RUSH_HEADING, TIME_FOR_CHANGES = "- Urgencias -", "El tiempo para cambios es de"
+
+
+def _without_rush_clause(blocks: list[str]) -> list[str]:
+    """Without the first "Urgencias", which is the one of the particular conditions; the general ones keep theirs."""
+    start = blocks.index(RUSH_HEADING)
+    return blocks[:start] + blocks[start + 2 :]
+
+
+def _without_time_for_changes(blocks: list[str]) -> list[str]:
+    [paragraph] = [block for block in blocks if block.startswith(TIME_FOR_CHANGES)]
+    return [block for block in blocks if block != paragraph]
+
+
+def _expected_blocks(*, is_rush: bool) -> list[str]:
+    """The template with the data of the reference contract in its places: without the paragraph of the time for changes
+    if it is of a rush job, and without the clause "Urgencias" of the particular conditions if it is not."""
+    contract = _reference_contract(is_rush=is_rush)
+    blocks = _template_blocks()
+    template = _without_time_for_changes(blocks) if is_rush else _without_rush_clause(blocks)
     data = {
         "<Nombre y apellidos>": "Interiorismos García",
         "<Proyecto>": "Reforma para baño estrecho",
         "<Contrato>": "20260031",
         "<Fecha>": "01/02/2027",
-        "<Importe>": "448,18 €",
-        "<Anticipo>": "224,09 €",
-        "<Último pago>": "224,09 €",
+        "<Importe>": "672,28 €" if is_rush else "448,18 €",
+        "<Anticipo>": "336,14 €" if is_rush else "224,09 €",
+        "<Último pago>": "336,14 €" if is_rush else "224,09 €",
         "<Comienzo del trabajo>": "05/02/2027",
         "<Plazo de realización>": "5 días laborables",
         "<Plazo de cambios>": "10 días laborables",
@@ -205,13 +218,73 @@ def _expected_blocks() -> list[str]:
     return expected
 
 
-def test_the_text_is_that_of_the_current_template_with_the_data_of_the_job() -> None:
-    """RF-24, RF-34: word for word, with each piece of data where the template has it, and without the clause
-    "Urgencias" of the particular conditions."""
-    blocks = _blocks(_reference_contract())
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_the_text_is_that_of_the_current_template_with_the_data_of_the_job(is_rush: bool) -> None:
+    """RF-24, RF-27, RF-34: CA-1 and CA-2, word for word, with each piece of data where the template has it. A rush job
+    has the clause "Urgencias" in its particular conditions and no time for changes; any other, the opposite."""
+    blocks = _blocks(_reference_contract(is_rush=is_rush))
 
-    assert [block for block in blocks if block] == _expected_blocks()
+    assert [block for block in blocks if block] == _expected_blocks(is_rush=is_rush)
     assert not [block for block in blocks if "<" in block]
+
+
+def _parts(blocks: list[str]) -> tuple[list[str], list[str]]:
+    """The particular conditions, with the header of the contract, and the general ones."""
+    return blocks[: blocks.index("Presupuesto")], blocks[blocks.index("Condiciones generales del servicio") :]
+
+
+def test_the_rest_of_the_text_does_not_depend_on_the_job_being_rush() -> None:
+    """RF-27: CA-5, the contracts of two jobs that only differ in the mark, generated the same day."""
+    particular, general = _parts(_blocks(_reference_contract()))
+    another = replace(_reference_contract(is_rush=True), number=ContractNumber(2026, 32))
+    rush_particular, rush_general = _parts(_blocks(another))
+
+    assert rush_general == general
+    assert general.count(RUSH_HEADING) == 1
+
+    def without_data(blocks: list[str]) -> list[str]:
+        return [
+            re.sub(r"[0-9.]+,[0-9]{2} €", "<amount>", re.sub(r"2026003[12]", "<number>", block)) for block in blocks
+        ]
+
+    expected = without_data(_without_time_for_changes(particular))
+    assert without_data(_without_rush_clause(rush_particular)) == expected
+
+
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_every_title_of_a_clause_is_a_heading(is_rush: bool) -> None:
+    """RNF-4: the check of the layout only keeps a heading with what follows it, so no title of a clause can be a
+    paragraph."""
+    html = ContractPdfRenderer(DESIGNER).compose(_reference_contract(is_rush=is_rush))
+
+    titles = re.findall(r"<(\w+)[^>]*>\s*(- [^<]+ -)\s*<", html)
+
+    assert [(tag, title) for tag, title in titles if tag != "h2"] == []
+    # The general conditions have their own "Urgencias", whatever the job.
+    assert [title for _, title in titles].count(RUSH_HEADING) == (2 if is_rush else 1)
+
+
+def test_the_particular_conditions_of_a_rush_job_have_the_amounts_of_its_quote() -> None:
+    """RF-27, RF-28: CA-4, the total and the two payments are the same in both parts."""
+    contract = _reference_contract(is_rush=True)
+    particular, _ = _parts(_blocks(contract))
+    text, quote = " ".join(particular), dict(_quote_rows(contract))
+
+    assert (quote["Total"], quote["Anticipo"], quote["Último pago"]) == ("672,28 €", "336,14 €", "336,14 €")
+    assert f"El importe total del servicio es de {quote['Total']} (ver presupuesto" in text
+    assert f"- Anticipo: Con un importe de {quote['Anticipo']}, que" in text
+    assert f"Último pago: Se abonará el importe restante de {quote['Último pago']} al finalizar" in text
+
+
+def test_a_rush_job_of_no_amount_has_the_rush_conditions() -> None:
+    """RF-27: CA-3, with a surcharge of 0,00 € the clause is there too: the mark decides, not the amounts."""
+    job = job_of_no_amount()
+    job.set_rush(True)
+
+    particular, _ = _parts(_blocks(job.contract(date(2027, 2, 1))))
+
+    assert RUSH_HEADING in particular
+    assert not [block for block in particular if block.startswith(TIME_FOR_CHANGES)]
 
 
 def test_the_deposit_and_the_final_payment_go_each_in_its_place() -> None:
@@ -319,10 +392,19 @@ def test_a_missing_piece_of_data_stops_the_contract(missing: str) -> None:
         ContractPdfRenderer(DESIGNER).compose(incomplete)
 
 
-@pytest.mark.parametrize("missing", [field.name for field in fields(QuoteSummary)])
-def test_a_missing_value_of_the_quote_stops_the_contract(missing: str) -> None:
-    """RF-24, RF-28, ADR-0023: nor with a gap in its quote."""
-    contract = _reference_contract()
+@pytest.mark.parametrize(
+    ("missing", "is_rush"),
+    [
+        (field.name, is_rush)
+        for is_rush in (False, True)
+        for field in fields(QuoteSummary)
+        # The contract of a rush job does not write its time for changes.
+        if not (is_rush and field.name == "revision_days")
+    ],
+)
+def test_a_missing_value_of_the_quote_stops_the_contract(missing: str, is_rush: bool) -> None:
+    """RF-24, RF-28, ADR-0023: nor with a gap in its quote, rush or not."""
+    contract = _reference_contract(is_rush=is_rush)
     values = {field.name: getattr(contract, field.name) for field in fields(Contract)}
     incomplete = SimpleNamespace(**{**values, "quote_summary": _without(contract.quote_summary, missing)})
 
@@ -390,6 +472,36 @@ def test_the_quote_has_a_line_per_deliverable_and_from_them_reaches_the_total() 
     ]
 
 
+def test_the_quote_of_a_rush_job_has_its_surcharge_and_no_time_for_changes() -> None:
+    """RF-28, RF-17, RF-37: CA-2 and CA-3, the whole table of the reference job marked as rush."""
+    rows = _quote_rows(_reference_contract(is_rush=True))
+
+    assert rows == [
+        ("Concepto", "Importe"),
+        ("Perspectiva frontal desde la puerta 4K", "159,40 €"),
+        ("Perspectiva baño 4K. Vista de zona de baño", "117,60 €"),
+        ("Perspectiva inodoro 4K. Vista de zona privada", "93,40 €"),
+        ("Subtotal", "370,40 €"),
+        ("Recargo por urgencia (50 %)", "185,20 €"),
+        ("IVA (21 %)", "116,68 €"),
+        ("Total", "672,28 €"),
+        ("Anticipo", "336,14 €"),
+        ("Último pago", "336,14 €"),
+        ("Plazo de realización", "5 días laborables"),
+    ]
+
+
+def test_a_rush_surcharge_of_no_amount_has_its_row() -> None:
+    """RF-28: CA-3, in a rush job with all its hours at 0,00 €/h it is written as 0,00 €."""
+    job = job_of_no_amount()
+    job.set_rush(True)
+
+    rows = _quote_rows(job.contract(date(2027, 2, 1)))
+
+    assert ("Recargo por urgencia (50 %)", "0,00 €") in rows
+    assert "Plazo de cambios" not in [concept for concept, _ in rows]
+
+
 def test_a_deliverable_of_no_amount_has_its_row() -> None:
     """RF-28: its amount is written as 0,00 €."""
     job = reference_job()
@@ -447,12 +559,12 @@ def _quote_of(contract: Contract, short_names: list[str], note: str) -> QuoteSum
     return replace(contract.quote_summary, lines=lines)
 
 
-def _long_contract(deliverables: int, words: str) -> Contract:
+def _long_contract(deliverables: int, words: str, *, is_rush: bool = False) -> Contract:
     """A contract with every document of the sample catalog and the longest names and notes."""
     catalog = load_configuration(None, ROOT / "config-sample").catalog
     client_name, project_name, note = LONG_DATA[words]
     types = [catalog.deliverable_types[index % len(catalog.deliverable_types)] for index in range(deliverables)]
-    reference = _reference_contract()
+    reference = _reference_contract(is_rush=is_rush)
     return replace(
         reference,
         client_name=client_name[:100],
@@ -522,11 +634,13 @@ def _sweep(contract: Contract, style: str = "") -> tuple[list[str], list[str]]:
     return outside, lonely
 
 
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
 @pytest.mark.parametrize("words", list(LONG_DATA))
 @pytest.mark.parametrize("deliverables", [1, 10])
-def test_no_text_is_outside_the_margins_and_no_heading_is_alone(deliverables: int, words: str) -> None:
-    """RNF-4: with 1 and 10 deliverables, the 6 documents and the longest names and notes, wherever the pages break."""
-    outside, lonely = _sweep(_long_contract(deliverables, words))
+def test_no_text_is_outside_the_margins_and_no_heading_is_alone(deliverables: int, words: str, is_rush: bool) -> None:
+    """RNF-4: rush or not, with 1 and 10 deliverables, the 6 documents and the longest names and notes, wherever the
+    pages break."""
+    outside, lonely = _sweep(_long_contract(deliverables, words, is_rush=is_rush))
 
     assert outside == []
     assert lonely == []
@@ -747,12 +861,14 @@ def test_the_check_of_the_conformity_clause_sees_it_split() -> None:
     assert _split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }")
 
 
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
 @pytest.mark.parametrize("words", list(LONG_DATA))
 @pytest.mark.parametrize("deliverables", range(1, 11))
-def test_the_complete_contract_passes_every_check_of_its_layout(deliverables: int, words: str) -> None:
-    """RNF-4, ADR-0023: from 1 to 10 deliverables with notes of 140 characters, every document and the longest names,
-    all the checks at once on the same contract, signature included. The control of each check is next to it."""
-    document, html = _laid_out(_long_contract(deliverables, words))
+def test_the_complete_contract_passes_every_check_of_its_layout(deliverables: int, words: str, is_rush: bool) -> None:
+    """RNF-4, ADR-0023: CA-6, rush or not, from 1 to 10 deliverables with notes of 140 characters, every document and the
+    longest names, all the checks at once on the same contract, signature included. The control of each check is next to
+    it."""
+    document, html = _laid_out(_long_contract(deliverables, words, is_rush=is_rush))
 
     assert _outside_margins(document) == []
     assert _lonely_headings(document, html) == []

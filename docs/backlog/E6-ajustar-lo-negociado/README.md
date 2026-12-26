@@ -14,3 +14,12 @@ entregable; reviso el desglose y los totales; lo corrijo)
 | Alcance | Cambiar la tarifa de una orden en un encargo (Should); Ajustar a mano el plazo de cambios (Should) |
 | RF | RF-16, RF-20 |
 | RNF | — |
+
+## Historias
+
+En orden de entrega. El id no indica el orden.
+
+| Orden | Historia | Depende de |
+|---|---|---|
+| 1 | [E6-H1 · Ajustar la tarifa a lo negociado](E6-H1-ajustar-la-tarifa-a-lo-negociado.md) | E2-H2, E5-H1 |
+| 2 | [E6-H2 · Acordar el plazo de cambios](E6-H2-acordar-el-plazo-de-cambios.md) | E2-H4, E4-H1, E4-H3 |
