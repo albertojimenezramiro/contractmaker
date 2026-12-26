@@ -16,7 +16,7 @@ from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.calculation import contract_date
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import format_amount, format_date, format_rate
+from contractmaker.domain.formats import InvalidRateError, format_amount, format_date, format_rate
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import ConfirmDialog, EmptyState, HoursField, Notice, RateField
@@ -39,7 +39,7 @@ from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.rush_mark import RushMark
 from contractmaker.ui.theme import READ_ONLY_CLASS
 from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
-from tests.ui.estimate_steps import field_of, texts
+from tests.ui.estimate_steps import field_of, rows, texts, write_rate
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -3586,3 +3586,33 @@ async def test_a_window_left_behind_putting_the_job_back_in_draft_undoes_nothing
     assert _everything_of(data_dir)[1] == "Reforma de baño y aseo"
     _write_and_leave(other, _first_field(other, "Cliente"), "Otro cliente")
     assert _everything_of(data_dir)[:2] == ("Otro cliente", "Reforma de baño y aseo")
+
+
+def _rate_field(user: User, deliverable: int, code: str) -> ui.input:
+    return field_of(rows(user, deliverable)[code], RateField)
+
+
+def _rates(user: User, code: str) -> list[str]:
+    """The text of the field of the rate of that work order in each deliverable that has it."""
+    return [row[3].removesuffix(" €/h") for lines in _shown_estimates(user) for row in lines if row[0] == code]
+
+
+async def test_a_rate_field_left_wrong_keeps_it_and_then_takes_the_rate_it_had_before_the_job_changed_it(
+    user: User, data_dir: Path
+) -> None:
+    """RF-16, RNF-7: CA-8; a field with a rate that is not valid keeps it while the rate is agreed in another
+    deliverable. Writing there the rate the job had before is a change, which all the deliverables take."""
+    _store(data_dir, _job_with_deliverables(2))
+    await user.open("/encargo/20260031")
+    write_rate(user, 0, "140-100", "22,505")
+
+    write_rate(user, 1, "140-100", "30")
+
+    assert _rates(user, "140-100") == ["22,505", "30,00"]
+    assert _rate_field(user, 0, "140-100").props["error-message"] == str(InvalidRateError())
+
+    write_rate(user, 0, "140-100", "22")
+
+    assert _rates(user, "140-100") == ["22,00", "22,00"]
+    assert not _rate_field(user, 0, "140-100").props["error"]
+    assert _stored_rate(data_dir, "140-100") == Decimal(22)

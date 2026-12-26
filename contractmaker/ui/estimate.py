@@ -133,8 +133,12 @@ class EstimateLineRow(ui.element):
         self._work_order = line.work_order
         if self._hours.text == self._known_hours:
             self._hours.text = self._known_hours = format_hours(line.hours)
+        # The rate is that of the job, which may have been agreed in another row (RF-16): what is written next is compared
+        # with it even if the field keeps something written here.
+        rate = format_rate_field(line.work_order.rate)
         if self._rate.text == self._known_rate:
-            self._rate.text = self._known_rate = format_rate_field(line.work_order.rate)
+            self._rate.text = rate
+        self._known_rate = rate
         self._amount.set_value(line.amount())
 
     def shows(self, work_order: WorkOrder) -> bool:
