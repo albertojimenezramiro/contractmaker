@@ -29,6 +29,8 @@ DEPOSIT_RATE = Decimal("0.50")
 CENT = Decimal("0.01")
 HOURS_PER_WORKING_DAY = Decimal(8)
 VALIDITY_DAYS = 30
+# Far beyond any real deadline, and well within what the database can keep.
+MAX_AGREED_DAYS = 9999
 
 CONTRACT_TIME_ZONE = ZoneInfo("Europe/Madrid")
 
@@ -41,6 +43,13 @@ class InvalidQuantityError(ValueError):
 
     The message is in Spanish: the designer reads it.
     """
+
+
+class InvalidDaysError(ValueError):
+    """A number of days that cannot be agreed. The message is in Spanish: the designer reads it."""
+
+
+NOT_WHOLE_DAYS = "Escribe un número entero de días, 1 o más"
 
 
 def round_to_cent(value: Decimal) -> Decimal:
@@ -124,6 +133,14 @@ def turnaround_days(total_hours: Decimal) -> int:
 def revision_days(turnaround_days: int) -> int:
     """Working days in which the client can ask for changes: twice those of the turnaround (RF-19)."""
     return 2 * turnaround_days
+
+
+def validate_agreed_days(days: int) -> None:
+    """Check the days agreed with a client: from 1 to MAX_AGREED_DAYS (RF-38)."""
+    if days < 1:
+        raise InvalidDaysError(NOT_WHOLE_DAYS)
+    if days > MAX_AGREED_DAYS:
+        raise InvalidDaysError(f"Escribe como mucho {MAX_AGREED_DAYS} días")
 
 
 def validate_quantity(value: Decimal) -> None:

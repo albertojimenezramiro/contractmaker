@@ -6,7 +6,13 @@ from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 
-from contractmaker.domain.calculation import InvalidQuantityError, sum_amounts, validate_quantity, work_order_amount
+from contractmaker.domain.calculation import (
+    InvalidQuantityError,
+    sum_amounts,
+    validate_agreed_days,
+    validate_quantity,
+    work_order_amount,
+)
 from contractmaker.domain.calculation import deposit as deposit_of
 from contractmaker.domain.calculation import revision_days as revision_days_of
 from contractmaker.domain.calculation import rush_surcharge as rush_surcharge_of
@@ -46,6 +52,11 @@ class JobNotSavedError(Exception):
 
     The repository raises it without the technical detail, which stays in the chained exception for the log.
     """
+
+
+class JobNotRushError(Exception):
+    """A change to the agreed turnaround of a job that is not rush, for example because it was unmarked in another
+    tab."""
 
 
 class UnknownDeliverableError(Exception):
@@ -236,6 +247,7 @@ class Job:
         deliverables: Iterable[Deliverable] = (),
         required_documents: Iterable[RequiredDocument] = (),
         is_rush: bool = False,
+        agreed_turnaround_days: int | None = None,
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
@@ -249,6 +261,7 @@ class Job:
         self._project_name = project_name.strip()
         self._start_date = start_date
         self._is_rush = is_rush
+        self._agreed_turnaround_days = agreed_turnaround_days
         self._status = status
         self._last_pdf = last_pdf
         self._deliverables = list(deliverables)
@@ -279,6 +292,11 @@ class Job:
         """Whether the client needs it sooner than the designer proposes, so that it has a surcharge and no time for
         changes (RF-13)."""
         return self._is_rush
+
+    @property
+    def agreed_turnaround_days(self) -> int | None:
+        """The turnaround agreed with the client, or None. It only counts while the job is rush (RF-38)."""
+        return self._agreed_turnaround_days
 
     @property
     def status(self) -> JobStatus:
@@ -317,7 +335,10 @@ class Job:
         return sum((line.hours for line in lines), Decimal(0))
 
     def turnaround_days(self) -> int:
-        """Working days to do it, from its total hours. Calculated every time and never kept (RF-18, ADR-0014)."""
+        """Working days to do it: in a rush job, those agreed with the client if there are any (RF-38). Otherwise, from
+        its total hours, calculated every time and never kept (RF-18, ADR-0014)."""
+        if self._is_rush and self._agreed_turnaround_days is not None:
+            return self._agreed_turnaround_days
         return turnaround_days_of(self.total_hours())
 
     def revision_days(self) -> int:
@@ -423,6 +444,16 @@ class Job:
         given it before (RF-13)."""
         self._check_unlocked()
         self._is_rush = is_rush
+
+    def set_agreed_turnaround_days(self, days: int | None) -> None:
+        """Agree the turnaround of a rush job, or go back to the calculated one with None. Raises JobNotRushError if
+        the job is not rush, which keeps the one it had, and InvalidDaysError if the days cannot be agreed (RF-38)."""
+        self._check_unlocked()
+        if not self._is_rush:
+            raise JobNotRushError(f"the job {self._contract_number} is not rush")
+        if days is not None:
+            validate_agreed_days(days)
+        self._agreed_turnaround_days = days
 
     def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
         """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,
