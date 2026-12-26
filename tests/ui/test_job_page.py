@@ -25,6 +25,7 @@ from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import (
     HOURS_TOO_BIG,
     NO_WORK_ORDERS,
+    RATE_TOO_BIG,
     DeliverableEstimate,
     EstimateLineRow,
     WorkOrderPicker,
@@ -3616,3 +3617,25 @@ async def test_a_rate_field_left_wrong_keeps_it_and_then_takes_the_rate_it_had_b
     assert _rates(user, "140-100") == ["22,00", "22,00"]
     assert not _rate_field(user, 0, "140-100").props["error"]
     assert _stored_rate(data_dir, "140-100") == Decimal(22)
+
+
+@pytest.mark.parametrize("text", ["30,00", "-1", "1" + "0" * 27], ids=["unchanged", "not valid", "too big"])
+async def test_leaving_a_rate_field_saves_a_rate_that_could_not_be_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """RNF-7: the field is left as it was, or with a rate that is not taken, and the save that failed is tried again."""
+    job = _deliverable_with_hours({"140-100": "1"})
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        write_rate(user, 0, "140-100", "30")
+        await user.should_see(CHANGE_NOT_SAVED)
+
+    write_rate(user, 0, "140-100", text)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_rate(data_dir, "140-100") == Decimal(30)
+    if text != "30,00":
+        expected = RATE_TOO_BIG if text.startswith("1") else str(InvalidRateError())
+        assert _rate_field(user, 0, "140-100").props["error-message"] == expected
