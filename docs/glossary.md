@@ -343,6 +343,9 @@ los cuales el cliente puede pedir cambios o revisiones sin coste, siempre que no
 contradigan la especificación del proyecto. En un encargo urgente no existe. Ejemplo: 10
 días laborables en el encargo 20240024.
 
+El **plazo de cambios acordado** (`agreed_revision_days`) es el que el diseñador pone a
+mano en un encargo no urgente y sustituye al calculado.
+
 **No confundir con:** [plazo de realización](#plazo-de-realización); el antiguo plazo de
 trabajo adicional, que ya no existe. **No usar:** *tiempo de cambios*, *tiempo para
 cambios* (salvo en el texto fijo del contrato, que conserva esa forma).

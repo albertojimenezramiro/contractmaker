@@ -2,7 +2,7 @@
 
 ## 1. E6-H2.T1 · El plazo de cambios acordado
 
-- [ ] 1.1 Añadir a `Job` `agreed_revision_days`, `set_agreed_revision_days()` y `JobRushError`, y hacer que
+- [x] 1.1 Añadir a `Job` `agreed_revision_days`, `set_agreed_revision_days()` y `JobRushError`, y hacer que
   `revision_days()` devuelva el acordado solo en un no urgente (design, decisión 1). Tests en
   `tests/domain/test_job.py` con los scenarios de «Plazo de cambios acordado». Añadir al glosario «Plazo de
   cambios acordado», en «Plazo de cambios».

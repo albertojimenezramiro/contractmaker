@@ -27,6 +27,7 @@ from contractmaker.domain.job import (
     Job,
     JobLockedError,
     JobNotRushError,
+    JobRushError,
     JobStatus,
     NoteTooLongError,
     RequiredDocument,
@@ -1490,6 +1491,110 @@ def test_the_agreed_turnaround_of_a_job_with_its_pdf_cannot_be_changed(days: int
         job.set_agreed_turnaround_days(days)
 
     assert job.agreed_turnaround_days == 3
+
+
+def _with_agreed_revision_days(days: int) -> Job:
+    job = job_20240024()
+    job.set_agreed_revision_days(days)
+    return job
+
+
+def test_a_new_job_has_no_agreed_revision_days() -> None:
+    """RF-20: until the designer agrees them, the revision days come from the turnaround."""
+    job = job_20240024()
+    assert job.agreed_revision_days is None
+    assert job.revision_days() == 10
+
+
+def test_agreed_revision_days_replace_the_calculated_ones() -> None:
+    """RF-20: 7 days instead of 10, with the same turnaround and total."""
+    job = _with_agreed_revision_days(7)
+
+    assert job.agreed_revision_days == 7
+    assert (job.turnaround_days(), job.revision_days()) == (5, 7)
+    assert str(job.total()) == "448.18"
+
+
+@pytest.mark.parametrize("days", [1, 30, 9999])
+def test_agreed_revision_days_may_be_below_the_turnaround_or_above_the_calculated_ones(days: int) -> None:
+    """RF-20: any whole number of days from 1 to 9999."""
+    assert _with_agreed_revision_days(days).revision_days() == days
+
+
+def test_agreed_revision_days_do_not_follow_the_hours() -> None:
+    """RF-20: at 32 hours the turnaround is 4 days, and the revision days stay at 7."""
+    job = _with_agreed_revision_days(7)
+
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+
+    assert (job.total_hours(), job.turnaround_days(), job.revision_days()) == (Decimal(32), 4, 7)
+
+
+def test_taking_off_the_agreed_revision_days_brings_back_the_calculated_ones() -> None:
+    """RF-20: the 8 days of 32 hours."""
+    job = _with_agreed_revision_days(7)
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+
+    job.set_agreed_revision_days(None)
+
+    assert job.agreed_revision_days is None
+    assert job.revision_days() == 8
+
+
+def test_a_rush_job_has_no_revision_days_and_keeps_the_agreed_ones() -> None:
+    """RF-19, RF-20: 0 while it is rush, and 7 again when it is unmarked."""
+    job = _with_agreed_revision_days(7)
+
+    job.set_rush(True)
+    assert job.revision_days() == 0
+    assert job.agreed_revision_days == 7
+
+    job.set_rush(False)
+    assert job.revision_days() == 7
+
+
+@pytest.mark.parametrize("days", [4, None, 0], ids=["put", "take off", "out of range"])
+def test_a_rush_job_does_not_take_a_change_of_the_agreed_revision_days(days: int | None) -> None:
+    """RF-20: neither new ones nor taking off the ones it keeps."""
+    job = _with_agreed_revision_days(7)
+    job.set_rush(True)
+
+    with pytest.raises(JobRushError):
+        job.set_agreed_revision_days(days)
+
+    assert job.agreed_revision_days == 7
+
+
+@pytest.mark.parametrize(
+    ("days", "message"),
+    [(0, "1 o más"), (-1, "1 o más"), (10000, "como mucho 9999")],
+)
+def test_agreed_revision_days_out_of_range_are_rejected(days: int, message: str) -> None:
+    """RF-20: the job keeps the ones it had."""
+    job = _with_agreed_revision_days(7)
+
+    with pytest.raises(InvalidDaysError, match=message):
+        job.set_agreed_revision_days(days)
+
+    assert job.agreed_revision_days == 7
+
+
+@pytest.mark.parametrize("is_rush", [True, False], ids=["rush", "not rush"])
+@pytest.mark.parametrize("days", [4, None], ids=["put", "take off"])
+def test_the_agreed_revision_days_of_a_job_with_its_pdf_cannot_be_changed(days: int | None, is_rush: bool) -> None:
+    """RF-20, RF-40."""
+    job = Job(
+        ContractNumber(2026, 31),
+        status=JobStatus.PDF_GENERATED,
+        last_pdf=SOME_PDF,
+        is_rush=is_rush,
+        agreed_revision_days=7,
+    )
+
+    with pytest.raises(JobLockedError):
+        job.set_agreed_revision_days(days)
+
+    assert job.agreed_revision_days == 7
 
 
 def test_a_rush_job_keeps_its_mark_with_its_pdf_and_back_in_preparation() -> None:
