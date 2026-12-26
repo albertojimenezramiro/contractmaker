@@ -6,7 +6,12 @@
   `revision_days()` devuelva el acordado solo en un no urgente (design, decisión 1). Tests en
   `tests/domain/test_job.py` con los scenarios de «Plazo de cambios acordado». Añadir al glosario «Plazo de
   cambios acordado», en «Plazo de cambios».
-- [ ] 1.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+- [x] 1.2 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DOM-1, C-DOM-2 y C-DOM-3.
+  - `./tests.sh` sobre `c816bfb`: 1639 en verde (26/12/2026), con las pruebas de humo y las comprobaciones de la
+    imagen.
+  - DoD: P-2, P-4 a P-6 y C-DOM-1 a C-DOM-3 cumplen. N-FUN-1 no aplica todavía: el ticket no cierra ningún criterio.
+    N-FUN-2 queda para el final de la historia. P-1 se mira en la integración continua tras el push, y P-3 es el
+    informe de la revisión adversarial, en `reports/`.
 
 ## 2. E6-H2.T2 · Guardar el plazo de cambios acordado
 
