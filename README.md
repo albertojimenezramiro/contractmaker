@@ -523,8 +523,8 @@ erDiagram
         date start_date "opcional; solo fechas que existen"
         enum status "draft | pdf_generated"
         boolean is_rush "E4"
-        integer agreed_turnaround_days "opcional; solo si es urgente (E4)"
-        integer agreed_revision_days "opcional; solo si no es urgente (E6)"
+        integer agreed_turnaround_days "opcional; se pone y cuenta solo si es urgente (E4)"
+        integer agreed_revision_days "opcional; se pone y cuenta solo si no es urgente (E6)"
         date last_pdf_date "opcional; fecha de contrato del último PDF"
         text last_pdf_file_name "opcional; va siempre con su fecha"
     }
@@ -606,8 +606,8 @@ se copia es `RequiredDocumentType`, como `Deliverable` y `DeliverableType`.
 | `start_date` | fecha | sí | solo fechas que existen | Fecha de comienzo (RF-43) |
 | `status` | enumerado | no | `draft` o `pdf_generated`; nace en `draft`; en `pdf_generated` no se cambia nada | Estado (RF-40) |
 | `is_rush` | booleano | no | por defecto, no | Urgente (RF-13, E4) |
-| `agreed_turnaround_days` | entero | sí | solo si es urgente | Plazo de realización acordado (RF-38, E4) |
-| `agreed_revision_days` | entero | sí | solo si no es urgente | Plazo de cambios acordado (RF-20, E6) |
+| `agreed_turnaround_days` | entero | sí | se pone y cuenta solo si es urgente; se conserva al cambiar la urgencia | Plazo de realización acordado (RF-38, E4) |
+| `agreed_revision_days` | entero | sí | se pone y cuenta solo si no es urgente; se conserva al cambiar la urgencia | Plazo de cambios acordado (RF-20, E6) |
 | `last_pdf_date` | fecha | sí | la pone la generación del PDF; no vacía en `pdf_generated` | Fecha del último PDF, que es la de su contrato (RF-5, RF-29) |
 | `last_pdf_file_name` | texto | sí | va siempre con `last_pdf_date` | Nombre del fichero del último PDF (RF-23) |
 
