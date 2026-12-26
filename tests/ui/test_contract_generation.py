@@ -25,7 +25,6 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
-from contractmaker.ui.rush_mark import RushMark
 from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 from tests.ui.conftest import Composed, set_clock
@@ -1283,12 +1282,6 @@ async def test_an_agreed_turnaround_written_and_not_left_comes_in_the_contract(
 FIX_TURNAROUND = f"{NOT_READY} Corrige el plazo de realización."
 
 
-def _press_rush(user: User) -> None:
-    [mark] = user.find(RushMark).elements
-    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
-    UserInteraction(user, {box}, None).click()
-
-
 @pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
 async def test_an_agreed_turnaround_that_is_not_valid_keeps_the_contract_from_being_generated(
     user: User, data_dir: Path, output_dir: Path, left: bool
@@ -1354,7 +1347,7 @@ async def test_a_turnaround_that_is_not_valid_does_not_count_once_the_job_is_not
     else:
         _fields(user, AGREED_TURNAROUND)[0].value = "0"
 
-    _press_rush(user)
+    press_rush_mark(user)
     _press_generate(user)
 
     assert composed.contract.quote_summary.turnaround_days == 5
@@ -1362,7 +1355,7 @@ async def test_a_turnaround_that_is_not_valid_does_not_count_once_the_job_is_not
     assert _stored(data_dir).agreed_turnaround_days == 3
 
     user.find(kind=ui.button, content="Poner en preparación").click()
-    _press_rush(user)
+    press_rush_mark(user)
 
     assert _fields(user, AGREED_TURNAROUND)[0].value == "3"
     await user.should_see("3 días laborables")
@@ -1380,7 +1373,7 @@ async def test_a_turnaround_not_valid_in_a_window_behind_an_unmarking_does_not_c
     await user.open("/encargo/20260031")
     await other.open("/encargo/20260031")
     _fields(user, AGREED_TURNAROUND)[0].value = "0"
-    _press_rush(other)
+    press_rush_mark(other)
 
     _press_generate(user)
 

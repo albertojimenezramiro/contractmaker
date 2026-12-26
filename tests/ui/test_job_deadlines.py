@@ -20,10 +20,9 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_saver import CHANGE_NOT_SAVED, JobSaver
-from contractmaker.ui.rush_mark import RushMark
 from tests.reference_jobs import DESIGNER, SOME_PDF, WORK_ORDERS, job_20230023, job_20240024, reference_job
 from tests.ui.conftest import Composed, set_clock
-from tests.ui.estimate_steps import total, write_hours
+from tests.ui.estimate_steps import press_rush_mark, total, write_hours
 
 LABELS = ("Total de horas", "Plazo de realización", "Plazo de cambios")
 
@@ -166,12 +165,6 @@ def _revisions(user: User) -> str:
     return _shown(user)[6]
 
 
-def _press_rush(user: User) -> None:
-    [mark] = user.find(RushMark).elements
-    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
-    UserInteraction(user, {box}, None).click()
-
-
 async def test_an_agreed_turnaround_is_shown_instead_of_the_calculated_one(user: User, data_dir: Path) -> None:
     """RF-38: CA-1 of E4-H3, 3 days instead of 5, with the same total, and they are kept."""
     await _open_job(user, data_dir, _rush_job())
@@ -282,12 +275,12 @@ async def test_unmarking_the_job_as_rush_keeps_the_agreed_turnaround(user: User,
     """RF-38: CA-7 of E4-H3, without loading the page again."""
     await _open_job(user, data_dir, _rush_job(3))
 
-    _press_rush(user)
+    press_rush_mark(user)
 
     assert (_turnaround(user), _revisions(user)) == ("5 días laborables", "10 días laborables")
     assert _fields_in_sight(user) == []
 
-    _press_rush(user)
+    press_rush_mark(user)
 
     assert (_turnaround(user), _revisions(user), _field(user).value) == ("3 días laborables", "0 días laborables", "3")
 
@@ -299,8 +292,8 @@ async def test_what_was_written_in_the_field_does_not_count_once_the_job_is_not_
     await _open_job(user, data_dir, _rush_job(3))
     _write(user, "0")
 
-    _press_rush(user)
-    _press_rush(user)
+    press_rush_mark(user)
+    press_rush_mark(user)
 
     assert (_error(user), _field(user).value, _turnaround(user)) == (None, "3", "3 días laborables")
 
@@ -331,13 +324,13 @@ async def test_a_window_still_showing_the_field_of_a_job_no_longer_rush_takes_no
 ) -> None:
     """RF-38: unmarked in another window, what is written is not taken, and the field goes."""
     other = await _open_in_two_windows(user, create_user, data_dir, _rush_job(3))
-    _press_rush(other)
+    press_rush_mark(other)
 
     _write(user, "7")
 
     assert _fields_in_sight(user) == []
     assert _turnaround(user) == "5 días laborables"
-    _press_rush(other)
+    press_rush_mark(other)
     await user.open("/encargo/20260031")
     assert _field(user).value == "3"
 
