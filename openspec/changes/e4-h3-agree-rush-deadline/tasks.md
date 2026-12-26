@@ -65,7 +65,7 @@
 
 ## 4. E4-H3.T4 · El plazo al generar, con el PDF generado y con dos ventanas
 
-- [ ] 4.1 Dar a `PageFields` la corrección del campo (design, decisión 3). Tests en
+- [x] 4.1 Dar a `PageFields` la corrección del campo (design, decisión 3). Tests en
   `tests/ui/test_contract_generation.py` con los scenarios de «Un plazo acordado no válido impide generar
   mientras el encargo es urgente», también desmarcando la urgencia sin salir antes del campo.
 - [ ] 4.2 Tests con los scenarios de `jobs` «El plazo acordado de un encargo con “PDF generado”», el segundo con dos

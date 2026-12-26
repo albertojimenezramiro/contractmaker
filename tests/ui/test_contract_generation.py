@@ -25,6 +25,7 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import Notice
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
+from contractmaker.ui.rush_mark import RushMark
 from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 from tests.ui.conftest import Composed, set_clock
@@ -1238,4 +1239,116 @@ async def test_an_agreed_turnaround_written_and_not_left_comes_in_the_contract(
 
     assert composed.contract.quote_summary.turnaround_days == 3
     assert "3 días laborables, que empezarán a contar" in composed.text
+    assert _stored(data_dir).agreed_turnaround_days == 3
+
+
+FIX_TURNAROUND = f"{NOT_READY} Corrige el plazo de realización."
+
+
+def _press_rush(user: User) -> None:
+    [mark] = user.find(RushMark).elements
+    [box] = [each for each in mark.descendants() if isinstance(each, ui.checkbox)]
+    UserInteraction(user, {box}, None).click()
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+async def test_an_agreed_turnaround_that_is_not_valid_keeps_the_contract_from_being_generated(
+    user: User, data_dir: Path, output_dir: Path, left: bool
+) -> None:
+    """RF-38, RF-22, RNF-10: CA-9 of E4-H3, whether the field has been left or not."""
+    _store(data_dir, _rush_reference_job())
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, AGREED_TURNAROUND, "0")
+    else:
+        _fields(user, AGREED_TURNAROUND)[0].value = "0"
+
+    _press_generate(user)
+
+    assert _notices(user) == [FIX_TURNAROUND]
+    assert _pdfs(output_dir) == []
+    assert _stored(data_dir).status is JobStatus.DRAFT
+
+
+async def test_an_agreed_turnaround_written_again_and_not_left_is_not_told_to_be_corrected(
+    user: User, data_dir: Path
+) -> None:
+    """RF-38, RF-22: it is valid, although the job has not taken it yet."""
+    _store(data_dir, _rush_reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, AGREED_TURNAROUND, "0")
+    _press_generate(user)
+    _fields(user, AGREED_TURNAROUND)[0].value = "3"
+
+    # Saving another datum brings the notice up to date.
+    _write(user, "Cliente", "Otro cliente")
+
+    assert _notices(user) == []
+
+
+async def test_the_turnaround_to_correct_comes_after_the_start_date_and_the_hours(user: User, data_dir: Path) -> None:
+    """RF-38, RF-22: in the order of the page."""
+    _store(data_dir, _rush_reference_job())
+    await user.open("/encargo/20260031")
+    _fields(user, AGREED_TURNAROUND)[0].value = "0"
+    _fields(user, "Horas")[0].value = "1,234"
+    _fields(user, "Fecha de comienzo")[0].value = "31/02/2027"
+
+    _press_generate(user)
+
+    assert _notices(user) == [
+        f"{NOT_READY} Corrige la fecha de comienzo. "
+        f"Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}». "
+        "Corrige el plazo de realización."
+    ]
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+async def test_a_turnaround_that_is_not_valid_does_not_count_once_the_job_is_not_rush(
+    user: User, data_dir: Path, composed: Composed, left: bool
+) -> None:
+    """RF-38, RF-22: CA-10 of E4-H3, also unmarking the job without leaving the field first. The contract has the 5 days
+    of its hours, and the 3 agreed ones are still there for when it is rush again."""
+    _store(data_dir, _rush_reference_job(3))
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, AGREED_TURNAROUND, "0")
+    else:
+        _fields(user, AGREED_TURNAROUND)[0].value = "0"
+
+    _press_rush(user)
+    _press_generate(user)
+
+    assert composed.contract.quote_summary.turnaround_days == 5
+    assert "5 días laborables, que empezarán a contar" in composed.text
+    assert _stored(data_dir).agreed_turnaround_days == 3
+
+    user.find(kind=ui.button, content="Poner en preparación").click()
+    _press_rush(user)
+
+    assert _fields(user, AGREED_TURNAROUND)[0].value == "3"
+    await user.should_see("3 días laborables")
+    assert _stored(data_dir).turnaround_days() == 3
+
+
+async def test_a_turnaround_not_valid_in_a_window_behind_an_unmarking_does_not_count(
+    user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
+) -> None:
+    """RF-38, RF-22: unmarked in another window, the window that still shows the field asks nothing of it: it shows the
+    job as it is, and then generates the contract."""
+    _store(data_dir, _rush_reference_job(3))
+    other = create_user()
+    other.http_client.base_url = "http://localhost"
+    await user.open("/encargo/20260031")
+    await other.open("/encargo/20260031")
+    _fields(user, AGREED_TURNAROUND)[0].value = "0"
+    _press_rush(other)
+
+    _press_generate(user)
+
+    assert _notices(user) == [CHANGED_ELSEWHERE]
+
+    _press_generate(user)
+
+    assert _pdfs(output_dir) == [FILE_NAME]
     assert _stored(data_dir).agreed_turnaround_days == 3

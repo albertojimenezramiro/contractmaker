@@ -7,9 +7,12 @@ from contractmaker.domain.formats import parse_days
 from contractmaker.domain.job import Job
 from contractmaker.ui.base import DaysField
 from contractmaker.ui.job_saver import JobSaver
+from contractmaker.ui.page_fields import Correction
 
 # The term of the glossary, with its unit.
 LABEL = "Plazo acordado (días laborables)"
+# Third in the page, after the start date and the hours. The job lacks nothing without it: it has the calculated one.
+_CORRECTION = Correction("el plazo de realización", (), (2,))
 
 
 def _written(days: int | None) -> str:
@@ -24,7 +27,8 @@ class AgreedTurnaroundField(ui.element):
     have been changed in another tab, unless something written in it has not been taken. A hidden one has nothing
     written left: what was in it does not count.
 
-    A value that is not valid shows its error below the field and is not given to the job.
+    A value that is not valid shows its error below the field, is not given to the job and keeps the contract from
+    being generated.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows an old value never undoes a change made in another one (ADR-0016). Leaving it tries again a
@@ -44,7 +48,8 @@ class AgreedTurnaroundField(ui.element):
         # The last text the field took from the job or gave to it, which tells whether it has been changed here.
         self._known = self._field.text = _written(job.agreed_turnaround_days)
         self.set_visibility(job.is_rush)
-        saver.fields.add(self._field, lambda: self._field.text != self._known, self._leave)
+        if not job.is_locked:
+            saver.fields.add(self._field, lambda: self._field.text != self._known, self._leave, self._correction)
         saver.on_save(self.refresh)
 
     def refresh(self) -> None:
@@ -55,6 +60,15 @@ class AgreedTurnaroundField(ui.element):
     def _show_that_of_the_job(self) -> None:
         self._field.text = self._known = _written(self._job.agreed_turnaround_days)
         self._field.hide_error()
+
+    def _correction(self) -> Correction | None:
+        """What to correct if what is written is not a number of days. The text tells it, not the error shown, which
+        goes as soon as the text changes."""
+        try:
+            parse_days(self._field.text)
+        except InvalidDaysError:
+            return _CORRECTION
+        return None
 
     def _leave(self) -> None:
         with self._saver.unless_locked():
