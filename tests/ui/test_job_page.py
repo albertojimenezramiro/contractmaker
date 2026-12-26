@@ -3435,7 +3435,7 @@ def _reopen(window: User) -> None:
 
 
 async def test_the_rate_of_a_job_with_a_pdf_is_read_in_a_field_that_takes_nothing(user: User, data_dir: Path) -> None:
-    """RF-16, RF-40: CA-9 of E6-H1."""
+    """RF-16, RF-40: CA-11 of E6-H1."""
     await _open_locked(user, data_dir)
     before = _everything_of(data_dir)
     field = field_of(rows(user, 0)["140-100"], RateField)
@@ -3447,7 +3447,7 @@ async def test_the_rate_of_a_job_with_a_pdf_is_read_in_a_field_that_takes_nothin
 
 
 async def test_the_rate_of_a_job_put_back_in_draft_can_be_changed(user: User, data_dir: Path) -> None:
-    """RF-16, RF-40: CA-9 of E6-H1."""
+    """RF-16, RF-40: CA-11 of E6-H1."""
     await _open_locked(user, data_dir)
 
     _reopen(user)

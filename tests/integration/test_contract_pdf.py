@@ -473,7 +473,7 @@ def test_the_quote_has_a_line_per_deliverable_and_from_them_reaches_the_total() 
 
 
 def test_the_contract_has_the_amounts_of_the_agreed_rate_and_no_rate() -> None:
-    """RF-16, RF-28: CA-12 of E6-H1, the reference job with the 140-100 at 30 €/h."""
+    """RF-16, RF-28: CA-10 of E6-H1, the reference job with the 140-100 at 30 €/h."""
     job = reference_job()
     job.set_rate("140-100", Decimal(30))
     contract = job.contract(date(2027, 2, 1))
