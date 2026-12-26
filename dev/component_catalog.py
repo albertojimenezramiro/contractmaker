@@ -18,7 +18,7 @@ from contractmaker.domain.catalog import Catalog, Category, DeliverableType, Req
 from contractmaker.domain.contract import GeneratedPdf
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.designer import Designer, SignatureProblem
-from contractmaker.domain.formats import InvalidDateError, InvalidHoursError
+from contractmaker.domain.formats import InvalidDateError, InvalidHoursError, InvalidRateError
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
@@ -32,6 +32,7 @@ from contractmaker.ui.base import (
     HoursField,
     Notice,
     PageHeader,
+    RateField,
     StatusBadge,
 )
 from contractmaker.ui.contract_generation import ContractGeneration
@@ -291,6 +292,13 @@ def _hours_field(text: str = "", error: str | None = None, *, read_only: bool = 
         field.show_error(error)
 
 
+def _rate_field(text: str, error: str | None = None, *, read_only: bool = False) -> None:
+    field = RateField(read_only=read_only)
+    field.text = text
+    if error is not None:
+        field.show_error(error)
+
+
 def _days_field(text: str = "", error: str | None = None, *, read_only: bool = False) -> None:
     field = DaysField("Plazo acordado (días laborables)", read_only=read_only)
     field.text = text
@@ -417,6 +425,11 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con horas": lambda: _hours_field("0,7"),
         "no válidas": lambda: _hours_field("0.5", str(InvalidHoursError())),
         "solo lectura": lambda: _hours_field("0,7", read_only=True),
+    },
+    "RateField": {
+        "con tarifa": lambda: _rate_field("22,00"),
+        "no válida": lambda: _rate_field("22.5", str(InvalidRateError())),
+        "solo lectura": lambda: _rate_field("22,00", read_only=True),
     },
     "DaysField": {
         "vacío": lambda: _days_field(),

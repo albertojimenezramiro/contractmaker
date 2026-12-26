@@ -22,13 +22,13 @@ from contractmaker.domain.contract import ContractDeliverable
 from contractmaker.domain.contract_number import ContractNumber
 from contractmaker.domain.job import Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import Notice
+from contractmaker.ui.base import HoursField, Notice, RateField
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
 from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 from tests.ui.conftest import Composed, set_clock
-from tests.ui.estimate_steps import press_rush_mark
+from tests.ui.estimate_steps import field_of, press_rush_mark, rows
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
@@ -64,6 +64,9 @@ GRAYSCALE_SIGNATURE = (
 FIX_DATE = f"{NOT_READY} Corrige la fecha de comienzo."
 # The first field of hours of the reference job.
 FIX_HOURS = f"{NOT_READY} Corrige las horas de la orden 130-100 del entregable 1, «{FRONTAL}»."
+
+# The first field of rate of the reference job.
+FIX_RATE = f"{NOT_READY} Corrige la tarifa de la orden 130-100 del entregable 1, «{FRONTAL}»."
 
 
 @pytest.fixture(autouse=True)
@@ -196,7 +199,7 @@ async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_
 
     for _ in ("before generating", "after generating"):
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
-        assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas"}
+        assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas", "Tarifa"}
         buttons = _button_texts(user)
         assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
@@ -806,13 +809,19 @@ async def test_the_notice_shrinks_as_the_job_is_completed_and_goes(user: User, d
 @pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
 @pytest.mark.parametrize(
     ("label", "text", "notice"),
-    [("Fecha de comienzo", "31/02/2027", FIX_DATE), ("Horas", "1,234", FIX_HOURS)],
-    ids=["date", "hours"],
+    [
+        ("Fecha de comienzo", "31/02/2027", FIX_DATE),
+        ("Horas", "1,234", FIX_HOURS),
+        ("Tarifa", "-1", FIX_RATE),
+        # A rate by its form, with which the totals cannot be calculated.
+        ("Tarifa", "99999999999999999999999999", FIX_RATE),
+    ],
+    ids=["date", "hours", "rate", "rate too big for the totals"],
 )
 async def test_the_notice_says_which_value_has_to_be_corrected(
     user: User, data_dir: Path, output_dir: Path, label: str, text: str, notice: str, left: bool
 ) -> None:
-    """RF-22, RF-43, RF-14: CA-15, whether the field has been left or not."""
+    """RF-22, RF-43, RF-14, RF-16: CA-15, whether the field has been left or not."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
     if left:
@@ -833,13 +842,15 @@ async def test_the_notice_says_which_value_has_to_be_corrected(
         ("Horas", "1,234", "1,2345", FIX_HOURS),
         # Hours by their form, with an amount that cannot be calculated.
         ("Horas", "1,234", "99999999999999999999999999", FIX_HOURS),
+        ("Tarifa", "-1", "22,505", FIX_RATE),
+        ("Tarifa", "-1", "1000000000000000000000000000", FIX_RATE),
     ],
-    ids=["date", "hours", "hours too big"],
+    ids=["date", "hours", "hours too big", "rate", "rate too big"],
 )
 async def test_the_notice_stays_while_what_is_written_and_not_left_is_not_valid(
     user: User, data_dir: Path, label: str, first: str, second: str, notice: str
 ) -> None:
-    """RF-22, RF-43, RF-14: the field no longer shows its error once its text changes."""
+    """RF-22, RF-43, RF-14, RF-16: the field no longer shows its error once its text changes."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
     _write(user, label, first)
@@ -854,13 +865,13 @@ async def test_the_notice_stays_while_what_is_written_and_not_left_is_not_valid(
 
 @pytest.mark.parametrize(
     ("label", "invalid", "valid"),
-    [("Fecha de comienzo", "31/02/2027", "08/02/2027"), ("Horas", "1,234", "9")],
-    ids=["date", "hours"],
+    [("Fecha de comienzo", "31/02/2027", "08/02/2027"), ("Horas", "1,234", "9"), ("Tarifa", "-1", "30")],
+    ids=["date", "hours", "rate"],
 )
 async def test_a_value_written_again_and_not_left_is_not_told_to_be_corrected(
     user: User, data_dir: Path, label: str, invalid: str, valid: str
 ) -> None:
-    """RF-22, RF-43, RF-14: it is valid, although the job has not taken it yet."""
+    """RF-22, RF-43, RF-14, RF-16: it is valid, although the job has not taken it yet."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
     _write(user, label, invalid)
@@ -902,6 +913,60 @@ async def test_every_value_to_correct_comes_after_what_is_missing_in_the_order_o
     ]
 
 
+async def test_the_rate_that_is_not_valid_is_that_of_its_row_and_comes_after_its_hours(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, RF-16: the 140-100 of the second deliverable is told, and the hours of that row before its rate."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    row = rows(user, 1)["140-100"]
+    field_of(row, RateField).value = "-1"
+    field_of(row, HoursField).value = "x"
+
+    _press_generate(user)
+
+    assert _notices(user) == [
+        f"{NOT_READY} Corrige las horas de la orden 140-100 del entregable 2, «{BATHROOM}». "
+        f"Corrige la tarifa de la orden 140-100 del entregable 2, «{BATHROOM}»."
+    ]
+    assert _pdfs(output_dir) == []
+
+
+async def test_a_rate_that_is_not_valid_is_told_along_with_the_hours_that_are_missing(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, RF-16: the second deliverable has no hours and a rate that is not valid, and both are told at once."""
+    job = reference_job()
+    _without_the_hours_of_the_second_deliverable(job)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    field_of(rows(user, 1)["140-100"], RateField).value = "-1"
+
+    _press_generate(user)
+
+    second = f"entregable 2, «{BATHROOM}» («Vista de zona de baño»)"
+    assert _notices(user) == [
+        f"{NOT_READY} Faltan las horas del {second}. Corrige la tarifa de la orden 140-100 del {second}."
+    ]
+    assert _pdfs(output_dir) == []
+
+
+async def test_a_rate_written_and_not_left_comes_in_the_contract(
+    user: User, data_dir: Path, composed: Composed
+) -> None:
+    """RF-16, RF-22, RNF-7: the click may arrive before the leaving of the field, and the rate written counts in every
+    deliverable all the same."""
+    _store(data_dir, reference_job())
+    await user.open("/encargo/20260031")
+    field_of(rows(user, 0)["140-100"], RateField).value = "30"
+
+    _press_generate(user)
+
+    assert composed.contract.quote_summary.total == Decimal("464.64")
+    lines = [line for each in _stored(data_dir).deliverables for line in each.estimate_lines]
+    assert [line.work_order.rate for line in lines if line.work_order.code == "140-100"] == [Decimal(30)] * 3
+
+
 @pytest.mark.parametrize("start", [None, date(2027, 1, 31)], ids=["without date", "date before the contract"])
 async def test_a_date_that_is_not_valid_is_not_named_as_missing_nor_as_too_early(
     user: User, data_dir: Path, start: date | None
@@ -933,13 +998,15 @@ async def test_hours_that_are_not_valid_are_not_also_named_as_missing(user: User
         ("Fecha de comienzo", "31/02/2027", "05/02/2027"),
         ("Horas", "1,234", "2"),
         ("Horas", "1,234", "0,1"),
+        ("Tarifa", "-1", "30"),
+        ("Tarifa", "-1", "22"),
     ],
-    ids=["another date", "the date it had", "other hours", "the hours it had"],
+    ids=["another date", "the date it had", "other hours", "the hours it had", "another rate", "the rate it had"],
 )
 async def test_the_notice_goes_when_the_value_is_corrected(
     user: User, data_dir: Path, output_dir: Path, label: str, wrong: str, right: str
 ) -> None:
-    """RF-22: CA-15, and then the contract can be generated."""
+    """RF-22, RF-16: CA-15, and then the contract can be generated."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
     _write(user, label, wrong)

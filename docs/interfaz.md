@@ -124,6 +124,7 @@ su nombre y su comportamiento.
 | `PageHeader` | Título de la página y «← Encargos» | con y sin enlace de vuelta | E1-H3 |
 | `ConfirmDialog` | Pregunta de confirmación con dos botones | abierto | E2-H1 |
 | `HoursField` | Horas con coma decimal y hasta 2 decimales | vacías, con horas, no válidas, solo lectura | E2-H1 |
+| `RateField` | Tarifa con coma decimal y hasta 2 decimales, en €/h | con tarifa, no válida, solo lectura | E6-H1 |
 | `DaysField` | Número de días laborables, con teclado numérico | vacío, con días, no válido, solo lectura | E4-H3 |
 | `Amount` | Importe «1.234,56 €», alineado a la derecha | cero, con miles, negrita | E1-H2 |
 
@@ -192,6 +193,8 @@ la interfaz lo llama.
   - A la lista se vuelve desde el servidor: «← Encargos» conserva su enlace, pero un
     clic normal avisa al servidor, que navega; así la lista se pinta después de guardar
     lo último escrito. Con Ctrl, Mayús o Comando actúa el navegador.
+- **Tarifa de una orden.** Cada fila la tiene en un campo, con dos decimales. Es del encargo, no del
+  entregable: al salir del campo cambia en todas las filas de esa orden. Vacía no vale.
 - **Añadir desde el catálogo.** Un desplegable con los tipos, en el orden del catálogo, y
   el botón secundario que añade el elegido, deshabilitado hasta que se elige uno. La
   descripción completa del tipo elegido se ve debajo, antes de añadirlo. Elegir no añade
@@ -291,7 +294,7 @@ quitar una orden, poner en preparación (RF-40 pide una sola acción) ni generar
   varias líneas. La última columna, sin cabecera, es el botón secundario «Quitar», que quita
   la orden al momento y guarda. Solo responde al primer clic de un doble clic, porque la
   fila de abajo sube bajo el puntero. Con el teclado, de unas horas a las de la orden
-  siguiente hay dos Tab: el primero pasa por «Quitar».
+  siguiente hay tres Tab: los dos primeros pasan por la tarifa y por «Quitar».
 - Se muestran todas las filas, sin paginar, con la cabecera fija. Si la lista de 500
   encargos pasa de 2 segundos, se activa el desplazamiento virtual de Quasar.
 - El texto largo se parte en varias líneas (`wrap-cells`), nunca se recorta ni obliga a

@@ -9,15 +9,18 @@ from contractmaker.domain.calculation import InvalidDaysError, InvalidQuantityEr
 from contractmaker.domain.formats import (
     InvalidDateError,
     InvalidHoursError,
+    InvalidRateError,
     format_amount,
     format_date,
     format_hours,
     format_rate,
+    format_rate_field,
     format_total_hours,
     format_working_days,
     parse_date,
     parse_days,
     parse_hours,
+    parse_rate,
 )
 
 INVALID_DATE_MESSAGE = "La fecha no existe. Escríbela como dd/mm/aaaa"
@@ -195,6 +198,50 @@ def test_the_total_of_hours_is_written_with_its_singular_and_plural(hours: str, 
 def test_working_days_are_written_with_their_singular_and_plural(days: int, text: str) -> None:
     """RF-18, RF-19, RNF-10: the turnaround and the time for revisions, in working days."""
     assert format_working_days(days) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "rate"), [("22,50", "22.50"), ("0", "0"), ("30", "30"), (" 22 ", "22"), ("1234,5", "1234.5")]
+)
+def test_a_rate_is_read_with_a_decimal_comma(text: str, rate: str) -> None:
+    """RF-16, RNF-10: digits with a comma and up to 2 decimals, and the spaces at the ends do not matter."""
+    parsed = parse_rate(text)
+
+    assert isinstance(parsed, Decimal)
+    assert parsed == Decimal(rate)
+
+
+@pytest.mark.parametrize("text", ["", "   ", "-1", "22,505", "abc", "22.5", "1.000", ",5", "22,", "1e2", "NaN"])
+def test_a_rate_written_any_other_way_or_left_empty_is_rejected_with_how_to_write_it(text: str) -> None:
+    """RF-16, RNF-10: unlike hours, a rate cannot be left empty."""
+    with pytest.raises(InvalidRateError) as error:
+        parse_rate(text)
+
+    assert str(error.value) == "Escribe la tarifa con coma y como mucho 2 decimales, por ejemplo 22,50"
+
+
+def test_a_rate_that_is_too_big_is_rejected_with_the_message_of_the_quantities() -> None:
+    """RF-16: it passes the format but does not fit in a Decimal."""
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        parse_rate("1" + "0" * 40)
+
+
+@pytest.mark.parametrize(
+    ("rate", "text"),
+    [("22.00", "22,00"), ("22.5", "22,50"), ("30", "30,00"), ("0", "0,00"), ("-0", "0,00"), ("1234.56", "1234,56")],
+)
+def test_the_field_of_a_rate_shows_two_decimals_and_reads_back(rate: str, text: str) -> None:
+    """RF-16, RNF-10: no separator of thousands, so that what the field shows is accepted again."""
+    written = format_rate_field(Decimal(rate))
+
+    assert written == text
+    assert parse_rate(written) == Decimal(rate)
+
+
+def test_the_field_of_a_rate_does_not_round() -> None:
+    """RF-16, ADR-0012: writing a rate never rounds it."""
+    with pytest.raises(ValueError, match="cent"):
+        format_rate_field(Decimal("22.505"))
 
 
 @pytest.mark.parametrize(("text", "days"), [("1", 1), ("3", 3), (" 12 ", 12), ("007", 7), ("9999", 9999)])

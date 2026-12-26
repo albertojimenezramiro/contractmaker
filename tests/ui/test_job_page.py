@@ -16,15 +16,16 @@ from contractmaker.configuration.loader import load_configuration
 from contractmaker.domain.calculation import contract_date
 from contractmaker.domain.catalog import DeliverableType, RequiredDocumentType
 from contractmaker.domain.contract_number import ContractNumber
-from contractmaker.domain.formats import format_amount, format_date, format_rate
+from contractmaker.domain.formats import InvalidRateError, format_amount, format_date, format_rate
 from contractmaker.domain.job import NOTE_MAX_LENGTH, Deliverable, Job, JobNotSavedError, JobStatus
 from contractmaker.persistence.sqlite_repository import SqliteJobRepository
-from contractmaker.ui.base import ConfirmDialog, EmptyState, Notice
+from contractmaker.ui.base import ConfirmDialog, EmptyState, HoursField, Notice, RateField
 from contractmaker.ui.deliverable_list import REMOVAL_QUESTION, DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import (
     HOURS_TOO_BIG,
     NO_WORK_ORDERS,
+    RATE_TOO_BIG,
     DeliverableEstimate,
     EstimateLineRow,
     WorkOrderPicker,
@@ -39,7 +40,7 @@ from contractmaker.ui.required_document_list import RequiredDocumentList
 from contractmaker.ui.rush_mark import RushMark
 from contractmaker.ui.theme import READ_ONLY_CLASS
 from tests.reference_jobs import SOME_PDF, job_20240024, reference_job
-from tests.ui.estimate_steps import texts
+from tests.ui.estimate_steps import field_of, rows, texts, write_rate
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FIELDS = ("Cliente", "Proyecto", "Fecha de comienzo")
@@ -1217,9 +1218,7 @@ def _hours_fields(user: User, deliverable: int) -> dict[str, ui.input]:
     [shown] = user.find(DeliverableList).elements
     estimate = [each for each in shown.descendants() if isinstance(each, DeliverableEstimate)][deliverable]
     return {
-        texts(row)[0]: next(each for each in row.descendants() if isinstance(each, ui.input))
-        for row in estimate.descendants()
-        if isinstance(row, EstimateLineRow)
+        texts(row)[0]: field_of(row, HoursField) for row in estimate.descendants() if isinstance(row, EstimateLineRow)
     }
 
 
@@ -1232,9 +1231,10 @@ def _shown_estimates(user: User) -> list[list[list[str]]]:
             rows = []
             for row in estimate.descendants():
                 if isinstance(row, EstimateLineRow):
-                    code, description, rate, amount = texts(row)
-                    [field] = [each for each in row.descendants() if isinstance(each, ui.input)]
-                    rows.append([code, description, field.value or "", rate, amount])
+                    code, description, amount = texts(row)
+                    hours = field_of(row, HoursField).value or ""
+                    rate = f"{field_of(row, RateField).value} €/h"
+                    rows.append([code, description, hours, rate, amount])
             estimates.append(rows)
     return estimates
 
@@ -1338,7 +1338,7 @@ async def test_the_amounts_of_a_deliverable_cannot_be_written(user: User, data_d
 
     [shown] = user.find(DeliverableList).elements
     fields = [each for each in shown.descendants() if isinstance(each, ui.input | ui.number | ui.textarea)]
-    assert [field.props.get("label") for field in fields] == ["Nota"] + ["Horas"] * 12
+    assert [field.props.get("label") for field in fields] == ["Nota"] + ["Horas", "Tarifa"] * 12
 
 
 async def test_a_deliverable_saved_before_the_work_orders_says_it_has_none(user: User, data_dir: Path) -> None:
@@ -3245,7 +3245,11 @@ def _everything_of(data_dir: Path) -> tuple[object, ...]:
         job.project_name,
         job.start_date,
         [
-            (each.short_name, each.note, [(line.work_order.code, line.hours) for line in each.estimate_lines])
+            (
+                each.short_name,
+                each.note,
+                [(line.work_order.code, line.hours, line.work_order.rate) for line in each.estimate_lines],
+            )
             for each in job.deliverables
         ],
         [each.description for each in job.required_documents],
@@ -3313,10 +3317,12 @@ CHANGES: dict[str, Callable[[User], object]] = {
     "start date": lambda window: _write_and_leave(window, _first_field(window, "Fecha de comienzo"), "01/03/2030"),
     "note": lambda window: _write_and_leave(window, _first_field(window, "Nota"), "Otra"),
     "hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "99"),
+    "rate": lambda window: _write_and_leave(window, _first_field(window, "Tarifa"), "99"),
     "invalid start date": lambda window: _write_and_leave(
         window, _first_field(window, "Fecha de comienzo"), "31/02/2027"
     ),
     "invalid hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "1,234"),
+    "invalid rate": lambda window: _write_and_leave(window, _first_field(window, "Tarifa"), "-1"),
     "add a deliverable": _add_a_deliverable,
     "remove a deliverable": _remove_a_deliverable,
     "add a work order": _add_a_work_order,
@@ -3365,8 +3371,8 @@ async def _assert_left_as_generated(
 async def test_another_window_cannot_change_a_job_with_a_pdf(
     user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path, change: str
 ) -> None:
-    """RF-40, RNF-7: CA-18, a window drawn before generating changes neither the job nor its PDF, says that it has the
-    PDF generated and shows the job as it went out."""
+    """RF-40, RF-16, RNF-7: CA-18, a window drawn before generating changes neither the job nor its PDF, says that it
+    has the PDF generated and shows the job as it went out."""
     other = await _generate_with_two_windows(user, create_user, data_dir)
     user.find(kind=ui.button, content="Generar contrato").click()
     job, pdfs = _everything_of(data_dir), _pdfs_of(output_dir)
@@ -3426,6 +3432,28 @@ async def test_a_rush_job_put_back_in_draft_keeps_the_mark_and_can_be_unmarked(u
 
 def _reopen(window: User) -> None:
     window.find(kind=ui.button, content=REOPEN).click()
+
+
+async def test_the_rate_of_a_job_with_a_pdf_is_read_in_a_field_that_takes_nothing(user: User, data_dir: Path) -> None:
+    """RF-16, RF-40: CA-11 of E6-H1."""
+    await _open_locked(user, data_dir)
+    before = _everything_of(data_dir)
+    field = field_of(rows(user, 0)["140-100"], RateField)
+    assert (field.value, _is_read_only(field)) == ("22,00", True)
+
+    _write_and_leave(user, field, "30")
+
+    assert _everything_of(data_dir) == before
+
+
+async def test_the_rate_of_a_job_put_back_in_draft_can_be_changed(user: User, data_dir: Path) -> None:
+    """RF-16, RF-40: CA-11 of E6-H1."""
+    await _open_locked(user, data_dir)
+
+    _reopen(user)
+    write_rate(user, 0, "140-100", "30")
+
+    assert _stored_rate(data_dir, "140-100") == Decimal(30)
 
 
 def _notice_texts(window: User) -> list[str]:
@@ -3587,3 +3615,137 @@ async def test_a_window_left_behind_putting_the_job_back_in_draft_undoes_nothing
     assert _everything_of(data_dir)[1] == "Reforma de baño y aseo"
     _write_and_leave(other, _first_field(other, "Cliente"), "Otro cliente")
     assert _everything_of(data_dir)[:2] == ("Otro cliente", "Reforma de baño y aseo")
+
+
+def _rate_field(user: User, deliverable: int, code: str) -> ui.input:
+    return field_of(rows(user, deliverable)[code], RateField)
+
+
+def _rates(user: User, code: str) -> list[str]:
+    """The text of the field of the rate of that work order in each deliverable that has it."""
+    return [row[3].removesuffix(" €/h") for lines in _shown_estimates(user) for row in lines if row[0] == code]
+
+
+async def test_a_rate_field_left_wrong_keeps_it_and_then_takes_the_rate_it_had_before_the_job_changed_it(
+    user: User, data_dir: Path
+) -> None:
+    """RF-16, RNF-7: CA-8; a field with a rate that is not valid keeps it while the rate is agreed in another
+    deliverable. Writing there the rate the job had before is a change, which all the deliverables take."""
+    _store(data_dir, _job_with_deliverables(2))
+    await user.open("/encargo/20260031")
+    write_rate(user, 0, "140-100", "22,505")
+
+    write_rate(user, 1, "140-100", "30")
+
+    assert _rates(user, "140-100") == ["22,505", "30,00"]
+    assert _rate_field(user, 0, "140-100").props["error-message"] == str(InvalidRateError())
+
+    write_rate(user, 0, "140-100", "22")
+
+    assert _rates(user, "140-100") == ["22,00", "22,00"]
+    assert not _rate_field(user, 0, "140-100").props["error"]
+    assert _stored_rate(data_dir, "140-100") == Decimal(22)
+
+
+@pytest.mark.parametrize("text", ["30,00", "-1", "1" + "0" * 27], ids=["unchanged", "not valid", "too big"])
+async def test_leaving_a_rate_field_saves_a_rate_that_could_not_be_saved(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch, text: str
+) -> None:
+    """RNF-7: the field is left as it was, or with a rate that is not taken, and the save that failed is tried again."""
+    job = _deliverable_with_hours({"140-100": "1"})
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        write_rate(user, 0, "140-100", "30")
+        await user.should_see(CHANGE_NOT_SAVED)
+
+    write_rate(user, 0, "140-100", text)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    assert _stored_rate(data_dir, "140-100") == Decimal(30)
+    if text != "30,00":
+        expected = RATE_TOO_BIG if text.startswith("1") else str(InvalidRateError())
+        assert _rate_field(user, 0, "140-100").props["error-message"] == expected
+
+
+async def test_writing_the_rate_of_a_work_order_removed_in_another_tab_takes_its_rows_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RF-16, RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 from all the deliverables; the second writes its
+    rate, and its rows go with no error."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+    _remove_work_order(user, 1, "140-109")
+
+    write_rate(other, 0, "140-109", "30")
+
+    assert all("140-109" not in _codes(lines) for lines in _shown_estimates(other))
+    assert all("140-109" not in dict(lines) for lines in _stored_lines(data_dir))
+    assert "Traceback" not in caplog.text
+    assert "has been deleted" not in caplog.text
+
+
+async def test_a_removal_not_saved_in_another_tab_is_told_when_its_rate_is_written_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-16, RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 and it cannot be saved. The second writes its
+    rate: its row goes there too, so it has to be told as well."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove_work_order(user, 0, "140-109")
+
+        write_rate(other, 0, "140-109", "30")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+
+
+async def test_the_rate_of_a_work_order_removed_from_one_deliverable_in_another_tab_is_taken_in_the_rest(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-16, RF-42, ADR-0016: the first tab removes the 140-109 from the first deliverable; the second writes its rate
+    there, the row goes and the other deliverable, which keeps the work order, takes the rate."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+
+    write_rate(other, 0, "140-109", "30")
+
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+    assert _rates(other, "140-109") == ["30,00"]
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert [
+        line.work_order.rate
+        for deliverable in stored.deliverables
+        for line in deliverable.estimate_lines
+        if line.work_order.code == "140-109"
+    ] == [Decimal(30)]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda window: _write_hours(window, 0, "140-110", "8"),
+        lambda window: _leave_hours(window, 0, "140-110"),
+        lambda window: _remove_work_order(window, 0, "140-111"),
+    ],
+    ids=["writing hours", "leaving hours unchanged", "removing a work order"],
+)
+async def test_a_tab_left_behind_shows_the_rate_agreed_in_another_in_all_the_deliverables(
+    user: User, create_user: Callable[[], User], data_dir: Path, change: Callable[[User], None]
+) -> None:
+    """RF-16, ADR-0016: a work order never shows two rates, though the change is made in one deliverable only."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    write_rate(user, 0, "140-100", "30")
+
+    change(other)
+
+    assert _rates(other, "140-100") == ["30,00", "30,00"]
+    assert _stored_rate(data_dir, "140-100") == Decimal(30)

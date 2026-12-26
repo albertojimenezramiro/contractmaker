@@ -6,6 +6,7 @@ from nicegui import ui
 from nicegui.testing import User
 from nicegui.testing.user_interaction import UserInteraction
 
+from contractmaker.ui.base import HoursField, RateField
 from contractmaker.ui.deliverable_list import DeliverableList
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import DeliverableEstimate, EstimateLineRow, WorkOrderPicker
@@ -49,9 +50,23 @@ def add_work_order(user: User, deliverable: int, code: str) -> None:
     UserInteraction(user, {button}, None).click()
 
 
+def field_of(row: EstimateLineRow, kind: type[HoursField] | type[RateField]) -> ui.input:
+    """The input of the field of that kind in the row."""
+    [field] = [each for each in row.descendants() if isinstance(each, kind)]
+    [text] = [each for each in field.descendants() if isinstance(each, ui.input)]
+    return text
+
+
+def write_rate(user: User, deliverable: int, code: str, text: str) -> None:
+    """Write the text in the field of the rate and leave it."""
+    field = field_of(rows(user, deliverable)[code], RateField)
+    field.value = text
+    UserInteraction(user, {field}, None).trigger("blur")
+
+
 def write_hours(user: User, deliverable: int, code: str, hours: Decimal) -> None:
     """Write the hours with their decimal comma and leave the field."""
-    [field] = [each for each in rows(user, deliverable)[code].descendants() if isinstance(each, ui.input)]
+    field = field_of(rows(user, deliverable)[code], HoursField)
     field.value = str(hours).replace(".", ",")
     UserInteraction(user, {field}, None).trigger("blur")
 
@@ -59,14 +74,13 @@ def write_hours(user: User, deliverable: int, code: str, hours: Decimal) -> None
 def hours_of(user: User, code: str) -> list[ui.input]:
     """The fields of hours of that work order, one per deliverable that has it, from top to bottom."""
     lines = sorted(user.find(EstimateLineRow).elements, key=lambda each: each.id)
-    return [
-        field for line in lines if texts(line)[0] == code for field in line.descendants() if isinstance(field, ui.input)
-    ]
+    return [field_of(line, HoursField) for line in lines if texts(line)[0] == code]
 
 
 def rates_of(user: User, code: str) -> list[str]:
-    """The rate shown for that work order, one per deliverable that has it."""
-    return [shown[2] for shown in map(texts, user.find(EstimateLineRow).elements) if shown[0] == code]
+    """The rate shown for that work order with its unit, one per deliverable that has it, from top to bottom."""
+    lines = sorted(user.find(EstimateLineRow).elements, key=lambda each: each.id)
+    return [f"{field_of(line, RateField).value} €/h" for line in lines if texts(line)[0] == code]
 
 
 def total(user: User) -> str:

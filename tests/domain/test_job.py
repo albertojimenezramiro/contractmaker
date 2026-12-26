@@ -1658,3 +1658,134 @@ def test_everything_missing_is_said_at_once_in_the_order_of_the_page() -> None:
         ContractObstacle(ObstacleReason.MISSING_HOURS, second),
         ContractObstacle(ObstacleReason.MISSING_DOCUMENTS),
     )
+
+
+def _rates(job: Job, code: str) -> list[Decimal]:
+    return [
+        line.work_order.rate
+        for deliverable in job.deliverables
+        for line in deliverable.estimate_lines
+        if line.work_order.code == code
+    ]
+
+
+def test_setting_a_rate_changes_it_in_every_deliverable_and_keeps_hours_and_order() -> None:
+    """RF-16, RF-35, RF-39: the agreed rate is of the job, so all its deliverables take it; nothing else of the work
+    order, not even its place among the others, changes, nor do the hours."""
+    job = Job(ContractNumber(2026, 31))
+    first, second = job.add_deliverable(FULL), job.add_deliverable(FULL)
+    job.set_hours(first, "140-100", Decimal("1"))
+    job.set_hours(second, "140-100", Decimal("0.5"))
+    job.set_hours(second, "140-110", Decimal("8"))
+    before = [each.estimate_lines for each in job.deliverables]
+
+    # Not the first of the deliverable, so that losing its place would move it.
+    job.set_rate("140-110", Decimal("30"))
+
+    assert [each.estimate_lines for each in job.deliverables] == [
+        tuple(
+            replace(line, work_order=replace(line.work_order, rate=Decimal("30")))
+            if line.work_order.code == "140-110"
+            else line
+            for line in lines
+        )
+        for lines in before
+    ]
+    assert str(job.subtotal()) == "273.00"
+
+
+def test_a_rate_of_zero_is_accepted() -> None:
+    """RF-16, RF-18: a work order can be given away; its amount is 0,00 € and its hours still count."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(INTERIOR)
+    job.set_hours(added, "140-100", Decimal("8"))
+    days = job.turnaround_days()
+
+    job.set_rate("140-100", Decimal("0"))
+
+    assert str(added.amount()) == "0.00"
+    assert (job.total_hours(), job.turnaround_days()) == (Decimal("8"), days)
+
+
+def test_setting_a_rate_does_not_change_another_job() -> None:
+    """RF-16, RF-39: what a job keeps is its own."""
+    job, other = Job(ContractNumber(2026, 31)), Job(ContractNumber(2026, 32))
+    job.add_deliverable(INTERIOR)
+    other.add_deliverable(INTERIOR)
+
+    job.set_rate("140-100", Decimal("30"))
+
+    assert _rates(other, "140-100") == [Decimal("22.00")]
+
+
+def test_what_comes_in_later_takes_the_agreed_rate() -> None:
+    """RF-16, RF-39: a new deliverable, and a work order added back to one, take the agreed rate and not the one of the
+    catalog."""
+    job = Job(ContractNumber(2026, 31))
+    first = job.add_deliverable(INTERIOR)
+    job.add_deliverable(INTERIOR)
+    job.set_rate("140-100", Decimal("30"))
+    job.remove_work_order(first, "140-100")
+
+    job.add_work_order(first, CREATIVE_DIRECTION)
+    job.add_deliverable(INTERIOR)
+
+    assert _rates(job, "140-100") == [Decimal("30")] * 3
+
+
+def test_an_agreed_rate_is_forgotten_when_no_deliverable_has_the_work_order() -> None:
+    """RF-16, RF-39: once the work order leaves the whole job, it comes back with the rate of the catalog."""
+    job = Job(ContractNumber(2026, 31))
+    added = job.add_deliverable(INTERIOR)
+    job.set_rate("140-100", Decimal("30"))
+    job.remove_deliverable(added)
+
+    job.add_deliverable(INTERIOR)
+
+    assert _rates(job, "140-100") == [Decimal("22.00")]
+
+
+@pytest.mark.parametrize("rate", ["-1", "22.505", "NaN"])
+def test_a_rate_that_is_not_valid_does_not_change_the_work_order(rate: str) -> None:
+    """RF-16, ADR-0012: a rate is not negative and has 2 decimals at most."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(INTERIOR)
+
+    with pytest.raises(InvalidQuantityError):
+        job.set_rate("140-100", Decimal(rate))
+
+    assert _rates(job, "140-100") == [Decimal("22.00")]
+
+
+@pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
+def test_a_rate_that_only_fits_while_the_job_is_not_rush_changes_nothing(is_rush: bool) -> None:
+    """RF-16, RF-37, RNF-3: 7 hours at 10^25 €/h have a total without the rush surcharge but not with it, so the rate is
+    rejected in all the deliverables, marked or not."""
+    job = Job(ContractNumber(2026, 31), is_rush=is_rush)
+    job.set_hours(job.add_deliverable(AT_ONE_EURO), "140-100", Decimal(7))
+    job.add_deliverable(AT_ONE_EURO)
+
+    with pytest.raises(InvalidQuantityError, match="demasiado grande"):
+        job.set_rate("140-100", Decimal("1" + "0" * 25))
+
+    assert _rates(job, "140-100") == [Decimal("1.00"), Decimal("1.00")]
+    assert str(job.subtotal()) == "7.00"
+
+
+def test_the_rate_of_a_job_with_generated_pdf_cannot_be_set() -> None:
+    """RF-16, RF-40: a locked job stays as it went out."""
+    job = _locked_job()
+
+    with pytest.raises(JobLockedError):
+        job.set_rate("140-100", Decimal("30"))
+
+    assert _rates(job, "140-100") == [Decimal("22.00")]
+
+
+def test_setting_the_rate_of_a_work_order_the_job_does_not_have_is_an_error() -> None:
+    """RF-16: only a work order of one of its deliverables has a rate to agree."""
+    job = Job(ContractNumber(2026, 31))
+    job.add_deliverable(INTERIOR)
+
+    with pytest.raises(UnknownWorkOrderError, match="140-110"):
+        job.set_rate("140-110", Decimal("30"))
