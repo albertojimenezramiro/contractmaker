@@ -26,10 +26,10 @@ DATABASE_NAME = "contractmaker.sqlite3"
 
 _COLUMNS = (
     "contract_number, client_name, project_name, status, start_date, last_pdf_date, last_pdf_file_name, is_rush, "
-    "agreed_turnaround_days"
+    "agreed_turnaround_days, agreed_revision_days"
 )
 _SELECT = f"SELECT {_COLUMNS} FROM jobs"
-_INSERT = f"INSERT INTO jobs ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+_INSERT = f"INSERT INTO jobs ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 _UPSERT = f"""{_INSERT}
     ON CONFLICT (contract_number) DO UPDATE SET
         client_name = excluded.client_name,
@@ -39,7 +39,8 @@ _UPSERT = f"""{_INSERT}
         last_pdf_date = excluded.last_pdf_date,
         last_pdf_file_name = excluded.last_pdf_file_name,
         is_rush = excluded.is_rush,
-        agreed_turnaround_days = excluded.agreed_turnaround_days
+        agreed_turnaround_days = excluded.agreed_turnaround_days,
+        agreed_revision_days = excluded.agreed_revision_days
 """
 
 _SELECT_DELIVERABLES = "SELECT id, contract_number, short_name, description, note FROM deliverables"
@@ -71,7 +72,7 @@ _INSERT_DOCUMENT = "INSERT INTO required_documents (contract_number, description
 
 
 # A row of jobs, in the order of _COLUMNS.
-_JobRow = tuple[int, str, str, str, str | None, str | None, str | None, int, int | None]
+_JobRow = tuple[int, str, str, str, str | None, str | None, str | None, int, int | None, int | None]
 
 
 def _to_row(job: Job) -> _JobRow:
@@ -89,6 +90,7 @@ def _to_row(job: Job) -> _JobRow:
         last_pdf_file_name,
         job.is_rush,
         job.agreed_turnaround_days,
+        job.agreed_revision_days,
     )
 
 
@@ -147,6 +149,7 @@ def _to_job(
         last_pdf_file_name,
         is_rush,
         agreed_turnaround_days,
+        agreed_revision_days,
     ) = row
     return Job(
         ContractNumber.from_int(contract_number),
@@ -159,6 +162,7 @@ def _to_job(
         required_documents=required_documents,
         is_rush=bool(is_rush),
         agreed_turnaround_days=agreed_turnaround_days,
+        agreed_revision_days=agreed_revision_days,
     )
 
 

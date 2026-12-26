@@ -20,7 +20,7 @@
   con su copia previa. Ajustar las fixtures que simulan bases de datos anteriores para que quiten también la
   columna nueva. En el modelo de datos del `README.md`, cambiar `manual_turnaround_days` y `manual_revision_days`
   por `agreed_turnaround_days` y `agreed_revision_days`, y poner al día la frase que los llama propuesta.
-- [ ] 2.2 Guardar y leer el plazo de cambios acordado en `SqliteJobRepository` y copiarlo en
+- [x] 2.2 Guardar y leer el plazo de cambios acordado en `SqliteJobRepository` y copiarlo en
   `InMemoryJobRepository`. Tests en `tests/integration/test_job_repository.py`, con los dos repositorios, de
   ponerlo, quitarlo y conservarlo en un encargo urgente.
 - [ ] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de acordar el
