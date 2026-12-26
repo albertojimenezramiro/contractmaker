@@ -470,8 +470,9 @@ def test_a_database_before_the_agreed_revision_days_keeps_its_agreed_turnaround(
         assert copy.execute("SELECT agreed_turnaround_days FROM jobs").fetchall() == [(3,)]
 
 
-def test_the_database_keeps_no_agreed_revision_days_under_a_day(tmp_path: Path) -> None:
-    """RF-20, ADR-0016: the schema itself rejects agreed revision days of 0."""
+@pytest.mark.parametrize("days", [0, -1], ids=["none", "negative"])
+def test_the_database_keeps_no_agreed_revision_days_under_a_day(tmp_path: Path, days: int) -> None:
+    """RF-20, ADR-0016: the schema itself rejects agreed revision days under 1."""
     SqliteJobRepository(tmp_path).close()
     insert = (
         "INSERT INTO jobs (contract_number, client_name, project_name, status, agreed_revision_days) "
@@ -481,7 +482,7 @@ def test_the_database_keeps_no_agreed_revision_days_under_a_day(tmp_path: Path) 
         closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database,
         pytest.raises(sqlite3.IntegrityError, match="CHECK"),
     ):
-        database.execute(insert, (20260025, "", "", "draft", 0))
+        database.execute(insert, (20260025, "", "", "draft", days))
 
 
 def test_the_database_keeps_no_agreed_turnaround_under_a_day(tmp_path: Path) -> None:
