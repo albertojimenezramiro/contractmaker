@@ -1545,3 +1545,52 @@ async def test_a_rush_job_is_generated_with_fewer_revision_days_than_its_turnaro
     await user.should_see(GENERATED)
     assert composed.contract.quote_summary.revision_days == 0
     assert "El tiempo para cambios es de" not in composed.text
+
+
+REVISION_DAYS_LABEL = "Plazo de cambios acordado (días laborables)"
+FIX_REVISION_DAYS = f"{NOT_READY} Corrige el plazo de cambios."
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+@pytest.mark.parametrize("agreed", [None, 4], ids=["none agreed", "too few agreed"])
+async def test_revision_days_that_are_not_valid_are_told_to_be_corrected_and_nothing_else(
+    user: User, data_dir: Path, output_dir: Path, agreed: int | None, left: bool
+) -> None:
+    """RF-22, RF-20: CA-9 of E6-H2. What the job says of the agreed days it still has is not told too."""
+    job = reference_job()
+    job.set_agreed_revision_days(agreed)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, REVISION_DAYS_LABEL, "0")
+    else:
+        _fields(user, REVISION_DAYS_LABEL)[0].value = "0"
+
+    _press_generate(user)
+
+    assert _notices(user) == [FIX_REVISION_DAYS]
+    assert _pdfs(output_dir) == []
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+async def test_revision_days_that_are_not_valid_do_not_count_once_the_job_is_rush(
+    user: User, data_dir: Path, output_dir: Path, left: bool
+) -> None:
+    """RF-22, RF-20: CA-10 of E6-H2, the contract is generated and the 7 days agreed before are still there."""
+    _store(data_dir, _reference_job_with_revision_days(7))
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, REVISION_DAYS_LABEL, "0")
+    else:
+        _fields(user, REVISION_DAYS_LABEL)[0].value = "0"
+
+    press_rush_mark(user)
+    _press_generate(user)
+
+    await user.should_see(GENERATED)
+    assert _pdfs(output_dir) == [FILE_NAME]
+    user.find(kind=ui.button, content="Poner en preparación").click()
+    press_rush_mark(user)
+    [deadlines] = user.find(JobDeadlines).elements
+    assert texts(deadlines)[6] == "7 días laborables"
+    assert _fields(user, REVISION_DAYS_LABEL)[0].value == "7"

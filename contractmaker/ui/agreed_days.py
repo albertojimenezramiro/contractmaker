@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from nicegui import ui
 
 from contractmaker.domain.calculation import InvalidDaysError
+from contractmaker.domain.contract import ContractObstacle, ObstacleReason
 from contractmaker.domain.formats import parse_days
 from contractmaker.domain.job import Job
 from contractmaker.ui.base import DaysField
@@ -41,8 +42,10 @@ REVISION_DAYS = AgreedDays(
     is_accepted=lambda job: not job.is_rush,
     read=lambda job: job.agreed_revision_days,
     give=Job.set_agreed_revision_days,
-    # In the place of the turnaround: they are never both in sight.
-    correction=Correction("el plazo de cambios", (), (2,)),
+    # In the place of the turnaround: they are never both in sight. Nor is it told that those the job still has fall short.
+    correction=Correction(
+        "el plazo de cambios", (ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),), (2,)
+    ),
 )
 
 
