@@ -439,7 +439,7 @@ y si se cancela, el entregable sigue con sus horas; uno sin horas se quita sin p
 
 ### Requirement: Un solo aviso de cambio no guardado en la página del encargo
 El aviso de que un cambio no se ha guardado SHALL ser uno para toda la página del encargo,
-sea de sus datos, sus entregables, sus notas, sus horas, su documentación, su urgencia o su plazo acordado, y
+sea de sus datos, sus entregables, sus notas, sus horas, su documentación, su urgencia o sus plazos acordados, y
 MUST seguir a la vista al desplazarse por ella. Lo cambiado MUST seguir en pantalla. Cualquier
 guardado posterior que vaya bien SHALL incluir lo pendiente y quitar el aviso, venga del dato
 que venga (RNF-7, RNF-10).
@@ -497,6 +497,12 @@ que venga (RNF-7, RNF-10).
 - **WHEN** el diseñador pone un plazo acordado de 3 días en el encargo 20260031, urgente
 - **THEN** ve «No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos.»
 - **AND** el campo sigue mostrando el 3
+
+#### Scenario: Si no se puede guardar el plazo de cambios acordado, se avisa
+- **GIVEN** que el directorio de datos no admite escritura
+- **WHEN** el diseñador pone un plazo de cambios de 7 días en el encargo 20260031, no urgente
+- **THEN** ve «No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos.»
+- **AND** el campo sigue mostrando el 7
 
 ### Requirement: Elegir la documentación requerida
 La página del encargo SHALL mostrar los tipos de documentación del catálogo, cada uno con
@@ -815,3 +821,34 @@ otros datos ni al salir de un campo de tarifa sin cambiarlo (RF-16, RNF-7).
 - **GIVEN** un encargo abierto en dos ventanas, y que en la primera se ha cambiado a 30 la tarifa de la 140-100
 - **WHEN** en la segunda el diseñador entra y sale del campo de esa tarifa sin tocarlo y cambia unas horas
 - **THEN** el encargo conserva la 140-100 a 30,00 €/h, y la segunda ventana pasa a mostrarla
+
+### Requirement: El plazo de cambios acordado se conserva con el encargo
+El plazo de cambios acordado SHALL guardarse al salir de su campo, sin más acciones (RF-20, RNF-7).
+
+#### Scenario: El plazo de cambios acordado se conserva aunque la herramienta se cierre de golpe
+- **GIVEN** que el diseñador ha puesto un plazo de cambios de 7 días en el encargo 20260031, no urgente, y ha pasado a otro dato
+- **WHEN** la herramienta se cierra a la fuerza y el diseñador la vuelve a abrir
+- **THEN** el encargo tiene un plazo de cambios de 7 días laborables
+
+### Requirement: Una ventana atrasada no deshace el plazo de cambios acordado
+Un cambio hecho en una ventana que aún no muestra el plazo de cambios acordado en otra MUST NOT deshacerlo (RF-20, RNF-7).
+
+#### Scenario: Un cambio de proyecto en una ventana atrasada conserva el plazo de cambios
+- **GIVEN** que el encargo 20260031, no urgente, está abierto en dos ventanas y en la primera el diseñador ha puesto un plazo de cambios de 7 días
+- **WHEN** en la segunda cambia el proyecto a «Reforma de baño y aseo»
+- **THEN** al volver a abrir el encargo se ven los dos cambios
+
+### Requirement: El plazo de cambios acordado de un encargo con «PDF generado»
+Con «PDF generado», el campo del plazo de cambios acordado SHALL verse en solo lectura, y ninguna ventana MUST poder cambiarlo (RF-20, RF-40).
+
+#### Scenario: Con «PDF generado», el plazo de cambios se ve, pero no se cambia
+- **GIVEN** que el encargo 20260031, no urgente, tiene un plazo de cambios acordado de 7 días y «PDF generado»
+- **WHEN** el diseñador lo abre
+- **THEN** ve 7 días laborables de cambios y no puede cambiarlos
+- **AND** si lo pone en preparación, siguen siendo 7 y ya puede cambiarlos
+
+#### Scenario: Otra ventana abierta tampoco puede cambiar el plazo de cambios
+- **GIVEN** que el encargo 20260031, no urgente, está abierto en dos ventanas y en la primera se ha generado el contrato con 10 días laborables de cambios
+- **WHEN** en la segunda el diseñador pone un plazo de cambios de 7 días
+- **THEN** el encargo sigue con 10 días laborables de cambios
+- **AND** la segunda ventana avisa de que tiene el PDF generado
