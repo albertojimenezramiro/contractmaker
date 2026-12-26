@@ -655,7 +655,8 @@ def test_neither_the_mouse_nor_the_keyboard_changes_a_job_with_a_pdf(
     expect(boxes.first).to_be_visible()
     before, stored = _values_of(page), _as_stored(data_dir)
 
-    for field in page.locator("input:not([type=checkbox])").all():
+    # Only those in sight: that of the revision days is hidden in a rush job.
+    for field in page.locator("input:not([type=checkbox]):visible").all():
         field.click()
         page.keyboard.type("9")
         page.keyboard.press("Delete")
