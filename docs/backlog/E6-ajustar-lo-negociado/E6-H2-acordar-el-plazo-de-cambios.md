@@ -117,3 +117,91 @@
 **DADO** que el directorio de datos no admite escritura \
 **CUANDO** el diseñador pone un plazo de cambios de 7 días \
 **ENTONCES** ve un aviso en castellano de que el cambio no se ha guardado
+
+## Tickets
+
+### E6-H2.T1 - El plazo de cambios acordado
+
+**Naturaleza:** Funcionalidad · **Capas:** Dominio \
+**Entrega:** un encargo no urgente admite un plazo de cambios acordado, que sustituye al calculado hasta que se borra; si pasa a urgente, se conserva sin contar. No cierra ningún criterio, porque todos se comprueban en pantalla: contribuye a CA-1 a CA-8 y CA-11 a CA-14. \
+**Depende de:** E4-H3.T1 \
+**Talla:** S. Una capa y pocas reglas: poner, borrar, el mínimo de 1 y qué plazo cuenta según la urgencia. Como E4-H3.T1 (S). \
+**Riesgo:** medio \
+**Nota de riesgo:** un plazo equivocado no da ningún error y llega al contrato. El caso fácil de olvidar es el encargo urgente con plazo acordado, que tiene que dar 0 y recuperar el acordado al desmarcarlo (CA-7). Va en los tests del dominio. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DOM-1, C-DOM-2, C-DOM-3
+
+### E6-H2.T2 - Guardar el plazo de cambios acordado
+
+**Naturaleza:** Funcionalidad · **Capas:** Persistencia \
+**Entrega:** el plazo de cambios acordado se guarda y se recupera, y los encargos anteriores quedan sin él. No cierra ningún criterio, porque todos se comprueban en pantalla: contribuye a CA-12, CA-13, CA-14 y CA-17. \
+**Depende de:** E6-H2.T1 \
+**Talla:** S. Un dato más del encargo con su migración, como E4-H3.T2 (S). \
+**Riesgo:** medio \
+**Nota de riesgo:** la migración cambia la base de datos del diseñador y es difícil de deshacer. Además, si se guarda al poner el plazo pero no al borrarlo, el antiguo vuelve al reiniciar sin avisar. Probar a ponerlo y borrarlo, leyendo cada vez con un repositorio nuevo. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-DAT-1, C-DAT-2
+
+### E6-H2.T3 - Poner el plazo de cambios en la página
+
+**Naturaleza:** Funcionalidad · **Capas:** Interfaz \
+**Entrega:** el diseñador pone, cambia o borra el plazo de cambios, y el contrato lo lleva. Cierra CA-1, CA-2, CA-3, CA-4, CA-5, CA-6, CA-7, CA-8, CA-11, CA-17, CA-18. \
+**Depende de:** E6-H2.T1; E6-H2.T2 (solo impide cerrar: CA-17) \
+**Talla:** L. Once criterios, con cierre forzado y fallo al guardar. El campo de días y el patrón ya existen, así que está entre M y L, la mayor. Si una pieza común sirve para este plazo y el de realización sin tocar su comportamiento, podría bajar a M. \
+**Riesgo:** medio \
+**Nota de riesgo:** si el campo se rellena con el plazo calculado y lo guarda al salir, el plazo queda fijo sin que nadie lo decida. Además, reutilizar el campo del plazo de realización puede romper lo que ya funciona en los encargos urgentes. Probar a entrar y salir sin escribir, cambiar después las horas y mantener en verde los tests de E4-H3. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2 + C-UI-1, C-UI-2, C-UI-3, C-UI-4, C-UI-5, C-UI-6
+
+### E6-H2.T4 - El plazo de cambios al generar el contrato
+
+**Naturaleza:** Funcionalidad · **Capas:** Dominio, Interfaz \
+**Entrega:** no se genera el contrato con un plazo de cambios menor que el de realización ni con uno no válido; con «PDF generado», el plazo se ve pero no se cambia desde ninguna ventana; un test recorre la épica entera. Cierra CA-9, CA-10, CA-12, CA-13, CA-14, CA-15, CA-16. \
+**Depende de:** E6-H2.T3; E6-H1 (solo impide cerrar: el recorrido de la épica cambia una tarifa) \
+**Talla:** L. Siete criterios, un motivo nuevo para no generar, dos ventanas y el recorrido de la épica. Como E4-H3.T4 (L), con algo más de dominio. \
+**Riesgo:** medio \
+**Nota de riesgo:** si la comprobación falla, sale un contrato con menos días para pedir cambios que para hacer el trabajo, sobre todo cuando las horas crecen después (CA-13). En CA-10, un `0` en un campo ya oculto no debe bloquear la generación ni borrar los 7 días. Probar los dos casos, también sin salir antes del campo. \
+**Definición de terminado:** proyecto + N-FUN-1, N-FUN-2, N-FUN-3 + C-DOM-1, C-DOM-2, C-DOM-3 + C-UI-1, C-UI-2, C-UI-3, C-UI-4, C-UI-5, C-UI-6
+
+### Cobertura
+
+| Criterio | Lo cierra | Contribuyen |
+|---|---|---|
+| CA-1 | E6-H2.T3 | E6-H2.T1 |
+| CA-2 | E6-H2.T3 | E6-H2.T1 |
+| CA-3 | E6-H2.T3 | E6-H2.T1 |
+| CA-4 | E6-H2.T3 | E6-H2.T1 |
+| CA-5 | E6-H2.T3 | E6-H2.T1 |
+| CA-6 | E6-H2.T3 | E6-H2.T1 |
+| CA-7 | E6-H2.T3 | E6-H2.T1 |
+| CA-8 | E6-H2.T3 | E6-H2.T1 |
+| CA-9 | E6-H2.T4 | E6-H2.T3 |
+| CA-10 | E6-H2.T4 | E6-H2.T1, E6-H2.T3 |
+| CA-11 | E6-H2.T3 | E6-H2.T1 |
+| CA-12 | E6-H2.T4 | E6-H2.T1, E6-H2.T2, E6-H2.T3 |
+| CA-13 | E6-H2.T4 | E6-H2.T1, E6-H2.T2, E6-H2.T3 |
+| CA-14 | E6-H2.T4 | E6-H2.T1, E6-H2.T2, E6-H2.T3 |
+| CA-15 | E6-H2.T4 | E6-H2.T3 |
+| CA-16 | E6-H2.T4 | E6-H2.T3 |
+| CA-17 | E6-H2.T3 | E6-H2.T2 |
+| CA-18 | E6-H2.T3 | — |
+
+### Dependencias
+
+```mermaid
+flowchart LR
+  H3T1(["E4-H3.T1 - El plazo de realización acordado"]) --> T1
+  H1(["E6-H1 - Ajustar la tarifa a lo negociado"]) -.-> T4
+  T1["E6-H2.T1 - El plazo de cambios acordado"] --> T2["E6-H2.T2 - Guardar el plazo de cambios acordado"]
+  T1 --> T3["E6-H2.T3 - Poner el plazo de cambios en la página"]
+  T2 -.-> T3
+  T3 --> T4["E6-H2.T4 - El plazo de cambios al generar el contrato"]
+```
+
+Línea continua: impide empezar. Discontinua: solo impide cerrar.
+
+### Orden de implementación
+
+| Orden | Ticket | Motivo | En paralelo con |
+|---|---|---|---|
+| 1 | E6-H2.T1 | E6-H2.T2 y E6-H2.T3 no pueden empezar sin él | — |
+| 2 | E6-H2.T2 | Pequeño, y E6-H2.T3 no se puede cerrar sin él | E6-H2.T3 (hasta cerrar) |
+| 3 | E6-H2.T3 | Con E6-H2.T2 hecho, se cierra sin esperas | E6-H2.T2 (hasta cerrar) |
+| 4 | E6-H2.T4 | Necesita el campo de E6-H2.T3 y termina la épica | — |
