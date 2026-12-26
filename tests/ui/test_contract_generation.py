@@ -926,6 +926,25 @@ async def test_the_rate_that_is_not_valid_is_that_of_its_row_and_comes_after_its
     assert _pdfs(output_dir) == []
 
 
+async def test_a_rate_that_is_not_valid_is_told_along_with_the_hours_that_are_missing(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, RF-16: the second deliverable has no hours and a rate that is not valid, and both are told at once."""
+    job = reference_job()
+    _without_the_hours_of_the_second_deliverable(job)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    field_of(rows(user, 1)["140-100"], RateField).value = "-1"
+
+    _press_generate(user)
+
+    second = f"entregable 2, «{BATHROOM}» («Vista de zona de baño»)"
+    assert _notices(user) == [
+        f"{NOT_READY} Faltan las horas del {second}. Corrige la tarifa de la orden 140-100 del {second}."
+    ]
+    assert _pdfs(output_dir) == []
+
+
 async def test_a_rate_written_and_not_left_comes_in_the_contract(
     user: User, data_dir: Path, composed: Composed
 ) -> None:
