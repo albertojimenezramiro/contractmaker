@@ -136,7 +136,7 @@ def revision_days(turnaround_days: int) -> int:
 
 
 def validate_agreed_days(days: int) -> None:
-    """Check the days agreed with a client: from 1 to MAX_AGREED_DAYS (RF-38)."""
+    """Check the days agreed with a client: from 1 to MAX_AGREED_DAYS (RF-20, RF-38)."""
     if days < 1:
         raise InvalidDaysError(NOT_WHOLE_DAYS)
     if days > MAX_AGREED_DAYS:

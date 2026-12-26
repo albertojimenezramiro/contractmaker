@@ -128,6 +128,12 @@ def _add_agreed_turnaround(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE jobs ADD COLUMN agreed_turnaround_days INTEGER CHECK (agreed_turnaround_days >= 1)")
 
 
+def _add_agreed_revision_days(connection: sqlite3.Connection) -> None:
+    """The revision deadline agreed for a job that is not rush, in working days (RF-20); NULL while there is none, as in
+    every job before it."""
+    connection.execute("ALTER TABLE jobs ADD COLUMN agreed_revision_days INTEGER CHECK (agreed_revision_days >= 1)")
+
+
 # The migration at position n takes the schema from version n to version n + 1. Never edit one that has been released.
 MIGRATIONS: tuple[Migration, ...] = (
     _create_jobs,
@@ -138,6 +144,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _add_last_pdf,
     _add_rush_mark,
     _add_agreed_turnaround,
+    _add_agreed_revision_days,
 )
 
 

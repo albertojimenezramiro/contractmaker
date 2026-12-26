@@ -22,6 +22,7 @@ def _copy(job: Job) -> Job:
         required_documents=job.required_documents,
         is_rush=job.is_rush,
         agreed_turnaround_days=job.agreed_turnaround_days,
+        agreed_revision_days=job.agreed_revision_days,
     )
 
 

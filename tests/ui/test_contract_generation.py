@@ -25,10 +25,11 @@ from contractmaker.persistence.sqlite_repository import SqliteJobRepository
 from contractmaker.ui.base import HoursField, Notice, RateField
 from contractmaker.ui.deliverable_picker import DeliverablePicker
 from contractmaker.ui.estimate import WorkOrderPicker
+from contractmaker.ui.job_deadlines import JobDeadlines
 from tests.png_files import GRAYSCALE, png
 from tests.reference_jobs import ELEVATION_PLAN, FLOOR_PLAN, WORK_ORDERS, reference_job
 from tests.ui.conftest import Composed, set_clock
-from tests.ui.estimate_steps import field_of, press_rush_mark, rows
+from tests.ui.estimate_steps import field_of, press_rush_mark, rows, texts, write_hours
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "config-sample"
 FILE_NAME = "20260031 - Interiorismos García.pdf"
@@ -192,14 +193,22 @@ async def test_the_page_passes_to_pdf_generated_without_loading_it_again(user: U
 async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_the_contract(
     user: User, data_dir: Path
 ) -> None:
-    """RF-29, RF-34, RF-35, RF-36: CA-5, CA-7 and CA-10, the only fields are the data of the job, and no button nor
-    link sends or shares the contract, before or after generating it."""
+    """RF-29, RF-34, RF-35, RF-36: CA-5, CA-7 and CA-10, the only fields are the data of the job and its revision
+    days, and no button nor link sends or shares the contract, before or after generating it."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
 
     for _ in ("before generating", "after generating"):
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
-        assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas", "Tarifa"}
+        assert labels == {
+            "Cliente",
+            "Proyecto",
+            "Fecha de comienzo",
+            "Nota",
+            "Horas",
+            "Tarifa",
+            "Plazo de cambios acordado (días laborables)",
+        }
         buttons = _button_texts(user)
         assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}
@@ -1346,6 +1355,20 @@ async def test_an_agreed_turnaround_written_and_not_left_comes_in_the_contract(
     assert _stored(data_dir).agreed_turnaround_days == 3
 
 
+async def test_the_contract_has_the_agreed_revision_days(user: User, data_dir: Path, composed: Composed) -> None:
+    """RF-20, RF-24, RF-28: CA-11 of E6-H2, in the particular conditions and in the quote, instead of the 10 days of its
+    turnaround."""
+    job = reference_job()
+    job.set_agreed_revision_days(7)
+
+    await _generate(user, data_dir, job)
+
+    assert composed.contract.quote_summary.revision_days == 7
+    assert "El tiempo para cambios es de 7 días laborables" in composed.text
+    assert composed.text.count("7 días laborables") == 2
+    assert "10 días laborables" not in composed.text
+
+
 FIX_TURNAROUND = f"{NOT_READY} Corrige el plazo de realización."
 
 
@@ -1463,3 +1486,111 @@ async def test_a_turnaround_not_valid_in_a_window_behind_an_unmarking_does_not_c
 
     assert _pdfs(output_dir) == [FILE_NAME]
     assert _stored(data_dir).agreed_turnaround_days == 3
+
+
+def _reference_job_with_revision_days(days: int) -> Job:
+    job = reference_job()
+    job.set_agreed_revision_days(days)
+    return job
+
+
+def _too_few_revision_days(revision: str, turnaround: int) -> str:
+    return f"{NOT_READY} El plazo de cambios, de {revision}, es menor que el de realización, de {turnaround}."
+
+
+@pytest.mark.parametrize(("days", "written"), [(4, "4 días"), (1, "1 día")])
+async def test_fewer_revision_days_than_the_turnaround_are_told_and_nothing_is_generated(
+    user: User, data_dir: Path, output_dir: Path, composed: Composed, days: int, written: str
+) -> None:
+    """RF-22, RF-20: CA-12 of E6-H2, the notice says both deadlines, and with the same days it is generated."""
+    await _generate(user, data_dir, _reference_job_with_revision_days(days))
+
+    assert _notices(user) == [_too_few_revision_days(written, 5)]
+    assert _pdfs(output_dir) == []
+
+    _write(user, "Plazo de cambios acordado (días laborables)", "5")
+    assert _notices(user) == []
+    _press_generate(user)
+
+    await user.should_see(GENERATED)
+    assert composed.contract.quote_summary.revision_days == 5
+
+
+async def test_revision_days_that_the_hours_have_left_short_keep_the_contract_from_being_generated(
+    user: User, data_dir: Path, output_dir: Path
+) -> None:
+    """RF-22, RF-20: CA-13 of E6-H2, the agreed 7 days are still there and the turnaround is 8."""
+    _store(data_dir, _reference_job_with_revision_days(7))
+    await user.open("/encargo/20260031")
+    write_hours(user, 1, "140-110", Decimal(32))
+
+    _press_generate(user)
+
+    [deadlines] = user.find(JobDeadlines).elements
+    assert texts(deadlines)[4:7:2] == ["8 días laborables", "7 días laborables"]
+    assert _notices(user) == [_too_few_revision_days("7 días", 8)]
+    assert _pdfs(output_dir) == []
+
+
+async def test_a_rush_job_is_generated_with_fewer_revision_days_than_its_turnaround_agreed(
+    user: User, data_dir: Path, composed: Composed
+) -> None:
+    """RF-22, RF-20, RF-19: CA-14 of E6-H2, the contract says no time for changes."""
+    _store(data_dir, _reference_job_with_revision_days(4))
+    await user.open("/encargo/20260031")
+    press_rush_mark(user)
+
+    _press_generate(user)
+
+    await user.should_see(GENERATED)
+    assert composed.contract.quote_summary.revision_days == 0
+    assert "El tiempo para cambios es de" not in composed.text
+
+
+REVISION_DAYS_LABEL = "Plazo de cambios acordado (días laborables)"
+FIX_REVISION_DAYS = f"{NOT_READY} Corrige el plazo de cambios."
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+@pytest.mark.parametrize("agreed", [None, 4], ids=["none agreed", "too few agreed"])
+async def test_revision_days_that_are_not_valid_are_told_to_be_corrected_and_nothing_else(
+    user: User, data_dir: Path, output_dir: Path, agreed: int | None, left: bool
+) -> None:
+    """RF-22, RF-20: CA-9 of E6-H2. What the job says of the agreed days it still has is not told too."""
+    job = reference_job()
+    job.set_agreed_revision_days(agreed)
+    _store(data_dir, job)
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, REVISION_DAYS_LABEL, "0")
+    else:
+        _fields(user, REVISION_DAYS_LABEL)[0].value = "0"
+
+    _press_generate(user)
+
+    assert _notices(user) == [FIX_REVISION_DAYS]
+    assert _pdfs(output_dir) == []
+
+
+@pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
+async def test_revision_days_that_are_not_valid_do_not_count_once_the_job_is_rush(
+    user: User, data_dir: Path, output_dir: Path, left: bool
+) -> None:
+    """RF-22, RF-20: CA-10 of E6-H2, the contract is generated and the 7 days agreed before are still there."""
+    _store(data_dir, _reference_job_with_revision_days(7))
+    await user.open("/encargo/20260031")
+    if left:
+        _write(user, REVISION_DAYS_LABEL, "0")
+    else:
+        _fields(user, REVISION_DAYS_LABEL)[0].value = "0"
+
+    press_rush_mark(user)
+    _press_generate(user)
+
+    await user.should_see(GENERATED)
+    assert _pdfs(output_dir) == [FILE_NAME]
+    user.find(kind=ui.button, content="Poner en preparación").click()
+    press_rush_mark(user)
+    [deadlines] = user.find(JobDeadlines).elements
+    assert texts(deadlines)[6] == "7 días laborables"
+    assert _fields(user, REVISION_DAYS_LABEL)[0].value == "7"

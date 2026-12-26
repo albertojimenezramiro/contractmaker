@@ -231,7 +231,8 @@ async def test_the_contract_number_is_text_and_is_in_no_field(user: User, data_d
 
     await user.should_see("Encargo 20260031")
     fields = user.find(kind=ui.input).elements
-    assert len(fields) == 3
+    # The three data of the job and the revision days agreed with the client.
+    assert len(fields) == 4
     assert not [field for field in fields if "20260031" in field.value]
 
 

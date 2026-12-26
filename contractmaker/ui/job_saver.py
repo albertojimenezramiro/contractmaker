@@ -54,6 +54,10 @@ class JobSaver(ui.element):
         self._show_notice(False)
 
     @property
+    def job(self) -> Job:
+        return self._job
+
+    @property
     def has_unsaved_change(self) -> bool:
         return bool(self._not_saved.visible)
 

@@ -59,6 +59,10 @@ class JobNotRushError(Exception):
     tab."""
 
 
+class JobRushError(Exception):
+    """A change to the agreed revision days of a rush job, for example because it was marked in another tab."""
+
+
 class UnknownDeliverableError(Exception):
     """The deliverable is not in the job, for example because it was removed in another tab."""
 
@@ -248,6 +252,7 @@ class Job:
         required_documents: Iterable[RequiredDocument] = (),
         is_rush: bool = False,
         agreed_turnaround_days: int | None = None,
+        agreed_revision_days: int | None = None,
     ) -> None:
         """`deliverables` and `required_documents` are those it already had, whatever its status; new ones go in
         add_deliverable and add_required_document. The deliverables come in order, and so do the documents that have
@@ -262,6 +267,7 @@ class Job:
         self._start_date = start_date
         self._is_rush = is_rush
         self._agreed_turnaround_days = agreed_turnaround_days
+        self._agreed_revision_days = agreed_revision_days
         self._status = status
         self._last_pdf = last_pdf
         self._deliverables = list(deliverables)
@@ -297,6 +303,11 @@ class Job:
     def agreed_turnaround_days(self) -> int | None:
         """The turnaround agreed with the client, or None. It only counts while the job is rush (RF-38)."""
         return self._agreed_turnaround_days
+
+    @property
+    def agreed_revision_days(self) -> int | None:
+        """The revision days agreed with the client, or None. They only count while the job is not rush (RF-20)."""
+        return self._agreed_revision_days
 
     @property
     def status(self) -> JobStatus:
@@ -342,8 +353,13 @@ class Job:
         return turnaround_days_of(self.total_hours())
 
     def revision_days(self) -> int:
-        """Working days in which the client can ask for changes, from its turnaround; a rush job has none (RF-19)."""
-        return 0 if self._is_rush else revision_days_of(self.turnaround_days())
+        """Working days in which the client can ask for changes: a rush job has none (RF-19). Otherwise, those agreed
+        with the client if there are any (RF-20) and, if not, those calculated from its turnaround."""
+        if self._is_rush:
+            return 0
+        if self._agreed_revision_days is not None:
+            return self._agreed_revision_days
+        return revision_days_of(self.turnaround_days())
 
     def subtotal(self) -> Decimal:
         """The sum of the amounts of its deliverables, each one already rounded to the cent: the sum is not rounded
@@ -374,7 +390,8 @@ class Job:
 
     def contract_obstacles(self, contract_date: date) -> tuple[ContractObstacle, ...]:
         """Everything that keeps its contract of that date from being generated, in the order of the page: client,
-        project, start date, deliverables or their hours, and documentation. Empty if it can be generated (RF-22)."""
+        project, start date, deliverables or their hours, documentation and agreed revision days that fall short of the
+        turnaround. Empty if it can be generated (RF-22)."""
         obstacles = []
         if not self._client_name:
             obstacles.append(ContractObstacle(ObstacleReason.MISSING_CLIENT))
@@ -393,6 +410,13 @@ class Job:
         )
         if not self._required_documents:
             obstacles.append(ContractObstacle(ObstacleReason.MISSING_DOCUMENTS))
+        # Only agreed ones can fall short: those calculated are twice the turnaround, and a rush job has none (RF-20).
+        if (
+            not self._is_rush
+            and self._agreed_revision_days is not None
+            and self._agreed_revision_days < self.turnaround_days()
+        ):
+            obstacles.append(ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND))
         return tuple(obstacles)
 
     def contract(self, contract_date: date) -> Contract:
@@ -454,6 +478,17 @@ class Job:
         if days is not None:
             validate_agreed_days(days)
         self._agreed_turnaround_days = days
+
+    def set_agreed_revision_days(self, days: int | None) -> None:
+        """Agree the revision days of a job that is not rush, or go back to the calculated ones with None. Raises
+        JobRushError if the job is rush, which keeps the ones it had, and InvalidDaysError if the days cannot be agreed
+        (RF-20)."""
+        self._check_unlocked()
+        if self._is_rush:
+            raise JobRushError(f"the job {self._contract_number} is rush")
+        if days is not None:
+            validate_agreed_days(days)
+        self._agreed_revision_days = days
 
     def add_deliverable(self, deliverable_type: DeliverableType) -> Deliverable:
         """Add at the end a new deliverable of that type, without a note and with the default work orders of the type,

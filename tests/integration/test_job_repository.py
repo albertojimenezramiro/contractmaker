@@ -319,6 +319,70 @@ def test_the_agreed_turnaround_is_there_with_a_new_repository(tmp_path: Path) ->
             assert _agreed_turnarounds(reader) == (days, days)
 
 
+def _agreed_revision_days(repository: JobRepository) -> tuple[int | None, int | None]:
+    """The agreed revision days of 20260025, obtained and listed."""
+    [listed] = repository.list_jobs()
+    return repository.get(ContractNumber(2026, 25)).agreed_revision_days, listed.agreed_revision_days
+
+
+@pytest.mark.parametrize("days", [1, 7, 9999, None], ids=["one day", "agreed", "the most", "none"])
+def test_the_agreed_revision_days_are_kept_when_added(repository: JobRepository, days: int | None) -> None:
+    """RF-20, RF-4: a job added with agreed revision days, or without them, is read so, obtained and listed."""
+    repository.add(Job(ContractNumber(2026, 25), agreed_revision_days=days))
+    assert _agreed_revision_days(repository) == (days, days)
+
+
+def test_setting_and_removing_the_agreed_revision_days_of_a_stored_job_is_kept(repository: JobRepository) -> None:
+    """RF-20, RF-4, RNF-7: agreeing the revision days of a stored job and saving keeps them; removing them and saving,
+    too."""
+    job = Job(ContractNumber(2026, 25))
+    repository.add(job)
+
+    job.set_agreed_revision_days(7)
+    repository.save(job)
+    assert _agreed_revision_days(repository) == (7, 7)
+
+    job.set_agreed_revision_days(None)
+    repository.save(job)
+    assert _agreed_revision_days(repository) == (None, None)
+
+
+def test_the_agreed_revision_days_of_a_job_marked_as_rush_are_kept(repository: JobRepository) -> None:
+    """RF-20, RF-4: marking as rush a job with agreed revision days and saving keeps the days."""
+    job = Job(ContractNumber(2026, 25), agreed_revision_days=7)
+    repository.add(job)
+
+    job.set_rush(True)
+    repository.save(job)
+
+    assert _agreed_revision_days(repository) == (7, 7)
+    assert repository.get(ContractNumber(2026, 25)).is_rush is True
+
+
+def test_unsaved_agreed_revision_days_are_not_kept(repository: JobRepository) -> None:
+    """RF-20, ADR-0016: days agreed in the job and not saved are not in the repository."""
+    job = Job(ContractNumber(2026, 25))
+    repository.add(job)
+
+    job.set_agreed_revision_days(7)
+
+    assert _agreed_revision_days(repository) == (None, None)
+
+
+def test_the_agreed_revision_days_are_there_with_a_new_repository(tmp_path: Path) -> None:
+    """RF-20, RF-4, RNF-7: after each save, another repository on the same database reads the days, or none."""
+    job = Job(ContractNumber(2026, 25))
+    with closing(SqliteJobRepository(tmp_path)) as first:
+        first.add(job)
+
+    for days in (7, None):
+        job.set_agreed_revision_days(days)
+        with closing(SqliteJobRepository(tmp_path)) as writer:
+            writer.save(job)
+        with closing(SqliteJobRepository(tmp_path)) as reader:
+            assert _agreed_revision_days(reader) == (days, days)
+
+
 def test_a_locked_job_is_read_with_its_agreed_turnaround(repository: JobRepository) -> None:
     """RF-40, RF-38: a job with the PDF generated is read with its agreed turnaround, and is still locked."""
     job = Job(ContractNumber(2026, 25), is_rush=True, agreed_turnaround_days=3)

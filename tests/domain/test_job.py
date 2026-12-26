@@ -27,6 +27,7 @@ from contractmaker.domain.job import (
     Job,
     JobLockedError,
     JobNotRushError,
+    JobRushError,
     JobStatus,
     NoteTooLongError,
     RequiredDocument,
@@ -34,7 +35,7 @@ from contractmaker.domain.job import (
     UnknownRequiredDocumentError,
     UnknownWorkOrderError,
 )
-from tests.reference_jobs import SOME_PDF, WORK_ORDERS, job_20230023, job_20240024
+from tests.reference_jobs import SOME_PDF, WORK_ORDERS, job_20230023, job_20240024, reference_job
 
 CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1)
 INTERIOR = DeliverableType(
@@ -1492,6 +1493,110 @@ def test_the_agreed_turnaround_of_a_job_with_its_pdf_cannot_be_changed(days: int
     assert job.agreed_turnaround_days == 3
 
 
+def _with_agreed_revision_days(days: int) -> Job:
+    job = job_20240024()
+    job.set_agreed_revision_days(days)
+    return job
+
+
+def test_a_new_job_has_no_agreed_revision_days() -> None:
+    """RF-20: until the designer agrees them, the revision days come from the turnaround."""
+    job = job_20240024()
+    assert job.agreed_revision_days is None
+    assert job.revision_days() == 10
+
+
+def test_agreed_revision_days_replace_the_calculated_ones() -> None:
+    """RF-20: 7 days instead of 10, with the same turnaround and total."""
+    job = _with_agreed_revision_days(7)
+
+    assert job.agreed_revision_days == 7
+    assert (job.turnaround_days(), job.revision_days()) == (5, 7)
+    assert str(job.total()) == "448.18"
+
+
+@pytest.mark.parametrize("days", [1, 30, 9999])
+def test_agreed_revision_days_may_be_below_the_turnaround_or_above_the_calculated_ones(days: int) -> None:
+    """RF-20: any whole number of days from 1 to 9999."""
+    assert _with_agreed_revision_days(days).revision_days() == days
+
+
+def test_agreed_revision_days_do_not_follow_the_hours() -> None:
+    """RF-20: at 32 hours the turnaround is 4 days, and the revision days stay at 7."""
+    job = _with_agreed_revision_days(7)
+
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+
+    assert (job.total_hours(), job.turnaround_days(), job.revision_days()) == (Decimal(32), 4, 7)
+
+
+def test_taking_off_the_agreed_revision_days_brings_back_the_calculated_ones() -> None:
+    """RF-20: the 8 days of 32 hours."""
+    job = _with_agreed_revision_days(7)
+    job.set_hours(job.deliverables[1], "140-110", Decimal("6.8"))
+
+    job.set_agreed_revision_days(None)
+
+    assert job.agreed_revision_days is None
+    assert job.revision_days() == 8
+
+
+def test_a_rush_job_has_no_revision_days_and_keeps_the_agreed_ones() -> None:
+    """RF-19, RF-20: 0 while it is rush, and 7 again when it is unmarked."""
+    job = _with_agreed_revision_days(7)
+
+    job.set_rush(True)
+    assert job.revision_days() == 0
+    assert job.agreed_revision_days == 7
+
+    job.set_rush(False)
+    assert job.revision_days() == 7
+
+
+@pytest.mark.parametrize("days", [4, None, 0], ids=["put", "take off", "out of range"])
+def test_a_rush_job_does_not_take_a_change_of_the_agreed_revision_days(days: int | None) -> None:
+    """RF-20: neither new ones nor taking off the ones it keeps."""
+    job = _with_agreed_revision_days(7)
+    job.set_rush(True)
+
+    with pytest.raises(JobRushError):
+        job.set_agreed_revision_days(days)
+
+    assert job.agreed_revision_days == 7
+
+
+@pytest.mark.parametrize(
+    ("days", "message"),
+    [(0, "1 o más"), (-1, "1 o más"), (10000, "como mucho 9999")],
+)
+def test_agreed_revision_days_out_of_range_are_rejected(days: int, message: str) -> None:
+    """RF-20: the job keeps the ones it had."""
+    job = _with_agreed_revision_days(7)
+
+    with pytest.raises(InvalidDaysError, match=message):
+        job.set_agreed_revision_days(days)
+
+    assert job.agreed_revision_days == 7
+
+
+@pytest.mark.parametrize("is_rush", [True, False], ids=["rush", "not rush"])
+@pytest.mark.parametrize("days", [4, None], ids=["put", "take off"])
+def test_the_agreed_revision_days_of_a_job_with_its_pdf_cannot_be_changed(days: int | None, is_rush: bool) -> None:
+    """RF-20, RF-40."""
+    job = Job(
+        ContractNumber(2026, 31),
+        status=JobStatus.PDF_GENERATED,
+        last_pdf=SOME_PDF,
+        is_rush=is_rush,
+        agreed_revision_days=7,
+    )
+
+    with pytest.raises(JobLockedError):
+        job.set_agreed_revision_days(days)
+
+    assert job.agreed_revision_days == 7
+
+
 def test_a_rush_job_keeps_its_mark_with_its_pdf_and_back_in_preparation() -> None:
     """RF-13, RF-40, CA-14, CA-16: with "PDF generado" it cannot be unmarked; back "en preparación" it is still rush and
     it can."""
@@ -1789,3 +1894,48 @@ def test_setting_the_rate_of_a_work_order_the_job_does_not_have_is_an_error() ->
 
     with pytest.raises(UnknownWorkOrderError, match="140-110"):
         job.set_rate("140-110", Decimal("30"))
+
+
+@pytest.mark.parametrize(("agreed", "obstacles"), [(4, 1), (5, 0), (6, 0)])
+def test_fewer_revision_days_than_the_turnaround_keep_the_contract_from_being_generated(
+    agreed: int, obstacles: int
+) -> None:
+    """RF-22, RF-20: CA-12 of E6-H2, the reference job takes 5 days: 4 are too few and the same are enough."""
+    job = reference_job()
+    job.set_agreed_revision_days(agreed)
+
+    expected = (ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),) * obstacles
+    assert job.contract_obstacles(CONTRACT_DATE) == expected
+
+
+def test_revision_days_agreed_before_the_hours_grew_are_compared_with_the_new_turnaround() -> None:
+    """RF-22, RF-20: CA-13 of E6-H2."""
+    job = reference_job()
+    job.set_agreed_revision_days(7)
+
+    job.set_hours(job.deliverables[1], "140-110", Decimal(32))
+
+    assert (job.turnaround_days(), job.revision_days()) == (8, 7)
+    assert job.contract_obstacles(CONTRACT_DATE) == (ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),)
+
+
+def test_the_agreed_revision_days_of_a_rush_job_are_not_checked() -> None:
+    """RF-22, RF-20, RF-19: CA-14 of E6-H2."""
+    job = reference_job()
+    job.set_agreed_revision_days(4)
+
+    job.set_rush(True)
+
+    assert job.contract_obstacles(CONTRACT_DATE) == ()
+
+
+def test_too_few_revision_days_are_said_after_the_documentation() -> None:
+    """RF-22: in the order of the page, where the deadlines go after the documentation."""
+    job = _complete_job(documents=0)
+    job.set_hours(job.deliverables[0], CREATIVE_DIRECTION.code, Decimal(32))
+    job.set_agreed_revision_days(1)
+
+    assert job.contract_obstacles(CONTRACT_DATE) == (
+        ContractObstacle(ObstacleReason.MISSING_DOCUMENTS),
+        ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),
+    )

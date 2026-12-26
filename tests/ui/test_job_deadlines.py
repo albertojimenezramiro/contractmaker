@@ -96,8 +96,8 @@ async def test_the_deadlines_are_aligned_like_amounts(user: User) -> None:
 async def test_the_deadlines_of_a_job_can_only_be_read_in_its_page_after_the_amounts(
     user: User, data_dir: Path
 ) -> None:
-    """RF-35, RF-18, RF-19: CA-8 of E2-H4, the page of the job has its deadlines, after its amounts, and no field to
-    write any of them in, as it is not rush."""
+    """RF-35, RF-18, RF-19, RF-20: CA-8 of E2-H4, the page of the job has its deadlines, after its amounts, and no field
+    to write any of them in but the one of the revision days agreed, empty, as it is not rush."""
     repository = SqliteJobRepository(data_dir)
     repository.add(job_20240024())
     repository.close()
@@ -106,13 +106,15 @@ async def test_the_deadlines_of_a_job_can_only_be_read_in_its_page_after_the_amo
 
     assert _shown(user) == _expected("33,2 horas", "5 días laborables", "10 días laborables")
     [block] = user.find(JobDeadlines).elements
-    assert not _fields_in_sight(user)
+    [field] = _fields_in_sight(user)
+    assert (field.props["label"], field.value) == (REVISION_LABEL, "")
     [amounts] = user.find(JobAmounts).elements
     siblings = amounts.parent_slot.children
     assert siblings.index(block) == siblings.index(amounts) + 1
 
 
 LABEL = "Plazo acordado (días laborables)"
+REVISION_LABEL = "Plazo de cambios acordado (días laborables)"
 NOT_A_WHOLE_NUMBER = "Escribe un número entero de días, 1 o más"
 
 
@@ -136,24 +138,25 @@ async def _open_job(user: User, data_dir: Path, job: Job) -> None:
     await user.open("/encargo/20260031")
 
 
-def _field(user: User) -> ui.input:
+def _field(user: User, label: str = LABEL) -> ui.input:
+    """The only field in sight of the block, which has that label."""
     [field] = _fields_in_sight(user)
     assert isinstance(field, ui.input)
-    assert field.props["label"] == LABEL
+    assert field.props["label"] == label
     return field
 
 
-def _leave(user: User) -> None:
-    UserInteraction(user, {_field(user)}, None).trigger("blur")
+def _leave(user: User, label: str = LABEL) -> None:
+    UserInteraction(user, {_field(user, label)}, None).trigger("blur")
 
 
-def _write(user: User, text: str) -> None:
-    _field(user).value = text
-    _leave(user)
+def _write(user: User, text: str, label: str = LABEL) -> None:
+    _field(user, label).value = text
+    _leave(user, label)
 
 
-def _error(user: User) -> str | None:
-    field = _field(user)
+def _error(user: User, label: str = LABEL) -> str | None:
+    field = _field(user, label)
     return field.props["error-message"] if field.props.get("error") else None
 
 
@@ -268,7 +271,7 @@ async def test_a_job_that_is_not_rush_has_no_field_for_the_turnaround(user: User
     """RF-38, RF-35: CA-6 of E4-H3."""
     await _open_job(user, data_dir, job_20240024())
 
-    assert _fields_in_sight(user) == []
+    assert [each.props["label"] for each in _fields_in_sight(user)] == [REVISION_LABEL]
 
 
 async def test_unmarking_the_job_as_rush_keeps_the_agreed_turnaround(user: User, data_dir: Path) -> None:
@@ -278,7 +281,7 @@ async def test_unmarking_the_job_as_rush_keeps_the_agreed_turnaround(user: User,
     press_rush_mark(user)
 
     assert (_turnaround(user), _revisions(user)) == ("5 días laborables", "10 días laborables")
-    assert _fields_in_sight(user) == []
+    assert _field(user, REVISION_LABEL).value == ""
 
     press_rush_mark(user)
 
@@ -328,7 +331,7 @@ async def test_a_window_still_showing_the_field_of_a_job_no_longer_rush_takes_no
 
     _write(user, "7")
 
-    assert _fields_in_sight(user) == []
+    assert _field(user, REVISION_LABEL).value == ""
     assert _turnaround(user) == "5 días laborables"
     press_rush_mark(other)
     await user.open("/encargo/20260031")
@@ -458,5 +461,239 @@ async def test_a_change_of_project_in_a_window_left_behind_keeps_the_agreed_turn
 
     await user.open("/encargo/20260031")
     assert (_turnaround(user), _field(user).value) == ("3 días laborables", "3")
+    [project] = user.find(kind=ui.input, content="Proyecto").elements
+    assert project.value == "Reforma de baño y aseo"
+
+
+def _job(agreed: int | None = None) -> Job:
+    """The job 20260031 of the contract 20240024, not rush: 33,2 hours and 10 revision days."""
+    job = job_20240024()
+    if agreed is not None:
+        job.set_agreed_revision_days(agreed)
+    return job
+
+
+def _agreed(user: User) -> str:
+    """What the field of the agreed revision days has."""
+    return _field(user, REVISION_LABEL).value
+
+
+def _agree(user: User, text: str) -> None:
+    _write(user, text, REVISION_LABEL)
+
+
+async def test_agreed_revision_days_are_shown_instead_of_the_calculated_ones(user: User, data_dir: Path) -> None:
+    """RF-20: CA-1 of E6-H2, 7 days instead of 10, with the same turnaround and total, and they are kept."""
+    await _open_job(user, data_dir, _job())
+    assert (_revisions(user), _agreed(user)) == ("10 días laborables", "")
+
+    _agree(user, "7")
+
+    assert (_turnaround(user), _revisions(user), total(user)) == ("5 días laborables", "7 días laborables", "448,18 €")
+    await user.open("/encargo/20260031")
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+
+
+async def test_agreed_revision_days_may_be_fewer_or_more_than_the_calculated_ones(user: User, data_dir: Path) -> None:
+    """RF-20: CA-2 of E6-H2."""
+    await _open_job(user, data_dir, _job())
+
+    _agree(user, "1")
+    assert _revisions(user) == "1 día laborable"
+
+    _agree(user, "30")
+    assert _revisions(user) == "30 días laborables"
+
+
+async def test_the_agreed_revision_days_do_not_change_with_the_hours(user: User, data_dir: Path) -> None:
+    """RF-20: CA-3 of E6-H2, 32 hours instead of 33,2."""
+    await _open_job(user, data_dir, _job(7))
+
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+
+    assert (_shown(user)[2], _turnaround(user), _revisions(user), _agreed(user)) == (
+        "32 horas",
+        "4 días laborables",
+        "7 días laborables",
+        "7",
+    )
+
+
+async def test_erasing_the_agreed_revision_days_brings_back_the_calculated_ones(user: User, data_dir: Path) -> None:
+    """RF-20: CA-4 of E6-H2, 8 days for 32 hours and 10 for 33,2."""
+    await _open_job(user, data_dir, _job(7))
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+
+    _agree(user, "")
+
+    assert (_error(user, REVISION_LABEL), _agreed(user), _revisions(user)) == (None, "", "8 días laborables")
+    write_hours(user, 1, "140-110", Decimal(8))
+    assert _revisions(user) == "10 días laborables"
+
+
+async def test_entering_and_leaving_the_empty_field_agrees_no_revision_days(user: User, data_dir: Path) -> None:
+    """RF-20: CA-4 of E6-H2, the field is never filled with the calculated revision days."""
+    await _open_job(user, data_dir, _job())
+
+    _leave(user, REVISION_LABEL)
+    write_hours(user, 1, "140-110", Decimal("6.8"))
+
+    assert (_agreed(user), _revisions(user)) == ("", "8 días laborables")
+
+
+async def test_the_agreed_revision_days_are_only_of_their_job(user: User, data_dir: Path) -> None:
+    """RF-20: CA-5 of E6-H2."""
+    other = Job(ContractNumber(2026, 32))
+    deliverable = other.add_deliverable(DeliverableType("Perspectiva", "...", (WORK_ORDERS["140-100"],)))
+    other.set_hours(deliverable, "140-100", Decimal(40))
+    _store(data_dir, other)
+    await _open_job(user, data_dir, _job())
+
+    _agree(user, "7")
+
+    await user.open("/encargo/20260032")
+    assert (_revisions(user), _agreed(user)) == ("10 días laborables", "")
+
+
+async def test_a_rush_job_has_no_field_for_the_revision_days(user: User, data_dir: Path) -> None:
+    """RF-20, RF-19: CA-6 of E6-H2, the only field is that of the turnaround."""
+    await _open_job(user, data_dir, _rush_job())
+
+    assert [each.props["label"] for each in _fields_in_sight(user)] == [LABEL]
+    assert _revisions(user) == "0 días laborables"
+
+
+async def test_marking_the_job_as_rush_keeps_the_agreed_revision_days(user: User, data_dir: Path) -> None:
+    """RF-20: CA-7 of E6-H2, without loading the page again."""
+    await _open_job(user, data_dir, _job(7))
+
+    press_rush_mark(user)
+
+    assert (_revisions(user), _field(user).value) == ("0 días laborables", "")
+
+    press_rush_mark(user)
+
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("0", NOT_A_WHOLE_NUMBER),
+        ("-1", NOT_A_WHOLE_NUMBER),
+        ("2,5", NOT_A_WHOLE_NUMBER),
+        ("tres", NOT_A_WHOLE_NUMBER),
+        ("10000", "Escribe como mucho 9999 días"),
+    ],
+)
+async def test_agreed_revision_days_that_are_not_valid_are_not_taken(
+    user: User, data_dir: Path, text: str, message: str
+) -> None:
+    """RF-20, RNF-10: CA-8 of E6-H2, the error below the field, which keeps what was written."""
+    await _open_job(user, data_dir, _job(7))
+
+    _agree(user, text)
+
+    assert (_error(user, REVISION_LABEL), _agreed(user), _revisions(user)) == (message, text, "7 días laborables")
+    await user.open("/encargo/20260031")
+    assert (_error(user, REVISION_LABEL), _agreed(user), _revisions(user)) == (None, "7", "7 días laborables")
+
+
+async def test_the_agreed_revision_days_are_kept_as_soon_as_their_field_is_left(user: User, data_dir: Path) -> None:
+    """RF-20, RNF-7: CA-17 of E6-H2, they are on disk without doing anything else, so that closing the tool by force does
+    not lose them (the killed process is in tests/integration/test_durability.py)."""
+    await _open_job(user, data_dir, _job())
+
+    _agree(user, "7")
+
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.agreed_revision_days, stored.revision_days()) == (7, 7)
+
+
+async def test_agreed_revision_days_that_cannot_be_saved_are_told_and_saved_later(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-20, RNF-7, RNF-10: CA-18 of E6-H2, the field keeps what was written, and leaving it again saves it."""
+    await _open_job(user, data_dir, _job())
+    save = SqliteJobRepository.save
+
+    def refuse(self: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "save", refuse)
+
+    _agree(user, "7")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert (_agreed(user), _revisions(user)) == ("7", "7 días laborables")
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+    _leave(user, REVISION_LABEL)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    await user.open("/encargo/20260031")
+    assert _agreed(user) == "7"
+
+
+async def test_the_agreed_revision_days_of_a_job_with_a_pdf_can_only_be_read(user: User, data_dir: Path) -> None:
+    """RF-20, RF-40: CA-15 of E6-H2, and once the job is put back "en preparación" they can be changed again."""
+    job = _job(7)
+    job.mark_pdf_generated(SOME_PDF)
+    await _open_job(user, data_dir, job)
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+    assert "readonly" in _field(user, REVISION_LABEL).props
+
+    _agree(user, "3")
+
+    assert _revisions(user) == "7 días laborables"
+
+    user.find(kind=ui.button, content="Poner en preparación").click()
+
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+    assert "readonly" not in _field(user, REVISION_LABEL).props
+    _agree(user, "3")
+    assert _revisions(user) == "3 días laborables"
+
+
+async def test_a_window_left_behind_cannot_agree_revision_days_once_the_job_has_its_pdf(
+    user: User,
+    create_user: Callable[[], User],
+    data_dir: Path,
+    composed: Composed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RF-20, RF-40: CA-16 of E6-H2, generated in the first window with the 10 days calculated."""
+    # Before the start date of the job.
+    set_clock(monkeypatch, datetime(2027, 2, 1, 11, 0, tzinfo=UTC))
+    other = await _open_in_two_windows(user, create_user, data_dir, reference_job())
+    user.find(kind=ui.button, content="Generar contrato").click()
+    assert composed.contract.quote_summary.revision_days == 10
+
+    _agree(other, "7")
+
+    await other.should_see("PDF generado el 01/02/2027")
+    assert (_revisions(other), "readonly" in _field(other, REVISION_LABEL).props) == ("10 días laborables", True)
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.agreed_revision_days, stored.revision_days()) == (None, 10)
+
+
+async def test_a_change_of_project_in_a_window_left_behind_keeps_the_agreed_revision_days(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-20, RNF-7, ADR-0016: both changes are there when the job is opened again."""
+    other = await _open_in_two_windows(user, create_user, data_dir, _job())
+    _agree(user, "7")
+    assert _agreed(other) == ""
+    [project] = other.find(kind=ui.input, content="Proyecto").elements
+
+    project.value = "Reforma de baño y aseo"
+    UserInteraction(other, {project}, None).trigger("blur")
+
+    await user.open("/encargo/20260031")
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
     [project] = user.find(kind=ui.input, content="Proyecto").elements
     assert project.value == "Reforma de baño y aseo"

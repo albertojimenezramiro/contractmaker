@@ -52,6 +52,7 @@ _OBSTACLE_TEXTS = {
     ),
 }
 _MISSING_HOURS = "Faltan las horas del {deliverable}."
+_REVISION_DAYS_BELOW_TURNAROUND = "El plazo de cambios, de {revision}, es menor que el de realización, de {turnaround}."
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +164,10 @@ class ContractGeneration(ui.column):
         return " ".join([NOT_READY, *sentences]) if sentences else None
 
     def _obstacle_text(self, obstacle: ContractObstacle) -> str:
+        if obstacle.reason is ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND:
+            days = self._job.revision_days()
+            revision = "1 día" if days == 1 else f"{days} días"
+            return _REVISION_DAYS_BELOW_TURNAROUND.format(revision=revision, turnaround=self._job.turnaround_days())
         if obstacle.deliverable is None:
             return _OBSTACLE_TEXTS[obstacle.reason]
         return _MISSING_HOURS.format(deliverable=deliverable_name(self._job, obstacle.deliverable))
