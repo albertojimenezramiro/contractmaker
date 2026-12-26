@@ -66,15 +66,15 @@ def _indexes(database: sqlite3.Connection) -> list[str]:
 
 
 def test_new_database_gets_the_last_version_without_a_copy(tmp_path: Path) -> None:
-    """ADR-0016, RF-4, RF-5: an empty data directory gets the schema of version 8, with the start date, the deliverables,
-    the required documents, the work orders with their hours, the last PDF and the agreed turnaround, and nothing to
-    copy."""
+    """ADR-0016, RF-4, RF-5: an empty data directory gets the schema of version 9, with the start date, the deliverables,
+    the required documents, the work orders with their hours, the last PDF, the agreed turnaround and the agreed revision
+    days, and nothing to copy."""
     SqliteJobRepository(tmp_path).close()
     with closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert "start_date" in _columns(database)
         assert {"last_pdf_date", "last_pdf_file_name"} <= set(_columns(database))
-        assert "agreed_turnaround_days" in _columns(database)
+        assert {"agreed_turnaround_days", "agreed_revision_days"} <= set(_columns(database))
         assert _columns(database, "deliverables") == ["id", "contract_number", "short_name", "description", "note"]
         assert _columns(database, "required_documents") == ["id", "contract_number", "description", "catalog_position"]
         assert _columns(database, "job_work_orders") == ["contract_number", "code", "description", "rate", "position"]
@@ -119,7 +119,7 @@ def test_a_database_before_the_start_date_keeps_its_jobs_with_no_date(database_p
         None,
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
     [copy_path] = database_path.parent.glob("contractmaker-v1-*.sqlite3")
     with closing(sqlite3.connect(copy_path)) as copy:
         assert _version(copy) == 1
@@ -149,7 +149,7 @@ def test_a_database_before_the_deliverables_keeps_its_jobs_without_any(tmp_path:
         (),
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert database.execute("SELECT count(*) FROM deliverables").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v2-")
@@ -192,7 +192,7 @@ def test_a_database_before_the_documentation_keeps_its_jobs_and_deliverables(tmp
     )
     assert job.required_documents == ()
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert database.execute("SELECT count(*) FROM required_documents").fetchone() == (0,)
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
     assert copy_path.name.startswith("contractmaker-v3-")
@@ -239,7 +239,7 @@ def test_a_database_before_the_work_orders_keeps_its_jobs_and_has_none(tmp_path:
     )
     assert [document.description for document in job.required_documents] == ["Plano de planta"]
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert database.execute("SELECT count(*) FROM job_work_orders").fetchone() == (0,)
         assert database.execute("SELECT count(*) FROM estimate_lines").fetchone() == (0,)
         assert database.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -294,7 +294,7 @@ def test_a_database_before_the_last_pdf_keeps_its_jobs_with_no_pdf(tmp_path: Pat
     assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [("140-110", Decimal(8))]
     assert [document.description for document in job.required_documents] == ["Plano de planta"]
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert database.execute("SELECT last_pdf_date, last_pdf_file_name FROM jobs").fetchall() == [(None, None)]
         assert database.execute("PRAGMA foreign_key_check").fetchall() == []
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
@@ -355,7 +355,7 @@ def test_a_database_before_the_rush_mark_keeps_its_jobs_and_none_is_rush(tmp_pat
         False,
     )
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert database.execute("SELECT is_rush FROM jobs").fetchall() == [(0,), (0,)]
         assert database.execute("PRAGMA foreign_key_check").fetchall() == []
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
@@ -406,7 +406,7 @@ def test_a_database_before_the_agreed_turnaround_keeps_its_rush_job_without_any(
     assert deliverable.note == "Vista de zona de baño"
     assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [("140-110", Decimal(8))]
     with closing(sqlite3.connect(database_path)) as database:
-        assert _version(database) == 8
+        assert _version(database) == 9
         assert database.execute("SELECT agreed_turnaround_days FROM jobs").fetchall() == [(None,)]
         assert database.execute("PRAGMA foreign_key_check").fetchall() == []
     [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
@@ -415,6 +415,73 @@ def test_a_database_before_the_agreed_turnaround_keeps_its_rush_job_without_any(
         assert _version(copy) == 7
         assert "agreed_turnaround_days" not in _columns(copy)
         assert copy.execute("SELECT count(*) FROM jobs").fetchone() == (1,)
+
+
+def test_a_database_before_the_agreed_revision_days_keeps_its_agreed_turnaround(tmp_path: Path) -> None:
+    """RF-4, RF-20, ADR-0016: a database at version 8 is copied, goes to the last version and keeps the data of 20260025,
+    with its hours and its agreed turnaround, and has no agreed revision days."""
+    database_path = tmp_path / DATABASE_NAME
+    with closing(sqlite3.connect(database_path, autocommit=True)) as database:
+        migrate(database, database_path, MIGRATIONS[:8])
+        database.execute(
+            "INSERT INTO jobs (contract_number, client_name, project_name, status, start_date, is_rush, "
+            "agreed_turnaround_days) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (20260025, "Interiorismos García", "Reforma para baño estrecho", "draft", "2027-02-05", 1, 3),
+        )
+        database.execute(
+            "INSERT INTO deliverables (id, contract_number, short_name, description, note) VALUES (?, ?, ?, ?, ?)",
+            (1, 20260025, "Perspectiva peatonal interior", "Perspectiva interior.", "Vista de zona de baño"),
+        )
+        database.execute(
+            "INSERT INTO job_work_orders (contract_number, code, description, rate, position) VALUES (?, ?, ?, ?, ?)",
+            (20260025, "140-110", "Render – Renderizado", "7.00", 11),
+        )
+        database.execute(
+            "INSERT INTO estimate_lines (deliverable_id, contract_number, code, hours) VALUES (?, ?, ?, ?)",
+            (1, 20260025, "140-110", "8"),
+        )
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 25))
+    repository.close()
+
+    assert (job.client_name, job.project_name, job.start_date, job.status, job.is_rush) == (
+        "Interiorismos García",
+        "Reforma para baño estrecho",
+        date(2027, 2, 5),
+        JobStatus.DRAFT,
+        True,
+    )
+    assert (job.agreed_turnaround_days, job.agreed_revision_days) == (3, None)
+    [deliverable] = job.deliverables
+    assert deliverable.note == "Vista de zona de baño"
+    assert [(line.work_order.code, line.hours) for line in deliverable.estimate_lines] == [("140-110", Decimal(8))]
+    with closing(sqlite3.connect(database_path)) as database:
+        assert _version(database) == 9
+        assert database.execute("SELECT agreed_turnaround_days, agreed_revision_days FROM jobs").fetchall() == [
+            (3, None)
+        ]
+        assert database.execute("PRAGMA foreign_key_check").fetchall() == []
+    [copy_path] = tmp_path.glob("contractmaker-*.sqlite3")
+    assert copy_path.name.startswith("contractmaker-v8-")
+    with closing(sqlite3.connect(copy_path)) as copy:
+        assert _version(copy) == 8
+        assert "agreed_revision_days" not in _columns(copy)
+        assert copy.execute("SELECT agreed_turnaround_days FROM jobs").fetchall() == [(3,)]
+
+
+def test_the_database_keeps_no_agreed_revision_days_under_a_day(tmp_path: Path) -> None:
+    """RF-20, ADR-0016: the schema itself rejects agreed revision days of 0."""
+    SqliteJobRepository(tmp_path).close()
+    insert = (
+        "INSERT INTO jobs (contract_number, client_name, project_name, status, agreed_revision_days) "
+        "VALUES (?, ?, ?, ?, ?)"
+    )
+    with (
+        closing(sqlite3.connect(tmp_path / DATABASE_NAME)) as database,
+        pytest.raises(sqlite3.IntegrityError, match="CHECK"),
+    ):
+        database.execute(insert, (20260025, "", "", "draft", 0))
 
 
 def test_the_database_keeps_no_agreed_turnaround_under_a_day(tmp_path: Path) -> None:

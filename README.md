@@ -523,8 +523,8 @@ erDiagram
         date start_date "opcional; solo fechas que existen"
         enum status "draft | pdf_generated"
         boolean is_rush "E4"
-        integer manual_turnaround_days "opcional; solo si es urgente (E4)"
-        integer manual_revision_days "opcional; solo si no es urgente (E6)"
+        integer agreed_turnaround_days "opcional; solo si es urgente (E4)"
+        integer agreed_revision_days "opcional; solo si no es urgente (E6)"
         date last_pdf_date "opcional; fecha de contrato del último PDF"
         text last_pdf_file_name "opcional; va siempre con su fecha"
     }
@@ -556,15 +556,14 @@ erDiagram
     }
 ```
 
-Modelo lógico del MVP. Los nombres son los del glosario («En código»), salvo
-`manual_turnaround_days` y `manual_revision_days`, que son una propuesta: los fijarán los
-cambios de E4 y E6. Hoy están implementados `Job`, con el número, el cliente, el proyecto,
+Modelo lógico del MVP. Los nombres son los del glosario («En código»). Hoy están implementados `Job`, con el número, el cliente, el proyecto,
 el estado (versión 1 del esquema) y la fecha de comienzo (versión 2), `Deliverable`
 (versión 3), `RequiredDocument` (versión 4) y, en la versión 5, `WorkOrder` (la tabla
 `job_work_orders`, que guarda la orden tal como quedó fijada en el encargo, con su
 descripción, su tarifa y su lugar en el catálogo) y `EstimateLine` (la tabla
 `estimate_lines`); en la versión 6, `Job` guarda la fecha y el nombre del fichero de su
-último PDF; y, en la versión 7, `Job` guarda si es urgente. Al guardar un encargo se
+último PDF; en la versión 7, `Job` guarda si es urgente; y, en las versiones 8 y 9, su plazo
+de realización acordado y su plazo de cambios acordado. Al guardar un encargo se
 borran sus líneas, sus entregables, sus órdenes fijadas y su documentación requerida y se
 insertan los actuales en orden: por eso el `id` de `Deliverable` da también el orden en que
 se añadieron (RF-9), y el de `RequiredDocument`,
@@ -607,8 +606,8 @@ se copia es `RequiredDocumentType`, como `Deliverable` y `DeliverableType`.
 | `start_date` | fecha | sí | solo fechas que existen | Fecha de comienzo (RF-43) |
 | `status` | enumerado | no | `draft` o `pdf_generated`; nace en `draft`; en `pdf_generated` no se cambia nada | Estado (RF-40) |
 | `is_rush` | booleano | no | por defecto, no | Urgente (RF-13, E4) |
-| `manual_turnaround_days` | entero | sí | solo si es urgente | Plazo de realización a mano (RF-38, E4) |
-| `manual_revision_days` | entero | sí | solo si no es urgente | Plazo de cambios a mano (RF-20, E6) |
+| `agreed_turnaround_days` | entero | sí | solo si es urgente | Plazo de realización acordado (RF-38, E4) |
+| `agreed_revision_days` | entero | sí | solo si no es urgente | Plazo de cambios acordado (RF-20, E6) |
 | `last_pdf_date` | fecha | sí | la pone la generación del PDF; no vacía en `pdf_generated` | Fecha del último PDF, que es la de su contrato (RF-5, RF-29) |
 | `last_pdf_file_name` | texto | sí | va siempre con `last_pdf_date` | Nombre del fichero del último PDF (RF-23) |
 

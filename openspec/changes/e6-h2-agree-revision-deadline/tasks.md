@@ -15,7 +15,7 @@
 
 ## 2. E6-H2.T2 · Guardar el plazo de cambios acordado
 
-- [ ] 2.1 Añadir la migración 9 (design, decisión 3) y pasar a 9 la versión que esperan los tests. Test en
+- [x] 2.1 Añadir la migración 9 (design, decisión 3) y pasar a 9 la versión que esperan los tests. Test en
   `tests/integration/test_migrations.py` con el scenario «Base de datos anterior al plazo de cambios acordado»,
   con su copia previa. Ajustar las fixtures que simulan bases de datos anteriores para que quiten también la
   columna nueva. En el modelo de datos del `README.md`, cambiar `manual_turnaround_days` y `manual_revision_days`
