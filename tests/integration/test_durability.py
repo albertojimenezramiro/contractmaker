@@ -254,6 +254,31 @@ time.sleep(60)
 """
 
 
+# Agrees 7 revision days for the job 20260031, already stored and not rush, as its page will: with OpenJobs.
+AGREEING_REVISION_CHILD = """
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from contractmaker.contract_folder import ContractFolder
+from contractmaker.domain.contract_number import ContractNumber
+from contractmaker.domain.designer import Designer
+from contractmaker.open_jobs import OpenJobs
+from contractmaker.persistence.sqlite_repository import SqliteJobRepository
+
+open_jobs = OpenJobs(
+    SqliteJobRepository(Path(sys.argv[1])), lambda: datetime.now(UTC), lambda _: b"", ContractFolder(Path(sys.argv[1])),
+    Designer("Berta Ejemplo", "berta@example.org", "ES11", b""),
+)
+job = open_jobs.get(ContractNumber(2026, 31))
+job.set_agreed_revision_days(7)
+open_jobs.save(job)
+print("saved", flush=True)
+time.sleep(60)
+"""
+
+
 # Puts the job 20260031, already stored with its PDF generated, back "en preparación", as its page does: with OpenJobs.
 REOPENING_CHILD = """
 import sys
@@ -478,6 +503,21 @@ def test_a_saved_agreed_turnaround_survives_sigkill(tmp_path: Path) -> None:
     job = repository.get(ContractNumber(2026, 31))
     repository.close()
     assert (job.is_rush, job.agreed_turnaround_days, job.turnaround_days()) == (True, 3, 3)
+
+
+def test_saved_agreed_revision_days_survive_sigkill(tmp_path: Path) -> None:
+    """RNF-7, RF-20, ADR-0016: killing the process right after agreeing 7 revision days for 20260031, which is not rush,
+    keeps them."""
+    repository = SqliteJobRepository(tmp_path)
+    repository.add(reference_job())
+    repository.close()
+
+    _kill_once_saved(AGREEING_REVISION_CHILD, tmp_path)
+
+    repository = SqliteJobRepository(tmp_path)
+    job = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (job.is_rush, job.agreed_revision_days, job.revision_days()) == (False, 7, 7)
 
 
 def test_a_reopened_job_survives_sigkill(tmp_path: Path) -> None:

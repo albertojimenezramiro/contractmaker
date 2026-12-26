@@ -23,7 +23,7 @@
 - [x] 2.2 Guardar y leer el plazo de cambios acordado en `SqliteJobRepository` y copiarlo en
   `InMemoryJobRepository`. Tests en `tests/integration/test_job_repository.py`, con los dos repositorios, de
   ponerlo, quitarlo y conservarlo en un encargo urgente.
-- [ ] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de acordar el
+- [x] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de acordar el
   plazo de cambios».
 - [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
 
