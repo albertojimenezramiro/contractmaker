@@ -1,6 +1,6 @@
 # I1-T1 · Capa de tests con navegador real
 
-**Estado:** hecho, a falta de la decisión de la persona sobre las reglas de la rama `main`
+**Estado:** hecho
 **Origen:** [I1 · Tests con navegador real](../README.md)
 **Depende de:** — (ADR-0021 aceptado y fusionado)
 **Cambio de OpenSpec:** `openspec/changes/archive/2026-12-21-i1-t1-browser-tests`
@@ -45,8 +45,8 @@ números con coma al escribirlos, el foco, el teclado y 1366 × 768 (C-UI-3, N-F
   la propia.*
 - [x] La §1.4 del `README.md` y «Comandos» de `CLAUDE.md` dicen cómo se ejecutan estos
   tests (C-ENT-3). *Tarea 1.8, probado desde un clon limpio de la rama.*
-- [ ] *(De la persona, a mano)* decidir si el trabajo nuevo se exige en las reglas de la
-  rama `main` de GitHub.
+- [x] *(De la persona, a mano)* decidir si el trabajo nuevo se exige en las reglas de la
+  rama `main` de GitHub. *Se exige: `main` pide `checks` y `browser` desde el 21/12/2026.*
 
 ## Revisión adversarial
 
