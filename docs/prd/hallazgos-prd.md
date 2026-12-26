@@ -1189,7 +1189,7 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   después. Si los dos plazos son iguales, se genera. En un encargo urgente no se comprueba.
   El glosario deja de decir que el plazo de cambios siempre dura más que el de realización.
 
-### H-60 — Ampliar un catálogo para atender una petición no lo registra ninguna métrica
+### H-60 — Ampliar un catálogo para atender una petición no lo registra ninguna métrica [RESUELTO]
 
 - **Clasificación:** dudoso. Severidad: alta. Que un cambio permanente del catálogo no
   sea retoque se decidió en H-53; lo nuevo es que con eso nada pone a prueba el supuesto
@@ -1208,6 +1208,10 @@ Hallazgo de la revisión de las decisiones de arquitectura (subagente
   la oferta que se mide cuenta en el cronómetro, y apuntar en cada medición cuántas
   ediciones del catálogo hicieron falta, con un umbral (por ejemplo, si se edita en 2 de
   4 ofertas, se revisa el supuesto).
+- **Decisión (26/12/2026):** se aplica la propuesta. M-1 cuenta el tiempo de editar el
+  catálogo y reiniciar para la oferta que se mide, cada medición apunta las ediciones y
+  su motivo, y con ediciones en 2 o más de las 4 ofertas se revisa el supuesto de los
+  catálogos, sin que sea un umbral de abandono. M-2 no cambia.
 
 ### H-61 — No está claro cuándo se recalculan los totales: mientras se escribe o al salir del campo [RESUELTO]
 
