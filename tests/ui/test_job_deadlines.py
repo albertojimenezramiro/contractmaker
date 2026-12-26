@@ -635,3 +635,65 @@ async def test_agreed_revision_days_that_cannot_be_saved_are_told_and_saved_late
     await user.should_not_see(CHANGE_NOT_SAVED)
     await user.open("/encargo/20260031")
     assert _agreed(user) == "7"
+
+
+async def test_the_agreed_revision_days_of_a_job_with_a_pdf_can_only_be_read(user: User, data_dir: Path) -> None:
+    """RF-20, RF-40: CA-15 of E6-H2, and once the job is put back "en preparación" they can be changed again."""
+    job = _job(7)
+    job.mark_pdf_generated(SOME_PDF)
+    await _open_job(user, data_dir, job)
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+    assert "readonly" in _field(user, REVISION_LABEL).props
+
+    _agree(user, "3")
+
+    assert _revisions(user) == "7 días laborables"
+
+    user.find(kind=ui.button, content="Poner en preparación").click()
+
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+    assert "readonly" not in _field(user, REVISION_LABEL).props
+    _agree(user, "3")
+    assert _revisions(user) == "3 días laborables"
+
+
+async def test_a_window_left_behind_cannot_agree_revision_days_once_the_job_has_its_pdf(
+    user: User,
+    create_user: Callable[[], User],
+    data_dir: Path,
+    composed: Composed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RF-20, RF-40: CA-16 of E6-H2, generated in the first window with the 10 days calculated."""
+    # Before the start date of the job.
+    set_clock(monkeypatch, datetime(2027, 2, 1, 11, 0, tzinfo=UTC))
+    other = await _open_in_two_windows(user, create_user, data_dir, reference_job())
+    user.find(kind=ui.button, content="Generar contrato").click()
+    assert composed.contract.quote_summary.revision_days == 10
+
+    _agree(other, "7")
+
+    await other.should_see("PDF generado el 01/02/2027")
+    assert (_revisions(other), "readonly" in _field(other, REVISION_LABEL).props) == ("10 días laborables", True)
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.agreed_revision_days, stored.revision_days()) == (None, 10)
+
+
+async def test_a_change_of_project_in_a_window_left_behind_keeps_the_agreed_revision_days(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-20, RNF-7, ADR-0016: both changes are there when the job is opened again."""
+    other = await _open_in_two_windows(user, create_user, data_dir, _job())
+    _agree(user, "7")
+    assert _agreed(other) == ""
+    [project] = other.find(kind=ui.input, content="Proyecto").elements
+
+    project.value = "Reforma de baño y aseo"
+    UserInteraction(other, {project}, None).trigger("blur")
+
+    await user.open("/encargo/20260031")
+    assert (_revisions(user), _agreed(user)) == ("7 días laborables", "7")
+    [project] = user.find(kind=ui.input, content="Proyecto").elements
+    assert project.value == "Reforma de baño y aseo"
