@@ -1,4 +1,4 @@
-"""The deadlines of a job, in its page (RF-18, RF-19, RF-21, RF-35)."""
+"""The deadlines of a job, in its page (RF-18, RF-19, RF-21, RF-35, RF-38)."""
 
 from collections.abc import Callable
 
@@ -6,19 +6,21 @@ from nicegui import ui
 
 from contractmaker.domain.formats import format_total_hours, format_working_days
 from contractmaker.domain.job import Job
+from contractmaker.ui.agreed_turnaround import AgreedTurnaroundField
 from contractmaker.ui.base import AMOUNT_CLASSES
+from contractmaker.ui.job_saver import JobSaver
 
 TITLE = "Plazos del encargo"
 
 
 class JobDeadlines(ui.column):
-    """The total of hours, turnaround and time for revisions of a job. They are only read: there is no field to write
-    them in (RF-35). refresh() shows those the job has now.
+    """The total of hours, turnaround and time for revisions of a job. They are only read (RF-35), but for the
+    turnaround of a rush job, which can be agreed in the field below them (RF-38). refresh() shows those the job has now.
 
-    States (in the state catalog): "sin horas", "con horas".
+    States (in the state catalog): "sin horas", "con horas", "urgente".
     """
 
-    def __init__(self, job: Job) -> None:
+    def __init__(self, job: Job, saver: JobSaver) -> None:
         super().__init__()
         self.classes("gap-2")
         # Each value with what writes the one the job has now.
@@ -33,6 +35,7 @@ class JobDeadlines(ui.column):
                 ):
                     ui.label(label)
                     self._values.append((ui.label(current()).classes(AMOUNT_CLASSES), current))
+            AgreedTurnaroundField(job, saver)
 
     def refresh(self) -> None:
         """Show the deadlines the job has now, without drawing the block again."""

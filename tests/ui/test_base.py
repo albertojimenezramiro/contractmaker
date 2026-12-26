@@ -1,4 +1,5 @@
-"""Base pieces of the interface: Notice, DateField, HoursField, RateField, ConfirmDialog, Amount, EmptyState, StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
+"""Base pieces of the interface: Notice, DateField, HoursField, RateField, DaysField, ConfirmDialog, Amount, EmptyState,
+StatusBadge and PageHeader (docs/interfaz.md, ADR-0017)."""
 
 import asyncio
 from decimal import Decimal
@@ -15,6 +16,7 @@ from contractmaker.ui.base import (
     Amount,
     ConfirmDialog,
     DateField,
+    DaysField,
     EmptyState,
     HoursField,
     Notice,
@@ -202,6 +204,69 @@ async def test_an_hours_field_shows_its_error_below_and_keeps_what_was_written(u
     field.hide_error()
     assert not text.props["error"]
     assert field.text == "0.5"
+
+
+async def _open_days_field(user: User, commits: list[str] | None = None, *, read_only: bool = False) -> DaysField:
+    fields: list[DaysField] = []
+
+    @ui.page("/days-field-check")
+    def page() -> None:
+        on_commit = None if commits is None else lambda: commits.append(fields[0].text)
+        fields.append(DaysField("Plazo", on_commit=on_commit, read_only=read_only))
+
+    await user.open("/days-field-check")
+    [field] = fields
+    return field
+
+
+async def test_a_days_field_is_empty_and_asks_for_a_numeric_keyboard(user: User) -> None:
+    """RF-38, RNF-10."""
+    field = await _open_days_field(user)
+    [text] = user.find(kind=ui.input).elements
+
+    assert (field.text, text.props["label"]) == ("", "Plazo")
+    assert text.props["inputmode"] == "numeric"
+    assert "readonly" not in text.props
+
+
+async def test_a_days_field_is_committed_on_leaving_it_and_not_while_writing(user: User) -> None:
+    """RF-38: what was written is taken on leaving the field, so that 1 is never taken for 12."""
+    commits: list[str] = []
+    field = await _open_days_field(user, commits)
+
+    field.text = "12"
+    assert commits == []
+    user.find(kind=ui.input).trigger("blur")
+    assert commits == ["12"]
+
+
+async def test_a_days_field_shows_its_error_below_and_keeps_what_was_written(user: User) -> None:
+    """RF-38, RNF-10."""
+    message = "Escribe un número entero de días, 1 o más"
+    field = await _open_days_field(user)
+    field.text = "2,5"
+
+    field.show_error(message)
+    [text] = user.find(kind=ui.input).elements
+    assert (text.props["error"], text.props["error-message"]) == (True, message)
+    assert field.text == "2,5"
+
+    field.hide_error()
+    assert not text.props["error"]
+    assert field.text == "2,5"
+
+
+async def test_a_read_only_days_field_shows_its_days_and_is_never_committed(user: User) -> None:
+    """RF-40."""
+    commits: list[str] = []
+    field = await _open_days_field(user, commits, read_only=True)
+    field.text = "3"
+    [text] = user.find(kind=ui.input).elements
+
+    user.find(kind=ui.input).trigger("blur")
+
+    assert "readonly" in text.props
+    assert (field.text, commits) == ("3", [])
 
 
 @pytest.mark.parametrize("bold", [False, True])

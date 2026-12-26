@@ -198,6 +198,45 @@ class RateField(_QuantityField):
         self._input.props('suffix="€/h"')
 
 
+class DaysField(ui.element):
+    """A number of working days, with its error below the field (RF-38).
+
+    What is written is checked by parse_days in the domain, not here. A phone or a tablet shows its numeric keyboard.
+
+    `on_commit` is called when what the field has is to be taken: on leaving it. A read only one only shows its days:
+    `on_commit` is never called (RF-40).
+
+    States (in the state catalog): "vacío", "con días", "no válido", "solo lectura".
+    """
+
+    def __init__(self, label: str, on_commit: Callable[[], None] | None = None, *, read_only: bool = False) -> None:
+        super().__init__()
+        with self:
+            self._input = ui.input(label).props('inputmode="numeric"')
+            # Wide enough for its label and for its error to take one line.
+            self._input.classes("w-80")
+            if read_only:
+                self._input.props("readonly")
+            elif on_commit is not None:
+                self._input.on("blur", on_commit)
+
+    @property
+    def text(self) -> str:
+        """What is written in the field, which may be empty or not a number of days."""
+        return self._input.value or ""
+
+    @text.setter
+    def text(self, text: str) -> None:
+        self._input.value = text
+
+    def show_error(self, message: str) -> None:
+        """Show the message below the field, which keeps what was written so that it can be corrected."""
+        self._input.error = message
+
+    def hide_error(self) -> None:
+        self._input.error = None
+
+
 class ConfirmDialog(ui.element):
     """A question with two buttons: "Cancelar", secondary, and the one of the action, primary. ask() opens it and says
     whether the action was confirmed (RF-11). Closing it without answering, with Escape or with a click outside, is

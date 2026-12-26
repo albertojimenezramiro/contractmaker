@@ -1,16 +1,25 @@
-"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", hours, "0,7", rates, "22,50", and working days, as the designer reads them (RNF-10).
+"""Dates, "dd/mm/aaaa", amounts, "1.234,56 €", hours, "0,7", rates, "22,50", and working days, "3" or "3 días laborables", as
+the designer reads them (RNF-10).
 For the UI and the PDF."""
 
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from contractmaker.domain.calculation import round_to_cent, validate_quantity
+from contractmaker.domain.calculation import (
+    MAX_AGREED_DAYS,
+    NOT_WHOLE_DAYS,
+    InvalidDaysError,
+    round_to_cent,
+    validate_agreed_days,
+    validate_quantity,
+)
 
 # [0-9] and not \d, which in Python also matches the digits of other scripts.
 _DATE_PATTERN = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
 # Hours and rates, as they are typed in their fields.
 _QUANTITY_PATTERN = re.compile(r"[0-9]+(?:,[0-9]{1,2})?")
+_DAYS_PATTERN = re.compile(r"[0-9]+")
 # Python groups the thousands with a comma and marks the decimals with a dot: Spanish does the opposite.
 _SPANISH_SEPARATORS = str.maketrans(",.", ".,")
 
@@ -133,6 +142,24 @@ def format_total_hours(hours: Decimal) -> str:
     """The total of hours as "33,2 horas" or "1 hora". Unlike format_hours, the text of a field, it writes 0."""
     unit = "hora" if hours == 1 else "horas"
     return f"{format_hours(hours) or '0'} {unit}"
+
+
+def parse_days(text: str) -> int | None:
+    """The working days agreed with a client, written as a whole number, or None if the text is empty or only spaces
+    (RF-38).
+
+    Raises InvalidDaysError if it is not a whole number from 1 to MAX_AGREED_DAYS.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return None
+    if _DAYS_PATTERN.fullmatch(stripped) is None:
+        raise InvalidDaysError(NOT_WHOLE_DAYS)
+    # int() refuses a very long text. One digit more than the maximum is already too many days, whatever follows.
+    digits = stripped.lstrip("0")[: len(str(MAX_AGREED_DAYS)) + 1]
+    days = int(digits or "0")
+    validate_agreed_days(days)
+    return days
 
 
 def format_working_days(days: int) -> str:

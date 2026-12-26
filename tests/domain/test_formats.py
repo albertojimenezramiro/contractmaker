@@ -1,11 +1,11 @@
-"""Dates, "dd/mm/aaaa" and back, amounts, "1.234,56 €", and hours, "0,7", as the designer reads them (RF-43, RNF-10)."""
+"""Dates, "dd/mm/aaaa" and back, amounts, "1.234,56 €", hours, "0,7", and agreed days, "3", as the designer reads them (RF-38, RF-43, RNF-10)."""
 
 from datetime import date
 from decimal import Decimal
 
 import pytest
 
-from contractmaker.domain.calculation import InvalidQuantityError
+from contractmaker.domain.calculation import InvalidDaysError, InvalidQuantityError
 from contractmaker.domain.formats import (
     InvalidDateError,
     InvalidHoursError,
@@ -18,6 +18,7 @@ from contractmaker.domain.formats import (
     format_total_hours,
     format_working_days,
     parse_date,
+    parse_days,
     parse_hours,
     parse_rate,
 )
@@ -241,3 +242,31 @@ def test_the_field_of_a_rate_does_not_round() -> None:
     """RF-16, ADR-0012: writing a rate never rounds it."""
     with pytest.raises(ValueError, match="cent"):
         format_rate_field(Decimal("22.505"))
+
+
+@pytest.mark.parametrize(("text", "days"), [("1", 1), ("3", 3), (" 12 ", 12), ("007", 7), ("9999", 9999)])
+def test_agreed_days_are_read_as_a_whole_number(text: str, days: int) -> None:
+    """RF-38: from 1 to 9999, without minding the spaces around it or the zeros before it."""
+    assert parse_days(text) == days
+
+
+@pytest.mark.parametrize("text", ["", "   "])
+def test_empty_agreed_days_are_none(text: str) -> None:
+    """RF-38: an empty field agrees no turnaround, so that the calculated one counts."""
+    assert parse_days(text) is None
+
+
+@pytest.mark.parametrize("text", ["0", "000", "-1", "+3", "2,5", "2.5", "tres", "1 0", "1_0", "٣"])
+def test_agreed_days_that_are_not_a_whole_number_of_days_are_rejected(text: str) -> None:
+    """RF-38, RNF-10: with what is expected, in Spanish."""
+    with pytest.raises(InvalidDaysError) as error:
+        parse_days(text)
+    assert str(error.value) == "Escribe un número entero de días, 1 o más"
+
+
+@pytest.mark.parametrize("text", ["10000", "100000", "9" * 5000], ids=["10000", "100000", "5000 digits"])
+def test_too_many_agreed_days_are_rejected_with_the_maximum(text: str) -> None:
+    """RF-38, RNF-10: however long the text is."""
+    with pytest.raises(InvalidDaysError) as error:
+        parse_days(text)
+    assert str(error.value) == "Escribe como mucho 9999 días"
