@@ -35,7 +35,7 @@ from contractmaker.domain.job import (
     UnknownRequiredDocumentError,
     UnknownWorkOrderError,
 )
-from tests.reference_jobs import SOME_PDF, WORK_ORDERS, job_20230023, job_20240024
+from tests.reference_jobs import SOME_PDF, WORK_ORDERS, job_20230023, job_20240024, reference_job
 
 CREATIVE_DIRECTION = WorkOrder("140-100", "Render - Dirección creativa", Decimal("22.00"), 1)
 INTERIOR = DeliverableType(
@@ -1894,3 +1894,48 @@ def test_setting_the_rate_of_a_work_order_the_job_does_not_have_is_an_error() ->
 
     with pytest.raises(UnknownWorkOrderError, match="140-110"):
         job.set_rate("140-110", Decimal("30"))
+
+
+@pytest.mark.parametrize(("agreed", "obstacles"), [(4, 1), (5, 0), (6, 0)])
+def test_fewer_revision_days_than_the_turnaround_keep_the_contract_from_being_generated(
+    agreed: int, obstacles: int
+) -> None:
+    """RF-22, RF-20: CA-12 of E6-H2, the reference job takes 5 days: 4 are too few and the same are enough."""
+    job = reference_job()
+    job.set_agreed_revision_days(agreed)
+
+    expected = (ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),) * obstacles
+    assert job.contract_obstacles(CONTRACT_DATE) == expected
+
+
+def test_revision_days_agreed_before_the_hours_grew_are_compared_with_the_new_turnaround() -> None:
+    """RF-22, RF-20: CA-13 of E6-H2."""
+    job = reference_job()
+    job.set_agreed_revision_days(7)
+
+    job.set_hours(job.deliverables[1], "140-110", Decimal(32))
+
+    assert (job.turnaround_days(), job.revision_days()) == (8, 7)
+    assert job.contract_obstacles(CONTRACT_DATE) == (ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),)
+
+
+def test_the_agreed_revision_days_of_a_rush_job_are_not_checked() -> None:
+    """RF-22, RF-20, RF-19: CA-14 of E6-H2."""
+    job = reference_job()
+    job.set_agreed_revision_days(4)
+
+    job.set_rush(True)
+
+    assert job.contract_obstacles(CONTRACT_DATE) == ()
+
+
+def test_too_few_revision_days_are_said_after_the_documentation() -> None:
+    """RF-22: in the order of the page, where the deadlines go after the documentation."""
+    job = _complete_job(documents=0)
+    job.set_hours(job.deliverables[0], CREATIVE_DIRECTION.code, Decimal(32))
+    job.set_agreed_revision_days(1)
+
+    assert job.contract_obstacles(CONTRACT_DATE) == (
+        ContractObstacle(ObstacleReason.MISSING_DOCUMENTS),
+        ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND),
+    )

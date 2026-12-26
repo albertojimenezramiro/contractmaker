@@ -390,7 +390,8 @@ class Job:
 
     def contract_obstacles(self, contract_date: date) -> tuple[ContractObstacle, ...]:
         """Everything that keeps its contract of that date from being generated, in the order of the page: client,
-        project, start date, deliverables or their hours, and documentation. Empty if it can be generated (RF-22)."""
+        project, start date, deliverables or their hours, documentation and agreed revision days that fall short of the
+        turnaround. Empty if it can be generated (RF-22)."""
         obstacles = []
         if not self._client_name:
             obstacles.append(ContractObstacle(ObstacleReason.MISSING_CLIENT))
@@ -409,6 +410,13 @@ class Job:
         )
         if not self._required_documents:
             obstacles.append(ContractObstacle(ObstacleReason.MISSING_DOCUMENTS))
+        # Only agreed ones can fall short: those calculated are twice the turnaround, and a rush job has none (RF-20).
+        if (
+            not self._is_rush
+            and self._agreed_revision_days is not None
+            and self._agreed_revision_days < self.turnaround_days()
+        ):
+            obstacles.append(ContractObstacle(ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND))
         return tuple(obstacles)
 
     def contract(self, contract_date: date) -> Contract:

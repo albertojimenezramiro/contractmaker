@@ -49,6 +49,7 @@ class ObstacleReason(Enum):
     MISSING_DELIVERABLES = auto()
     MISSING_HOURS = auto()
     MISSING_DOCUMENTS = auto()
+    REVISION_DAYS_BELOW_TURNAROUND = auto()
     MISSING_SIGNATURE = auto()
     INVALID_SIGNATURE = auto()
     TOO_LARGE_SIGNATURE = auto()

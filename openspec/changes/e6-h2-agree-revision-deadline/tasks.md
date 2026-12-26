@@ -65,7 +65,7 @@
 
 ## 4. E6-H2.T4 · El plazo de cambios al generar el contrato
 
-- [ ] 4.1 Añadir `ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND` a `contract_obstacles()` y su texto en
+- [x] 4.1 Añadir `ObstacleReason.REVISION_DAYS_BELOW_TURNAROUND` a `contract_obstacles()` y su texto en
   `ContractGeneration` (design, decisión 2). Tests en `tests/domain/test_job.py` y, en
   `tests/ui/test_contract_generation.py`, con los scenarios de «Un plazo de cambios menor que el de realización
   impide generar».
