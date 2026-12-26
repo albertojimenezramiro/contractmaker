@@ -90,8 +90,9 @@ ADR-0014, y la 4 es un patrón de interfaz, que va a la guía.
 ## Risks / Trade-offs
 
 - [Volver a pintar una fila perdería las horas a medio escribir] → Decisión 5, con su scenario.
-- [Una ventana atrasada muestra la tarifa anterior hasta que guarda o sale de un campo] → Igual que las
-  horas; no puede devolverla.
+- [Una ventana atrasada muestra la tarifa anterior hasta que en ella se cambian o repasan las horas, las
+  órdenes o los entregables, o se sale de un campo de tarifa] → No puede devolverla. Al ponerse al día lo
+  hace en todos los entregables, para que una orden no muestre dos tarifas.
 - [La columna del campo estrecha la descripción a 1366 × 768] → Los tests de `tests/browser` de
   desplazamiento horizontal, con un error a la vista.
 - [E4-H3 toca `job.py`, la guía y el catálogo] → Traer `main` antes de cada ticket y resolver los

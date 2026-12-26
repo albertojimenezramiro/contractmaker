@@ -3698,3 +3698,26 @@ async def test_the_rate_of_a_work_order_removed_from_one_deliverable_in_another_
         for line in deliverable.estimate_lines
         if line.work_order.code == "140-109"
     ] == [Decimal(30)]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda window: _write_hours(window, 0, "140-110", "8"),
+        lambda window: _leave_hours(window, 0, "140-110"),
+        lambda window: _remove_work_order(window, 0, "140-111"),
+    ],
+    ids=["writing hours", "leaving hours unchanged", "removing a work order"],
+)
+async def test_a_tab_left_behind_shows_the_rate_agreed_in_another_in_all_the_deliverables(
+    user: User, create_user: Callable[[], User], data_dir: Path, change: Callable[[User], None]
+) -> None:
+    """RF-16, ADR-0016: a work order never shows two rates, though the change is made in one deliverable only."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    write_rate(user, 0, "140-100", "30")
+
+    change(other)
+
+    assert _rates(other, "140-100") == ["30,00", "30,00"]
+    assert _stored_rate(data_dir, "140-100") == Decimal(30)

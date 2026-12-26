@@ -316,8 +316,9 @@ class DeliverableEstimate(ui.element):
     not lost.
 
     `on_job_changed` is called when other deliverables may have to be shown again: when a work order is added, which
-    may move it in all of them (RF-41), when a rate changes, which is that of all of them (RF-16), and when another tab
-    has removed this one.
+    may move it in all of them (RF-41), when a rate changes, which is that of all of them (RF-16), when its hours or
+    its work orders are changed or looked over, since another tab may have agreed a rate, and when another tab has
+    removed this one.
 
     That of a locked job only shows its work orders: its rows are read only and it has no picker (RF-40).
 
@@ -379,7 +380,7 @@ class DeliverableEstimate(ui.element):
                         line,
                         self._saver,
                         change_hours=partial(self._change_hours, code),
-                        on_left_unchanged=self.refresh,
+                        on_left_unchanged=self._show_job,
                         change_rate=partial(self._change_rate, code),
                         on_rate_left=self._on_job_changed,
                         on_remove=partial(self._remove_work_order, code),
@@ -396,6 +397,12 @@ class DeliverableEstimate(ui.element):
         self._amount.set_value(self._deliverable.amount())
         if self._picker is not None:
             self._picker.set_taken(lines)
+
+    def _show_job(self) -> None:
+        """Show the job as it is now, here and in the other deliverables: another tab may have agreed a rate, which is
+        that of all of them (RF-16)."""
+        self.refresh()
+        self._on_job_changed()
 
     def _hours_correction(self, code: str) -> Correction:
         """What the notice says of the hours of that work order while they are not valid."""
@@ -441,7 +448,7 @@ class DeliverableEstimate(ui.element):
             except UnknownWorkOrderError:
                 # Removed in another tab: its row goes, and it is saved all the same, in case that tab could not.
                 pass
-            self.refresh()
+            self._show_job()
             self._saver.save()
 
     def _change_rate(self, code: str, rate: Decimal) -> bool:
@@ -471,5 +478,5 @@ class DeliverableEstimate(ui.element):
             self._saver.save()
             return None
         # Other rows too: another tab may have written their hours, which the amount of the deliverable counts.
-        self.refresh()
+        self._show_job()
         return next(line for line in self._deliverable.estimate_lines if line.work_order.code == code)
