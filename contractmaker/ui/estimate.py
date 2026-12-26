@@ -182,12 +182,12 @@ class EstimateLineRow(ui.element):
 
     @property
     def _rate_needs_correction(self) -> bool:
-        """Whether the rate written cannot be taken, as with the hours. The text alone tells that it is too big if not
-        even one hour of it can be calculated."""
+        """Whether the rate written cannot be taken, as with the hours. Only the error shown tells that the totals of
+        the job cannot be calculated with it."""
         if self._rate.has_error:
             return True
         try:
-            work_order_amount(Decimal(1), parse_rate(self._rate.text))
+            parse_rate(self._rate.text)
         except InvalidRateError, InvalidQuantityError:
             return True
         return False

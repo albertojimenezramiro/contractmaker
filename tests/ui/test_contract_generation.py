@@ -809,8 +809,14 @@ async def test_the_notice_shrinks_as_the_job_is_completed_and_goes(user: User, d
 @pytest.mark.parametrize("left", [True, False], ids=["left", "not left"])
 @pytest.mark.parametrize(
     ("label", "text", "notice"),
-    [("Fecha de comienzo", "31/02/2027", FIX_DATE), ("Horas", "1,234", FIX_HOURS), ("Tarifa", "-1", FIX_RATE)],
-    ids=["date", "hours", "rate"],
+    [
+        ("Fecha de comienzo", "31/02/2027", FIX_DATE),
+        ("Horas", "1,234", FIX_HOURS),
+        ("Tarifa", "-1", FIX_RATE),
+        # A rate by its form, with which the totals cannot be calculated.
+        ("Tarifa", "99999999999999999999999999", FIX_RATE),
+    ],
+    ids=["date", "hours", "rate", "rate too big for the totals"],
 )
 async def test_the_notice_says_which_value_has_to_be_corrected(
     user: User, data_dir: Path, output_dir: Path, label: str, text: str, notice: str, left: bool
