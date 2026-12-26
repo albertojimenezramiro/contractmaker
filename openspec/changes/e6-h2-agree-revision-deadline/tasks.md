@@ -75,7 +75,7 @@
   - De la revisión de T3 (AR-1): el test compara el texto exacto del aviso.
 - [x] 4.3 Tests con los scenarios de `jobs` «El plazo de cambios acordado de un encargo con “PDF generado”» y «Un
   cambio de proyecto en una ventana atrasada conserva el plazo de cambios», los de dos ventanas con dos ventanas.
-- [ ] 4.4 Añadir `tests/ui/test_e6_journey.py`, que recorre el «Terminada cuando» del README de E6 (N-FUN-3).
+- [x] 4.4 Añadir `tests/ui/test_e6_journey.py`, que recorre el «Terminada cuando» del README de E6 (N-FUN-3).
 - [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3, C-DOM-1 a C-DOM-3 y C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-9, CA-10 y CA-12 a CA-16.
 
