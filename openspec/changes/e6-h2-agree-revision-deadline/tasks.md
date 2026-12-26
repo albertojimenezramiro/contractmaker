@@ -35,7 +35,7 @@
 
 ## 3. E6-H2.T3 · Poner el plazo de cambios en la página
 
-- [ ] 3.1 Convertir `AgreedTurnaroundField` en `AgreedDaysField` con `AgreedDays`, solo con el plazo de
+- [x] 3.1 Convertir `AgreedTurnaroundField` en `AgreedDaysField` con `AgreedDays`, solo con el plazo de
   realización (design, decisión 4), y actualizar el catálogo de estados y la guía de interfaz (§4). Sin cambio de
   comportamiento: los tests de E4-H3 pasan sin tocarlos.
 - [ ] 3.2 Poner en `JobDeadlines` el campo del plazo de cambios acordado, de solo lectura con «PDF generado», con

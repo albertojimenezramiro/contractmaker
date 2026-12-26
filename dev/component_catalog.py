@@ -22,7 +22,7 @@ from contractmaker.domain.formats import InvalidDateError, InvalidHoursError, In
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.agreed_turnaround import AgreedTurnaroundField
+from contractmaker.ui.agreed_days import TURNAROUND, AgreedDays, AgreedDaysField
 from contractmaker.ui.base import (
     Amount,
     ConfirmDialog,
@@ -360,12 +360,12 @@ def _rush_with_agreed_turnaround() -> Job:
     return job
 
 
-def _agreed_turnaround(job: Job) -> AgreedTurnaroundField:
-    return AgreedTurnaroundField(job, JobSaver(_open_jobs(job), job))
+def _agreed_days(term: AgreedDays, job: Job) -> AgreedDaysField:
+    return AgreedDaysField(term, JobSaver(_open_jobs(job), job))
 
 
-def _agreed_turnaround_not_valid() -> None:
-    field = _agreed_turnaround(_rush(_job_with_the_amounts_of_the_contract_20240024()))
+def _agreed_days_not_valid(term: AgreedDays, job: Job) -> None:
+    field = _agreed_days(term, job)
     # What the designer would write in the field and leaving it; the catalog has no one to type it.
     field._field.text = "2,5"
     field._leave()
@@ -505,11 +505,13 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
         "con horas": lambda: _job_deadlines(_job_with_the_amounts_of_the_contract_20240024()),
         "urgente": lambda: _job_deadlines(_rush_with_agreed_turnaround()),
     },
-    "AgreedTurnaroundField": {
-        "sin plazo acordado": lambda: _agreed_turnaround(_rush(_job_with_the_amounts_of_the_contract_20240024())),
-        "con plazo acordado": lambda: _agreed_turnaround(_rush_with_agreed_turnaround()),
-        "no válido": _agreed_turnaround_not_valid,
-        "solo lectura": lambda: _agreed_turnaround(_locked_rush_with_agreed_turnaround()),
+    "AgreedDaysField": {
+        "sin plazo acordado": lambda: _agreed_days(TURNAROUND, _rush(_job_with_the_amounts_of_the_contract_20240024())),
+        "con plazo acordado": lambda: _agreed_days(TURNAROUND, _rush_with_agreed_turnaround()),
+        "no válido": lambda: _agreed_days_not_valid(
+            TURNAROUND, _rush(_job_with_the_amounts_of_the_contract_20240024())
+        ),
+        "solo lectura": lambda: _agreed_days(TURNAROUND, _locked_rush_with_agreed_turnaround()),
     },
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),

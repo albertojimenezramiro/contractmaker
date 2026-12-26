@@ -1,4 +1,7 @@
-"""The turnaround agreed with the client of a rush job, in its page (RF-38)."""
+"""A deadline agreed with the client, in the page of the job: its turnaround (RF-38)."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from nicegui import ui
 
@@ -9,10 +12,29 @@ from contractmaker.ui.base import DaysField
 from contractmaker.ui.job_saver import JobSaver
 from contractmaker.ui.page_fields import Correction
 
-# The term of the glossary, with its unit.
-LABEL = "Plazo acordado (días laborables)"
-# Third in the page, after the start date and the hours. The job lacks nothing without it: it has the calculated one.
-_CORRECTION = Correction("el plazo de realización", (), (2,))
+
+@dataclass(frozen=True)
+class AgreedDays:
+    """What tells one deadline that can be agreed from another, for the field where it is written."""
+
+    # The term of the glossary, with its unit.
+    label: str
+    # Whether the job takes an agreed one now.
+    is_accepted: Callable[[Job], bool]
+    read: Callable[[Job], int | None]
+    give: Callable[[Job, int | None], None]
+    # What to correct if what is written is not a number of days.
+    correction: Correction
+
+
+TURNAROUND = AgreedDays(
+    label="Plazo acordado (días laborables)",
+    is_accepted=lambda job: job.is_rush,
+    read=lambda job: job.agreed_turnaround_days,
+    give=Job.set_agreed_turnaround_days,
+    # Third in the page, after the start date and the hours. The job lacks nothing without it: it has the calculated one.
+    correction=Correction("el plazo de realización", (), (2,)),
+)
 
 
 def _written(days: int | None) -> str:
@@ -20,12 +42,13 @@ def _written(days: int | None) -> str:
     return "" if days is None else str(days)
 
 
-class AgreedTurnaroundField(ui.element):
-    """The turnaround agreed with the client, saved on leaving its field. Empty means the calculated one (RF-38).
+class AgreedDaysField(ui.element):
+    """A deadline agreed with the client, the one of `term`, saved on leaving its field. Empty means the calculated one
+    (RF-38).
 
-    It is only in sight while the job is rush. refresh() hides or shows it and gives it what the job says, which may
-    have been changed in another tab, unless something written in it has not been taken. A hidden one has nothing
-    written left: what was in it does not count.
+    It is only in sight while the job takes it: the turnaround, while it is rush. refresh() hides or shows it and gives
+    it what the job says, which may have been changed in another tab, unless something written in it has not been
+    taken. A hidden one has nothing written left: what was in it does not count.
 
     A value that is not valid shows its error below the field, is not given to the job and keeps the contract from
     being generated.
@@ -39,26 +62,28 @@ class AgreedTurnaroundField(ui.element):
     States (in the state catalog): "sin plazo acordado", "con plazo acordado", "no válido", "solo lectura".
     """
 
-    def __init__(self, job: Job, saver: JobSaver) -> None:
+    def __init__(self, term: AgreedDays, saver: JobSaver) -> None:
         super().__init__()
-        self._job = job
+        self._term = term
+        self._job = job = saver.job
         self._saver = saver
         with self:
-            self._field = DaysField(LABEL, on_commit=self._leave, read_only=job.is_locked)
+            self._field = DaysField(term.label, on_commit=self._leave, read_only=job.is_locked)
         # The last text the field took from the job or gave to it, which tells whether it has been changed here.
-        self._known = self._field.text = _written(job.agreed_turnaround_days)
-        self.set_visibility(job.is_rush)
+        self._known = self._field.text = _written(term.read(job))
+        self.set_visibility(term.is_accepted(job))
         if not job.is_locked:
             saver.fields.add(self._field, lambda: self._field.text != self._known, self._leave, self._correction)
         saver.on_save(self.refresh)
 
     def refresh(self) -> None:
-        self.set_visibility(self._job.is_rush)
-        if not self._job.is_rush or self._field.text == self._known:
+        is_accepted = self._term.is_accepted(self._job)
+        self.set_visibility(is_accepted)
+        if not is_accepted or self._field.text == self._known:
             self._show_that_of_the_job()
 
     def _show_that_of_the_job(self) -> None:
-        self._field.text = self._known = _written(self._job.agreed_turnaround_days)
+        self._field.text = self._known = _written(self._term.read(self._job))
         self._field.hide_error()
 
     def _correction(self) -> Correction | None:
@@ -67,13 +92,13 @@ class AgreedTurnaroundField(ui.element):
         try:
             parse_days(self._field.text)
         except InvalidDaysError:
-            return _CORRECTION
+            return self._term.correction
         return None
 
     def _leave(self) -> None:
         with self._saver.unless_locked():
-            # Unmarked in another tab: nothing is taken, and the field is brought up to date.
-            if not self._job.is_rush or self._field.text == self._known:
+            # No longer taken, after a change of the urgency in another tab: nothing is, and the field is brought up to date.
+            if not self._term.is_accepted(self._job) or self._field.text == self._known:
                 self._field.hide_error()
                 self._saver.retry()
                 return
@@ -89,6 +114,6 @@ class AgreedTurnaroundField(ui.element):
                 self._field.hide_error()
                 self._saver.retry()
                 return
-            self._job.set_agreed_turnaround_days(days)
+            self._term.give(self._job, days)
             self._show_that_of_the_job()
             self._saver.save()

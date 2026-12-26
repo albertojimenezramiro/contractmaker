@@ -6,7 +6,7 @@ from nicegui import ui
 
 from contractmaker.domain.formats import format_total_hours, format_working_days
 from contractmaker.domain.job import Job
-from contractmaker.ui.agreed_turnaround import AgreedTurnaroundField
+from contractmaker.ui.agreed_days import TURNAROUND, AgreedDaysField
 from contractmaker.ui.base import AMOUNT_CLASSES
 from contractmaker.ui.job_saver import JobSaver
 
@@ -35,7 +35,7 @@ class JobDeadlines(ui.column):
                 ):
                     ui.label(label)
                     self._values.append((ui.label(current()).classes(AMOUNT_CLASSES), current))
-            AgreedTurnaroundField(job, saver)
+            AgreedDaysField(TURNAROUND, saver)
 
     def refresh(self) -> None:
         """Show the deadlines the job has now, without drawing the block again."""
