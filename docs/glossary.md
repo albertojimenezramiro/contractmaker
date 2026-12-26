@@ -336,14 +336,14 @@ a partir de la petición, con sus entregables, su estimación y su número de co
 **Relacionado:** [Encargo](#encargo), [Cliente](#cliente)
 
 ### Plazo de cambios
-**En código:** `revision_days`
+**En código:** `revision_days`; el plazo de cambios acordado, `agreed_revision_days`
 
 Días laborables, contados desde la [fecha de comienzo](#fecha-de-comienzo), durante
 los cuales el cliente puede pedir cambios o revisiones sin coste, siempre que no
 contradigan la especificación del proyecto. En un encargo urgente no existe. Ejemplo: 10
 días laborables en el encargo 20240024.
 
-El **plazo de cambios acordado** (`agreed_revision_days`) es el que el diseñador pone a
+El **plazo de cambios acordado** es el que el diseñador pone a
 mano en un encargo no urgente y sustituye al calculado.
 
 **No confundir con:** [plazo de realización](#plazo-de-realización); el antiguo plazo de
