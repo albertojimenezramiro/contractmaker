@@ -25,7 +25,13 @@
   ponerlo, quitarlo y conservarlo en un encargo urgente.
 - [x] 2.3 Test en `tests/integration/test_durability.py` con el scenario «Cierre forzado después de acordar el
   plazo de cambios».
-- [ ] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
+- [x] 2.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 (al terminar la historia), C-DAT-1 y C-DAT-2.
+  - `./tests.sh` sobre `37d3654`: 1657 en verde (26/12/2026), con las pruebas de humo y las comprobaciones de la
+    imagen.
+  - DoD: P-2, P-4, P-5, P-6, C-DAT-1 (migración 9, con su test desde la versión 8 y su copia previa) y C-DAT-2
+    (`add`, `save`, `get` y `list_jobs`, con los dos repositorios) cumplen. N-FUN-1 no aplica todavía: el ticket no
+    cierra ningún criterio. N-FUN-2 queda para el final de la historia. P-1 se mira en la integración continua tras
+    el push, y P-3 es el informe de la revisión adversarial, en `reports/`.
 
 ## 3. E6-H2.T3 · Poner el plazo de cambios en la página
 
