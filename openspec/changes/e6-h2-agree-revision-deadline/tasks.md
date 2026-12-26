@@ -72,6 +72,7 @@
 - [ ] 4.2 Dar a `PageFields` la corrección del campo, que sustituye a ese motivo (design, decisión 4). Tests en
   `tests/ui/test_contract_generation.py` con los scenarios de «Un plazo de cambios no válido impide generar
   mientras el encargo no es urgente», también marcando la urgencia sin salir antes del campo.
+  - De la revisión de T3 (AR-1): el test compara el texto exacto del aviso.
 - [ ] 4.3 Tests con los scenarios de `jobs` «El plazo de cambios acordado de un encargo con “PDF generado”» y «Un
   cambio de proyecto en una ventana atrasada conserva el plazo de cambios», los de dos ventanas con dos ventanas.
 - [ ] 4.4 Añadir `tests/ui/test_e6_journey.py`, que recorre el «Terminada cuando» del README de E6 (N-FUN-3).
