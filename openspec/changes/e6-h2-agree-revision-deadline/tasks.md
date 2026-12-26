@@ -76,8 +76,18 @@
 - [x] 4.3 Tests con los scenarios de `jobs` «El plazo de cambios acordado de un encargo con “PDF generado”» y «Un
   cambio de proyecto en una ventana atrasada conserva el plazo de cambios», los de dos ventanas con dos ventanas.
 - [x] 4.4 Añadir `tests/ui/test_e6_journey.py`, que recorre el «Terminada cuando» del README de E6 (N-FUN-3).
-- [ ] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3, C-DOM-1 a C-DOM-3 y C-UI-1 a C-UI-6. A mano, con
+- [x] 4.5 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3, C-DOM-1 a C-DOM-3 y C-UI-1 a C-UI-6. A mano, con
   `./start.sh` y Chrome a 1366 × 768: CA-9, CA-10 y CA-12 a CA-16.
+  - `./tests.sh` sobre `ed712bb` (1694 tests, lint, formato y prueba de humo) y `./tests-browser.sh` (29 tests), en
+    verde (26/12/2026).
+  - A mano (26/12/2026), la herramienta arrancada con `./start.sh` sobre un directorio de datos temporal, configuración
+    de ejemplo, Google Chrome 156 sin interfaz a 1366 × 768, manejado por el agente: CA-9, CA-10 y CA-12 a CA-16
+    cumplen. CA-10 y CA-14, también leyendo el PDF, sin plazo de cambios; CA-16, con dos ventanas. Sin errores de
+    consola ni desplazamiento horizontal.
+  - El aviso nuevo cabe en el estado «falta algo» de `ContractGeneration`; ningún componente gana estados.
+  - N-FUN-3: `tests/ui/test_e6_journey.py`.
+  - DoD: P-2, P-4 a P-6, N-FUN-1 a N-FUN-3, C-DOM-1 a C-DOM-3 y C-UI-1 a C-UI-6 cumplen. P-1 se mira en la
+    integración continua tras el push, y P-3 con la revisión adversarial.
 
 ## Workflow follow-up
 
