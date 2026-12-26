@@ -77,6 +77,9 @@ descripción. Al ponerse al día, cada campo toma el valor del encargo salvo que
 sin tomar, y el importe sale siempre del encargo. Al tomar una tarifa se llama a `on_job_changed`, que ya
 pone al día todos los entregables. Un campo sin tocar no escribe nada (ADR-0016).
 
+La tarifa que la fila da por conocida es siempre la del encargo, aunque el campo conserve lo escrito: se
+puede pactar en otra fila, y lo que se escriba después se compara con ella (E6-H1.T2, AR-1).
+
 ### 6. Una tarifa no válida se apunta como corrección
 
 Cada campo de tarifa se apunta en `PageFields` con su `Correction`, «la tarifa de la orden 140-100 del
