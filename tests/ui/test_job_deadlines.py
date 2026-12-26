@@ -21,7 +21,8 @@ from contractmaker.ui.job_amounts import JobAmounts
 from contractmaker.ui.job_deadlines import JobDeadlines
 from contractmaker.ui.job_saver import CHANGE_NOT_SAVED, JobSaver
 from contractmaker.ui.rush_mark import RushMark
-from tests.reference_jobs import DESIGNER, WORK_ORDERS, job_20230023, job_20240024
+from tests.reference_jobs import DESIGNER, SOME_PDF, WORK_ORDERS, job_20230023, job_20240024, reference_job
+from tests.ui.conftest import Composed, set_clock
 from tests.ui.estimate_steps import total, write_hours
 
 LABELS = ("Total de horas", "Plazo de realización", "Plazo de cambios")
@@ -402,3 +403,49 @@ async def test_a_change_not_saved_is_tried_again_on_leaving_an_agreed_turnaround
     stored = repository.get(ContractNumber(2026, 31))
     repository.close()
     assert (stored.total_hours(), stored.agreed_turnaround_days) == (Decimal(32), 3)
+
+
+async def test_the_agreed_turnaround_of_a_job_with_a_pdf_can_only_be_read(user: User, data_dir: Path) -> None:
+    """RF-38, RF-40: CA-14 of E4-H3, and once the job is put back "en preparación" it can be changed again."""
+    job = _rush_job(3)
+    job.mark_pdf_generated(SOME_PDF)
+    await _open_job(user, data_dir, job)
+    assert (_turnaround(user), _field(user).value) == ("3 días laborables", "3")
+    assert "readonly" in _field(user).props
+
+    _write(user, "7")
+
+    assert _turnaround(user) == "3 días laborables"
+
+    user.find(kind=ui.button, content="Poner en preparación").click()
+
+    assert (_turnaround(user), _field(user).value) == ("3 días laborables", "3")
+    assert "readonly" not in _field(user).props
+    _write(user, "7")
+    assert _turnaround(user) == "7 días laborables"
+
+
+async def test_a_window_left_behind_cannot_agree_a_turnaround_once_the_job_has_its_pdf(
+    user: User,
+    create_user: Callable[[], User],
+    data_dir: Path,
+    composed: Composed,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RF-38, RF-40: CA-15 of E4-H3, generated in the first window with the 5 days of its hours."""
+    # Before the start date of the job.
+    set_clock(monkeypatch, datetime(2027, 2, 1, 11, 0, tzinfo=UTC))
+    job = reference_job()
+    job.set_rush(True)
+    other = await _open_in_two_windows(user, create_user, data_dir, job)
+    user.find(kind=ui.button, content="Generar contrato").click()
+    assert composed.contract.quote_summary.turnaround_days == 5
+
+    _write(other, "3")
+
+    await other.should_see("PDF generado el 01/02/2027")
+    assert (_turnaround(other), "readonly" in _field(other).props) == ("5 días laborables", True)
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.agreed_turnaround_days, stored.turnaround_days()) == (None, 5)
