@@ -192,8 +192,8 @@ async def test_the_page_passes_to_pdf_generated_without_loading_it_again(user: U
 async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_the_contract(
     user: User, data_dir: Path
 ) -> None:
-    """RF-29, RF-34, RF-35, RF-36: CA-5, CA-7 and CA-10, the only fields are the data of the job and its revision days, and no button nor
-    link sends or shares the contract, before or after generating it."""
+    """RF-29, RF-34, RF-35, RF-36: CA-5, CA-7 and CA-10, the only fields are the data of the job and its revision
+    days, and no button nor link sends or shares the contract, before or after generating it."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
 
@@ -1352,6 +1352,20 @@ async def test_an_agreed_turnaround_written_and_not_left_comes_in_the_contract(
     assert composed.contract.quote_summary.turnaround_days == 3
     assert "3 días laborables, que empezarán a contar" in composed.text
     assert _stored(data_dir).agreed_turnaround_days == 3
+
+
+async def test_the_contract_has_the_agreed_revision_days(user: User, data_dir: Path, composed: Composed) -> None:
+    """RF-20, RF-24, RF-28: CA-11 of E6-H2, in the particular conditions and in the quote, instead of the 10 days of its
+    turnaround."""
+    job = reference_job()
+    job.set_agreed_revision_days(7)
+
+    await _generate(user, data_dir, job)
+
+    assert composed.contract.quote_summary.revision_days == 7
+    assert "El tiempo para cambios es de 7 días laborables" in composed.text
+    assert composed.text.count("7 días laborables") == 2
+    assert "10 días laborables" not in composed.text
 
 
 FIX_TURNAROUND = f"{NOT_READY} Corrige el plazo de realización."

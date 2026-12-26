@@ -41,7 +41,7 @@
 - [x] 3.2 Poner en `JobDeadlines` el campo del plazo de cambios acordado, de solo lectura con «PDF generado», con
   sus estados en el catálogo. Tests en `tests/ui/test_job_deadlines.py` con los scenarios de `estimates`,
   ajustando los de E4-H3 que esperan un encargo no urgente sin ningún campo.
-- [ ] 3.3 Tests en `tests/ui` con el scenario «El contrato dice el plazo de cambios acordado» (`contracts`) y, de
+- [x] 3.3 Tests en `tests/ui` con el scenario «El contrato dice el plazo de cambios acordado» (`contracts`) y, de
   `jobs`, «Si no se puede guardar el plazo de cambios acordado, se avisa» y «El plazo de cambios acordado se
   conserva aunque la herramienta se cierre de golpe».
 - [ ] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a

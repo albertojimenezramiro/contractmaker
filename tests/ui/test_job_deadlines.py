@@ -597,3 +597,41 @@ async def test_agreed_revision_days_that_are_not_valid_are_not_taken(
     assert (_error(user, REVISION_LABEL), _agreed(user), _revisions(user)) == (message, text, "7 días laborables")
     await user.open("/encargo/20260031")
     assert (_error(user, REVISION_LABEL), _agreed(user), _revisions(user)) == (None, "7", "7 días laborables")
+
+
+async def test_the_agreed_revision_days_are_kept_as_soon_as_their_field_is_left(user: User, data_dir: Path) -> None:
+    """RF-20, RNF-7: CA-17 of E6-H2, they are on disk without doing anything else, so that closing the tool by force does
+    not lose them (the killed process is in tests/integration/test_durability.py)."""
+    await _open_job(user, data_dir, _job())
+
+    _agree(user, "7")
+
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert (stored.agreed_revision_days, stored.revision_days()) == (7, 7)
+
+
+async def test_agreed_revision_days_that_cannot_be_saved_are_told_and_saved_later(
+    user: User, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-20, RNF-7, RNF-10: CA-18 of E6-H2, the field keeps what was written, and leaving it again saves it."""
+    await _open_job(user, data_dir, _job())
+    save = SqliteJobRepository.save
+
+    def refuse(self: SqliteJobRepository, job: Job) -> None:
+        raise JobNotSavedError
+
+    monkeypatch.setattr(SqliteJobRepository, "save", refuse)
+
+    _agree(user, "7")
+
+    await user.should_see(CHANGE_NOT_SAVED)
+    assert (_agreed(user), _revisions(user)) == ("7", "7 días laborables")
+
+    monkeypatch.setattr(SqliteJobRepository, "save", save)
+    _leave(user, REVISION_LABEL)
+
+    await user.should_not_see(CHANGE_NOT_SAVED)
+    await user.open("/encargo/20260031")
+    assert _agreed(user) == "7"
