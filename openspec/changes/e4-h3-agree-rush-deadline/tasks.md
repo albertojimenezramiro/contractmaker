@@ -73,7 +73,7 @@
 - [x] 4.3 Test con dos ventanas del scenario «Un cambio de proyecto en una ventana atrasada conserva el plazo».
 - [x] 4.4 Comprobar que E4-H2.T1 está en `main` y traer `main` a la rama con un merge; si no lo está, parar. Se
   verifica con `./tests.sh` en verde tras el merge.
-- [ ] 4.5 Añadir `tests/ui/test_e4_journey.py`, que recorre el «Terminada cuando» del README de E4 (N-FUN-3).
+- [x] 4.5 Añadir `tests/ui/test_e4_journey.py`, que recorre el «Terminada cuando» del README de E4 (N-FUN-3).
 - [ ] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y
   Chrome a 1366 × 768: CA-9, CA-10 y CA-13 a CA-15.
 
