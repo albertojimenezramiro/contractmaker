@@ -150,7 +150,7 @@ con su texto.
 | `RushMark` | `ui/rush_mark.py` | sin marcar, marcado, solo lectura |
 | `JobAmounts` | `ui/job_amounts.py` | sin horas, con importes, urgente, urgente sin horas |
 | `JobDeadlines` | `ui/job_deadlines.py` | sin horas, con horas, urgente |
-| `AgreedDaysField` | `ui/agreed_days.py` | sin plazo acordado, con plazo acordado, no válido, solo lectura |
+| `AgreedDaysField` | `ui/agreed_days.py` | sin plazo acordado, con plazo acordado, no válido, solo lectura; los cuatro, con el de realización y con el de cambios |
 | `ContractGeneration` | `ui/contract_generation.py` | lista para generar, falta algo, falta la firma, no se ha podido guardar, cambiado en otra ventana |
 | `ErrorPage` | `ui/error_page.py` | dirección que no existe, página que falla |
 | `PdfGeneratedNotice` | `ui/pdf_generated_notice.py` | con PDF generado, no se ha podido guardar |

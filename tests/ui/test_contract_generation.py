@@ -192,14 +192,22 @@ async def test_the_page_passes_to_pdf_generated_without_loading_it_again(user: U
 async def test_the_page_offers_no_way_to_write_the_date_or_the_text_nor_to_send_the_contract(
     user: User, data_dir: Path
 ) -> None:
-    """RF-29, RF-34, RF-35, RF-36: CA-5, CA-7 and CA-10, the only fields are the data of the job, and no button nor
+    """RF-29, RF-34, RF-35, RF-36: CA-5, CA-7 and CA-10, the only fields are the data of the job and its revision days, and no button nor
     link sends or shares the contract, before or after generating it."""
     _store(data_dir, reference_job())
     await user.open("/encargo/20260031")
 
     for _ in ("before generating", "after generating"):
         labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
-        assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas", "Tarifa"}
+        assert labels == {
+            "Cliente",
+            "Proyecto",
+            "Fecha de comienzo",
+            "Nota",
+            "Horas",
+            "Tarifa",
+            "Plazo de cambios acordado (días laborables)",
+        }
         buttons = _button_texts(user)
         assert buttons <= {"Quitar", "Añadir entregable", "Añadir orden", "Generar contrato", "Poner en preparación"}
         assert {each.text for each in user.find(kind=ui.link).elements} == {"← Encargos"}

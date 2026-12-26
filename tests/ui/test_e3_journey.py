@@ -82,9 +82,17 @@ def _budget(html: str) -> list[tuple[str, ...]]:
 
 
 def _assert_no_way_to_write_the_text_nor_to_send(user: User) -> None:
-    """The only fields are the data of the job, and no button nor link sends or shares the contract."""
+    """The only fields are the data of the job and its revision days, and no button nor link sends or shares the contract."""
     labels = {each.props.get("label") for each in user.find(kind=ui.input).elements}
-    assert labels == {"Cliente", "Proyecto", "Fecha de comienzo", "Nota", "Horas", "Tarifa"}
+    assert labels == {
+        "Cliente",
+        "Proyecto",
+        "Fecha de comienzo",
+        "Nota",
+        "Horas",
+        "Tarifa",
+        "Plazo de cambios acordado (días laborables)",
+    }
     try:
         buttons = {each.text for each in user.find(kind=ui.button).elements}
     except AssertionError:  # None is left in sight.

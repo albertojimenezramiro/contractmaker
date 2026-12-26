@@ -38,7 +38,7 @@
 - [x] 3.1 Convertir `AgreedTurnaroundField` en `AgreedDaysField` con `AgreedDays`, solo con el plazo de
   realización (design, decisión 4), y actualizar el catálogo de estados y la guía de interfaz (§4). Sin cambio de
   comportamiento: los tests de E4-H3 pasan sin tocarlos.
-- [ ] 3.2 Poner en `JobDeadlines` el campo del plazo de cambios acordado, de solo lectura con «PDF generado», con
+- [x] 3.2 Poner en `JobDeadlines` el campo del plazo de cambios acordado, de solo lectura con «PDF generado», con
   sus estados en el catálogo. Tests en `tests/ui/test_job_deadlines.py` con los scenarios de `estimates`,
   ajustando los de E4-H3 que esperan un encargo no urgente sin ningún campo.
 - [ ] 3.3 Tests en `tests/ui` con el scenario «El contrato dice el plazo de cambios acordado» (`contracts`) y, de

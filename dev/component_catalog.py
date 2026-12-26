@@ -22,7 +22,7 @@ from contractmaker.domain.formats import InvalidDateError, InvalidHoursError, In
 from contractmaker.domain.job import Deliverable, EstimateLine, Job, JobNotSavedError, JobStatus, RequiredDocument
 from contractmaker.open_jobs import OpenJobs
 from contractmaker.persistence.memory_repository import InMemoryJobRepository
-from contractmaker.ui.agreed_days import TURNAROUND, AgreedDays, AgreedDaysField
+from contractmaker.ui.agreed_days import REVISION_DAYS, TURNAROUND, AgreedDays, AgreedDaysField
 from contractmaker.ui.base import (
     Amount,
     ConfirmDialog,
@@ -377,6 +377,18 @@ def _locked_rush_with_agreed_turnaround() -> Job:
     return job
 
 
+def _with_agreed_revision_days() -> Job:
+    job = _job_with_the_amounts_of_the_contract_20240024()
+    job.set_agreed_revision_days(7)
+    return job
+
+
+def _locked_with_agreed_revision_days() -> Job:
+    job = _with_agreed_revision_days()
+    job.mark_pdf_generated(GeneratedPdf(date(2026, 12, 10), "20260025.pdf"))
+    return job
+
+
 def _job_page(number: str, *jobs: Job) -> None:
     JobPage(_open_jobs(*jobs), CATALOG_OF_TYPES, number)
 
@@ -512,6 +524,12 @@ CATALOG: dict[str, dict[str, Callable[[], None]]] = {
             TURNAROUND, _rush(_job_with_the_amounts_of_the_contract_20240024())
         ),
         "solo lectura": lambda: _agreed_days(TURNAROUND, _locked_rush_with_agreed_turnaround()),
+        "de cambios": lambda: _agreed_days(REVISION_DAYS, _job_with_the_amounts_of_the_contract_20240024()),
+        "de cambios acordado": lambda: _agreed_days(REVISION_DAYS, _with_agreed_revision_days()),
+        "de cambios no válido": lambda: _agreed_days_not_valid(
+            REVISION_DAYS, _job_with_the_amounts_of_the_contract_20240024()
+        ),
+        "de cambios solo lectura": lambda: _agreed_days(REVISION_DAYS, _locked_with_agreed_revision_days()),
     },
     "JobDataForm": {
         "con datos": lambda: _job_data_form(_job_with_data()),

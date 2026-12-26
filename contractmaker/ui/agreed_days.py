@@ -1,4 +1,4 @@
-"""A deadline agreed with the client, in the page of the job: its turnaround (RF-38)."""
+"""A deadline agreed with the client, in the page of the job: its turnaround (RF-38) or its revision days (RF-20)."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -36,6 +36,15 @@ TURNAROUND = AgreedDays(
     correction=Correction("el plazo de realización", (), (2,)),
 )
 
+REVISION_DAYS = AgreedDays(
+    label="Plazo de cambios acordado (días laborables)",
+    is_accepted=lambda job: not job.is_rush,
+    read=lambda job: job.agreed_revision_days,
+    give=Job.set_agreed_revision_days,
+    # In the place of the turnaround: they are never both in sight.
+    correction=Correction("el plazo de cambios", (), (2,)),
+)
+
 
 def _written(days: int | None) -> str:
     """The days as the field shows them: nothing if none is agreed, never the calculated ones."""
@@ -44,9 +53,9 @@ def _written(days: int | None) -> str:
 
 class AgreedDaysField(ui.element):
     """A deadline agreed with the client, the one of `term`, saved on leaving its field. Empty means the calculated one
-    (RF-38).
+    (RF-38, RF-20).
 
-    It is only in sight while the job takes it: the turnaround, while it is rush. refresh() hides or shows it and gives
+    It is only in sight while the job takes it: the turnaround, while it is rush, and the revision days, while it is not. refresh() hides or shows it and gives
     it what the job says, which may have been changed in another tab, unless something written in it has not been
     taken. A hidden one has nothing written left: what was in it does not count.
 
@@ -59,7 +68,7 @@ class AgreedDaysField(ui.element):
 
     That of a locked job only shows it: its field is read only (RF-40).
 
-    States (in the state catalog): "sin plazo acordado", "con plazo acordado", "no válido", "solo lectura".
+    States (in the state catalog): "sin plazo acordado", "con plazo acordado", "no válido", "solo lectura", "de cambios", "de cambios acordado", "de cambios no válido", "de cambios solo lectura".
     """
 
     def __init__(self, term: AgreedDays, saver: JobSaver) -> None:
