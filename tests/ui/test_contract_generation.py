@@ -1362,6 +1362,19 @@ async def test_a_turnaround_that_is_not_valid_does_not_count_once_the_job_is_not
     assert _stored(data_dir).turnaround_days() == 3
 
 
+async def test_unmarking_the_job_takes_away_the_turnaround_to_correct(user: User, data_dir: Path) -> None:
+    """RF-38, RF-22: CA-10 of E4-H3, after trying to generate. The field is no longer in sight to be corrected."""
+    _store(data_dir, _rush_reference_job())
+    await user.open("/encargo/20260031")
+    _write(user, AGREED_TURNAROUND, "0")
+    _press_generate(user)
+    assert _notices(user) == [FIX_TURNAROUND]
+
+    press_rush_mark(user)
+
+    assert _notices(user) == []
+
+
 async def test_a_turnaround_not_valid_in_a_window_behind_an_unmarking_does_not_count(
     user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path
 ) -> None:
