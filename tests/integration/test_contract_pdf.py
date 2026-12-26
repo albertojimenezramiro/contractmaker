@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import zipfile
+from collections.abc import Iterator
 from dataclasses import fields, replace
 from datetime import date
 from decimal import Decimal
@@ -633,19 +634,16 @@ def _lonely_headings(document: Document, html: str) -> list[str]:
     ]
 
 
-def _sweep(contract: Contract, style: str = "") -> tuple[list[str], list[str]]:
-    """The defects of the contract with a band of growing height over each section, which moves the page breaks."""
-    outside: list[str] = []
-    lonely: list[str] = []
+def _sweep(contract: Contract, style: str = "") -> Iterator[tuple[list[str], list[str]]]:
+    """The defects of each layout of the contract, with a band of growing height over each section, which moves the page
+    breaks: the texts outside the margins and the lonely headings. Each layout is made only when it is asked for."""
     # Up to what still leaves room, in the page where a section starts, for its two headings and two lines: with a
     # higher band there would be nowhere to break, which no contract does.
     for height in range(0, 860, 30):
         band = f"{style} h1 {{ padding-top: {height}px }}"
         html = _annotated(contract, band)
         document = ContractPdfRenderer(DESIGNER).layout(html)
-        outside += _outside_margins(document)
-        lonely += _lonely_headings(document, html)
-    return outside, lonely
+        yield _outside_margins(document), _lonely_headings(document, html)
 
 
 @pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
@@ -654,17 +652,17 @@ def _sweep(contract: Contract, style: str = "") -> tuple[list[str], list[str]]:
 def test_no_text_is_outside_the_margins_and_no_heading_is_alone(deliverables: int, words: str, is_rush: bool) -> None:
     """RNF-4: rush or not, with 1 and 10 deliverables, the 6 documents and the longest names and notes, wherever the
     pages break."""
-    outside, lonely = _sweep(_long_contract(deliverables, words, is_rush=is_rush))
+    layouts = list(_sweep(_long_contract(deliverables, words, is_rush=is_rush)))
 
-    assert outside == []
-    assert lonely == []
+    assert [each for outside, _ in layouts for each in outside] == []
+    assert [each for _, lonely in layouts for each in lonely] == []
 
 
 def test_the_check_of_the_layout_sees_a_heading_alone() -> None:
     """RNF-4: the control of the test above; letting a page break after a heading leaves some alone."""
-    _, lonely = _sweep(_long_contract(10, "with spaces"), "h1, h2 { break-after: auto }")
+    layouts = _sweep(_long_contract(10, "with spaces"), "h1, h2 { break-after: auto }")
 
-    assert lonely
+    assert any(lonely for _, lonely in layouts)
 
 
 def test_the_check_of_the_layout_sees_text_outside_the_margins() -> None:
@@ -836,16 +834,14 @@ def _conformity_pages(document: Document, html: str) -> dict[str, list[int]]:
     return pages
 
 
-def _split_conformities(designer: Designer, contract: Contract, style: str = "") -> list[dict[str, list[int]]]:
+def _split_conformities(designer: Designer, contract: Contract, style: str = "") -> Iterator[dict[str, list[int]]]:
     """The layouts that leave the clause "Conformidad" in two pages, with a band of growing height over each section,
-    which moves the page breaks."""
-    split = []
+    which moves the page breaks. Each layout is made only when it is asked for."""
     for height in range(0, 860, 30):
         html = _annotated(contract, f"{style} h1 {{ padding-top: {height}px }}")
         pages = _conformity_pages(ContractPdfRenderer(designer).layout(html), html)
         if len({tuple(numbers) for numbers in pages.values()}) != 1 or len(pages["heading"]) != 1:
-            split.append(pages)
-    return split
+            yield pages
 
 
 @pytest.mark.parametrize("deliverables", range(1, 11))
@@ -865,14 +861,14 @@ def test_the_conformity_clause_is_not_split_wherever_it_falls(pixels: tuple[int,
     signature."""
     designer = replace(DESIGNER, signature=png(*pixels))
 
-    assert _split_conformities(designer, _long_contract(1, "with spaces")) == []
+    assert list(_split_conformities(designer, _long_contract(1, "with spaces"))) == []
 
 
 def test_the_check_of_the_conformity_clause_sees_it_split() -> None:
     """RNF-4: the control of the test above; without the rule that keeps it together, some bands split it."""
     contract = _long_contract(1, "with spaces")
 
-    assert _split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }")
+    assert any(_split_conformities(DESIGNER, contract, ".conformity { break-inside: auto !important }"))
 
 
 @pytest.mark.parametrize("is_rush", [False, True], ids=["not rush", "rush"])
