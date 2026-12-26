@@ -439,7 +439,7 @@ y si se cancela, el entregable sigue con sus horas; uno sin horas se quita sin p
 
 ### Requirement: Un solo aviso de cambio no guardado en la página del encargo
 El aviso de que un cambio no se ha guardado SHALL ser uno para toda la página del encargo,
-sea de sus datos, sus entregables, sus notas, sus horas, su documentación o su urgencia, y
+sea de sus datos, sus entregables, sus notas, sus horas, su documentación, su urgencia o su plazo acordado, y
 MUST seguir a la vista al desplazarse por ella. Lo cambiado MUST seguir en pantalla. Cualquier
 guardado posterior que vaya bien SHALL incluir lo pendiente y quitar el aviso, venga del dato
 que venga (RNF-7, RNF-10).
@@ -491,6 +491,12 @@ que venga (RNF-7, RNF-10).
 - **WHEN** el diseñador marca el encargo como urgente
 - **THEN** el aviso desaparece
 - **AND** al volver a abrir el encargo, tiene el cliente cambiado y es urgente
+
+#### Scenario: Si no se puede guardar el plazo acordado, se avisa
+- **GIVEN** que el directorio de datos no admite escritura
+- **WHEN** el diseñador pone un plazo acordado de 3 días en el encargo 20260031, urgente
+- **THEN** ve «No se ha podido guardar el cambio. Comprueba que se puede escribir en el directorio de datos.»
+- **AND** el campo sigue mostrando el 3
 
 ### Requirement: Elegir la documentación requerida
 La página del encargo SHALL mostrar los tipos de documentación del catálogo, cada uno con
@@ -749,3 +755,34 @@ preparación, el encargo MUST conservar la marca, y SHALL poder cambiarse (RF-13
 - **GIVEN** que el encargo 20260031 está marcado como urgente y con «PDF generado»
 - **WHEN** el diseñador lo pone en preparación
 - **THEN** la casilla «Urgente» sigue marcada, y al desmarcarla el encargo deja de ser urgente
+
+### Requirement: El plazo acordado se conserva con el encargo
+El plazo acordado SHALL guardarse al salir de su campo, sin más acciones (RF-38, RNF-7).
+
+#### Scenario: El plazo acordado se conserva aunque la herramienta se cierre de golpe
+- **GIVEN** que el diseñador ha puesto un plazo de 3 días en el encargo 20260031, urgente, y ha pasado a otro dato
+- **WHEN** la herramienta se cierra a la fuerza y el diseñador la vuelve a abrir
+- **THEN** el encargo tiene un plazo de realización de 3 días laborables
+
+### Requirement: Una ventana atrasada no deshace el plazo acordado
+Un cambio hecho en una ventana que aún no muestra el plazo acordado en otra MUST NOT deshacerlo (RF-38, RNF-7).
+
+#### Scenario: Un cambio de proyecto en una ventana atrasada conserva el plazo
+- **GIVEN** que el encargo 20260031, urgente, está abierto en dos ventanas y en la primera el diseñador ha puesto un plazo de 3 días
+- **WHEN** en la segunda cambia el proyecto a «Reforma de baño y aseo»
+- **THEN** al volver a abrir el encargo se ven los dos cambios
+
+### Requirement: El plazo acordado de un encargo con «PDF generado»
+Con «PDF generado», el campo del plazo acordado SHALL verse en solo lectura, y ninguna ventana MUST poder cambiarlo (RF-38, RF-40).
+
+#### Scenario: Con «PDF generado», el plazo se ve, pero no se cambia
+- **GIVEN** que el encargo 20260031, urgente, tiene un plazo acordado de 3 días y «PDF generado»
+- **WHEN** el diseñador lo abre
+- **THEN** ve 3 días laborables de realización y no puede cambiarlos
+- **AND** si lo pone en preparación, siguen siendo 3 y ya puede cambiarlos
+
+#### Scenario: Otra ventana abierta tampoco puede cambiar el plazo
+- **GIVEN** que el encargo 20260031, urgente, está abierto en dos ventanas y en la primera se ha generado el contrato con 5 días laborables
+- **WHEN** en la segunda el diseñador pone un plazo de 3 días
+- **THEN** el encargo sigue con 5 días laborables
+- **AND** la segunda ventana avisa de que tiene el PDF generado

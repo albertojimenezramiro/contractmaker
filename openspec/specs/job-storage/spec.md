@@ -104,7 +104,7 @@ conoce la herramienta, MUST NOT arrancar.
 #### Scenario: Directorio de datos nuevo
 - **GIVEN** un directorio de datos vacío
 - **WHEN** arranca la herramienta
-- **THEN** crea la base de datos con el esquema de la última versión, la 7
+- **THEN** crea la base de datos con el esquema de la última versión, la 8
 
 #### Scenario: Migración pendiente
 - **GIVEN** una base de datos en la versión 1 con encargos y una migración a la versión 2
@@ -145,6 +145,11 @@ conoce la herramienta, MUST NOT arrancar.
 - **GIVEN** una base de datos en la versión 6 con el encargo 20260025 de «Interiorismos García», con un entregable con 8 horas en la 140-110, y otro con «PDF generado»
 - **WHEN** arranca la herramienta
 - **THEN** queda una copia en la versión 6 junto a ella, y los dos encargos conservan sus datos, su estado y su último PDF, sin ser urgentes
+
+#### Scenario: Base de datos anterior al plazo acordado
+- **GIVEN** una base de datos en la versión 7 con el encargo 20260025 de «Interiorismos García», urgente, con un entregable con 8 horas en la 140-110
+- **WHEN** arranca la herramienta
+- **THEN** queda una copia en la versión 7 junto a ella, y el encargo conserva sus datos y sigue urgente, sin plazo acordado
 
 ### Requirement: Una sola instancia de cada encargo
 Todas las pestañas abiertas SHALL trabajar sobre la misma instancia de cada encargo, de
@@ -340,3 +345,22 @@ recuperarse igual al abrirlo y al listar los encargos (RF-13, RF-4, RNF-7).
 - **GIVEN** un proceso que acaba de marcar como urgente el encargo 20260031, que ya estaba guardado, y ha confirmado que se ha guardado
 - **WHEN** el proceso se mata con `SIGKILL`
 - **THEN** al abrir de nuevo el directorio de datos, el encargo 20260031 es urgente
+
+### Requirement: El plazo de realización acordado se conserva
+El plazo acordado de un encargo, y que no lo tenga, SHALL guardarse con él, sea o no urgente, y
+recuperarse igual al abrirlo (RF-38, RF-4, RNF-7).
+
+#### Scenario: Poner y quitar el plazo acordado se conserva
+- **GIVEN** un encargo urgente ya guardado sin plazo acordado
+- **WHEN** se le pone un plazo de 3 días y se guarda, y después se quita y se vuelve a guardar
+- **THEN** al leerlo del directorio de datos después de cada guardado, primero tiene 3 días y después ninguno
+
+#### Scenario: El plazo acordado se guarda aunque el encargo deje de ser urgente
+- **GIVEN** un encargo urgente guardado con un plazo acordado de 3 días
+- **WHEN** se desmarca como urgente y se guarda
+- **THEN** al leerlo del directorio de datos, no es urgente y conserva los 3 días
+
+#### Scenario: Cierre forzado después de acordar el plazo
+- **GIVEN** un proceso que acaba de poner un plazo de 3 días en un encargo urgente ya guardado y ha confirmado que se ha guardado
+- **WHEN** el proceso se mata con `SIGKILL`
+- **THEN** al abrir de nuevo el directorio de datos, el encargo tiene 3 días acordados
