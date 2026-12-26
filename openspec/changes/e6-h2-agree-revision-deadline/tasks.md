@@ -44,8 +44,24 @@
 - [x] 3.3 Tests en `tests/ui` con el scenario «El contrato dice el plazo de cambios acordado» (`contracts`) y, de
   `jobs`, «Si no se puede guardar el plazo de cambios acordado, se avisa» y «El plazo de cambios acordado se
   conserva aunque la herramienta se cierre de golpe».
-- [ ] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
+- [x] 3.4 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y Chrome a
   1366 × 768: CA-1 a CA-8, CA-11, CA-17 y CA-18, y entrar y salir del campo sin escribir.
+  - `./tests.sh` (1674 tests, lint, formato y prueba de humo) y `./tests-browser.sh` (29 tests), en verde
+    (26/12/2026).
+  - A mano (26/12/2026), la herramienta arrancada con `./start.sh`, configuración de ejemplo, Google Chrome 156 sin
+    interfaz a 1366 × 768, manejado por el agente: CA-1 a CA-8, CA-11, CA-17 y CA-18 cumplen, con las cifras de los
+    criterios, y entrar y salir del campo vacío no acuerda nada. CA-11, leyendo el PDF; CA-17, matando el
+    contenedor; CA-18, quitando el permiso de escritura al directorio de datos. Sin errores de consola ni
+    desplazamiento horizontal.
+  - Con `./components.sh`, los estados de `AgreedDaysField` y `JobDeadlines`: la lista de la guía (§7) cumple.
+  - Tests anteriores que cambian, porque la página de un encargo no urgente tiene un campo más: además de los de
+    E4-H3 que prevé el diseño, los tres que enumeran todos los campos de la página (uno de ellos, el recorrido de
+    E3, `test_e3_journey.py`) suman el del plazo de cambios. En `tests/browser`, el test de «PDF generado» escribe
+    solo en los campos a la vista.
+  - El campo ya registra su corrección, «el plazo de cambios», porque va en `AgreedDays` (design, decisión 4). Que
+    sustituya al motivo nuevo, y sus tests, siguen en la 4.2.
+  - DoD: P-2, P-4 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6 cumplen. P-1 se mira en la integración continua tras
+    el push, y P-3 con la revisión adversarial.
 
 ## 4. E6-H2.T4 · El plazo de cambios al generar el contrato
 
