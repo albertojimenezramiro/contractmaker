@@ -57,7 +57,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
 
 ## 3. E6-H1.T3 · La tarifa al generar y con el PDF generado
 
-- [ ] 3.1 Apuntar cada campo de tarifa en `PageFields` con su corrección (design, decisión 6). Tests en
+- [x] 3.1 Apuntar cada campo de tarifa en `PageFields` con su corrección (design, decisión 6). Tests en
   `tests/ui/test_contract_generation.py` con los scenarios de `contracts` «Una tarifa no válida en pantalla impide
   generar». Se verifica con esos tests en verde.
 - [ ] 3.2 Tests de la tarifa con «PDF generado» (`jobs`, en `tests/ui`, con solo lectura, vuelta a preparación y

@@ -69,7 +69,8 @@ class EstimateLineRow(ui.element):
     The rate is that of the job, not of this row (RF-16): `change_rate` takes it to the job and says whether the work
     order is still in it, raising InvalidQuantityError if the amounts cannot be calculated with it, and `on_rate_left` is
     called after taking it, or leaving it as it was, to show the job in all its deliverables. `on_remove` is what "Quitar" does: at once,
-    without asking (RF-42). `correction` tells what to correct while its hours are not valid.
+    without asking (RF-42). `hours_correction` and `rate_correction` tell what to correct while its hours, or its rate, are
+    not valid.
 
     Only what has been changed in this page goes to the job: a field left with the text it had is not touched, so that a
     page that still shows old hours never undoes a change made in another one (ADR-0016). Leaving it tries again a save
@@ -89,7 +90,8 @@ class EstimateLineRow(ui.element):
         change_rate: Callable[[Decimal], bool],
         on_rate_left: Callable[[], None],
         on_remove: Callable[[], None],
-        correction: Callable[[], Correction],
+        hours_correction: Callable[[], Correction],
+        rate_correction: Callable[[], Correction],
         *,
         read_only: bool = False,
     ) -> None:
@@ -115,9 +117,16 @@ class EstimateLineRow(ui.element):
                     self._hours,
                     lambda: self._hours.text != self._known_hours,
                     self._leave,
-                    lambda: correction() if self._needs_correction else None,
+                    lambda: hours_correction() if self._hours_need_correction else None,
                 )
             self._rate = RateField(on_commit=self._leave_rate, text=self._known_rate, read_only=read_only)
+            if not read_only:
+                saver.fields.add(
+                    self._rate,
+                    lambda: self._rate.text != self._known_rate,
+                    self._leave_rate,
+                    lambda: rate_correction() if self._rate_needs_correction else None,
+                )
             self._amount = Amount(line.amount())
             if read_only:
                 # The cell of the column of "Quitar" has to be there.
@@ -159,7 +168,7 @@ class EstimateLineRow(ui.element):
             return True
 
     @property
-    def _needs_correction(self) -> bool:
+    def _hours_need_correction(self) -> bool:
         """Whether the hours written cannot be taken. The text tells it, not only the error shown, which goes as soon as
         the text changes. The error still tells what the text alone does not: that the totals of the job cannot be
         calculated with them."""
@@ -168,6 +177,18 @@ class EstimateLineRow(ui.element):
         try:
             work_order_amount(parse_hours(self._hours.text), self._work_order.rate)
         except InvalidHoursError, InvalidQuantityError:
+            return True
+        return False
+
+    @property
+    def _rate_needs_correction(self) -> bool:
+        """Whether the rate written cannot be taken, as with the hours. The text alone tells that it is too big if not
+        even one hour of it can be calculated."""
+        if self._rate.has_error:
+            return True
+        try:
+            work_order_amount(Decimal(1), parse_rate(self._rate.text))
+        except InvalidRateError, InvalidQuantityError:
             return True
         return False
 
@@ -384,7 +405,14 @@ class DeliverableEstimate(ui.element):
                         change_rate=partial(self._change_rate, code),
                         on_rate_left=self._on_job_changed,
                         on_remove=partial(self._remove_work_order, code),
-                        correction=partial(self._hours_correction, code),
+                        hours_correction=partial(
+                            self._correction,
+                            code,
+                            "las horas",
+                            0,
+                            replaces=(ContractObstacle(ObstacleReason.MISSING_HOURS, self._deliverable),),
+                        ),
+                        rate_correction=partial(self._correction, code, "la tarifa", 1),
                         read_only=self._read_only,
                     )
             else:
@@ -404,8 +432,11 @@ class DeliverableEstimate(ui.element):
         self.refresh()
         self._on_job_changed()
 
-    def _hours_correction(self, code: str) -> Correction:
-        """What the notice says of the hours of that work order while they are not valid."""
+    def _correction(
+        self, code: str, datum: str, column: int, replaces: tuple[ContractObstacle, ...] = ()
+    ) -> Correction:
+        """What the notice says of a datum of that work order while it is not valid. `column` is that of its field in the
+        row, and `replaces` what the job may seem to lack because it has not taken it."""
         deliverables = self._job.deliverables
         # Removed in another tab, the deliverable or the work order goes last.
         deliverable_place = (
@@ -413,9 +444,9 @@ class DeliverableEstimate(ui.element):
         )
         codes = [line.work_order.code for line in self._deliverable.estimate_lines]
         return Correction(
-            f"las horas de la orden {code} del {deliverable_name(self._job, self._deliverable)}",
-            (ContractObstacle(ObstacleReason.MISSING_HOURS, self._deliverable),),
-            (1, deliverable_place, codes.index(code) if code in codes else len(codes)),
+            f"{datum} de la orden {code} del {deliverable_name(self._job, self._deliverable)}",
+            replaces,
+            (1, deliverable_place, codes.index(code) if code in codes else len(codes), column),
         )
 
     def _add_work_order(self, work_order: WorkOrder) -> None:
