@@ -3245,7 +3245,11 @@ def _everything_of(data_dir: Path) -> tuple[object, ...]:
         job.project_name,
         job.start_date,
         [
-            (each.short_name, each.note, [(line.work_order.code, line.hours) for line in each.estimate_lines])
+            (
+                each.short_name,
+                each.note,
+                [(line.work_order.code, line.hours, line.work_order.rate) for line in each.estimate_lines],
+            )
             for each in job.deliverables
         ],
         [each.description for each in job.required_documents],
@@ -3313,10 +3317,12 @@ CHANGES: dict[str, Callable[[User], object]] = {
     "start date": lambda window: _write_and_leave(window, _first_field(window, "Fecha de comienzo"), "01/03/2030"),
     "note": lambda window: _write_and_leave(window, _first_field(window, "Nota"), "Otra"),
     "hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "99"),
+    "rate": lambda window: _write_and_leave(window, _first_field(window, "Tarifa"), "99"),
     "invalid start date": lambda window: _write_and_leave(
         window, _first_field(window, "Fecha de comienzo"), "31/02/2027"
     ),
     "invalid hours": lambda window: _write_and_leave(window, _first_field(window, "Horas"), "1,234"),
+    "invalid rate": lambda window: _write_and_leave(window, _first_field(window, "Tarifa"), "-1"),
     "add a deliverable": _add_a_deliverable,
     "remove a deliverable": _remove_a_deliverable,
     "add a work order": _add_a_work_order,
@@ -3365,8 +3371,8 @@ async def _assert_left_as_generated(
 async def test_another_window_cannot_change_a_job_with_a_pdf(
     user: User, create_user: Callable[[], User], data_dir: Path, output_dir: Path, change: str
 ) -> None:
-    """RF-40, RNF-7: CA-18, a window drawn before generating changes neither the job nor its PDF, says that it has the
-    PDF generated and shows the job as it went out."""
+    """RF-40, RF-16, RNF-7: CA-18, a window drawn before generating changes neither the job nor its PDF, says that it
+    has the PDF generated and shows the job as it went out."""
     other = await _generate_with_two_windows(user, create_user, data_dir)
     user.find(kind=ui.button, content="Generar contrato").click()
     job, pdfs = _everything_of(data_dir), _pdfs_of(output_dir)
@@ -3426,6 +3432,28 @@ async def test_a_rush_job_put_back_in_draft_keeps_the_mark_and_can_be_unmarked(u
 
 def _reopen(window: User) -> None:
     window.find(kind=ui.button, content=REOPEN).click()
+
+
+async def test_the_rate_of_a_job_with_a_pdf_is_read_in_a_field_that_takes_nothing(user: User, data_dir: Path) -> None:
+    """RF-16, RF-40: CA-9 of E6-H1."""
+    await _open_locked(user, data_dir)
+    before = _everything_of(data_dir)
+    field = field_of(rows(user, 0)["140-100"], RateField)
+    assert (field.value, _is_read_only(field)) == ("22,00", True)
+
+    _write_and_leave(user, field, "30")
+
+    assert _everything_of(data_dir) == before
+
+
+async def test_the_rate_of_a_job_put_back_in_draft_can_be_changed(user: User, data_dir: Path) -> None:
+    """RF-16, RF-40: CA-9 of E6-H1."""
+    await _open_locked(user, data_dir)
+
+    _reopen(user)
+    write_rate(user, 0, "140-100", "30")
+
+    assert _stored_rate(data_dir, "140-100") == Decimal(30)
 
 
 def _notice_texts(window: User) -> list[str]:

@@ -472,6 +472,20 @@ def test_the_quote_has_a_line_per_deliverable_and_from_them_reaches_the_total() 
     ]
 
 
+def test_the_contract_has_the_amounts_of_the_agreed_rate_and_no_rate() -> None:
+    """RF-16, RF-28: CA-12 of E6-H1, the reference job with the 140-100 at 30 €/h."""
+    job = reference_job()
+    job.set_rate("140-100", Decimal(30))
+    contract = job.contract(date(2027, 2, 1))
+
+    amounts = [row[-1] for row in _quote_rows(contract)]
+    for amount in ("167,40 €", "121,60 €", "95,00 €", "464,64 €"):
+        assert amount in amounts
+    text = " ".join(_blocks(contract))
+    for rate in ("€/h", "30,00", "22,00", "7,00 €"):
+        assert rate not in text
+
+
 def test_the_quote_of_a_rush_job_has_its_surcharge_and_no_time_for_changes() -> None:
     """RF-28, RF-17, RF-37: CA-2 and CA-3, the whole table of the reference job marked as rush."""
     rows = _quote_rows(_reference_contract(is_rush=True))

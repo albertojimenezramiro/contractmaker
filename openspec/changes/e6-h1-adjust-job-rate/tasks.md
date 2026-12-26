@@ -60,7 +60,7 @@ tareas de verificación no producen commit salvo que cambien ficheros.
 - [x] 3.1 Apuntar cada campo de tarifa en `PageFields` con su corrección (design, decisión 6). Tests en
   `tests/ui/test_contract_generation.py` con los scenarios de `contracts` «Una tarifa no válida en pantalla impide
   generar». Se verifica con esos tests en verde.
-- [ ] 3.2 Tests de la tarifa con «PDF generado» (`jobs`, en `tests/ui`, con solo lectura, vuelta a preparación y
+- [x] 3.2 Tests de la tarifa con «PDF generado» (`jobs`, en `tests/ui`, con solo lectura, vuelta a preparación y
   dos ventanas), y del contrato con la tarifa pactada (`contracts`, en `tests/integration/test_contract_pdf.py`),
   con el código que falte. Se verifica con esos tests en verde.
 - [ ] 3.3 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2 y C-UI-1 a C-UI-6.
