@@ -74,8 +74,17 @@
 - [x] 4.4 Comprobar que E4-H2.T1 está en `main` y traer `main` a la rama con un merge; si no lo está, parar. Se
   verifica con `./tests.sh` en verde tras el merge.
 - [x] 4.5 Añadir `tests/ui/test_e4_journey.py`, que recorre el «Terminada cuando» del README de E4 (N-FUN-3).
-- [ ] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y
+- [x] 4.6 Verificar DoD P-1 a P-6, N-FUN-1, N-FUN-2, N-FUN-3 y C-UI-1 a C-UI-6. A mano, con `./start.sh` y
   Chrome a 1366 × 768: CA-9, CA-10 y CA-13 a CA-15.
+  - `./tests.sh` (1533 tests, lint, formato y prueba de humo) y `./tests-browser.sh` (28 tests), en verde
+    (26/12/2026).
+  - A mano (26/12/2026), la herramienta arrancada con `./start.sh`, configuración de ejemplo, Google Chrome 156 sin
+    interfaz a 1366 × 768, manejado por el agente: CA-9, CA-10 y CA-13 a CA-15 cumplen. CA-9, con el `0` sin
+    salir del campo y después de salir. CA-8, CA-10, CA-14 y CA-15, leyendo los PDF. Sin errores de consola ni
+    desplazamiento horizontal.
+  - DoD: P-2, P-4 a P-6, N-FUN-1 a N-FUN-3 y C-UI-1 a C-UI-5 cumplen. C-UI-6 no tiene estados nuevos ni
+    cambiados que mirar: el ticket no cambia cómo se ve ningún componente. P-1 se mira en la integración continua
+    tras el push, y P-3 con la revisión adversarial.
 
 ## Workflow follow-up
 
