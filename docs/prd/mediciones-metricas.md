@@ -23,6 +23,9 @@ Resumen de la definición de M-1, para tenerlo delante con el cronómetro:
   queda dentro de la pausa.
 - **Orden:** con la herramienta, añadir todos los entregables, con sus notas, antes de
   poner las órdenes del primero. Si no se sigue ese orden, se apunta en la medición.
+- **Catálogo:** si para atender la oferta hay que editar un fichero del catálogo, el
+  tiempo de editarlo y reiniciar cuenta, también durante la pausa. Se apunta cuántas
+  veces y por qué.
 - **Termina** cuando el PDF está listo para enviar: revisado y sin nada que cambiar.
 - **Correcciones:** si al revisar el PDF hay que cambiar algo y volver a generarlo, ese
   tiempo cuenta.
@@ -100,6 +103,7 @@ actualizaciones del software con respecto a cuando se hizo la guía.
 | Número de entregables | |
 | Tipos de documentación | |
 | Número de correcciones | |
+| Ediciones del catálogo (y motivo) | |
 | Retoques fuera de la herramienta (y motivo) | |
 
 **Notas:**
@@ -146,6 +150,7 @@ Respuestas de LFF el 25/11/2026:
 | Número de entregables | |
 | Tipos de documentación | |
 | Número de correcciones | |
+| Ediciones del catálogo (y motivo) | |
 | Retoques fuera de la herramienta (y motivo) | |
 
 **Notas:**
@@ -191,6 +196,7 @@ Respuestas de LFF el 25/11/2026:
 | Número de entregables | |
 | Tipos de documentación | |
 | Número de correcciones | |
+| Ediciones del catálogo (y motivo) | |
 | Retoques fuera de la herramienta (y motivo) | |
 
 **Notas:**
@@ -235,6 +241,7 @@ Respuestas de LFF el 26/11/2026:
 | Número de entregables | |
 | Tipos de documentación | |
 | Número de correcciones | |
+| Ediciones del catálogo (y motivo) | |
 | Retoques fuera de la herramienta (y motivo) | |
 
 **Notas:**
@@ -251,6 +258,7 @@ Se rellena en la revisión de abril de 2027.
 | M-1: minutos con pausa por entregable (si la media de entregables difiere de la línea base) | Objetivo ≤ 1/3 de la línea base por entregable; abandono ≥ 2/3 | | |
 | M-1: condición adicional, tiempo total del Encargo 1 | Con la herramienta ≤ con LibreOffice | | |
 | M-1: separación entre ofertas | ≥ 2 semanas, y al menos una tras un mes sin preparar ofertas con la herramienta | | |
+| Catálogos: ofertas en las que hubo que editar el catálogo | Con 2 o más de 4, se revisa el supuesto | | |
 | M-2: contratos con retoques fuera de la herramienta | Objetivo 0 de 4; abandono 2 o más de 4 | | |
 | RNF-2: consultas a documentación en la oferta tras un mes | 0 | | |
 

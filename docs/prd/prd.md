@@ -1,6 +1,6 @@
 # ContractMaker — PRD del MVP
 
-> **Versión del 24/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
+> **Versión del 26/12/2026.** Contrato de producto del MVP. Si difiere del borrador de
 > alcance, manda este documento. Lo marcado `[SUPUESTO]` está sin comprobar.
 
 ## 1. Problema y contexto
@@ -1079,7 +1079,10 @@ del presupuesto que no son entregables (PA-6).
   dentro de la pausa solo se ponen órdenes y horas, en los dos flujos. Termina cuando el
   PDF está listo para enviar: revisado y sin nada que cambiar. Si al revisarlo hay que
   corregir algo en la herramienta y volver a generarlo, ese tiempo cuenta. Los retoques
-  fuera de la herramienta no cuentan aquí, porque los cuenta M-2.
+  fuera de la herramienta no cuentan aquí, porque los cuenta M-2. Si para atender la
+  oferta que se mide hay que editar un fichero del catálogo, el tiempo de editarlo y
+  reiniciar la herramienta cuenta, aunque se haga con el cronómetro parado por las
+  órdenes y las horas.
 - **Población:** el diseñador, preparando 4 ofertas nuevas `[SUPUESTO]`. Cada una sale
   de una petición escrita en texto libre antes de preparar la oferta, sin entregables,
   órdenes ni horas decididas de antemano. Las 4 peticiones las escriben otras personas,
@@ -1123,7 +1126,11 @@ del presupuesto que no son entregables (PA-6).
   tiempo total. Al dejar fuera ese tiempo, la medida depende menos de lo complejo que
   sea el encargo, pero no deja de depender: añadir los entregables, sus notas y la
   documentación crece con su número. Por eso cada medición apunta su número de
-  entregables y de tipos de documentación.
+  entregables y de tipos de documentación, y cuántas veces hubo que editar el catálogo
+  para atenderla, con su motivo.
+- **Supuesto de los catálogos:** si hay que editar el catálogo en 2 o más de las 4
+  ofertas, se revisa el supuesto de que los catálogos cubren las variantes (sección 9).
+  No es un umbral de abandono.
 - **Si cae entre los umbrales:** apuntar en qué paso se va el tiempo, corregirlo y
   repetir la medida con otra oferta.
 - **Si llega al abandono:** la herramienta no ahorra tiempo suficiente para justificar
