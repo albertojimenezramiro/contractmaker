@@ -3639,3 +3639,62 @@ async def test_leaving_a_rate_field_saves_a_rate_that_could_not_be_saved(
     if text != "30,00":
         expected = RATE_TOO_BIG if text.startswith("1") else str(InvalidRateError())
         assert _rate_field(user, 0, "140-100").props["error-message"] == expected
+
+
+async def test_writing_the_rate_of_a_work_order_removed_in_another_tab_takes_its_rows_off_the_page(
+    user: User, create_user: Callable[[], User], data_dir: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RF-16, RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 from all the deliverables; the second writes its
+    rate, and its rows go with no error."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+    _remove_work_order(user, 1, "140-109")
+
+    write_rate(other, 0, "140-109", "30")
+
+    assert all("140-109" not in _codes(lines) for lines in _shown_estimates(other))
+    assert all("140-109" not in dict(lines) for lines in _stored_lines(data_dir))
+    assert "Traceback" not in caplog.text
+    assert "has been deleted" not in caplog.text
+
+
+async def test_a_removal_not_saved_in_another_tab_is_told_when_its_rate_is_written_here(
+    user: User, create_user: Callable[[], User], data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RF-16, RF-42, RNF-7, ADR-0016: the first tab removes the 140-109 and it cannot be saved. The second writes its
+    rate: its row goes there too, so it has to be told as well."""
+    _store(data_dir, _job_with_deliverables(1))
+    other = await _open_twice(user, create_user)
+    with monkeypatch.context() as failing:
+        _refuse_to_save(failing)
+        _remove_work_order(user, 0, "140-109")
+
+        write_rate(other, 0, "140-109", "30")
+
+        await other.should_see(CHANGE_NOT_SAVED)
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+
+
+async def test_the_rate_of_a_work_order_removed_from_one_deliverable_in_another_tab_is_taken_in_the_rest(
+    user: User, create_user: Callable[[], User], data_dir: Path
+) -> None:
+    """RF-16, RF-42, ADR-0016: the first tab removes the 140-109 from the first deliverable; the second writes its rate
+    there, the row goes and the other deliverable, which keeps the work order, takes the rate."""
+    _store(data_dir, _job_with_deliverables(2))
+    other = await _open_twice(user, create_user)
+    _remove_work_order(user, 0, "140-109")
+
+    write_rate(other, 0, "140-109", "30")
+
+    assert "140-109" not in _codes(_shown_estimates(other)[0])
+    assert _rates(other, "140-109") == ["30,00"]
+    repository = SqliteJobRepository(data_dir)
+    stored = repository.get(ContractNumber(2026, 31))
+    repository.close()
+    assert [
+        line.work_order.rate
+        for deliverable in stored.deliverables
+        for line in deliverable.estimate_lines
+        if line.work_order.code == "140-109"
+    ] == [Decimal(30)]
