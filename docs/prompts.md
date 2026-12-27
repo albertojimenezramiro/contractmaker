@@ -2,6 +2,8 @@
 
 Prompts introducidos en las sesiones de trabajo con Claude Code, en orden cronológico.
 Las horas están en hora peninsular (CET, UTC+1).
+Llega hasta la fusión del PR #66 (24/12/2026), el punto del que sale la rama de la Entrega 2;
+la implementación posterior de E4 y E5 no entra.
 
 No es exhaustivo: recoge las invocaciones de skills y los prompts que deciden, corrigen
 o cambian algo. Las aprobaciones sueltas («sí, aplícalo», «haz el commit») se omiten
@@ -12,17 +14,36 @@ salvo que digan qué opción se eligió. Por eso hay huecos en la numeración.
 | Fase | Prompts |
 |---|---|
 | Exploración y borrador de alcance | 2–11 |
-| PRD y revisiones adversariales | 17–37, 50, 55–60, 66–68, 72, 74, 86, 88–90, 93–95, 97, 99, 100, 104, 123, 126, 127, 129, 130, 135, 136, 168, 170, 171, 327, 328, 341, 347, 349 |
+| PRD y revisiones adversariales | 17–37, 50, 55–60, 66–68, 72, 74, 86, 88–90, 93–95, 97, 99, 100, 104, 123, 126, 127, 129, 130, 135, 136, 168, 170, 171, 327, 328, 341, 347, 349, 740, 747, 755, 757–758, 760–762, 764, 766, 768, 770 |
 | Medición de la línea base | 114, 116, 118, 119, 121, 122 |
 | Glosario | 38–49, 79, 83, 107, 110, 223 |
 | Épicas | 137, 138 |
-| Decisiones de arquitectura | 140, 141, 143–146, 148–154, 157, 158, 161–163, 165–167, 179, 180, 182, 185, 186, 190, 191, 193, 194, 196, 198, 200, 202, 204, 205 |
-| Arnés y forma de trabajo | 12, 14, 16, 209, 211–215, 219–221, 230–232, 248–250, 255, 256, 265, 353, 389–391, 400, 401 |
+| Decisiones de arquitectura | 140, 141, 143–146, 148–154, 157, 158, 161–163, 165–167, 179, 180, 182, 185, 186, 190, 191, 193, 194, 196, 198, 200, 202, 204, 205, 626–627, 781–782, 784, 877–879 |
+| Arnés y forma de trabajo | 12, 14, 16, 209, 211–215, 219–221, 230–232, 248–250, 255, 256, 265, 353, 389–391, 400, 401, 550–559, 561, 564, 568, 571–574, 603–605, 607–608, 611–614, 620, 624, 640, 694–695, 787, 815–818, 820, 950, 1054–1058 |
 | Iteración 0 (OpenSpec) | 228, 235, 236, 238, 240–242, 254, 261, 268, 270, 271, 273, 274, 276, 299–302, 308 |
 | Historias y criterios de aceptación de E1 | 315–317, 322–324, 331, 333, 335, 336, 338, 344 |
 | Definición de terminado | 393, 394, 396, 397, 399 |
 | Tickets de E1-1 | 404–407, 410 |
-| Entrega 1 del máster | 354–360, 362, 363, 366, 370, 372–374, 377–382, 384, 386–388, 412 |
+| Entrega 1 del máster | 354–360, 362, 363, 366, 370, 372–374, 377–382, 384, 386–388, 412, 416, 423, 425–429, 432–433, 441, 450–453 |
+| Guía de interfaz | 456–458, 461, 466, 468 |
+| Implementación de E1-1 | 477, 480, 485, 488–489, 498, 500–501, 505, 522, 526, 528, 536–537, 539, 546–547 |
+| E1-H2 · Ver la lista de encargos | 577–580, 585–588, 594, 597, 600 |
+| Refactorizaciones y correcciones sueltas | 615, 618–619, 636–638 |
+| E1-H3 · Abrir un encargo y cambiar sus datos | 642, 644, 646, 648–649 |
+| E1-H4 · Elegir los entregables | 654–655, 657–659, 661–665, 667–668, 670–672 |
+| Estrategia de tests (ADR-0020) | 676–678 |
+| E1-H5 · Elegir la documentación | 680–682, 684–687, 689, 692 |
+| Tests con navegador real (ADR-0021, I1) | 693, 699–702, 705–706, 709–711, 713–715, 717–718, 720, 722–724 |
+| Historias y criterios de E2 | 729–730, 733–734, 736, 738, 771–772 |
+| E2-H1 · Estimar las órdenes habituales | 775, 779–780, 786, 793, 799, 813–814, 821–823 |
+| E2-H2 · Ajustar las órdenes | 788, 791–792, 825, 828, 833, 839, 841, 845, 848, 852–854, 856 |
+| E2-H3 · Conocer el precio | 797, 800–803, 826, 829, 838, 843–844, 859, 861–862, 864 |
+| E2-H4 · Conocer los plazos | 807–812, 836, 842, 865–868, 870–872, 876 |
+| Historias, criterios y tickets de E3 | 882–883, 887–890, 895, 897–899, 901, 909–910, 916, 918, 921 |
+| E3-H1 · Generar el contrato | 903–904, 906–908, 915, 919, 941, 948, 954, 959, 968–970, 980–982, 984–985, 988, 991–992, 996 |
+| E3-H2 · El presupuesto en el contrato | 957, 960, 962–963, 993–995 |
+| E3-H3 · Firmar el contrato | 964–965, 1000, 1006, 1059, 1063–1064, 1068 |
+| Historias y tickets de E5 y E4 | 924–926, 929–931, 936, 939–940, 942–943, 1012–1014, 1016–1017, 1020–1021, 1024, 1028, 1031, 1037–1038, 1040, 1042–1043, 1045, 1047 |
 | Creación del arnés (otra sesión) | A1–A34 |
 
 ## Prompt 2
@@ -2356,6 +2377,3161 @@ no tengo encargos reales en base de datos. Me gustaría usar un campo de calenda
 
 ```text
 hazme el push y el PR
+```
+
+## Prompt 416
+
+- **Fecha:** 2026-12-16 00:46:32
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+1: de acuerdo
+2: de acuerdo
+3: de acuerdo
+4: de acuerdo
+5: quítalo de la copia en el repo. Del original (en mi home) ya lo quitaré yo
+```
+
+## Prompt 423
+
+- **Fecha:** 2026-12-16 01:12:16
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+por favor, comprueba el formato del README contra la muestra con la plantilla que te dejé, vacía. La plantilla traía pequeños textos explicativos sobre cada parte, destinados a ser reemplazados por el contenido equivalente que hable del proyecto. El resto de cosas de la plantilla debería aparecer literalmente tal cual está en la plantilla. Concretamente, el título de sección 0.1 es ligeramente distinto "Tu nombre completo" vs "Nombre completo". Revisa el resto para intentar que ese tipo de textos y elementos estén tal cual los tiene la plantilla y preséntame al final una lista con los que corregiste
+```
+
+## Prompt 425
+
+- **Fecha:** 2026-12-16 01:21:23
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+deja que las secciones 3 a 7 sean ##, igual que la 2. Eso tiene pinta de errata. las 2.x sí es normal que sean subordinadas a la 2.
+
+me parece bien los dos textos. adelante con el commit
+```
+
+## Prompt 426
+
+- **Fecha:** 2026-12-16 02:26:27
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+Este proyecto sirve como proyecto de fin de mi master de IA4Devs para el uso de ia en el ciclo de desarrollo de software. Estoy preparando la primera entrega de un total de tres. Para hacer la entrega debo presentar dos documentos: README.md y prompts.md en la raíz a partir de unas plantillas que me han proporcionado, así como rellenar un formulario web. Las plantillas para ambos documentos están en @docs/proyecto-final/repo/ y he dejado también en @docs/proyecto-final/ dos ficheros leccionx.md con las instrucciones para hacer el proyecto, característica que tiene que cumplir, cómo se va a evaluar y cómo se debe entregar. Desde esta sesión nueva limpia sin el contexto de otras sesiones que han participado en el desarrollo y en la preparación de la entrega quiero que hagas una revisión adversarial del proyecto desde el contexto de lo que el máster quiere que entregue y de los dos documentos ya preparados. Tu objetivo es demostrar que los entregables no son correctos, que no cumplen el criterio de evaluación anunciado o que el proyecto no es adecuado. En los dos ficheros, compáralos contra sus plantillas y busca cambios de estructura que no estén justificados (deben estar alineados a su plantilla, no puedo quitar partes; y cuidado con añadir partes, debe tener justificación). Busca cosas que falten o que sobren, comprueba si los documentos dicen la verdad. Comprueba las referencias, no se debe referenciar algo que no existe en realidad; los enlaces también deben funcionar. Si necesitas github para validar algo, todo está subido salvo un pequeñísimo cambio que no afecta. Busca también cualquier cosa que no se me esté ocurriendo pero consideres útil o que haya que corregir, cambiar. Cada hallazgo debe estar justificado, decirme dónde está (fichero, linea), por qué está mal y tu propuesta para corregirlo. No es obligatorio devolver hallazgos. Ordénalos por criticidad y dime para cada uno si consideras que puedo hacer la entrega con él o si no debería entregar sin corregirlo. Busca en profundidad.
+```
+
+## Prompt 427
+
+- **Fecha:** 2026-12-16 02:36:30
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+ahora guarda todos los hallazgos con todos los detalles que creas necesario en @docs/proyecto-final/entrega-1/adversarial-16-12-26.md. Al elegir qué guardas, ten en cuenta que será atendido en una sesión diferente a esta, por lo que no tendrá el contexto de todo lo que has revisado y mirado y los resultados que has mostrado.
+```
+
+## Prompt 428
+
+- **Fecha:** 2026-12-16 02:39:20
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+agrega también el prompt con el que te he encargado la revisión adversarial para poder repetirlo en el futuro. Si consideras que puedes mejorar el prompt para mirar cosas que se me hayan pasado, mejóralo y escríbelo mejorado
+```
+
+## Prompt 429
+
+- **Fecha:** 2026-12-16 13:03:17
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+he hecho una revisión adversarial para la entrega que estoy preparando, en otra sesión, y ha encontrado varias cosas que tenemos que mirar y supongo que corregir algunas. El resultado está en @docs/proyecto-final/entrega-1/adversarial-16-12-26.md. Echa un vistazo y veamos uno a uno los hallazgos y cómo o qué corregir
+```
+
+## Prompt 432
+
+- **Fecha:** 2026-12-16 13:14:06
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+no usé otras IAs. sí usé opus 5.5 en la sesión donde preparé el arnés. Me vale tu propuesta de prompts. Sobre los 25 prompts repartidos en secciones, eso está conforme a la plantilla, verdad? hay 25 porque la plantilla pide dos o tres de varias de las fases y por eso nos salen tantos, verdad? La plantilla tampoco tiene hueco para destacar esos 5 prompts clave que piden las instrucciones?
+```
+
+## Prompt 433
+
+- **Fecha:** 2026-12-16 13:22:29
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+Sobre la solución a AE-2, en el flujo 2 de decisiones de arquitectura lo empiezas en make-decision. No sé si puede ser mejor mencionar el paso de crear el mapa de decisiones que hay antes.
+
+Sobre AE-5, me parece bien la a. Además, más adelante te voy a pedir una lista de cosas sobre las que preguntar a un profesor (por ejemplo, el tema de las cosas que nos piden meter en el docu de prompts pero que la plantilla no tiene hueco). Quizá esto pueda ser otra de esas cosas para plantearles para ver por donde tirar; puedes si quieres dejarlo apuntado en algún sitio para cuando lleguemos a eso; mientras, tira por la a.
+```
+
+## Prompt 441
+
+- **Fecha:** 2026-12-16 13:43:54
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+Es mi marca real porque publico renders en instagram con esa marca, pero ahora mismo no vendo estos servicios. De todas maneras, no tengo problema en que para el proyecto aparezca como marca ficticia. Respecto al README de docs original, lo podemos borrar, sí.
+```
+
+## Prompt 450
+
+- **Fecha:** 2026-12-16 13:54:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+hazme el push de docs/entrega-1. Y después qiuero que explores lo que consideres necesario para sacar más preguntas que me pueda convenir hacerles. Sobre el docu de prompts, sácame la lista de cosas que la lección decía que había que incluir pero que la plantilla no tenía hueco y hemos tenido que modificar ligeramente la estructura. Si esto ha ocurrido también en el README, pues lo mismo (pero ignora el tema de la indentación de secciones, que era una tontería pequeña). Al final, dime dónde dejas las preguntas para poder verlas y realizar las que considere en el grupo
+```
+
+## Prompt 451
+
+- **Fecha:** 2026-12-16 14:12:18
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+estoy revisando y las estoy haciendo poco a poco. Dime por favor en qué parte del readme nos estaban pidiendo el detalle de implementación de principio a fin para los tickets y nosotros hemos puesto una propuesta en su lugar
+```
+
+## Prompt 452
+
+- **Fecha:** 2026-12-16 14:29:47
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+he creado un fichero preguntas.md con el texto literal de las que he hecho. El resto he preferido dejarlas fuera de momento.
+```
+
+## Prompt 453
+
+- **Fecha:** 2026-12-16 14:32:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Entrega 1 del máster
+
+```text
+sí, márcalas en tasks.md. Sobre cómo demostrar que funciona, yo lo tengo bastante claro: un video grabando la pantalla mientras yo con mi navegador hago un recorrido y lo voy explicando + una forma rápida y simple de que ellos puedan poner la aplicación en marcha (./start.sh). Quizá, incluso también una forma de sembrar los datos con varios contratos de tiempos pasados, en diferentes estados. Pero todo esto vendrá más adelante cuando haya cosas implementadas ya.
+```
+
+## Prompt 456
+
+- **Fecha:** 2026-12-16 15:49:57
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Guía de interfaz
+
+```text
+En este proyecto de software que sirve también como proyecto de final de mi master tengo pendiente crear una guía de interfaz. Explora la documentación para ver lo que necesites. Te he dejado unas notas en @~/Descargas/frontend/ con algunas lecciones del master sobre frontend, design systems y su testing, aunque se centran más en interfaces web html, no NiceGUI; pero quizá el método aplica. No te sientas obligado a aplicar todo lo que se menciona en este proyecto; prima más que sea razonable y aporte beneficio, de cara a hacer todas las implementaciones.
+```
+
+## Prompt 457
+
+- **Fecha:** 2026-12-16 16:00:58
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Guía de interfaz
+
+```text
+sobre A, cómo se decide si se está en desarrollo o no?
+```
+
+## Prompt 458
+
+- **Fecha:** 2026-12-16 16:03:05
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Guía de interfaz
+
+```text
+sí, programa aparte para el catálogo de estados
+```
+
+## Prompt 461
+
+- **Fecha:** 2026-12-16 18:26:56
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Guía de interfaz
+
+```text
+sí, de momento me vale, a espera de irlo viendo en acción. Qué es quasar?
+```
+
+## Prompt 466
+
+- **Fecha:** 2026-12-16 19:25:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Guía de interfaz
+
+```text
+sí, apruebo las tres, enséñame el texto de la guía
+```
+
+## Prompt 468
+
+- **Fecha:** 2026-12-16 19:43:43
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Guía de interfaz
+
+```text
+sí, apruebo el ticket y los cambios, escríbelos
+```
+
+## Prompt 477
+
+- **Fecha:** 2026-12-17 09:17:54
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+explora el proyecto para comenzar a proponer un plan para implementar la historia de usuario E1-1, mediante openspec
+```
+
+## Prompt 480
+
+- **Fecha:** 2026-12-17 09:39:27
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+vamos con la decisión de CA-10
+```
+
+## Prompt 485
+
+- **Fecha:** 2026-12-17 09:49:45
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, dev/ solo en la etapa test con esos detalles
+```
+
+## Prompt 488
+
+- **Fecha:** 2026-12-17 10:02:50
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, lanza /openspec-propose para e1-1-create-job
+```
+
+## Prompt 489
+
+- **Fecha:** 2026-12-17 10:06:33
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, JobNotSavedError en domain/job.py y la comprobación en tests.sh
+```
+
+## Prompt 498
+
+- **Fecha:** 2026-12-17 11:07:10
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+antes del commit, quiero que me presentes, de las specs, solo las diferencias con respecto a las specs consolidadas. Para las capabilities que entran enteras nuevas, dime solo la capability que es (y yo abro directamente el fichero). Para las capabilities ya existentes, dime los requirements que se eliminan (esto no era posible, no?), los que se renombran (y me dices el cambio de nombre), los nuevos requirements (aquí, solo la desc del requirement y el número de scenarios, y yo abro el fichero), en los requirements que se modifican, me presentas las diferencias.
+```
+
+## Prompt 500
+
+- **Fecha:** 2026-12-17 11:17:13
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, lanza /openspec-apply-change para E1-1.1. Para la comprobación a mano que tengo que hacer yo, tendrás que describirme bien qué tengo que hacer y qué tengo que mirar para poder validártela
+```
+
+## Prompt 501
+
+- **Fecha:** 2026-12-17 11:31:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+salió todos los pasos tal y como describiste, ya he parado la herramienta y borrado el directorio. Acepto lo de CA-7 y CA-8
+```
+
+## Prompt 505
+
+- **Fecha:** 2026-12-17 11:50:10
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+acepto tus propuestas de arreglo para AR-1, 2 y 3.
+```
+
+## Prompt 522
+
+- **Fecha:** 2026-12-17 12:54:46
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+ayudame con los pasos. los pasos que sean ejecutar comandos los puedes ir haciendo tú en realidad. La parte que requiera navegador te lo hago yo y te digo lo que veo si me dices lo que hacer
+```
+
+## Prompt 526
+
+- **Fecha:** 2026-12-17 12:59:21
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, acepto dejarlas para E1-1.3; el aviso estaba en español y no tengo ninguna pega con él ni con su aspecto
+```
+
+## Prompt 528
+
+- **Fecha:** 2026-12-17 13:04:44
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, añade el test de «El número no se pierde» con SQLite. Un comentario acerca de un test que añadiste y de su justificación. No quiero tener como objetivo duro el tener el porcentaje de cobertura en 100% o cercano. El porcentaje es un indicador que habla del código que actúa en la ejecución de tests, no en una ejecución normal de la herramienta. Es un buen indicador, pero no debe forzar el meter tests porque sí. Mantener un 100% de cobertura no puede ser la única razón ni justificación para agregar un test; debe haber otras razones que lo recomienden. Esto no es una corrección a lo que has hecho, solo es una puntualización.
+```
+
+## Prompt 536
+
+- **Fecha:** 2026-12-17 14:03:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+todo lo que veo me parece correcto. El calendario sale con los nombres en español, meses, días de semana, y con tildes. El orden de la fecha en el formato texto es el esperado. Los Notice también me parecen adecuados.
+```
+
+## Prompt 537
+
+- **Fecha:** 2026-12-17 14:07:10
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+no entiendo los pasos. Solo me hablas de crear un encargo, el del punto 1, pero luego hablas de otros encargos. No me sale ninguna lista de encargos y he creado solo el de Interiorismos García
+```
+
+## Prompt 539
+
+- **Fecha:** 2026-12-17 14:13:18
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+hecho, se han creado del 20260026 al 20260031. en cada paso se cumplía lo que pusiste en la columna derecha. Ahora mismo veo una lista de 7 proyectos, todos en preparación, y solo tres de ellos tienen algo escrito en cliente; los números son los esperados.
+```
+
+## Prompt 546
+
+- **Fecha:** 2026-12-17 14:44:02
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí adelante, acepto tus propuestas en todos los hallazgos, puedes hacer también los commits
+```
+
+## Prompt 547
+
+- **Fecha:** 2026-12-17 14:49:35
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Implementación de E1-1
+
+```text
+sí, lanza /openspec-archive-change para e1-1-create-job
+```
+
+## Prompt 550
+
+- **Fecha:** 2026-12-17 15:07:12
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+en esta sesión hemos hecho a la vez el diseño de los cambios de toda la historia con openspec y la implementación de todos sus tickets, uno a uno. Eso implica dos cosas:
+- el mismo contexto ha tenido todo el trabajo de planificación del change, con su diseño y sus tareas y todos los detalles de la implementación y lo que iba surgiendo durante ella.
+- el mismo modelo razonador, opus 5.5, se ha usado para la planificación con openspec y la generación de las tareas de implementación, y también para ir ejecutando esas tareas, el verify y evaluar las adversariales.
+
+me pregunto si, una vez has usado opus 5.5 para planificar todo el change de la historia completa (todos los tickets, cada uno generando un grupo de tasks), podría haber sido más beneficioso lanzar las implementaciones en una sesión limpia con sonnet (o incluso con haiku) contando con que el trabajo gordo de razonar se hizo para diseñar y planificar las tasks. Mi duda viene de las cosas imprevistas que han surgido durante las implementaciones, si se habrían atendido igual de bien en la sesión que implementa con un modelo como sonnet o haiku; supongo que sí son perfectamente capaces de seguir las tareas declaradas en tasks de la forma correcta, porque tienen suficiente detalle técnico para ello, esto también te lo pregunto, para qe me confirmes tú.  Y dónde quedaría el atender los hallazgos de la revisión adversarial o el verify y resolverlos? Y suponiendo que la respuesta es que sí se puede atender las implementaciones con una sesión en sonnet, por ejemplo, sería más beneficioso que la misma sesión atienda las implementaciones de todos los tickets para acumular contexto de implementaciones anteriores o una sesión nueva para cada implementación de ticket?
+```
+
+## Prompt 551
+
+- **Fecha:** 2026-12-17 16:13:19
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+quiero pensar acerca del flujo de trabajo que tengo porque hay algunas cosas que me gustaría mejorar. Quiero hacerlo en esta misma sesión con el contexto del desarrollo y diseño de la primera historia de usuario, que es donde me he dado cuenta. Quiero que me ayudes y opines sobre mis impresiones, ideas y propuestas de forma razonada, sin darme la razón sin más.
+
+lo primero de lo que quiero hablar es de la creación de una skill: Al principio de la historia, al comenzar el change con openspec, del propose sale una propuesta de proposal, design y de tasks, por este orden. Para valorar estos ficheros es sencillo porque son todos nuevos: hay que leérselos. En la propia conversación planteas las ideas principales de cada uno, pero luego quedan escritos. Mi problema ha venido con los ficheros de specs del cambio. Cuando son requerimientos nuevos, eliminados o renombrados es tolerable porque entra/sale todo el requirement, con todos sus scenarios. El problema mayor es con los requirements modificados: en el fichero tienen que quedar todos los scenarios para que luego funcione bien la sincronización. Pero es complicado distinguir los escenarios que no cambian en absoluto, los que son nuevos, los que se eliminaron y los que permanecen pero cambiando el texto. Por eso, lo que se me ocurre es tener una skill que me presente esto en la conversación de forma más cómoda, inspirado en cómo me lo presentaste cuando te pedí que me marcaras las diferencias. Esta skill supongo que necesitaría como entrada un change ya planteado y las specs consolidadas y se basaría en comparar y buscar diferencias con cierta semántica, sin importar el desarrollo, el proyecto, las historias... Sin entrar aún en cómo quiero que se me presente esa información, ¿qué opinas sobre esto?
+```
+
+## Prompt 552
+
+- **Fecha:** 2026-12-17 16:18:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+mira si la CLI de openspec ya ofrece ese diff. Luego te puedo explicar un poco la salida que me gustaría tener y me dices si encaja con estas ideas tuyas o crees que debo cambiarlo.
+```
+
+## Prompt 553
+
+- **Fecha:** 2026-12-17 16:51:03
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+Para cada capability (solo las que tienen alguna clase de movimiento), una linea con el nombre (antes me lo presentaste en un formato de texto azul, no sé si como si fuera código. Así me gustó) y un enlace al documento. En caso de ser una capability nueva, un tag [NEW] o similar detrás del nombre. Si son nuevas, no hay más que hacer, prefiero abrir el fichero para leerlo todo y mantener el contenido fuera de la salida. Lo siguiente, aplica para las capabilities modificadas. Cada requirement con cambios se presenta como un bloque donde hay una primera linea siempre con el nombre del requirement (puede resaltarse en forma de título o algo así). En caso de que la descripción tenga modificaciones, debajo sale la descripción y puedes presentarla como hiciste antes, con lineas rojas prefijadas con - la antigua y lineas verdes prefijadas con + la nueva. Si la descripción no sufre cambios, no es necesario presentarla. Si el requirement es nuevo, se puede poner un tag [NEW] con el título y todas las lineas saldrían como +verdes además de presentar los scenarios de la forma que diré luego. Si el requirement se elimina, se puede poner un tag [REMOVED] y todas las lineas saldrían como -rojas, con los scenarios también como diré luego. Después salen los scenarios del requirement con cambios. Cada uno con una linea de título "scenario <<nombre del scenario>>, modificado, nuevo, eliminado:" y después el resto del scenario en formato similar al que usaste, con lineas -rojas para lo que se va y lineas +verdes para lo que viene nuevo. En scenarios que entren nuevos, todo será verde; en scenarios que se vayan enteros será todo rojo. Los scenarios sin cambios pueden aparecer al final, en una lista de los nombres. Volviendo a la descripción de un requirement, esta debe aparecer entera, todas sus lineas, aunque no todas tengan cambios. Las lineas sin cambios, aparecen en color normal sin +- delante. Así, se puede leer entera. Para las lineas de título de scenario, tengo duda de si ponerlas +verde para scenarios nuevos, -roja para scenarios eliminados y que la linea esté dos veces para scenarios que cambian de nombre (-roja, +verde). Para las lineas de título de requirement, misma duda. No sé si he escrito aquí todo lo que tengo en la cabeza para esto. Si en una linea que cambia y se presenta en -roja +verde, se puede señalizar o destacar qué parte de la linea cambia, mejor que mejor. Este formato es solo una idea, lo podemos ir puliendo con lo que opines, si tienes mejoras o alguna pega. Dime también si te he escrito algo que sea contradictorio, porque lo he ido poniendo de memoria.
+```
+
+## Prompt 554
+
+- **Fecha:** 2026-12-17 17:05:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+acepto las tres: título y enlace, scenarios enteros, etiquetas en inglés.
+```
+
+## Prompt 555
+
+- **Fecha:** 2026-12-17 17:07:11
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+de momento la dejamos en el proyecto, mientras la pongo a prueba y veo si quiero afinar más; lo probaré con las siguientes historias que vengan. Puedes crearla ya y la dejamos lista y subida antes de pasar a los otros temas
+```
+
+## Prompt 556
+
+- **Fecha:** 2026-12-17 17:19:18
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+lo siguiente es acerca del formato de los identificadores que usamos, que a veces costaba saber lo que eran. Los identificadores de épicas E1, E4, me parecen bien. Los de historias E1-1, E1-3, estoy pensando que quizá serían más clarificadores si fueran E1-H3, por ejemplo. Con los de tickets, algo similar: E1-H3.T2. Me gustaría saber qué opinas. También me gustaría saber, si cambiásemos esto, qué se vería afectado, porque ya tenemos historias creadas en el backlog y supongo que habría que retocar algunos ficheros y algunas coincidencias y enlaces. Quiero saber si esto sería un problema grave. No estoy interesado en renombrar nada de la primera historia ya terminada; esa puede mantener los ids tal cual. También me gustaría saber en qué pieza del arnés se ha fijado este formato, porque en caso de que venga de alguno de los plugins, habría que modificar fuera del proyecto y quiero saberlo antes de nada.
+```
+
+## Prompt 557
+
+- **Fecha:** 2026-12-17 17:38:59
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+Te contesto a las cosas, pero no quiero que lo hagamos todavía. Quiero que lo dejes encolado, todo pensado pero pendiente de darte el verde final, para pensarlo yo un poco más y condicionarlo a otros cambios que hagamos con lo siguiente que te diré. Me parece bien usar la H para historias, aunque se use para los hallazgos. No me importa que convivan los dos formatos: son ids y las referencias a la historia y tickets de la primera siguen siendo válidas como ids. Prefiero dar con un formato que me permita trabajar mejor y más rápido; en este caso, pago por ser el primer proyecto en el que aplico estos flujos de trabajo. Cambiaríamos el resto de historias de la E1, sin problema; además aún no tienen tickets. Todo lo que has comentado de cambiar, estoy de acuerdo. Con respecto a la entrega 1, la rama está congelada ya, así que allí no hay nada que cambiar porque en sus historias y tickets no tendrán el cambio de nombres; y se entregará así. Sobre cambiar el readme en la rama main, antes o después habrá que tocarlo para la siguiente entrega, así que me da igual si cambiarlo o no. Lo podemos dejar también cambiado al aplicar todo esto, por coherencia y para que no haya referencias a cosas que no existen. Recuerda: esto lo dejamos con todas las decisiones cerradas pero sin hacerlo aún, pendiente de un verde que daría yo.
+```
+
+## Prompt 558
+
+- **Fecha:** 2026-12-17 17:49:30
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+he notado mucho parón a la hora de desarrollar la historia, con sus tickets. Soy consciente de que todos son derivados de haberlo pedido yo, o de instrucciones en CLAUDE.md o en otros ficheros, de PRs, pushes o ramas diferentes. Aun así, me gustaría repasar todas estas estrategias para ver si me encaja hacer algunos cambios. No sé decirte bien en qué momentos se producían los parones, pero sí tuve la sensación de que a veces podría haberte dejado avanzar más sin estar en medio, y también a veces tenía la sensación de que revisaba lo mismo varias veces. Podría ser bueno si me pudieras señalar los puntos del flujo en el que te parabas a la espera de mi actuación, y qué me dabas para revisar, para ver si así te puedo señalar cuáles me sobraban o alguna alternativa. Otra cosa que creo que no me ha contentado mucho después de probarlo en esta historia ha sido la estrategia de ramas. el cambio de openspec se plantea para toda la historia y eso sí me ha gustado; el hecho de que cada ticket tenga un grupo de tareas que siempre terminaba desglosado en varias tareas también me gustó. Pero creo que el hecho de tener una rama por cada ticket en lugar de tener una rama para toda la historia, me ha chocado un poco. Podemos repasar los pros y contras de ambas estrategias para verlo ahora. Eso también empujaba a un PR por cada ticket y a una revisión adversarial por cada ticket, que también me han parecido demasiados y que también cuentan como factores pros/contras para lo de las ramas. De nuevo, me gustaría saber qué opinas tú y ver si puede encajar un cambio aquí o puede ser peor. Si crees que podemos mirar separadamente lo primero que te he pedido de los parones y lo segundo de ramas, tickets, PRs y adversariales, lo hacemos así.
+```
+
+## Prompt 559
+
+- **Fecha:** 2026-12-17 19:53:43
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+y ademaś, los artefactos de openspec los abría yo en el editor para verlos cuando parabas a pedirme que hiciera push, otra revisión más.
+
+sobre el 1: en la verificación creo que todas las veces me valió tu propuesta de solución. Me parece bien que, si no da algo crítico, tires directamente con tu propuesta salvo que haya dudas razonables, y me presentes más adelante lo que encontraste y lo que hiciste. En el adversarial quiero seguir decidiendo yo; a lo mejor me puedes presentar los resultados del verify detrás del adversarial.
+
+sobre la 2, me encaja, podemos probar para ver qué tal. Otra cosa que quizá me sobra es hacer yo los push de una rama que ya existe en local con commits que ya existen en local; ya no hay mucha vuelta atrás salvo que me plantée deshacer los commits o cambiarlos de rama o algo así. Creo que ese push lo podrías hacer tú directamente. Esto creo que es otra regla que hay también en el CLAUDE.
+
+sobre la 3, necesito más detalle y que me lo expliques mejor.
+```
+
+## Prompt 561
+
+- **Fecha:** 2026-12-17 20:14:57
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+prefiero ser conservador. Viendo tu opinión me quedó con la revisión adversarial por ticket. Con los otros cambios ya podré evaluar el paso adelante. Sobre ramas y PR, entonces también estás de acuerdo en que puede ser suficiente una rama por historia y un PR al finalizar el último ticket de la historia, verdad? en ese caso, adelante.
+
+sobre la revisión adversarial, en la misma rama se harían varios verify+adversarial, uno por ticket. El adversarial, cómo sabría entonces qué commits tiene que mirar? con el cambio de las ramas, es importante que cada commit quede identificado con el ticket al que pertenece, por lo que el id (el nuevo id) debe estar bien presente, como viene pasando ahora. Para el verify supongo que no es tan importante saber qué commits tiene que mirar.
+```
+
+## Prompt 564
+
+- **Fecha:** 2026-12-17 20:35:00
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, aplica el cambio de formato de ids. para aplicarlo imagino que habrá que tocar varias cosas y yo mismo tendré que hacer parte del trabajo, por ejemplo el de tocar skills de plugins que hay en mi home
+```
+
+## Prompt 568
+
+- **Fecha:** 2026-12-17 20:54:16
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+con esta historia ya probaré el nuevo flujo de trabajo, verdad? y con lo que hemos hablado sobre modelos, tengo que empezar en una sesión nueva usando opus, donde haría todo el propose de openspec, resolución de dudas y lo que surja, hasta tener todos los artefactos de openspec terminados y subidos. Y después sería mandar implementar en una sesión nueva, ticket a ticket (cada uno en una sesión nueva de sonnet); es así?
+```
+
+## Prompt 571
+
+- **Fecha:** 2026-12-18 13:38:32
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+quiero que explores a la vez este proyecto y una plantilla esqueleto que hay en @~/IA4Devs/workspace/lidr-specboot-2/. Este último se trata de un esqueleto de arnés para IA para un proyecto (está muy orientado a tecnologías web react, con backend+frontend). Es un arnés muy complejo, pero me gustaría evaluar si encaja aplicar a este proyecto algunas piezas, como separar de CLAUDE.md a ficheros aparte cosas como las que vienen en data-model, development_guide, documentation-standards, frontend-standars, base-standards, openspec-tasks-mandatory-steps. Analiza el arnés, cómo está diseñado su funcionamiento, y dime lo que opinas.
+```
+
+## Prompt 572
+
+- **Fecha:** 2026-12-18 13:50:53
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, redacta la regla y el recorte de Ruff. Sobre traerme esos ficheros, daba por hecho que habría que reescribirlos con el contenido de CLAUDE para adaptarlo a este proyecto. Lo que me llamaba más la atención es el hecho de tener las cosas en ficheros separados temáticamente, con independencia de cómo se enlacen en el CLAUDE.md. La parte de enlaces simbólicos para multiagente tampoco me interesaba.
+```
+
+## Prompt 573
+
+- **Fecha:** 2026-12-18 13:55:56
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, escríbelos y dime qué opinas sobre separar el estilo de códig
+```
+
+## Prompt 574
+
+- **Fecha:** 2026-12-18 13:58:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, haz el commit, súbela y abre el pull request. no separamos el estilo de código, se queda esto como está.
+```
+
+## Prompt 577
+
+- **Fecha:** 2026-12-18 14:06:56
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+Vamos a seguir con la historia 2, con la épica 1, historia 2, ver la lista de encargos. Quiero que mires si tiene todos los tickets para ver si el siguiente paso es extraer los tickets.
+```
+
+## Prompt 578
+
+- **Fecha:** 2026-12-18 14:09:47
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+/product-backlog:draft-tickets E1-H2
+```
+
+## Prompt 579
+
+- **Fecha:** 2026-12-18 14:22:12
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+de acuerdo con adelantar la pieza amount. Dejamos A separado como ticket independiente. Sobre 1, no sería problemático para los tests, que puedan dar errores porque falte esa persistencia?
+```
+
+## Prompt 580
+
+- **Fecha:** 2026-12-18 14:24:15
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+Sí, apruebo la lista sin guardar la fecha todavía, toma las notas que consideres para que E3 lo retome
+```
+
+## Prompt 585
+
+- **Fecha:** 2026-12-18 14:36:39
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+Sigue con el cambio de openspec e1-h2-job-list, está a medias. Estabas generando los artefactos
+```
+
+## Prompt 586
+
+- **Fecha:** 2026-12-18 16:07:23
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+/spec-deltas e1-h2-job-list
+```
+
+## Prompt 587
+
+- **Fecha:** 2026-12-18 16:33:00
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H2
+
+```text
+usa openspec para aplicar el cambio de E1-H2.T1, solo para este ticket
+```
+
+## Prompt 588
+
+- **Fecha:** 2026-12-18 16:36:30
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H2
+
+```text
+Quiero que deshagas los cambios que has hecho como resultado de intentar aplicar e implementar E1-H2.T1, dejando solamente los artefactos de openspec. Después quiero que hagas el commit para subir el plan de implementación de openspec y el push adecuado con el PR. Quedarás a la espera de que yo lo fusione y lo mezcle y entonces volverás a implementar el primer ticket, creando primero la rama correspondiente para albergar los commits
+```
+
+## Prompt 594
+
+- **Fecha:** 2026-12-18 17:00:01
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H2
+
+```text
+usa openspec para aplicar el cambio de E1-H2.T2, solo para este ticket
+```
+
+## Prompt 597
+
+- **Fecha:** 2026-12-18 17:20:34
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H2
+
+```text
+sí, comprueba la expresión completa en el test de la celda
+```
+
+## Prompt 600
+
+- **Fecha:** 2026-12-18 17:50:58
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H2
+
+```text
+ya está todo implementado desde otra sesión en sonnet, rama fusionada. Comprueba
+```
+
+## Prompt 603
+
+- **Fecha:** 2026-12-18 18:06:03
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+quiero retocar la skill spec-deltas que hicimos anteriormente, en el formato de la salida. Me gustaría que me dijeras cómo presenta una capability que entra nueva con el cambio; dijimos que me mostrara un enlace al fichero, pero no sé si la etiqueta como ADDED. Con respecto a una capability modificada, para cada requisito ADDED me gustaría que me mostrara debajo los scenarios en el formato +verde, todos ADDED, con independencia de que la cabecera de requisito tenga el enlace al requisito. También me gustaría que los scenarios salieran un poco indentados con respecto al requirement, para que quede más claro que cuelgan del requirement y que son scenarios, para diferenciar visualmente la jerarquía. Anteriormente razonaste que no tenía sentido que capabilities nuevas solo mostraran el enlace para no llenar la salida, pero que no se hiciera lo mismo en requirements añadidos o scenarios añadidos, y acepté la sugerencia. El problema es que, en una capability modificada con mezcla de todos los casos, tengo que estar saltando entre el fichero de la capability y tu salida para leer todo. En el caso de una capability nueva es distinto, porque todo el fichero es nuevo y lo tengo que leer de la linea 1 hasta la última; además, otra diferencia grande es que el caso de una capability entera nueva es mucho menos probable que capabilities existentes con cambios.
+```
+
+## Prompt 604
+
+- **Fecha:** 2026-12-18 18:16:36
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+la variante con cita, e incluye los scenarios ADDED en los MODIFIED: Me gustaría ver ejemplos de todas las combinaciones de posiblidades, aunque sea con contenido inventado o de mis specs que no esté en los mismos estados (es solo un ejemplo ficticio)
+```
+
+## Prompt 605
+
+- **Fecha:** 2026-12-18 18:28:06
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, actualiza SKILL.md, arregla lo del RENAMED y haz el commit. Explícame un poco mejor los casos esos de "sin cambios reales", no los había visto nunca.
+```
+
+## Prompt 607
+
+- **Fecha:** 2026-12-18 18:35:31
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+ahora me gustaría ver qué tenemos que cambiar para que, cuando se pida hacer el propose de una historia y se generen los artefactos de openspec, incluidos los deltas de specs, uses directamente la skill para presentar las diferencias sin preguntarme o sin que quede en mi tejado elegir llamarla. Yo entonces suelo leer el proposal, el design y el tasks y después mirar ese diff
+```
+
+## Prompt 608
+
+- **Fecha:** 2026-12-18 18:37:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, escríbela e inclúyela también para ff-change
+```
+
+## Prompt 611
+
+- **Fecha:** 2026-12-18 19:54:13
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+quiero hablar sobre estilo de código y patrones. No sé si estás teniendo en cuenta el uso de programación orientada a objetos y usándolo donde viene bien. Es una práctica que uso también en Python, en mis programas.
+```
+
+## Prompt 612
+
+- **Fecha:** 2026-12-18 20:03:28
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+Muchas veces aplico patrones concretos y utilizo clases para ello, para representar los roles. Cuando hay algoritmos con pasos y estado también lo uso. Para representar modelos de datos también uso clases (y a veces dataclasses cuando no va a cambiar su estado). Lo del dominio rico con las reglas dentro de las entidades necesito que me lo expliques un poco más, para ver si lo practico.
+```
+
+## Prompt 613
+
+- **Fecha:** 2026-12-18 21:10:27
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí que hago lo del dominio rico. escribe el criterio, sí. También intento aplicar los principios SOLID aunque a veces me cuesta entender cómo encajan en lo que hago.
+```
+
+## Prompt 614
+
+- **Fecha:** 2026-12-18 21:16:45
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+estoy de acuerdo en que SOLID no debe ser el motivo de que algo sea mucho más enrevesado; debe ser para mejorar y ayudar. Me parece bien que lo hayas agregado a la instrucción. Haz una rama, súbelo y PR
+```
+
+## Prompt 615
+
+- **Fecha:** 2026-12-18 21:20:26
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Refactorizaciones y correcciones sueltas
+
+```text
+sobre el cambio de número de contrato, encaja hacerlo antes de la siguiente historia, como un change de openspec inesperado, fuera de las épicas y de las historias de usuario? hecho ahora mismo no cambiará comportamiento, ni funcionalidad, es más bien una refactorización para mejorar la arquitectura para el futuro. Y hay algún otro caso que hayas notado que puede convenir refactorizar según estas últimas instrucciones sobre estilo de código?
+```
+
+## Prompt 618
+
+- **Fecha:** 2026-12-19 00:21:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Refactorizaciones y correcciones sueltas
+
+```text
+apruebo el texto del glosario. Haz un commit con la especificación del change, en esta misma rama.
+```
+
+## Prompt 619
+
+- **Fecha:** 2026-12-19 00:23:48
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Refactorizaciones y correcciones sueltas
+
+```text
+mira el único change de openspec que hay abierto para una refactorización de ContractNumber y aplícala. Los commits que hagas van en esta misma rama y puedes hacer el push al terminar.
+```
+
+## Prompt 620
+
+- **Fecha:** 2026-12-19 00:26:16
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+ya estoy haciendo la implementación en otra sesión con sonnet.
+
+mientras tanto te pregunto: acerca de los ADRs, estás teniendo en cuenta al hacer los diseños de los changes de openspec si surge la necesidad de crear ADRs nuevos? sé que a veces surgen decisiones que quedan plasmadas en el design.md; cuándo conviene plasmar una decisión en un ADR y cuándo se puede quedar viviendo en el design.md del change?
+```
+
+## Prompt 624
+
+- **Fecha:** 2026-12-19 00:48:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, escribe la regla y revisa los design.md archivados
+```
+
+## Prompt 626
+
+- **Fecha:** 2026-12-19 00:53:34
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+/arch-decisions:make-decision Cómo se informa de un fallo al guardar un encargo: el repositorio distingue los fallos de escritura de los errores de programación y los traduce a JobNotSavedError del dominio, sin el detalle técnico; la interfaz captura solo ese error. Hoy está en el design.md archivado de E1-1 (decisión 3) y lo seguirá cada operación que guarde, desde E1-H3. Decisión transversal, ADR ligero. Trabajo en el worktree /tmp/claude-1000/s/206317283896/scratchpad/wt-docs, rama docs/design-adr-check
+```
+
+## Prompt 627
+
+- **Fecha:** 2026-12-19 00:57:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+no entiendo lo que estamos decidiendo, no debería haber nada que decidir porque ya está implementado
+```
+
+## Prompt 636
+
+- **Fecha:** 2026-12-19 01:04:50
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Refactorizaciones y correcciones sueltas
+
+```text
+mira lo de la clasificación de errores de SQLite por código primario
+```
+
+## Prompt 637
+
+- **Fecha:** 2026-12-19 01:07:22
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Refactorizaciones y correcciones sueltas
+
+```text
+sí, crea la rama con el test y el arreglo, haz los commits que necesites y los subes y haces el PR
+```
+
+## Prompt 638
+
+- **Fecha:** 2026-12-19 01:10:02
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Refactorizaciones y correcciones sueltas
+
+```text
+pasa la revisión adversarial
+```
+
+## Prompt 640
+
+- **Fecha:** 2026-12-19 01:20:21
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+pregunta sobre ejecución de implementación de tickets en paralelo: en la historia E1-H2 había dos tickets, cada uno con su grupo de tareas. Quiero que analices lo que se hizo en ellos y me digas qué habría pasado si los hubiera mandado implementar en paralelo. Por ejemplo, teniendo otras dos pestañas con sonnet y pidiendo en cada una de ellas la implementación de uno de los tickets, para que la parte automática que haces tú ocurra en paralelo y se queden al final esperándome para la revisión. Habría sido posible? en general, sería posible hacerlo en otras historias?
+```
+
+## Prompt 642
+
+- **Fecha:** 2026-12-19 01:30:17
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H3
+
+```text
+/product-backlog:draft-tickets E1-H3
+```
+
+## Prompt 644
+
+- **Fecha:** 2026-12-19 01:50:17
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H3
+
+```text
+confirmo todo. Para 1 me vale tu recomendación de la opción simple. Para 2 acepto tu recomendación
+```
+
+## Prompt 646
+
+- **Fecha:** 2026-12-19 12:38:26
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H3
+
+```text
+haz ahora el propose con openspec de la historia
+```
+
+## Prompt 648
+
+- **Fecha:** 2026-12-19 13:45:29
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H3
+
+```text
+mira el cambio openspec que hay abierto. Corresponde a la E1-H3 y sus artefactos están subidos a su rama. Implementa todos los tickets de la historia, siguiendo el plan de openspec
+```
+
+## Prompt 649
+
+- **Fecha:** 2026-12-19 16:13:29
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H3
+
+```text
+lo acepto. Puedes hacer el push y seguir con T2
+```
+
+## Prompt 654
+
+- **Fecha:** 2026-12-19 17:15:48
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+la siguiente historia a realizar es E1-H4. Para ello, lo primero es obtener los tickets y actualizar el fichero de la historia con ellos. Abre la rama adecuada para realizarlo.
+```
+
+## Prompt 655
+
+- **Fecha:** 2026-12-19 17:17:59
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+por qué la skill no está disponible en esta sesión?
+```
+
+## Prompt 657
+
+- **Fecha:** 2026-12-19 17:19:57
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+/product-backlog:draft-tickets E1-H4
+```
+
+## Prompt 658
+
+- **Fecha:** 2026-12-19 17:42:44
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+apruebo la lista con las tres recomendaciones
+```
+
+## Prompt 659
+
+- **Fecha:** 2026-12-19 17:51:39
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+apruebo tallas, riesgos y orden, escribe los tickets
+```
+
+## Prompt 661
+
+- **Fecha:** 2026-12-19 18:06:01
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+sí, actualiza main, crea la rama y prepara la propuesta. adelante
+```
+
+## Prompt 662
+
+- **Fecha:** 2026-12-19 19:01:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+estos tickets implican un cambio en el modelo de datos. Habrá que actualizar la documentación o diagramas que haya del modelo de datos en el proyecto también?
+```
+
+## Prompt 663
+
+- **Fecha:** 2026-12-19 19:02:41
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+apruebo la propuesta, haz el commit y empieza con E1-H4.T1
+```
+
+## Prompt 664
+
+- **Fecha:** 2026-12-19 19:38:49
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+acepto las propuestas, supongo que teines que hacer update-change, no? adelante con guardar el informe y hacer el push cuando hayas actualizado los artefactos
+```
+
+## Prompt 665
+
+- **Fecha:** 2026-12-20 01:05:34
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+Estamos implementado la historia E1-H4, de la cual hay un change de openspec abierto. Ya hemos implementado el ticket T1 y ahora tienes que empezar a implementar el T2, consultando los artefactos de openspec
+```
+
+## Prompt 667
+
+- **Fecha:** 2026-12-20 01:28:21
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+implementa ahora el ticket E1-H4.T3, especificado en el change de openspec abierto, para la historia E1-H4
+```
+
+## Prompt 668
+
+- **Fecha:** 2026-12-20 01:38:16
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+corrige AR-1 en su propio commit y después finiquita guardando el informe y haciendo todo lo que falte para poder hacer el push
+```
+
+## Prompt 670
+
+- **Fecha:** 2026-12-20 02:12:31
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+arreglamos AR-1, aceptamos AR-3 tal cual y lo escribimos en el informe. AR-2 también lo corregimos, pero explícame un poco qué es eso de z-10. Cada corrección en su commit, guarda también el informe y haz el push
+```
+
+## Prompt 671
+
+- **Fecha:** 2026-12-20 02:18:49
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+de la historia E1-H4 que tenemos a medio implementar mediante un change openspec, implementa el último ticket que falta, T5
+```
+
+## Prompt 672
+
+- **Fecha:** 2026-12-20 02:44:28
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H4
+
+```text
+sí, corrige el doble clic y el aviso entre pestañas
+```
+
+## Prompt 676
+
+- **Fecha:** 2026-12-20 02:59:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Estrategia de tests (ADR-0020)
+
+```text
+sobre los tests, veo que los tienes repartidos en directorios domain, integration y ui. Me gustaría saber cuántos tests tenemos que sean unitarios. También me gustaría saber cuál es la estrategia que estás siguiendo para elegir los tests unitarios que creas y la elección de valores. En general, me han enseñado que conviene que empiece creando tests e2e y que, en caso de una regla (de negocio?¿) que tenga comportamiento distinto dependiendo de límites o umbrales, conviene bajar la regla a tests unitarios que prueben a un lado y al otro del umbral o límite para garantizar todos sus comportamientos. Algo parecido hiciste con lo de los 140 caracteres de la nota.
+```
+
+## Prompt 677
+
+- **Fecha:** 2026-12-20 03:03:32
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Estrategia de tests (ADR-0020)
+
+```text
+sí, añade los dos casos y propón el texto del ADR
+```
+
+## Prompt 678
+
+- **Fecha:** 2026-12-20 03:08:27
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Estrategia de tests (ADR-0020)
+
+```text
+sigue con tu criterio de dentro a afuera para saber el orden de implementación. Por lo demás, acepto el texto y puedes seguir adelante
+```
+
+## Prompt 680
+
+- **Fecha:** 2026-12-20 12:09:14
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H5
+
+```text
+/product-backlog:draft-tickets E1-H5
+```
+
+## Prompt 681
+
+- **Fecha:** 2026-12-20 12:29:44
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H5
+
+```text
+sobre tu pregunta 1, pensé que ya habíamos hablado de esto en el pasado. Al meter una documentación en el encargo, se congela la documentación como esté en ese momento (como si hiciera una copia). Cualquier edición del catálogo no afecta al documento añadido en el encargo. Si lo quita y lo intenta añadir, entonces sí se vuelve a consultar el catálogo. sobre la pregunta 2, me parece bien tu propuesta. Sobre la división, me parece bien un ticket para interfaz solo. Apruebo los cuatro tickets.
+```
+
+## Prompt 682
+
+- **Fecha:** 2026-12-20 12:39:56
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H5
+
+```text
+Apruebo las tallas, los riesgos y el orden, escribe los tickets
+```
+
+## Prompt 684
+
+- **Fecha:** 2026-12-20 12:44:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H5
+
+```text
+/openspec-propose E1-H5
+```
+
+## Prompt 685
+
+- **Fecha:** 2026-12-20 13:42:42
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E1-H5
+
+```text
+leídos y aprobados, puedes preparar el commit y dejarlo listo para la implementación, que haré en otra sesión
+```
+
+## Prompt 686
+
+- **Fecha:** 2026-12-20 13:44:36
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H5
+
+```text
+/openspec-apply-change e1-h5-choose-documents, grupo 1 (E1-H5.T1)
+```
+
+## Prompt 687
+
+- **Fecha:** 2026-12-20 14:25:42
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H5
+
+```text
+corrige AR-1 y pasamos a T2
+```
+
+## Prompt 689
+
+- **Fecha:** 2026-12-20 15:10:30
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H5
+
+```text
+acepta AR-1, anótalo en design.md y sigue con T4
+```
+
+## Prompt 692
+
+- **Fecha:** 2026-12-20 15:47:42
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E1-H5
+
+```text
+Ponme en marcha la herramienta en modo demostración para que no deje persistencia
+```
+
+## Prompt 693
+
+- **Fecha:** 2026-12-20 16:06:39
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+En la url https://claude.dev/blog/rethinking-claude-code-best-practices/ hay un artículo sobre claude code y buenas prácticas de uso. Tradúcemelo para poder leerlo y genera un html para poder conservar también los recursos visuales y leerlo de forma más cómoda
+```
+
+## Prompt 694
+
+- **Fecha:** 2026-12-20 16:23:14
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+He visto que tienen un documento para llm's en la web de nicegui: https://nicegui.io/llms.txt me gustaría que analizaras el contenido para evaluar si consideras útil añadirlo al repositorio del proyecto de forma permanente
+```
+
+## Prompt 695
+
+- **Fecha:** 2026-12-20 16:26:36
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, crea la rama y añade ese punto a CLAUDE.md
+```
+
+## Prompt 699
+
+- **Fecha:** 2026-12-20 23:11:22
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+explicame un poco acerca de los tests de aceptación
+```
+
+## Prompt 700
+
+- **Fecha:** 2026-12-20 23:14:52
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+vale, revísalo. También me gustaría saber si tiene sentido que planteémos hacer algo así, y si se harían para cada ticket específico, para cada historia específica, y qué se hace con ellos una vez completas el ticket o la historia
+```
+
+## Prompt 701
+
+- **Fecha:** 2026-12-20 23:22:32
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+redacta la condición y el test de E1 como propuesta
+```
+
+## Prompt 702
+
+- **Fecha:** 2026-12-20 23:27:12
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+Usa una rama fix/ y edita el DoD con N-FUN-3
+```
+
+## Prompt 705
+
+- **Fecha:** 2026-12-20 23:37:58
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+quiero preguntarte también qué diferencia hay entre tests de caracterización y tests diferenciales
+```
+
+## Prompt 706
+
+- **Fecha:** 2026-12-20 23:43:51
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+explícame acerca de la idoneidad de tener tests que usen la app como un humano, e2e. Sé que en un ADR los tenemos descartados, pero me gustaría evaluar eso ahora para ver si tiene sentido replantear algo de todo esto. No sé si playwright pintaría algo aquí
+```
+
+## Prompt 709
+
+- **Fecha:** 2026-12-21 00:06:34
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+redacta el borrador del ADR
+```
+
+## Prompt 710
+
+- **Fecha:** 2026-12-21 00:18:49
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+vale, sube ambas cosas. Y ahora qué habría que hacer con este ADR? aceptarlo?
+```
+
+## Prompt 711
+
+- **Fecha:** 2026-12-21 00:22:38
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+prepara el paso 1 con los cuatro puntos abiertos como están
+```
+
+## Prompt 713
+
+- **Fecha:** 2026-12-21 00:25:55
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+redacta el ticket de implementación como propuesta
+```
+
+## Prompt 714
+
+- **Fecha:** 2026-12-21 00:30:31
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+adelante con I1. Rama i1/. ya hice la fusión y borré la rama de gh
+```
+
+## Prompt 715
+
+- **Fecha:** 2026-12-21 00:41:13
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+sí, adelante, crea los commits, súbelos y empieza con el apply
+```
+
+## Prompt 717
+
+- **Fecha:** 2026-12-21 01:36:18
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+sí, aplica las recomendaciones y haz el prune
+```
+
+## Prompt 718
+
+- **Fecha:** 2026-12-21 01:55:03
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+si aceptara que el trabajo browser se exige en las reglas de main, qué pasaría? qué cambiaría?
+```
+
+## Prompt 720
+
+- **Fecha:** 2026-12-21 01:59:27
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+sí, borra esas cuatro ramas locales. Dime también cómo hago para exigir browser
+```
+
+## Prompt 722
+
+- **Fecha:** 2026-12-21 02:03:58
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+quiero que me hables de la skill que hablaba en el artículo, de verify. Decía algo así como que hacía uso de la aplicación y que no requería configuración.
+```
+
+## Prompt 723
+
+- **Fecha:** 2026-12-21 02:07:42
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+tendría alguna utilidad? no he entendido bien si es algo que usaría claude de forma autónoma, si aplica en mi caso y si me aporta algo a mí
+```
+
+## Prompt 724
+
+- **Fecha:** 2026-12-21 02:21:21
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Tests con navegador real (ADR-0021, I1)
+
+```text
+haz este pequeño cambio en CLAUDE
+```
+
+## Prompt 729
+
+- **Fecha:** 2026-12-21 09:06:59
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+/product-backlog:draft-stories
+```
+
+## Prompt 730
+
+- **Fecha:** 2026-12-21 09:30:57
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+de acuerdo con tus propuestas en las tres dudas, sigue
+```
+
+## Prompt 733
+
+- **Fecha:** 2026-12-21 09:38:15
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+/product-backlog:write-acceptance-criteria E2
+```
+
+## Prompt 734
+
+- **Fecha:** 2026-12-21 09:54:46
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+de acuerdo con tus propuestas para las 3 preguntas
+```
+
+## Prompt 736
+
+- **Fecha:** 2026-12-21 10:38:24
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+las órdenes de un entregable, ordenadas por código. el código repetido 110-100 es una errata, acepto que le des el 110-101 y que lo anotes. Un entregable puede quedarse sin órdenes si el diseñador quita la última, y en ese caso su importe y sus horsa pasan siempre a 0. Adelante
+```
+
+## Prompt 738
+
+- **Fecha:** 2026-12-21 10:49:45
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+los acepto
+```
+
+## Prompt 740
+
+- **Fecha:** 2026-12-21 10:59:40
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+/product-definition:write-prd
+```
+
+## Prompt 747
+
+- **Fecha:** 2026-12-21 11:13:00
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+acepto la propuesta para 1 y 2. Para 3, no chocaría con el plazo de cambios de un encargo que tuviera 0 horas de duración (y por tanto, el plazo de cambios sería 0 también)?
+```
+
+## Prompt 755
+
+- **Fecha:** 2026-12-21 11:34:17
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+los retoques de los que habla el PRD se trata de correcciones relacionadas con una oferta concreta, no correcciones o cambios que el diseñador quiere que apliquen a todos los contratos a partir de entonces (redacción, cláusulas nuevas, cambio en la forma de realizar el servicio). Los cambios que afectan a una oferta concreta, pueden venir por estas razones, entre otras: la herramienta no permite cubrir los casos de uso existentes ahora mismo (y se arregla editando el último pdf antes de enviarlo para cubrir lo que falte), la herramienta no calcula algo de forma correcta y el diseñador no tiene forma de corregirlo desde la propia herramienta y termina retocándolo en el pdf antes de enviarlo (cantidades, por ejemplo), la herramienta no ha redactado algo de la forma acordada y lo tiene que corregir el diseñador. Muchas de estas cosas serían bugs. El mensaje final es que la herramienta solo debe solucionar cosas, no debe aflorar problemas nuevos en la operativa que no estaban presentes con la operativa de libreoffice.
+```
+
+## Prompt 757
+
+- **Fecha:** 2026-12-21 11:38:46
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+/product-definition:review-prd
+```
+
+## Prompt 758
+
+- **Fecha:** 2026-12-21 11:47:46
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+guárdalos los siete
+```
+
+## Prompt 760
+
+- **Fecha:** 2026-12-21 11:58:25
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+H-58 no entiendo de dónde viene. Precisamente he delimitado bien qué es lo que hay detrás de los retoques para M-2. Lo de que cambiar las cláusulas del contrato está en el no-alcance es un poco relativo, porque cuando implementemos la creación del PDF, en algún sitio tendremos que escribir el contenido del contrato (lo fijo) (aún por decidir como detalle de implementación). Y el diseñador siempre podrá tocar ahí, ya sea en ficheros o en código. Lo que significaba ese no-alcance es que la herramienta no integra casos de uso para tocar ese texto, como parte del uso de la misma. Tocar una plantilla jinja o un fichero html, o constantes python no cuenta como usar la herramienta y por eso es no-alcance. Si, no estando en el alcance, aún así el diseñador cambia su prestación del servicio (añade restricción de pagar los días pares del mes llamando por teléfono el día anterior), seguro que encontrará un sitio donde añadir texto que hable de estas nuevas condiciones y esto no invalida el mvp, ni incumple la spec ni los rquisitos. Y desde luego no debe fallar M-2 porque es un cambio que aplica de ahora en adelante a todos, no es un retoque individual. Y sobre los retoques individuales que fallan M-2, creo que he sido claro sobre cuál es el espíritu de estos: cualquiera que indique que la herramienta no hizo bien su trabajo en su alcance, specs y requisitos acordados.
+```
+
+## Prompt 761
+
+- **Fecha:** 2026-12-21 12:00:37
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+descártalo y añade «desde la herramienta» al no-alcance
+```
+
+## Prompt 762
+
+- **Fecha:** 2026-12-21 12:02:23
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+haz el commit, no push. Veamos el siguiente hallazgo que recomiendes solucionar hoy
+```
+
+## Prompt 764
+
+- **Fecha:** 2026-12-21 12:04:30
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+vamos con H-61
+```
+
+## Prompt 766
+
+- **Fecha:** 2026-12-21 12:07:39
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+vamos con H-63
+```
+
+## Prompt 768
+
+- **Fecha:** 2026-12-21 12:10:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+vamos con H-64, que creo que también me inclino por tu propuesta
+```
+
+## Prompt 770
+
+- **Fecha:** 2026-12-21 12:11:45
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+y con esto terminamos la revisión del prd; el resto se quedan abiertos. Sube lo pendiente y abre PR
+```
+
+## Prompt 771
+
+- **Fecha:** 2026-12-21 12:12:57
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+confírmame que las historias creadas para E2 están todas en orden y no se han visto afectadas negativamente por estos cambios que hemos hecho en el PRD. Confirma que no hay que actualizarlas y que están listas para sacar tickets y comenzar implementaciones
+```
+
+## Prompt 772
+
+- **Fecha:** 2026-12-21 12:16:19
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Historias y criterios de E2, y PRD
+
+```text
+estas cosas que dices, están reflejadas en algún sitio? si uso una sesión nueva para sacar los tickets y/o para el propose, se perderán?
+```
+
+## Prompt 775
+
+- **Fecha:** 2026-12-21 12:21:13
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H1
+
+```text
+/product-backlog:draft-tickets E2-H1
+```
+
+## Prompt 779
+
+- **Fecha:** 2026-12-21 13:41:41
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H1
+
+```text
+haz el propose ahora
+```
+
+## Prompt 780
+
+- **Fecha:** 2026-12-21 14:49:07
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H1
+
+```text
+de acuerdo con el plan. consolídalo en un commit y súbelo
+```
+
+## Prompt 781
+
+- **Fecha:** 2026-12-21 14:50:37
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+podemos crear el ADR ya aquí?
+```
+
+## Prompt 782
+
+- **Fecha:** 2026-12-21 14:51:14
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+/arch-decisions:make-decision Comprobar las claves foráneas en SQLite (PRAGMA foreign_keys)
+```
+
+## Prompt 784
+
+- **Fecha:** 2026-12-21 14:59:01
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+Estoy de acuerdo con A, y con el índice  y que la violación cuente como error de programación
+```
+
+## Prompt 786
+
+- **Fecha:** 2026-12-21 15:01:46
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+/openspec-apply-change E2-H1.T1
+```
+
+## Prompt 787
+
+- **Fecha:** 2026-12-21 15:18:03
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+tengo otra sesión haciendo la implementación, y supongo que usando el repositorio. Me gustaría empezar a sacar los tickets de la siguiente historia; se podría hacer en paralelo sin estropear la otra implementación, con un worktree o algo similar, teniendo en cuenta qeu también habrá que cambiar a otra rama?
+```
+
+## Prompt 788
+
+- **Fecha:** 2026-12-21 15:21:01
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+/product-backlog:draft-tickets E2-H2
+```
+
+## Prompt 791
+
+- **Fecha:** 2026-12-21 15:47:26
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+sobre 2, me parece bien que el criterio diga lo necesario. Sobre 3, me parece bien tenerlo dividido en dos tickets. Sobre 1, quiero que tengas en cuenta que la implementacion de la historia E2-H1 ha hecho algunos cambios de specs e incluso de criterios, por unos descubrimientos del adversarial: horas cuyo importe no se puede calcular y órdenes ordenadas por posición en catálogo en lugar de por código. Y esto creo que ha provocado cambios en la propia historia E2-H2, que no están reflejadas en esta rama. Tenlo en cuenta y vuelve a plantearme la duda si es necesario. Puedes contar con que todo lo proyectado en la E2-H1 de la rama de implementación se va a hacer, y que estará hecho al comenzar la implementación de E2-H2. Y cuenta con que, si hay diferencias entre la definición de la historia en esta rama y en la de implementación, lo válido es lo que hay allí, que se acaba de modificar por necesidad.
+```
+
+## Prompt 792
+
+- **Fecha:** 2026-12-21 15:52:08
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+1 adelante con ello; 2 adelante; 3 esto ya lo has visto en el pasado y lo arreglaste; en nuestra docu está bien porque lo arreglaste en algún sitio, donde está mal es en los ficheros de libreoffice; aquí no creo que haya nada por hacer.
+```
+
+## Prompt 793
+
+- **Fecha:** 2026-12-21 15:52:59
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+lanza la revisión adversarial para estar seguros
+```
+
+## Prompt 797
+
+- **Fecha:** 2026-12-21 16:14:30
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+nueva sesión para sacar los tickets de E2-H3. Seguramente tienes que usar un worktree aparte, porque tengo sesiones en paralelo: una implementando los tickets de E2-H1 (de momento, finalizando T1) y otra con un worktree para sacar los tickets de E2-H2 que está esperando a la primera para hacer el propose. Evalúa si es posible y seguro sacar los tickets de la tercera historia de la misma épica
+```
+
+## Prompt 799
+
+- **Fecha:** 2026-12-21 16:20:59
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+pasa la revisión adversarial y agrega al glosario el término
+```
+
+## Prompt 800
+
+- **Fecha:** 2026-12-21 16:22:26
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+/product-backlog:draft-tickets E2-H3
+```
+
+## Prompt 801
+
+- **Fecha:** 2026-12-21 16:32:29
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+añadimos el criterio que mencionas en 1. B y C como tickets separados. De 3, dime si también hay que esperar para sacar los tickets
+```
+
+## Prompt 802
+
+- **Fecha:** 2026-12-21 16:37:38
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+/product-backlog:write-acceptance-criteria E2-H3
+```
+
+## Prompt 803
+
+- **Fecha:** 2026-12-21 16:40:51
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+lo apruebo
+```
+
+## Prompt 807
+
+- **Fecha:** 2026-12-21 17:07:41
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+nueva sesión para sacar los tickets de E2-H4. Seguramente tienes que usar un worktree aparte, porque tengo sesiones en paralelo: una implementando los tickets de E2-H1 ( y otras con  worktrees para sacar los tickets de E2-H2 y E2-H3 que está esperando a la primera para hacer el propose. Empieza a preparar todo para sacar los tickets y sugiéreme el comando de llamada a la skill
+```
+
+## Prompt 808
+
+- **Fecha:** 2026-12-21 17:10:50
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+haz el cambio al worktree que comentas, que usaremos para estos tickets solamente
+```
+
+## Prompt 809
+
+- **Fecha:** 2026-12-21 17:11:15
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+/product-backlog:draft-tickets E2-H4
+```
+
+## Prompt 810
+
+- **Fecha:** 2026-12-21 17:16:18
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+apruebo la lista, mantén separados ver y recalcular
+```
+
+## Prompt 811
+
+- **Fecha:** 2026-12-21 17:19:27
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+confirmo todo
+```
+
+## Prompt 812
+
+- **Fecha:** 2026-12-21 17:20:35
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+sí, haz el commit y corrige el README y lo consignas también
+```
+
+## Prompt 813
+
+- **Fecha:** 2026-12-21 17:59:22
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+pasa de nuevo el adversarial
+```
+
+## Prompt 814
+
+- **Fecha:** 2026-12-21 17:59:44
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+cuánto tiempo tardó el anterior adversarial?
+```
+
+## Prompt 815
+
+- **Fecha:** 2026-12-21 19:59:59
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+viendo el docker system df -v veo multitud de imágenes docker sin etiqueta ni repositorio, que vienen de tu uso. Dime por qué se crean y para qué se usan. Dime también el comando para liberar la caché build
+```
+
+## Prompt 816
+
+- **Fecha:** 2026-12-21 20:03:55
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+deberíamos ajustar esos procesos para que, cuando vaya a generar una imagen nueva, borre la anterior si existe
+```
+
+## Prompt 817
+
+- **Fecha:** 2026-12-21 20:11:05
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+ya he liberado yo espacio a base de hacer builder prune y image prune. Toma nota de esto que hablamos para cuando terminemos T4, sí. Revisa también las imagenes de contractmaker que hay, por si alguna sobra. Dime ahora también un comando para borrar volúmenes que veo y que quiero borrar porque sé que no son necesarios ya. también hay una imagen llamada h11 que no sé lo que es, por si me lo puedes decir. Y sigue con T4, con lo que te quedó a medias.
+```
+
+## Prompt 818
+
+- **Fecha:** 2026-12-21 20:27:00
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+haz ahora los ajustes para un mejor uso de docker y no dejar tanta basura; luego volvemos con T5
+```
+
+## Prompt 820
+
+- **Fecha:** 2026-12-21 20:37:33
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+antes de seguir con T5 quiero que veamos algo, aquí mismo para tener el historico de esta sesión. Hace un rato agoté la cuota de 5 horas. Me gustaría saber si últimamente con los cambios recientes de esta tarde hemos hecho algo que haya causado que el consumo sea mayor. Además, he notado que las últimas revisiones adversariales tardan notablemente más, las dos últimas en concreto. Me gustaría que revisaras el proyecto y lo que hemos cambiado últimamente para ver si ha podido tener que ver, o si encuentras la razón por la que haya pasado esto, o simplemente tomarlo como algo no debido a un cambio que no esté optimizado.
+```
+
+## Prompt 821
+
+- **Fecha:** 2026-12-21 20:51:57
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+mira el cambio de openspec abierto e implementa el ticket T5 que falta por implementar. La hacemos justo después de la implementación de T4, que acaba de terminar en otra sesión. Es posible que aquella usara un worktree; si es así, usa el mismo para seguir implementando
+```
+
+## Prompt 822
+
+- **Fecha:** 2026-12-21 21:15:14
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+Aprobado el cambio de la guía, arranca la app y recórrela tú
+```
+
+## Prompt 823
+
+- **Fecha:** 2026-12-21 23:19:22
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H1
+
+```text
+Arregla los tres hallazgos con tus propuestas, y continúa con lo que quede
+```
+
+## Prompt 825
+
+- **Fecha:** 2026-12-21 23:45:18
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+todo lo relativo a la primera historia está terminado y fusionado. Pon al día el worktree donde estás trabajando esta segunda historia; si el siguiente paso es hacer el propose, adelante con él
+```
+
+## Prompt 826
+
+- **Fecha:** 2026-12-21 23:49:08
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+el siguiente paso de esta historia era hacer el propose. Pero eso dependía de cosas de E2-H2, la segunda historia. La segunda historia no la voy a terminar hoy (de momento solo estoy generando su propose), así que tenemos que pensar cuáles son los pasos adecuados para poder dejar esto en un estado estable
+```
+
+## Prompt 828
+
+- **Fecha:** 2026-12-22 00:12:13
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H2
+
+```text
+implementa E2-H2.T1 y sigue trabajando en el worktree donde tienes la propuesta de openspec hecha
+```
+
+## Prompt 829
+
+- **Fecha:** 2026-12-22 00:13:06
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+la rama de la segunda historia está ya subida y con el plan de openspec; la implementación de su primer ticket se está llevando a cabo
+```
+
+## Prompt 833
+
+- **Fecha:** 2026-12-22 00:50:32
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H2
+
+```text
+revisa si todo lo del ticket T1 del change de openspec abierto está ya completado y terminado para avanzar y empezar con T2
+```
+
+## Prompt 836
+
+- **Fecha:** 2026-12-22 01:01:09
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+La historia de usuario E2-H4 tiene algunas dependencias de E2-H3. Ambas tienen su propia rama y worktree. Revisa el progreso de H3 para ver si conviene hacer cambios en
+  la rama o el worktree de H4 y si se podría hacer el propose de H4 ya para consolidarlo
+```
+
+## Prompt 838
+
+- **Fecha:** 2026-12-22 01:11:52
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H3
+
+```text
+Implementa E2-H3.T1 siguiendo el plan de openspec en el worktree correcto
+```
+
+## Prompt 839
+
+- **Fecha:** 2026-12-22 01:19:21
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H2
+
+```text
+adelante con el arreglo de R-1 y deja R-2 para T3 que ya toca el fichero afectado. Propon la redacción nueva del ticket también
+```
+
+## Prompt 841
+
+- **Fecha:** 2026-12-22 01:26:20
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+Implementa el siguiente ticket de E2-H2, usando el change de openspec y el worktree adecuado
+```
+
+## Prompt 842
+
+- **Fecha:** 2026-12-22 01:28:32
+- **Modelo:** Claude Opus 5.5 (`claude-opus-5-5`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+acepto este plan
+```
+
+## Prompt 843
+
+- **Fecha:** 2026-12-22 01:34:58
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H3
+
+```text
+adelante con el arreglo de los tres, añadiendo el scenario para el primero
+```
+
+## Prompt 844
+
+- **Fecha:** 2026-12-22 01:48:32
+- **Modelo:** Claude Sonnet 5.5 (`claude-sonnet-5-5`), esfuerzo `high`
+- **Ámbito:** E2-H3
+
+```text
+voy a irlo dejando ya. confírmame que todo es correcto para recuperar el desarrollo otro día y que tú te bastas para encontrar qué worktree y rama le corresponde a esta historia
+```
+
+## Prompt 845
+
+- **Fecha:** 2026-12-22 02:11:14
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+vamos con tu recomendació
+```
+
+## Prompt 848
+
+- **Fecha:** 2026-12-22 02:27:06
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+sí, arréglalo poniendo al día las filas que no se estén editando
+```
+
+## Prompt 852
+
+- **Fecha:** 2026-12-22 02:53:14
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+lo dejo ya por hoy. Pero para cuando lo retome, sí que quiero lanzar otra adversarial, antes de pasar al siguiente ticket
+```
+
+## Prompt 853
+
+- **Fecha:** 2026-12-22 09:06:36
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+revisa el progreso de E2-H2. Creo que lo único que queda pendiente es una revisión adversarial adicional despueś de otra que arrojó muchos hallazgos que ya fueron corregidos
+```
+
+## Prompt 854
+
+- **Fecha:** 2026-12-22 09:08:34
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+lanza la revisión advesarial, sí
+```
+
+## Prompt 856
+
+- **Fecha:** 2026-12-22 09:42:22
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H2
+
+```text
+implementa E2-H2.T4, el último ticket de la historia
+```
+
+## Prompt 859
+
+- **Fecha:** 2026-12-22 10:43:29
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+vamos a reanudar el trabajo de implementación de E2-H3, que estaba en una rama y worktree separados. El primer ticket ya está implementado. Todo el trabajo de la historia H2 está ya terminado, subido y mezclado en main; considera las actualizaciones necesarias de la base de código antes de implementar el siguiente ticket.
+```
+
+## Prompt 861
+
+- **Fecha:** 2026-12-22 11:17:13
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+adelante con las recomendaciones
+```
+
+## Prompt 862
+
+- **Fecha:** 2026-12-22 11:31:19
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+sí, escribe los cambios en la spec, el diseño y las tareas
+```
+
+## Prompt 864
+
+- **Fecha:** 2026-12-22 12:04:32
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H3
+
+```text
+sí, apruebo las tres recomendaciones; sigue hasta abrir el pull request. y corrige también lo que comentas de la rama fix
+```
+
+## Prompt 865
+
+- **Fecha:** 2026-12-22 12:27:39
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+vamos a implementar E2-H4. Tiene ya una rama y worktree. revisa y dime el progreso que tiene y cuál es el siguiente paso
+```
+
+## Prompt 866
+
+- **Fecha:** 2026-12-22 12:28:38
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+sí, apruebo el texto del glosario, empieza E2-H4.T1
+```
+
+## Prompt 867
+
+- **Fecha:** 2026-12-22 12:43:47
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+sí, corrige AR-1, acepta AR-2 con el docstring y guarda el informe
+```
+
+## Prompt 868
+
+- **Fecha:** 2026-12-22 12:54:01
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+consideras necesario precisar C-DOM-2?
+```
+
+## Prompt 870
+
+- **Fecha:** 2026-12-22 12:57:10
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+implementa el siguiente ticket de E2-H4, que tiene su propia rama, worktree y ya tiene hecho el propose
+```
+
+## Prompt 871
+
+- **Fecha:** 2026-12-22 13:27:30
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+Arregla AR-1 y añade la frase para AR-2
+```
+
+## Prompt 872
+
+- **Fecha:** 2026-12-22 13:38:46
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+implementa ahora el siguiente ticket de E2-H4
+```
+
+## Prompt 876
+
+- **Fecha:** 2026-12-22 14:45:52
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E2-H4
+
+```text
+la epica E2 está terminada entonces?
+```
+
+## Prompt 877
+
+- **Fecha:** 2026-12-22 18:00:16
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+lo siguiente es la implementación de la épica E3. Para ello, antes hay que generar los tickets. Por otro lado, esta épica trata de generar el PDF y hay decisiones técnicas que tomar en este sentido, acerca de la aproximación para generar el contenido del pdf y cómo hacer la exportación. En una sesión pasada, antes de empezar con el proyecto, me recomendaste jinja2 + weasyprint. Quizá ahora tengas otras recomendaciones, esto no pretende cerrar la puerta a la discusión. Lo que no sé es en qué momento toca que hablemos de esto.
+```
+
+## Prompt 878
+
+- **Fecha:** 2026-12-22 18:06:47
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+/arch-decisions:make-decision D-11 Jinja2 + WeasyPrint, Typst, Chromium. No conozco ninguno
+```
+
+## Prompt 879
+
+- **Fecha:** 2026-12-22 18:15:16
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Decisiones de arquitectura
+
+```text
+no hace falta probar, me fío. Adelante con la decisión con weasyprint y jinja2
+```
+
+## Prompt 882
+
+- **Fecha:** 2026-12-22 18:22:13
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+dime qué falta en la épica E3
+```
+
+## Prompt 883
+
+- **Fecha:** 2026-12-22 18:24:03
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+/product-backlog:draft-stories E3
+```
+
+## Prompt 887
+
+- **Fecha:** 2026-12-22 18:43:48
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+/product-backlog:write-acceptance-criteria E3
+```
+
+## Prompt 888
+
+- **Fecha:** 2026-12-22 18:49:14
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+de acuerdo con 1 y 2 y 3. Las reglas me parecen bien también
+```
+
+## Prompt 889
+
+- **Fecha:** 2026-12-22 18:55:37
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+sí, escribe los criterios y añade los hallazgos
+```
+
+## Prompt 890
+
+- **Fecha:** 2026-12-22 19:00:40
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+sí, de acuerdo con las reglas y las tres propuestas
+```
+
+## Prompt 895
+
+- **Fecha:** 2026-12-22 19:10:57
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+/product-definition:write-prd resuelve los hallazgos H-65 a H-69. Las decisiones ya están tomadas, así que las puedes escribir directamente, haciendo un commit para cada una
+```
+
+## Prompt 897
+
+- **Fecha:** 2026-12-22 19:19:27
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+/product-backlog:draft-tickets E3 y ponte al día antes con las ramas
+```
+
+## Prompt 898
+
+- **Fecha:** 2026-12-22 19:30:10
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+apruebo los tickets y tus tres recomendaciones
+```
+
+## Prompt 899
+
+- **Fecha:** 2026-12-22 19:32:30
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+apruebo todo, escríbelo en la rama docs/e3-h1-tickets
+```
+
+## Prompt 901
+
+- **Fecha:** 2026-12-22 19:38:10
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+y dime si es problemático iniciar la implementación de la primera historia mientras voy dividiendo en tickets las otras historias de esta épica. Primero de implementar vendría el propose
+```
+
+## Prompt 903
+
+- **Fecha:** 2026-12-22 19:42:18
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+haz el propose de E3-H1, que ya está dividido en tickets
+```
+
+## Prompt 904
+
+- **Fecha:** 2026-12-22 19:55:27
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+acepto estos artefactos
+```
+
+## Prompt 906
+
+- **Fecha:** 2026-12-22 19:57:23
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+cuál es normalmente la ruta donde deberías crear los worktrees?
+```
+
+## Prompt 907
+
+- **Fecha:** 2026-12-22 19:59:34
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+pregunto porque en otras sesiones anteriores los creabas como hermanos del directorio del proyecto, pidiendo permisos especiales. Crea un worktree nuevo en la ruta que le toca para empezar a implementar la primera historia de E3. Esta tiene ya una rama donde hay un commit con los artefactos de openspec con la información necesaria.
+```
+
+## Prompt 908
+
+- **Fecha:** 2026-12-22 20:01:30
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, implementa E3-H1.T1, mientras yo en otra sesión voy creando tickets para otras historias
+```
+
+## Prompt 909
+
+- **Fecha:** 2026-12-22 20:03:47
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+saca los tickets de E3-H2
+```
+
+## Prompt 910
+
+- **Fecha:** 2026-12-22 20:04:10
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+/product-backlog:draft-tickets E3-H2
+```
+
+## Prompt 915
+
+- **Fecha:** 2026-12-22 20:31:10
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+además de corregir los hallazgos, podemos agregar al glosario si lo consideras. También podemos después hacer el push
+```
+
+## Prompt 916
+
+- **Fecha:** 2026-12-22 20:33:30
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+/product-backlog:draft-tickets E3-H3
+```
+
+## Prompt 918
+
+- **Fecha:** 2026-12-22 20:43:39
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+apruebo todo, escribe la sección de tickets
+```
+
+## Prompt 919
+
+- **Fecha:** 2026-12-22 20:44:38
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+implementa E3-H1.T2. consulta los artefactos de openspec
+```
+
+## Prompt 921
+
+- **Fecha:** 2026-12-22 20:47:59
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias, criterios y tickets de E3
+
+```text
+recomiendas esperar a hacer el propose de H2 a que H1 esté terminada de implementar?
+```
+
+## Prompt 924
+
+- **Fecha:** 2026-12-22 20:53:16
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+cuál sería la siguiente épica después de E3?
+```
+
+## Prompt 925
+
+- **Fecha:** 2026-12-22 20:54:13
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-backlog:draft-stories con E5
+```
+
+## Prompt 926
+
+- **Fecha:** 2026-12-22 21:06:26
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+de acuerdo con la historia. me vale una épica con una historia. el pdf seguirá en directorio de salida, pero se tiene que contemplar que alguien lo haya movido de allí, no se debe fallar por eso. apunta el hallazgo y gestiona tomar nota en donde sea necesario solucionar el hallazgo antes de seguir.
+```
+
+## Prompt 929
+
+- **Fecha:** 2026-12-22 23:03:22
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-definition:write-prd
+```
+
+## Prompt 930
+
+- **Fecha:** 2026-12-22 23:04:46
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+apruebo los cambios, aplícalos y haz el commit
+```
+
+## Prompt 931
+
+- **Fecha:** 2026-12-22 23:05:36
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-backlog:write-acceptance-criteria E5
+```
+
+## Prompt 936
+
+- **Fecha:** 2026-12-22 23:17:36
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+adelante con estas reglas y con las propuestas
+```
+
+## Prompt 939
+
+- **Fecha:** 2026-12-22 23:22:22
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+adelante con ambas cosas
+```
+
+## Prompt 940
+
+- **Fecha:** 2026-12-22 23:23:40
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-backlog:draft-tickets E5-H1
+```
+
+## Prompt 941
+
+- **Fecha:** 2026-12-22 23:25:06
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+implementa E3-H1.T3
+```
+
+## Prompt 942
+
+- **Fecha:** 2026-12-22 23:29:23
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+los apruebo y cuando escribas pásate antes a la carpeta adecuada y rama adecuada.
+```
+
+## Prompt 943
+
+- **Fecha:** 2026-12-22 23:30:56
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+apruebo tallas, riesgos y orden, escríbelos
+```
+
+## Prompt 948
+
+- **Fecha:** 2026-12-23 00:02:49
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+implementa E3-H1.T4
+```
+
+## Prompt 950
+
+- **Fecha:** 2026-12-23 00:14:45
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+ahora, acerca de mi flujo de trabajo que usa opus para cosas relaciondas con explorar diseñar o planificar y baja a sonnet para implementar siguiendo el plan de openspec. Cuando implemento con sonnet siguiendo un plan de openspec, qué nivel de esfuerzo es el recomendado?
+```
+
+## Prompt 954
+
+- **Fecha:** 2026-12-23 00:55:36
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+actualmente se está implementando E3-H1.T3, le queda poco. el ticket T4 está marcado como que se puede hacer en paralelo. Valida esto para ver si lo podemos ir empezando en esta sesión
+```
+
+## Prompt 957
+
+- **Fecha:** 2026-12-23 01:00:15
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+haz el propose de E3-H2 en una rama nueva que salga de e3/e3-h1-generate-contract
+```
+
+## Prompt 959
+
+- **Fecha:** 2026-12-23 01:12:40
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+implementa E3-H1.T5
+```
+
+## Prompt 960
+
+- **Fecha:** 2026-12-23 01:15:29
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+revisa si los artefactos del propose están subidos a la rama correspondiente. no hacemos nada más aquí
+```
+
+## Prompt 962
+
+- **Fecha:** 2026-12-23 01:17:41
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+puedes revertir los cambios relacionados con la implementación
+```
+
+## Prompt 963
+
+- **Fecha:** 2026-12-23 01:18:08
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+podemos hacer ahora solo el cambio del glosario y subirlo
+```
+
+## Prompt 964
+
+- **Fecha:** 2026-12-23 01:20:01
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+En la historia E3-H3, creo que el siguiente paso es hacer el propose porque los tickets ya deberían estar. Si es así, haz el propose
+```
+
+## Prompt 965
+
+- **Fecha:** 2026-12-23 01:30:48
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+añade a T1 que no se genere el contrato con una firma en grises de 16 bits
+```
+
+## Prompt 968
+
+- **Fecha:** 2026-12-23 01:55:47
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, arregla AR-1 como dices. Y te acepto también la propuesta para interfaz.md que pusiste
+```
+
+## Prompt 969
+
+- **Fecha:** 2026-12-23 02:00:04
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, escribe esos textos e implementa el arreglo
+```
+
+## Prompt 970
+
+- **Fecha:** 2026-12-23 02:22:23
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+arregla AR-2 y AR-3, termina con los tests que necesites hacer, escribe las notas de 5.5 y pasa una adversarial, para guardar el informe y hacer el push
+```
+
+## Prompt 980
+
+- **Fecha:** 2026-12-23 08:43:08
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+revisa el backlog y localiza el siguiente ticket que está planificado y pendiente de implementar
+```
+
+## Prompt 981
+
+- **Fecha:** 2026-12-23 08:45:02
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+implementa E3-H1.T6 siguiendo los artefactos de openspec y elige bien el worktree y la rama para ello
+```
+
+## Prompt 982
+
+- **Fecha:** 2026-12-23 08:48:49
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+continue la implementación de E3-H1.T6 siguiendo los artefactos de openspec y elige bien el worktree y la rama para ello. Ten en cuenta que te he interrumpido en un intento anterior de implementarla y podrías tener restos a medias en el worktree
+```
+
+## Prompt 984
+
+- **Fecha:** 2026-12-23 09:53:57
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, arregla AR-2 validando el texto escrito y haz el commit
+```
+
+## Prompt 985
+
+- **Fecha:** 2026-12-23 09:59:50
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, arregla AR-3 con su test de navegador y haz el commit
+```
+
+## Prompt 988
+
+- **Fecha:** 2026-12-23 19:44:22
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, acepta AR-5, anótalo en design.md y haz el commit
+```
+
+## Prompt 991
+
+- **Fecha:** 2026-12-23 20:25:01
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, apruebo los cambios: escribe la guía, cierra 6.4 y haz push
+```
+
+## Prompt 992
+
+- **Fecha:** 2026-12-23 20:27:27
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+implementa E3-H1.T7 siguiendo los artefactos de openspec y en el worktree y rama correcta
+```
+
+## Prompt 993
+
+- **Fecha:** 2026-12-23 20:39:37
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+Revisa la historia E3-H2 para ver si tiene rama y el propose de openspec ya preparado; mira worktrees también
+```
+
+## Prompt 994
+
+- **Fecha:** 2026-12-23 20:43:37
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+como lo que ya está consolidado de H1 le sirve a H2 y no necesita lo poco que falta, prepara un merge hacia la rama de la H2 para que podamos empezar a implementar su único ticket, y revisa si con lo que le llega cambia algo, y si aun así hay algo que no convenga implementar
+```
+
+## Prompt 995
+
+- **Fecha:** 2026-12-23 20:51:12
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H2
+
+```text
+sí, actualiza el change con los dos ajustes y luego implementa
+```
+
+## Prompt 996
+
+- **Fecha:** 2026-12-23 23:01:36
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H1
+
+```text
+sí, arregla los tres hallazgos, añade el texto y guarda el informe
+```
+
+## Prompt 1000
+
+- **Fecha:** 2026-12-24 03:00:09
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+la historia E3-H1 está implementada ya, la E3-H2 está implementándose en una rama y worktree aparte. Revisa qué se puede empezar a implementar de la H3, que ya tiene el propose y una rama
+```
+
+## Prompt 1006
+
+- **Fecha:** 2026-12-24 09:05:35
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+H2 está completamente terminado, fusionado. Pon al día lo que necesites y empieza con la implementación de H3
+```
+
+## Prompt 1012
+
+- **Fecha:** 2026-12-24 09:55:48
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+la eṕica E3 y E5 están en implementación. Dime cuál sería la siguiente épica a implementar
+```
+
+## Prompt 1013
+
+- **Fecha:** 2026-12-24 10:29:42
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-backlog:draft-stories E4
+```
+
+## Prompt 1014
+
+- **Fecha:** 2026-12-24 10:39:13
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+me convencen, pasa a la verificación
+```
+
+## Prompt 1016
+
+- **Fecha:** 2026-12-24 10:41:29
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-definition:write-prd
+```
+
+## Prompt 1017
+
+- **Fecha:** 2026-12-24 10:45:50
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+sí, aplica los cambios. la claúsula de urgencias de las condiciones generales no es necesario tocarla porque las condiciones generales son para explicar toda la prestación de servicio y es genérica.
+```
+
+## Prompt 1020
+
+- **Fecha:** 2026-12-24 10:50:01
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-backlog:write-acceptance-criteria E4
+```
+
+## Prompt 1021
+
+- **Fecha:** 2026-12-24 10:59:14
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+sí, adelante con las reglas y con las recomendaciones que haces
+```
+
+## Prompt 1024
+
+- **Fecha:** 2026-12-24 11:18:03
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+todo correcto, y el texto de la cláusula también
+```
+
+## Prompt 1028
+
+- **Fecha:** 2026-12-24 11:22:24
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+sí, adelante con las reglas y las recomendaciones
+```
+
+## Prompt 1031
+
+- **Fecha:** 2026-12-24 11:25:32
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-definition:write-prd
+```
+
+## Prompt 1037
+
+- **Fecha:** 2026-12-24 11:47:31
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+/product-backlog:draft-tickets E4-H1
+```
+
+## Prompt 1038
+
+- **Fecha:** 2026-12-24 11:57:39
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+Apruebo los cuatro tickets, con la nota en el README y las recomendaciones
+```
+
+## Prompt 1040
+
+- **Fecha:** 2026-12-24 12:05:58
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+apruebo todo
+```
+
+## Prompt 1042
+
+- **Fecha:** 2026-12-24 12:09:06
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+seguimos sacando tickets de las siguientes historias de esta misma épica, salvo que recomiendes no hacerlo por dependencias. Seguimos haciéndolo en la misma rama
+```
+
+## Prompt 1043
+
+- **Fecha:** 2026-12-24 12:11:05
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+apruebo el ticket, con su condición propia
+```
+
+## Prompt 1045
+
+- **Fecha:** 2026-12-24 12:14:29
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+aprobados los tickets con todas sus condiciones
+```
+
+## Prompt 1047
+
+- **Fecha:** 2026-12-24 12:18:36
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Historias y tickets de E5 y E4
+
+```text
+sí, haz los dos commits y el push de la rama. Como el propose sueles hacerlo directamente en la rama de implementación, puedes hacer el PR también. Después dime si se puede ir haciendo el propose o es mejor esperar a que las historias en implementación terminen
+```
+
+## Prompt 1054
+
+- **Fecha:** 2026-12-24 12:43:01
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+analiza si es problemático tener varias implementaciones (con apply) en marcha a la vez por el tema de los contenedores docker o sus etiquetas y posibles soluciones
+```
+
+## Prompt 1055
+
+- **Fecha:** 2026-12-24 12:50:22
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+sí, implementa la etiqueta por worktree. Ya ha habido implementaciones en paralelo y no sé si de forma autónoma habrás ejecutado varias veces la suite de test (asumo que sí). Quiero saber también si hay forma de repetir las pruebas que hayan podido salir mal (una vez esté el arreglo hecho) y cuánto tiempo llevaría aproximadamente.
+```
+
+## Prompt 1056
+
+- **Fecha:** 2026-12-24 13:04:20
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+abre primero el PR y comprueba todas las imágenes docker que hayan quedado como basura, y límpialas tú mismo. Ya trabajamos en el pasado en hacer que cuando se creen imágenes nuevas, se borraran al terminar. Asegura que el código sigue teniendo lógica para este borrado, de imágenes o de contenedores, lo que recomiendes en cada punto. Ya están todas las implementaciones paradas. ejecutar los mutantes que recomiendas, lo dejamos para después
+```
+
+## Prompt 1057
+
+- **Fecha:** 2026-12-24 13:25:08
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+me parece bien conservar la última imagen de cada etiqueta mientras exista su worktree, como recomiendas. estoy de acuerdo con cambiar el Dockerfile para instalar dependencias antes. borra las nueve copias esas. PR separado mientras apruebo y fusiono el anterior
+```
+
+## Prompt 1058
+
+- **Fecha:** 2026-12-24 13:41:59
+- **Modelo:** Claude Opus 5.6 (`claude-opus-5-6`), esfuerzo `medium`
+- **Ámbito:** Arnés y forma de trabajo
+
+```text
+todo fusionado y ramas remotas borradas. puedes borrar las imágenes antiguas también porque ya no van a ejecutarse antes de mezclar main. ejecuta tú mientras las pruebas de mutantes que dices. en paralelo yo mandaré coger main en las otras sesiones.
+```
+
+## Prompt 1059
+
+- **Fecha:** 2026-12-24 13:46:45
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+antes de nada debes actualizar la rama del worktree que usas para implementar E3-H3, con el contenido de main porque contiene arreglos relacionados con la creación de imágenes y contenedores docker que solucionan errores al ejecutarlos con tests en paralelo desde varias sesiones. Después ya sí puedes empezar a implementar el T3.
+```
+
+## Prompt 1063
+
+- **Fecha:** 2026-12-24 15:49:23
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+acepto las filas propuestas
+```
+
+## Prompt 1064
+
+- **Fecha:** 2026-12-24 15:50:23
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+En tests/integration/test_png.py, _with_a_changed_width debe restar 1 al ancho en vez de sumarlo (ajusta también su docstring). Desde ab01e7a, el caso «a byte of the header changed» se rechaza por falta de datos y ya no detecta que se quite la suma de control. Comprueba que el mutante sin zlib.crc32 muere y corrige el informe de E3-H3.T1.
+```
+
+## Prompt 1068
+
+- **Fecha:** 2026-12-24 16:44:29
+- **Modelo:** Claude Sonnet 5.6 (`claude-sonnet-5-6`), esfuerzo `medium`
+- **Ámbito:** E3-H3
+
+```text
+sí, haz la revisión de la interfaz y proponme la fila
 ```
 
 ## Creación del arnés

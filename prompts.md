@@ -67,9 +67,11 @@ pensar, quizá con una fuente central desde la que un comando los instale en cad
 proyecto, como hace OpenSpec.
 
 Además de los plugins, el arnés de ContractMaker tiene piezas propias del proyecto:
-`CLAUDE.md` (convenciones, flujo de ramas y commits, reglas de documentación),
-OpenSpec 2.3 con sus skills instaladas en el repositorio y la revisión adversarial del
-código.
+`CLAUDE.md` (convenciones, flujo de ramas y commits, reglas de documentación), OpenSpec
+2.3 con sus skills instaladas en el repositorio, la revisión adversarial del código (la
+skill `adversarial-review` y el subagente `code-reviewer`, que corre siempre en Opus), la
+skill `spec-deltas`, que presenta qué cambian las specs de un cambio, y la
+[guía de interfaz](docs/interfaz.md), que el agente sigue al escribir la interfaz.
 
 ### 0.3. El recorrido
 
@@ -86,9 +88,13 @@ flowchart TD
   stories --> ca["/product-backlog:write-acceptance-criteria"]
   ca --> tickets["/product-backlog:draft-tickets"]
   dod["/product-backlog:define-done<br/><i>una vez, tras la iteración 0</i>"] --> tickets
-  tickets --> os["OpenSpec: propose → apply → verify"]
-  os --> adv["/adversarial-review<br/><i>subagente code-reviewer + mutation testing</i>"]
-  adv --> arch["Pull request<br/><i>el último ticket de la historia archiva el cambio</i>"]
+  tickets --> os["OpenSpec: propose<br/><i>un cambio por historia</i>"]
+  os --> sd["/spec-deltas<br/><i>qué cambian las specs</i>"]
+  sd --> tk["Por ticket: apply → verify"]
+  tk --> adv["/adversarial-review<br/><i>subagente code-reviewer + mutation testing</i>"]
+  adv -->|siguiente ticket| tk
+  adv --> arch["Pull request de la historia<br/><i>el último ticket archiva el cambio</i>"]
+  upd["/openspec-update-change<br/><i>si cambia lo que debe hacer</i>"] -.- os
 
   glo["/product-definition:update-glossary<br/><i>transversal</i>"]
   glo -.- prd
@@ -98,6 +104,11 @@ flowchart TD
 
 `update-glossary` es transversal: se usa al terminar el PRD y cada vez que aparece o
 cambia un término, en cualquier punto del recorrido.
+
+Desde E1-H2, cada historia va en una rama y un pull request. El agente encadena, por
+ticket, la aplicación, la verificación y la revisión adversarial sin pedir permiso. Para
+una sola vez, para que yo decida los hallazgos de la revisión, y después hace el push.
+Salió de revisar los parones de E1-1 (Prompts 558, 559 y 561).
 
 ### 0.4. Las piezas
 
@@ -114,9 +125,10 @@ cambia un término, en cualquier punto del recorrido.
 | `draft-stories` | Una épica | Historias de la épica | [plantilla](harness/product-backlog/skills/draft-stories/story-template.md) | [E1](docs/backlog/E1-crear-encargo/README.md) |
 | `write-acceptance-criteria` | Una historia | Criterios DADO/CUANDO/ENTONCES | [plantilla](harness/product-backlog/skills/write-acceptance-criteria/criteria-template.md) | [E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md) |
 | `define-done` | Lo que el proyecto ya obliga (CI, revisión, reglas escritas) | Definición de terminado: condiciones por proyecto, naturaleza y capa, y tests que las garantizan | [plantilla](harness/product-backlog/skills/define-done/dod-template.md) | [definition-of-done.md](docs/definition-of-done.md) |
-| `draft-tickets` | Una historia con sus criterios | Tickets con naturaleza, capas, talla, riesgo, cobertura, dependencias y orden | [plantilla](harness/product-backlog/skills/draft-tickets/tickets-template.md) | [tickets de E1-1](docs/backlog/E1-crear-encargo/E1-1-crear-un-encargo.md#tickets) |
-| OpenSpec | Una historia con sus tickets (en I0, un ticket) | Propuesta, diseño, specs y tareas; código | [config.yaml](openspec/config.yaml) | [cambios archivados](openspec/changes/archive/) |
-| `adversarial-review` + `code-reviewer` | Rama del cambio | Informe con veredicto y mutation testing | [skill](.claude/skills/adversarial-review/SKILL.md) | [informe de I0-T2](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md) |
+| `draft-tickets` | Una historia con sus criterios | Tickets con naturaleza, capas, talla, riesgo, cobertura, dependencias y orden | [plantilla](harness/product-backlog/skills/draft-tickets/tickets-template.md) | [tickets de E3-H1](docs/backlog/E3-generar-contrato-pdf/E3-H1-generar-el-contrato-de-un-encargo.md#tickets) |
+| OpenSpec | Una historia con sus tickets (en I0 e I1, un ticket) | Propuesta, diseño, specs y tareas; código | [config.yaml](openspec/config.yaml) | [cambios archivados](openspec/changes/archive/) |
+| `spec-deltas` | Un cambio de OpenSpec | Qué cambian sus specs respecto a las consolidadas, requisito a requisito | [skill](.claude/skills/spec-deltas/SKILL.md) | se presenta en la conversación tras cada propuesta |
+| `adversarial-review` + `code-reviewer` | Rama del cambio | Informe con veredicto y mutation testing | [skill](.claude/skills/adversarial-review/SKILL.md) | [informe de I0-T2](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md), [informes de E3-H1](openspec/changes/archive/2026-12-23-e3-h1-generate-contract/reports/) |
 
 ### 0.5. Principios comunes
 
@@ -131,8 +143,14 @@ cambia un término, en cualquier punto del recorrido.
   se reemplazan.
 - **Plan con un modelo razonador, aplicación con uno menor.** El cambio de OpenSpec es
   un plan escrito. Antes de aplicarlo compruebo que no queda nada solo en la
-  conversación (Prompt 265), y así lo puede aplicar otra sesión, incluso con Sonnet
-  (Prompt 268).
+  conversación (Prompt 265), y así lo puede aplicar otra sesión con Sonnet (Prompt 268).
+  Desde E1-H2 es la forma de trabajar: Opus propone el cambio y resuelve las dudas, y
+  cada ticket se implementa en una sesión nueva de Sonnet (Prompt 568). La revisión
+  adversarial corre siempre en Opus, sea cual sea el modelo de la sesión.
+- **Trabajo en paralelo.** Mientras una sesión implementa una historia, otras sacan los
+  tickets o preparan la propuesta de las siguientes, cada una en su *worktree* y su rama
+  (Prompts 787 y 797). Cada *worktree* tiene sus propias imágenes de Docker, para que
+  varios puedan pasar los tests a la vez (Prompts 1054–1058).
 
 ### 0.6. La IA en el ciclo de vida
 
@@ -140,20 +158,22 @@ cambia un término, en cualquier punto del recorrido.
 |---|---|---|
 | Análisis | Borrador de alcance, PRD y sus revisiones adversariales, glosario, épicas, historias y criterios de aceptación | §1, §5 |
 | Diseño | Mapa de decisiones y ADR con revisión adversarial, diagrama C4, modelo de datos, definición de terminado y tickets | §2, §3, §4, §6 |
-| Implementación | OpenSpec: el cambio se escribe como plan (propuesta, diseño, specs y tareas) y el agente lo aplica tarea a tarea, con un commit por tarea | §2.3, §7 |
-| Pruebas | Tests escritos con el código en cada tarea, verificación del cambio contra sus specs y revisión adversarial con *mutation testing* | §2.6 |
+| Implementación | OpenSpec: un cambio por historia, escrito como plan (propuesta, diseño, specs y tareas). El agente lo aplica ticket a ticket, con un commit por tarea, y encadena la verificación y la revisión adversarial | §2.3, §6, §7 |
+| Pruebas | Tests escritos con el código en cada tarea, verificación del cambio contra sus specs, revisión adversarial con *mutation testing*, una capa pequeña con navegador real (ADR-0021) y un test de recorrido por épica (N-FUN-3) | §2.6 |
 | Despliegue | El script de arranque, la imagen Docker y la integración continua: decididos en ADR y escritos por el agente; la CI ejecuta el mismo `tests.sh` que en local | §2.4 |
-| Mantenimiento | Los hallazgos aplazados vuelven al backlog (AR-5 de I0 → E1-1.3), los ADR se reemplazan en lugar de editarse (ADR-0005 → 0006 → 0014 → 0016), y la definición de terminado ya tiene condiciones para los tickets de bug y de refactorización | §2.1, §6 |
+| Mantenimiento | Los hallazgos aplazados vuelven al backlog o al ticket siguiente (AR-5 de I0 → E1-1.3; AR-3 de E3-H1.T4 → T5); los ADR se reemplazan en lugar de editarse (ADR-0005 → 0006 → 0014 → 0016); las correcciones sueltas van en ramas `fix/` (PR #35, #40 y #52), y la refactorización de `ContractNumber` (PR #33) siguió la condición de refactorización del DoD | §2.1, §6 |
 
 ### 0.7. Herramientas, modelos y prompts clave
 
 | Para qué | Herramienta | Modelo |
 |---|---|---|
-| Todo el trabajo: el arnés, producto, arquitectura, planes, código, revisiones y documentación | Claude Code (CLI), con el arnés de skills | Claude Opus 5.5, esfuerzo `medium` (253 de los 258 prompts del registro): un modelo razonador para escribir y revisar |
-| Aplicar el cambio de OpenSpec de I0-T2 | Claude Code con las skills de OpenSpec | Claude Sonnet 5.5, esfuerzo `high` (P268–P274): el plan ya estaba escrito, y comprobé que un modelo menor lo aplica sin la conversación |
-| Revisiones adversariales | Subagentes `prd-reviewer`, `decisions-reviewer` y `code-reviewer` | El de la sesión, con el contexto limpio |
+| Producto, arquitectura, planes de OpenSpec, revisiones y documentación | Claude Code (CLI), con el arnés de skills | Claude Opus 5.5 y, desde el 22/12, Opus 5.6, con esfuerzo `medium` (470 de los 571 prompts del registro): un modelo razonador para escribir, planificar y revisar |
+| Implementar los cambios de OpenSpec, ticket a ticket | Claude Code con las skills de OpenSpec | Claude Sonnet 5.5, con esfuerzo `high`, y Sonnet 5.6, con `medium` (101 prompts): el plan ya está escrito. Lo probé en I0-T2 (P268–P274) y desde E1-H2 es lo habitual |
+| Revisiones adversariales | Subagentes `prd-reviewer`, `decisions-reviewer` y `code-reviewer` | Con el contexto limpio. `code-reviewer`, siempre en Opus; los otros dos, con el de la sesión |
 | Plan y seguimiento de cada cambio | OpenSpec 2.3 (CLI y skills) | — |
 | Integración continua y pull requests | GitHub, GitHub Actions y `gh` | — |
+| Tests con navegador real | Playwright con Chromium, en Docker | — |
+| Sesiones en paralelo | `git worktree` | — |
 | Diagramas | Mermaid, validados con mermaid-cli | — |
 | Editor | VS Code con Pylance y Ruff | — |
 
@@ -165,10 +185,10 @@ cambia un término, en cualquier punto del recorrido.
    decisiones → `make-decision` por cada decisión, con su ADR → revisión adversarial del
    conjunto ([§2](#2-arquitectura-del-sistema)).
 3. **Del backlog al código:** épicas → historias → criterios → tickets → un cambio de
-   OpenSpec por historia, aplicado tarea a tarea ([§5](#5-historias-de-usuario),
-   [§6](#6-tickets-de-trabajo)).
-4. **Revisión adversarial del código con *mutation testing*** antes de cada pull request
-   ([§7](#7-pull-requests)).
+   OpenSpec por historia; por ticket, apply → verify → revisión adversarial, encadenados
+   ([§5](#5-historias-de-usuario), [§6](#6-tickets-de-trabajo)).
+4. **Revisión adversarial del código con *mutation testing*** al terminar cada ticket,
+   antes de su push ([§7](#7-pull-requests)).
 
 ---
 
@@ -220,8 +240,20 @@ base de la métrica M-1 ([P114](docs/prompts.md#prompt-114)–[P122](docs/prompt
 
 El agente revisor no ve la conversación: solo lee el PRD e intenta demostrar que no
 sirve como contrato del producto. La primera revisión encontró 11 hallazgos (H-8 a
-H-18). Les añadí uno mío (H-19) y los resolví uno a uno. Hubo tres revisiones
-adversariales más, la última el 13/12/2026.
+H-18). Les añadí uno mío (H-19) y los resolví uno a uno.
+
+Hubo cuatro revisiones adversariales más. La última, el 21/12/2026, se hizo al terminar
+las historias de E2 ([P757](docs/prompts.md#prompt-757)) y dio siete hallazgos, de H-58
+a H-64. Uno, H-58, no procedía: el revisor leía «editar cláusulas» del no-alcance como
+algo que M-2 no podría detectar. Lo descarté y dejé la fila del no-alcance más precisa,
+«desde la herramienta» ([P760](docs/prompts.md#prompt-760)–[P761](docs/prompts.md#prompt-761)).
+Dos se quedaron abiertos.
+
+El PRD siguió creciendo con el backlog: al escribir los criterios de las historias de E2
+a E5 salieron reglas que el PRD no fijaba (H-55 a H-73). Cada una volvió al PRD con
+`write-prd` ([P740](docs/prompts.md#prompt-740), [P895](docs/prompts.md#prompt-895),
+[P929](docs/prompts.md#prompt-929), [P1016](docs/prompts.md#prompt-1016),
+[P1031](docs/prompts.md#prompt-1031)).
 
 - Resultado: [hallazgos-prd.md](docs/prd/hallazgos-prd.md)
 
@@ -245,6 +277,9 @@ semilla de algo real. Respondí ([P141](docs/prompts.md#prompt-141)):
 > algunas cosas con streamlit y quizá podría ser buena opción. He oido hablar de
 > nicegui, que es mejor que streamlit. Qué opinas?
 > 3: me gustaría que fuera la semilla de un producto real
+
+El mapa siguió vivo durante la implementación: le salieron D-13 a D-18, cada una con su
+ADR (del 0017 al 0022), cuando una historia fijaba una regla que seguirían las siguientes.
 
 - Plantilla: [decisions-template.md](harness/arch-decisions/skills/map-decisions/decisions-template.md)
 - Resultado: [decisions.md](docs/architecture/decisions.md)
@@ -328,7 +363,38 @@ del 07/12 ([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-e
 La tercera, por un hallazgo de la revisión del código de I0-T2 sobre los apagones
 ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 
+Al implementar, la persistencia sumó tres ADR que la completan sin reemplazarla: un fallo
+al guardar llega a la interfaz como un error del dominio
+([ADR-0018](docs/architecture/adr/0018-fallo-al-guardar-error-del-dominio.md),
+[P626](docs/prompts.md#prompt-626)), las fechas se guardan como texto ISO
+([ADR-0019](docs/architecture/adr/0019-fechas-como-texto-iso.md)) y SQLite comprueba las
+claves foráneas ([ADR-0022](docs/architecture/adr/0022-claves-foraneas-comprobadas.md),
+[P782](docs/prompts.md#prompt-782)–[P784](docs/prompts.md#prompt-784)).
+
 - Resultado: [ADR-0005](docs/architecture/adr/0005-sqlite-repositorio.md) → ADR-0006 → ADR-0014 → ADR-0016
+
+**Prompt 3:** **el contrato en PDF** (skill `make-decision`, D-11,
+[P877](docs/prompts.md#prompt-877)–[P879](docs/prompts.md#prompt-879))
+
+D-11 era la última decisión pendiente del mapa, y la tomé justo antes de E3
+([P877](docs/prompts.md#prompt-877), recortado):
+
+> esta épica trata de generar el PDF y hay decisiones técnicas que tomar en este sentido
+> […] En una sesión pasada, antes de empezar con el proyecto, me recomendaste jinja2 +
+> weasyprint. Quizá ahora tengas otras recomendaciones, esto no pretende cerrar la puerta
+> a la discusión.
+
+La skill probó tres opciones: Jinja2 con WeasyPrint, Typst y Chromium. Recomendó
+WeasyPrint por tres motivos. Jinja2 ya venía con NiceGUI. El texto del contrato se
+comprueba sobre el HTML, sin abrir el PDF. Y en la prueba no partió el presupuesto ni
+dejó títulos sueltos, en 0,22 s. También fijó el orden al generar: primero el PDF en el
+directorio de salida y al final el bloqueo en la base de datos, para que un encargo con
+el contrato generado tenga siempre su PDF completo. No quise ver antes la misma página en
+Typst ([P879](docs/prompts.md#prompt-879)):
+
+> no hace falta probar, me fío. Adelante con la decisión con weasyprint y jinja2
+
+- Resultado: [ADR-0023](docs/architecture/adr/0023-pdf-con-jinja2-y-weasyprint.md)
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
@@ -358,7 +424,9 @@ y `tests/ui`. Mientras se definía el cambio, ajusté el estilo de código
 
 > sobre el estilo de código, quisiera permitir lineas de hasta 120 caracteres
 
-Ese estilo quedó en `CLAUDE.md`, que es lo que lee el agente en cada sesión.
+Ese estilo quedó en `CLAUDE.md`, que es lo que lee el agente en cada sesión. Las
+historias añadieron después `contractmaker/contract_pdf/` y `open_jobs.py`, y I1 la
+carpeta `tests/browser/`.
 
 - Resultado: [cambio I0-T1](openspec/changes/archive/2026-12-08-i0-t1-skeleton/), [CLAUDE.md](CLAUDE.md)
 
@@ -385,9 +453,12 @@ directorio de red.
 > github actions. Explícame un poco qué es eso de ruff
 
 La integración continua ejecuta el mismo `tests.sh` que en local, así que su
-mantenimiento es casi nulo.
+mantenimiento es casi nulo. Desde I1 tiene un segundo trabajo, `browser`, con
+`tests-browser.sh` (ADR-0021). Pregunté qué cambiaba si lo exigía para fusionar
+([P718](docs/prompts.md#prompt-718)), y desde el 21/12/2026 las reglas de `main` exigen
+los dos ([P720](docs/prompts.md#prompt-720)).
 
-- Resultado: [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md)
+- Resultado: [ADR-0011](docs/architecture/adr/0011-integracion-continua-github-actions.md), [ADR-0021](docs/architecture/adr/0021-tests-con-navegador-real.md)
 
 ### **2.5. Seguridad**
 
@@ -432,7 +503,22 @@ reales del diseñador: solo se publican los de ejemplo.
 Tests en tres niveles con pytest, sin navegador: dominio, integración e interfaz. Cada
 test cita el RF o el RNF que prueba.
 
-- Resultado: [ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md)
+La estrategia cambió dos veces durante E1. Pregunté cómo elegía el agente los tests y
+sus valores ([P676](docs/prompts.md#prompt-676)), y salió ADR-0020: cada criterio se
+prueba donde se observa, y una regla con límites baja además a `tests/domain`, con el
+último valor a cada lado del límite. Después, la revisión de E1-H4.T5 encontró un fallo
+que la fixture `User` no podía ver, y reabrí lo que ADR-0010 había descartado
+([P706](docs/prompts.md#prompt-706)):
+
+> explícame acerca de la idoneidad de tener tests que usen la app como un humano, e2e.
+> Sé que en un ADR los tenemos descartados, pero me gustaría evaluar eso ahora para ver
+> si tiene sentido replantear algo de todo esto. No sé si playwright pintaría algo aquí
+
+ADR-0021 añadió una capa pequeña con Playwright, aparte de `tests.sh`. Entra solo lo que
+`User` no puede observar: los clics y el teclado reales, la pantalla de 1366×768, el
+navegador en inglés y los errores de la consola.
+
+- Resultado: [ADR-0010](docs/architecture/adr/0010-tests-en-tres-niveles-sin-navegador.md), [ADR-0020](docs/architecture/adr/0020-nivel-y-valores-de-los-tests.md), [ADR-0021](docs/architecture/adr/0021-tests-con-navegador-real.md)
 
 **Prompt 2:** **revisión adversarial del código** (skill `adversarial-review` + agente
 `code-reviewer`, I0-T2, [P273](docs/prompts.md#prompt-273)–[P274](docs/prompts.md#prompt-274))
@@ -465,7 +551,9 @@ terminó en un ADR nuevo, ADR-0016.
 Qué se guarda lo decidió D-5 (§2.2): los encargos con las copias de los textos del
 catálogo y la tarifa fijada de cada orden; ni totales ni catálogos
 ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
-El diagrama se hizo en la Entrega 1.
+El diagrama se hizo en la Entrega 1, y cada cambio de OpenSpec lo ha completado con su
+migración: en la rama de la Entrega 2, el esquema va por la versión 6, con las cinco
+entidades.
 
 **Prompt 1:** **modelo lógico y no esquema físico** ([P372](docs/prompts.md#prompt-372)–[P373](docs/prompts.md#prompt-373))
 
@@ -491,6 +579,14 @@ decidí dejarlos como propuesta en lugar de añadirlos al glosario antes de tiem
 Al revisar el código apareció una colisión: `RequiredDocument` ya nombra el tipo de
 documentación del catálogo. Quedó anotada en el README para el cambio de E1.
 
+Cada cambio resolvió lo suyo al escribir su `design.md`. E1-H5 llamó
+`RequiredDocumentType` al tipo del catálogo y dejó `RequiredDocument` para lo que pide el
+encargo ([decisión 1](openspec/changes/archive/2026-12-20-e1-h5-choose-documents/design.md)).
+E2-H1 descartó la clase `JobWorkOrder`, porque duplicaba `WorkOrder` sin ninguna regla
+propia, y dejó el nombre para la tabla, `job_work_orders`
+([design.md](openspec/changes/archive/2026-12-21-e2-h1-estimate-default-work-orders/design.md)).
+Siguen como propuesta los dos plazos a mano, que fijarán E4 y E6.
+
 - Resultado: [README, sección 3](README.md#3-modelo-de-datos)
 
 ---
@@ -508,6 +604,14 @@ escribirlo, comprobó con el código el filtro y la respuesta `400`. Lo aprobé
 ([P377](docs/prompts.md#prompt-377)):
 
 > sí, escribe la sección 4 y haz el commit
+
+El enfoque se quedó y los contratos crecieron con las historias. En la Entrega 1,
+`OpenJobs` tenía cuatro operaciones. Al terminar E3 tiene siete: la que avisa de que otra
+pestaña ha cambiado el encargo, la que dice qué impide generar el contrato y la que lo
+genera. Además, la superficie HTTP tiene la página del encargo, y hay un cuarto contrato,
+`ContractStore`, para dejar el PDF en el directorio de salida. Los errores al guardar
+llegan como un error del dominio
+([ADR-0018](docs/architecture/adr/0018-fallo-al-guardar-error-del-dominio.md)).
 
 - Resultado: [README, sección 4](README.md#4-especificación-de-la-api)
 
@@ -570,6 +674,25 @@ De ahí salió el criterio CA-8, «El número de contrato no se puede cambiar».
 
 - Resultado: [E1-H3](docs/backlog/E1-crear-encargo/E1-H3-completar-los-datos-del-encargo.md)
 
+El mismo flujo sirvió para las demás épicas: primero las historias, después los criterios
+y, justo antes de implementar cada historia, sus tickets. Los de E2, E3, E5 y E4 están en
+el [backlog](docs/backlog/README.md) ([P729](docs/prompts.md#prompt-729)–[P738](docs/prompts.md#prompt-738),
+[P883](docs/prompts.md#prompt-883)–[P890](docs/prompts.md#prompt-890),
+[P925](docs/prompts.md#prompt-925)–[P936](docs/prompts.md#prompt-936),
+[P1012](docs/prompts.md#prompt-1012)–[P1047](docs/prompts.md#prompt-1047)). Dos casos
+muestran que los criterios no se quedan cerrados:
+
+- **Una regla que se revocó.** En los criterios de E2 decidí que las órdenes de un
+  entregable se ordenaran por código ([P736](docs/prompts.md#prompt-736), H-56). E2 se
+  implementó con el orden del catálogo, que es el que usa el diseñador. La contradicción
+  con el PRD salió al escribir las historias de E5, y quedó el orden del catálogo (H-71).
+- **Un caso que añadí yo.** Al sacar la historia de E5 pedí que corregir una oferta no
+  fallara si alguien ha movido el PDF anterior del directorio de salida
+  ([P926](docs/prompts.md#prompt-926)). Es uno de sus criterios.
+
+Antes de sacar tickets después de un cambio del PRD, comprobé que las historias ya
+escritas seguían valiendo ([P771](docs/prompts.md#prompt-771)).
+
 ---
 
 ## 6. Tickets de Trabajo
@@ -626,12 +749,31 @@ Sin datos reales, la migración de E1-1.2 se quedó en riesgo medio. El calendar
 como preferencia en la talla de E1-1.3, y la guía de interfaz, como dependencia de ese
 ticket.
 
+La definición de terminado siguió cambiando con la implementación. La guía de interfaz
+trajo C-UI-4 y C-UI-5: los colores salen del tema, y cada componente lista sus estados. Con
+una rama por historia, P-1 y P-3 pasaron a comprobarse tras el push de cada ticket y sobre
+sus commits. Y después de preguntar por los tests de aceptación
+([P699](docs/prompts.md#prompt-699)–[P700](docs/prompts.md#prompt-700)) añadí N-FUN-3: el
+último ticket de cada épica añade un test que recorre su «Terminada cuando», de la
+pantalla de inicio a lo que queda en disco
+([P701](docs/prompts.md#prompt-701)–[P702](docs/prompts.md#prompt-702)).
+
+Los tickets de las demás historias salieron igual, justo antes de implementar cada una.
+Los de E3-H1, que muestra el README, en [P897](docs/prompts.md#prompt-897)–[P899](docs/prompts.md#prompt-899).
+Mientras se implementaba E3-H1 seguí sacando los de E3-H2 y E3-H3, después de preguntar
+si eso daba problemas ([P901](docs/prompts.md#prompt-901),
+[P910](docs/prompts.md#prompt-910)–[P918](docs/prompts.md#prompt-918)).
+
+- Resultado: [tickets de E3-H1](docs/backlog/E3-generar-contrato-pdf/E3-H1-generar-el-contrato-de-un-encargo.md#tickets)
+
 ---
 
 ## 7. Pull Requests
 
-Cada ticket es una rama corta que vuelve a `main` por pull request, con la integración
-continua en verde y sin aplastar los commits.
+Cada historia es una rama que vuelve a `main` por un pull request al terminar su último
+ticket, con los trabajos `checks` y `browser` en verde y sin aplastar los commits. Los
+tickets de I0 e I1 y los cambios sueltos de documentación o del arnés van en su propia
+rama y su propio PR. Hasta la fusión del PR #66 son 66.
 
 **Prompt 1:** **la definición antes que el código** ([P238](docs/prompts.md#prompt-238))
 
@@ -641,9 +783,12 @@ continua en verde y sin aplastar los commits.
 Desde entonces, la rama de cada ticket empieza con un commit que contiene el cambio de
 OpenSpec completo (propuesta, diseño, specs y tareas). Después, el agente hace un commit
 por cada tarea terminada, solo si `tests.sh` pasa, y el archivado del cambio va en la
-misma rama, antes del PR. Desde E1, cada historia es un cambio de OpenSpec y cada ticket,
-un PR con su grupo de tareas; el último archiva el cambio. Así se ve en el
-[PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8).
+misma rama, antes del PR. En I0, cada ticket era un cambio y un PR. En E1-1, el cambio ya
+era de la historia, pero cada ticket seguía con su rama y su PR. Desde E1-H2 hay una rama
+y un PR por historia (Prompt 3), y el primer commit es la propuesta del cambio, con un
+grupo de tareas por ticket. Así se ve en el
+[PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8) y en el
+[PR #60 de E3-H1](https://github.com/albertojimenezramiro/contractmaker/pull/60).
 
 **Prompt 2:** **commits atómicos** ([P271](docs/prompts.md#prompt-271))
 
@@ -656,6 +801,28 @@ Tras la verificación de I0-T2, pedí un commit separado para cada arreglo:
 > cuál es la divergencia en el caso límite que detectó?
 
 - Resultado: [PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8)
+
+**Prompt 3:** **una rama y un PR por historia** ([P558](docs/prompts.md#prompt-558)–[P561](docs/prompts.md#prompt-561))
+
+Después de E1-1 pedí repasar la estrategia ([P558](docs/prompts.md#prompt-558), recortado):
+
+> […] creo que el hecho de tener una rama por cada ticket en lugar de tener una rama para
+> toda la historia, me ha chocado un poco. […] Eso también empujaba a un PR por cada
+> ticket y a una revisión adversarial por cada ticket, que también me han parecido
+> demasiados […]
+
+Me quedé con la revisión adversarial por ticket y cambié lo demás
+([P561](docs/prompts.md#prompt-561)):
+
+> prefiero ser conservador. Viendo tu opinión me quedó con la revisión adversarial por
+> ticket. […] El adversarial, cómo sabría entonces qué commits tiene que mirar? con el
+> cambio de las ramas, es importante que cada commit quede identificado con el ticket al
+> que pertenece […]
+
+Por eso todo commit de una rama de historia lleva el id de su ticket como ámbito
+(`feat(E3-H1.T4): …`): es lo que delimita cada ticket para la revisión adversarial.
+
+- Resultado: [CLAUDE.md, «Flujo de trabajo»](CLAUDE.md#flujo-de-trabajo), [PR #60 de E3-H1](https://github.com/albertojimenezramiro/contractmaker/pull/60)
 
 ---
 
@@ -673,3 +840,10 @@ Momentos en los que mi decisión cambió lo que proponía la IA:
 | [P324](docs/prompts.md#prompt-324) | Un ejemplo de un criterio sugería una relación falsa entre año y correlativo | Cambiamos el ejemplo (§5) |
 | [P333](docs/prompts.md#prompt-333) | CA-5 de E1-H2 no dejaba claro si «se ve completa» era tiempo de carga o caber en una pantalla | Ahora dice «aunque haya que desplazarse» |
 | [P399](docs/prompts.md#prompt-399) | La definición de terminado explicaba las marcas `[CI]`, `[revisión]`… al final, después de las condiciones que las usan | La explicación va antes, y cambié también la plantilla de la skill (§6) |
+| [P556](docs/prompts.md#prompt-556)–[P557](docs/prompts.md#prompt-557) | Los ids de historias y tickets (`E1-3`, `E1-3.2`) costaba saber qué eran | Pasaron a `E1-H3` y `E1-H3.T2`, sin renombrar la historia ya terminada, E1-1, ni tocar la rama congelada de la Entrega 1 |
+| [P558](docs/prompts.md#prompt-558)–[P561](docs/prompts.md#prompt-561) | Una rama, un PR y una revisión adversarial por ticket: demasiadas paradas | Una rama y un PR por historia, con la revisión adversarial todavía por ticket, y el id del ticket en cada commit para delimitarla (§7) |
+| [P559](docs/prompts.md#prompt-559) | El agente paraba a preguntar en cada arreglo de la verificación y antes de cada push | Arregla lo que no es crítico y me lo cuenta después; yo sigo decidiendo los hallazgos de la revisión adversarial, y el push lo hace el agente (§0.3) |
+| [P676](docs/prompts.md#prompt-676) | No había un criterio escrito de en qué nivel probar cada regla ni con qué valores | ADR-0020: cada criterio se prueba donde se observa, y una regla con límites, además en `tests/domain`, a los dos lados del límite (§2.6) |
+| [P706](docs/prompts.md#prompt-706) | ADR-0010 había descartado los tests con navegador, y un fallo se escapó a la fixture `User` | Reabrí la decisión: ADR-0021, una capa pequeña con Playwright, aparte de `tests.sh` (§2.6) |
+| [P760](docs/prompts.md#prompt-760)–[P761](docs/prompts.md#prompt-761) | La revisión adversarial del PRD leía «editar cláusulas» del no-alcance al pie de la letra (H-58) | Lo descarté y dejé la fila más precisa: «desde la herramienta» (§1) |
+| [P926](docs/prompts.md#prompt-926) | La historia de E5 suponía que el PDF anterior sigue en el directorio de salida | Corregir una oferta no falla si alguien lo ha movido, borrado o renombrado; es un criterio de E5-H1 (§5) |
