@@ -3,7 +3,7 @@
 Prompts introducidos en las sesiones de trabajo con Claude Code, en orden cronológico.
 Las horas están en hora peninsular (CET, UTC+1).
 Llega hasta la fusión del PR #66 (24/12/2026), el punto del que sale la rama de la Entrega 2;
-la implementación posterior de E4 y E5 no entra.
+la implementación posterior de E5, E4 y E6 no entra.
 
 No es exhaustivo: recoge las invocaciones de skills y los prompts que deciden, corrigen
 o cambian algo. Las aprobaciones sueltas («sí, aplícalo», «haz el commit») se omiten

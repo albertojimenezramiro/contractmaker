@@ -5,11 +5,14 @@ ficticia) prepare ofertas: estima los entregables por órdenes de trabajo, calcu
 importes, IVA, pagos y plazos, y genera el contrato en PDF firmado. Proyecto final del
 máster IA4Devs.
 
-> **Estado:** E1, E2 y E3, las épicas imprescindibles, están implementadas. La herramienta
-> crea un encargo, estima sus entregables por órdenes de trabajo, calcula importes, IVA,
-> pagos y plazos, y genera el contrato en PDF firmado. E5 (corregir una oferta ya generada)
-> y E4 (ofertas urgentes) tienen sus historias y tickets escritos, y E6 está pendiente.
-> Orden de entrega en [docs/backlog/README.md](docs/backlog/README.md).
+> **Estado:** esta rama, la de la Entrega 2, se corta al terminar E3 (PR #66, 24/12/2026),
+> y este README cuenta el proyecto en ese punto. E1, E2 y E3, las épicas imprescindibles,
+> están implementadas. La herramienta crea un encargo, estima sus entregables por órdenes
+> de trabajo, calcula importes, IVA, pagos y plazos, y genera el contrato en PDF firmado.
+> Después del corte, `main` ha recibido E5 (corregir una oferta ya generada), E4 (ofertas
+> urgentes) y E6 (ajustar lo negociado), y el arreglo de dos textos de la interfaz que no
+> estaban en castellano (RNF-10). Todo ello entra en la entrega final. Orden de entrega en
+> [docs/backlog/README.md](docs/backlog/README.md).
 
 ## Índice
 
@@ -99,9 +102,9 @@ El MVP se entrega en épicas, en este orden
 | [I1](docs/backlog/I1-tests-con-navegador-real/README.md) · Tests con navegador real | Una capa pequeña de tests con un navegador real, para lo que la fixture `User` no puede observar (ADR-0021) | Hecha |
 | [E2](docs/backlog/E2-estimar-precio-y-plazo/README.md) · Estimar el precio y el plazo | Estimar cada entregable por órdenes de trabajo; ver importes, subtotal, IVA, total, pagos y plazos calculados, y el desglose | Hecha (4 historias) |
 | [E3](docs/backlog/E3-generar-contrato-pdf/README.md) · Generar el contrato en PDF | Generar el contrato completo y firmado, con su presupuesto simplificado; el encargo queda bloqueado al generarlo | Hecha (3 historias) |
-| [E5](docs/backlog/E5-corregir-oferta/README.md) · Corregir una oferta ya generada | Volver a poner en preparación un encargo con el PDF generado, corregirlo y regenerar | Historia y tickets escritos |
-| [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | Historias y tickets escritos |
-| [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | Pendiente |
+| [E5](docs/backlog/E5-corregir-oferta/README.md) · Corregir una oferta ya generada | Volver a poner en preparación un encargo con el PDF generado, corregirlo y regenerar | En `main`, después del corte |
+| [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | En `main`, después del corte |
+| [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | En `main`, después del corte |
 
 **Alcance para el máster.** Cada funcionalidad imprescindible es una épica, redactada aquí
 como historia de usuario. Sus historias del backlog la dividen en partes que se entregan
@@ -117,8 +120,8 @@ imprescindible.
   - **E3:** como diseñador, quiero generar el contrato completo y firmado en PDF, para
     enviarlo sin retocarlo fuera de la herramienta.
 - **Deseables, si da tiempo: E5 y E4.** En el producto son imprescindibles (Must en el
-  PRD), pero el flujo principal funciona sin ellas.
-- **Fuera de la entrega final: E6** (Should en el PRD).
+  PRD), pero el flujo principal funciona sin ellas. Ya están en `main`, después del corte.
+- **Fuera del alcance mínimo: E6** (Should en el PRD). También está ya en `main`.
 
 Las tres imprescindibles ya están hechas: la herramienta prepara de principio a fin una
 oferta no urgente y genera su PDF firmado. Cada historia se dividió en tickets de una
@@ -133,8 +136,8 @@ Hoy funciona el recorrido de una oferta no urgente: los pasos 1 a 3 y 5 a 7 de l
 de abajo. La página de inicio muestra la lista de encargos y el formulario para crear uno.
 Cada encargo tiene su página, con sus datos, los entregables y su estimación, la
 documentación que debe aportar el cliente, los importes, los plazos y la generación del
-contrato. Marcar un encargo como urgente (paso 4) llegará con E4, y corregir una oferta ya
-generada (paso 8), con E5.
+contrato. Marcar un encargo como urgente (paso 4) y corregir una oferta ya generada
+(paso 8) no están en esta rama: llegaron a `main` después del corte, con E4 y E5.
 
 ![Página de inicio con tres encargos de ejemplo y el formulario para crear uno](docs/capturas/inicio.png)
 
