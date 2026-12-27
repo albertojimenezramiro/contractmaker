@@ -433,9 +433,11 @@ docs/
 ├── backlog/            Épicas, historias, criterios y tickets
 ├── capturas/           Capturas de pantalla de la herramienta
 ├── definition-of-done.md  Definición de terminado de los tickets
+├── flujo actual/       Proceso manual que sustituye la herramienta: plantillas y ejemplos; los tests comparan el contrato con ellos
 ├── glossary.md         Glosario: qué significa cada término y cómo se llama en código
 ├── interfaz.md         Guía de interfaz: tema, piezas, patrones y tono
-└── prompts.md          Registro completo de los prompts de todas las sesiones
+├── prompts.md          Registro completo de los prompts de todas las sesiones
+└── vision.md           Visión de partida: notas sueltas, no se edita
 openspec/               Cambios de OpenSpec (uno por ticket en I0 e I1 y uno por historia desde E1) y sus specs
 harness/                Copia de consulta de los plugins del arnés de IA
 .claude/
