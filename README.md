@@ -628,8 +628,7 @@ y los hijos se borran antes que sus padres
 cada cambio de OpenSpec con su migración, que también decide los nombres de tabla, los
 tipos de SQLite (las horas y las tarifas, como texto, y las fechas, como texto ISO
 ([ADR-0019](docs/architecture/adr/0019-fechas-como-texto-iso.md))) y cómo se aplica cada restricción
-([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
-[ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
 y los datos del diseñador no están en la base de datos: se leen de ficheros TOML
 ([ADR-0009](docs/architecture/adr/0009-configuracion-en-toml.md)). Por eso el modelo no
