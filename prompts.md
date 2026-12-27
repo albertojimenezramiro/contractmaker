@@ -786,8 +786,8 @@ OpenSpec completo (propuesta, diseño, specs y tareas). Después, el agente hace
 por cada tarea terminada, solo si `tests.sh` pasa, y el archivado del cambio va en la
 misma rama, antes del PR. En I0, cada ticket era un cambio y un PR. En E1-1, el cambio ya
 era de la historia, pero cada ticket seguía con su rama y su PR. Desde E1-H2 hay una rama
-y un PR por historia (Prompt 3), y el primer commit es la propuesta del cambio, con un
-grupo de tareas por ticket. Así se ve en el
+y un PR por historia (Prompt 3), y la propuesta del cambio, con un grupo de tareas por
+ticket, va antes que el código. Así se ve en el
 [PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8) y en el
 [PR #60 de E3-H1](https://github.com/albertojimenezramiro/contractmaker/pull/60).
 
