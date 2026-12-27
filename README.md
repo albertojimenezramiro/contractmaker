@@ -149,6 +149,11 @@ contrato. Marcar un encargo como urgente (paso 4) y corregir una oferta ya gener
 
 ![Tres páginas del contrato generado: la primera, el presupuesto y la de la firma de ejemplo](docs/capturas/contrato.png)
 
+La tercera página es el final de las condiciones generales, cuya cláusula «Urgencias» sale
+en todos los contratos porque explica el servicio entero (RF-27). La que depende del
+encargo es la de las condiciones particulares, y este encargo, que no es urgente, no la
+lleva.
+
 El recorrido previsto del diseñador en el MVP
 ([PRD §5](docs/prd/prd.md#5-alcance-y-no-alcance)) es:
 
