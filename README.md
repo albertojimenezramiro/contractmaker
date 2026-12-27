@@ -730,8 +730,8 @@ Los componentes de la interfaz solo hablan con `OpenJobs`
 ([open_jobs.py](contractmaker/open_jobs.py)). Mantiene una única instancia de cada
 encargo abierto, así que un cambio hecho en una pestaña del navegador no pisa el de
 otra ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
-Recibe en su constructor el repositorio, el reloj, la función que compone el PDF y el
-directorio de salida.
+Recibe en su constructor el repositorio, el reloj, la función que compone el PDF, el
+directorio de salida y los datos del diseñador.
 
 | Operación | Qué hace | Requisito |
 |---|---|---|
