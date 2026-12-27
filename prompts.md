@@ -249,8 +249,9 @@ algo que M-2 no podría detectar. Lo descarté y dejé la fila del no-alcance m�
 «desde la herramienta» ([P760](docs/prompts.md#prompt-760)–[P761](docs/prompts.md#prompt-761)).
 Dos se quedaron abiertos.
 
-El PRD siguió creciendo con el backlog: al escribir los criterios de las historias de E2
-a E5 salieron reglas que el PRD no fijaba (H-55 a H-73). Cada una volvió al PRD con
+El PRD siguió creciendo con el backlog: al sacar las historias de E2 a E5 y escribir sus
+criterios salieron reglas que el PRD no fijaba o que contradecía (H-55 a H-57 y H-65 a
+H-73). Cada una volvió al PRD con
 `write-prd` ([P740](docs/prompts.md#prompt-740), [P895](docs/prompts.md#prompt-895),
 [P929](docs/prompts.md#prompt-929), [P1016](docs/prompts.md#prompt-1016),
 [P1031](docs/prompts.md#prompt-1031)).
