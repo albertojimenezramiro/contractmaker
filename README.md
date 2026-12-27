@@ -1097,8 +1097,11 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
     y CA-19 desde la página, y el fallo de cada directorio), y en `tests/browser`:
     escribir horas y pulsar «Generar contrato» sin salir del campo, con el ratón y con el
     teclado, y sin desplazamiento horizontal.
-  - Commits: `2211650`, `65d9e81`, `da53cf6` y `9e1a3f6`, y los arreglos de la revisión
-    `1043d05` (no generar desde una página atrasada) y `16d2c25`.
+  - Commits: `2211650`, `65d9e81`, `da53cf6` y `9e1a3f6`, y los arreglos de la revisión:
+    `1043d05` (no generar desde una página atrasada), `fa926a4` (no perder al repintar el
+    aviso de un cambio sin guardar), `16d2c25` (no repintar con un dato no válido),
+    `a2a88dd` (el botón solo responde al primer clic) y `32814d3` (dos tests que no
+    notaban el fallo).
 - **Cierra:** CA-1 a CA-12 y CA-19.
 - **Depende de:** E3-H1.T4; E3-H1.T2, solo para cerrar.
 - **Nota de riesgo:** si el clic llega antes que la salida del campo que se estaba
