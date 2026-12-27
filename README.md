@@ -244,8 +244,9 @@ CONTRACTMAKER_CONFIG_DIR=~/contractmaker/config ./start.sh
 #### Modo de demostración
 
 Si la imagen se arranca sin `CONTRACTMAKER_DATA_DIR`, los encargos se guardan dentro del
-contenedor y **se pierden al pararlo**; la página de inicio lo avisa. `start.sh` siempre
-pasa el directorio de datos.
+contenedor y **se pierden al pararlo**; la página de inicio lo avisa. Los PDF generados
+tampoco salen del contenedor, así que para probar el contrato usa `./start.sh`. `start.sh`
+siempre pasa los directorios de datos y de salida.
 
 ```sh
 docker build --tag contractmaker .
