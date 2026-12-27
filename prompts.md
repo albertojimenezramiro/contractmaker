@@ -531,8 +531,9 @@ navegador en inglés y los errores de la consola.
 
 El revisor no ve la conversación: lee el cambio de OpenSpec y el diff, y hace
 *mutation testing*. Mete fallos a propósito en el código y comprueba si los tests los
-detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major y 2 Minor. Sobrevivieron 5
-de los 9 mutantes ejecutados, dos de ellos porque `start.sh` no tenía tests.
+detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major, 2 Minor y una pregunta.
+Sobrevivieron 5 de los 9 mutantes ejecutados, dos de ellos porque `start.sh` no tenía
+tests.
 
 - Resultado: [informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)
 
