@@ -5,11 +5,14 @@ ficticia) prepare ofertas: estima los entregables por órdenes de trabajo, calcu
 importes, IVA, pagos y plazos, y genera el contrato en PDF firmado. Proyecto final del
 máster IA4Devs.
 
-> **Estado:** E1, E2 y E3, las épicas imprescindibles, están implementadas. La herramienta
-> crea un encargo, estima sus entregables por órdenes de trabajo, calcula importes, IVA,
-> pagos y plazos, y genera el contrato en PDF firmado. E5 (corregir una oferta ya generada)
-> y E4 (ofertas urgentes) tienen sus historias y tickets escritos, y E6 está pendiente.
-> Orden de entrega en [docs/backlog/README.md](docs/backlog/README.md).
+> **Estado:** esta rama, la de la Entrega 2, se corta al terminar E3 (PR #66, 24/12/2026),
+> y este README cuenta el proyecto en ese punto. E1, E2 y E3, las épicas imprescindibles,
+> están implementadas. La herramienta crea un encargo, estima sus entregables por órdenes
+> de trabajo, calcula importes, IVA, pagos y plazos, y genera el contrato en PDF firmado.
+> Después del corte, `main` ha recibido E5 (corregir una oferta ya generada), E4 (ofertas
+> urgentes) y E6 (ajustar lo negociado), y el arreglo de dos textos de la interfaz que no
+> estaban en castellano (RNF-10). Todo ello entra en la entrega final. Orden de entrega en
+> [docs/backlog/README.md](docs/backlog/README.md).
 
 ## Índice
 
@@ -99,9 +102,9 @@ El MVP se entrega en épicas, en este orden
 | [I1](docs/backlog/I1-tests-con-navegador-real/README.md) · Tests con navegador real | Una capa pequeña de tests con un navegador real, para lo que la fixture `User` no puede observar (ADR-0021) | Hecha |
 | [E2](docs/backlog/E2-estimar-precio-y-plazo/README.md) · Estimar el precio y el plazo | Estimar cada entregable por órdenes de trabajo; ver importes, subtotal, IVA, total, pagos y plazos calculados, y el desglose | Hecha (4 historias) |
 | [E3](docs/backlog/E3-generar-contrato-pdf/README.md) · Generar el contrato en PDF | Generar el contrato completo y firmado, con su presupuesto simplificado; el encargo queda bloqueado al generarlo | Hecha (3 historias) |
-| [E5](docs/backlog/E5-corregir-oferta/README.md) · Corregir una oferta ya generada | Volver a poner en preparación un encargo con el PDF generado, corregirlo y regenerar | Historia y tickets escritos |
-| [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | Historias y tickets escritos |
-| [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | Pendiente |
+| [E5](docs/backlog/E5-corregir-oferta/README.md) · Corregir una oferta ya generada | Volver a poner en preparación un encargo con el PDF generado, corregirlo y regenerar | En `main`, después del corte |
+| [E4](docs/backlog/E4-ofertas-urgentes/README.md) · Ofertas urgentes | Recargo del 50 %, cláusula de urgencias y plazo acordado | En `main`, después del corte |
+| [E6](docs/backlog/E6-ajustar-lo-negociado/README.md) · Ajustar lo negociado (Should) | Cambiar la tarifa de una orden en un encargo y el plazo de cambios | En `main`, después del corte |
 
 **Alcance para el máster.** Cada funcionalidad imprescindible es una épica, redactada aquí
 como historia de usuario. Sus historias del backlog la dividen en partes que se entregan
@@ -117,8 +120,8 @@ imprescindible.
   - **E3:** como diseñador, quiero generar el contrato completo y firmado en PDF, para
     enviarlo sin retocarlo fuera de la herramienta.
 - **Deseables, si da tiempo: E5 y E4.** En el producto son imprescindibles (Must en el
-  PRD), pero el flujo principal funciona sin ellas.
-- **Fuera de la entrega final: E6** (Should en el PRD).
+  PRD), pero el flujo principal funciona sin ellas. Ya están en `main`, después del corte.
+- **Fuera del alcance mínimo: E6** (Should en el PRD). También está ya en `main`.
 
 Las tres imprescindibles ya están hechas: la herramienta prepara de principio a fin una
 oferta no urgente y genera su PDF firmado. Cada historia se dividió en tickets de una
@@ -133,8 +136,8 @@ Hoy funciona el recorrido de una oferta no urgente: los pasos 1 a 3 y 5 a 7 de l
 de abajo. La página de inicio muestra la lista de encargos y el formulario para crear uno.
 Cada encargo tiene su página, con sus datos, los entregables y su estimación, la
 documentación que debe aportar el cliente, los importes, los plazos y la generación del
-contrato. Marcar un encargo como urgente (paso 4) llegará con E4, y corregir una oferta ya
-generada (paso 8), con E5.
+contrato. Marcar un encargo como urgente (paso 4) y corregir una oferta ya generada
+(paso 8) no están en esta rama: llegaron a `main` después del corte, con E4 y E5.
 
 ![Página de inicio con tres encargos de ejemplo y el formulario para crear uno](docs/capturas/inicio.png)
 
@@ -145,6 +148,11 @@ generada (paso 8), con E5.
 ![Encargo con el PDF generado: el aviso y los campos en solo lectura](docs/capturas/generado.png)
 
 ![Tres páginas del contrato generado: la primera, el presupuesto y la de la firma de ejemplo](docs/capturas/contrato.png)
+
+La tercera página es el final de las condiciones generales, cuya cláusula «Urgencias» sale
+en todos los contratos porque explica el servicio entero (RF-27). La que depende del
+encargo es la de las condiciones particulares, y este encargo, que no es urgente, no la
+lleva.
 
 El recorrido previsto del diseñador en el MVP
 ([PRD §5](docs/prd/prd.md#5-alcance-y-no-alcance)) es:
@@ -241,8 +249,9 @@ CONTRACTMAKER_CONFIG_DIR=~/contractmaker/config ./start.sh
 #### Modo de demostración
 
 Si la imagen se arranca sin `CONTRACTMAKER_DATA_DIR`, los encargos se guardan dentro del
-contenedor y **se pierden al pararlo**; la página de inicio lo avisa. `start.sh` siempre
-pasa el directorio de datos.
+contenedor y **se pierden al pararlo**; la página de inicio lo avisa. Los PDF generados
+tampoco salen del contenedor, así que para probar el contrato usa `./start.sh`. `start.sh`
+siempre pasa los directorios de datos y de salida.
 
 ```sh
 docker build --tag contractmaker .
@@ -424,9 +433,11 @@ docs/
 ├── backlog/            Épicas, historias, criterios y tickets
 ├── capturas/           Capturas de pantalla de la herramienta
 ├── definition-of-done.md  Definición de terminado de los tickets
+├── flujo actual/       Proceso manual que sustituye la herramienta: plantillas y ejemplos; los tests comparan el contrato con ellos
 ├── glossary.md         Glosario: qué significa cada término y cómo se llama en código
 ├── interfaz.md         Guía de interfaz: tema, piezas, patrones y tono
-└── prompts.md          Registro completo de los prompts de todas las sesiones
+├── prompts.md          Registro completo de los prompts de todas las sesiones
+└── vision.md           Visión de partida: notas sueltas, no se edita
 openspec/               Cambios de OpenSpec (uno por ticket en I0 e I1 y uno por historia desde E1) y sus specs
 harness/                Copia de consulta de los plugins del arnés de IA
 .claude/
@@ -619,8 +630,7 @@ y los hijos se borran antes que sus padres
 cada cambio de OpenSpec con su migración, que también decide los nombres de tabla, los
 tipos de SQLite (las horas y las tarifas, como texto, y las fechas, como texto ISO
 ([ADR-0019](docs/architecture/adr/0019-fechas-como-texto-iso.md))) y cómo se aplica cada restricción
-([ADR-0014](docs/architecture/adr/0014-sqlite-repositorio-totales-en-el-dominio.md),
-[ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
+([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
 Ningún importe, total ni plazo calculado se guarda: los calcula el dominio. El catálogo
 y los datos del diseñador no están en la base de datos: se leen de ficheros TOML
 ([ADR-0009](docs/architecture/adr/0009-configuracion-en-toml.md)). Por eso el modelo no
@@ -727,8 +737,8 @@ Los componentes de la interfaz solo hablan con `OpenJobs`
 ([open_jobs.py](contractmaker/open_jobs.py)). Mantiene una única instancia de cada
 encargo abierto, así que un cambio hecho en una pestaña del navegador no pisa el de
 otra ([ADR-0016](docs/architecture/adr/0016-sqlite-repositorio-totales-durabilidad-ante-apagon.md)).
-Recibe en su constructor el repositorio, el reloj, la función que compone el PDF y el
-directorio de salida.
+Recibe en su constructor el repositorio, el reloj, la función que compone el PDF, el
+directorio de salida y los datos del diseñador.
 
 | Operación | Qué hace | Requisito |
 |---|---|---|
@@ -1093,8 +1103,11 @@ Línea continua: impide empezar. Discontinua: solo impide cerrar.
     y CA-19 desde la página, y el fallo de cada directorio), y en `tests/browser`:
     escribir horas y pulsar «Generar contrato» sin salir del campo, con el ratón y con el
     teclado, y sin desplazamiento horizontal.
-  - Commits: `2211650`, `65d9e81`, `da53cf6` y `9e1a3f6`, y los arreglos de la revisión
-    `1043d05` (no generar desde una página atrasada) y `16d2c25`.
+  - Commits: `2211650`, `65d9e81`, `da53cf6` y `9e1a3f6`, y los arreglos de la revisión:
+    `1043d05` (no generar desde una página atrasada), `fa926a4` (no perder al repintar el
+    aviso de un cambio sin guardar), `16d2c25` (no repintar con un dato no válido),
+    `a2a88dd` (el botón solo responde al primer clic) y `32814d3` (dos tests que no
+    notaban el fallo).
 - **Cierra:** CA-1 a CA-12 y CA-19.
 - **Depende de:** E3-H1.T4; E3-H1.T2, solo para cerrar.
 - **Nota de riesgo:** si el clic llega antes que la salida del campo que se estaba

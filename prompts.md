@@ -249,8 +249,9 @@ algo que M-2 no podría detectar. Lo descarté y dejé la fila del no-alcance m�
 «desde la herramienta» ([P760](docs/prompts.md#prompt-760)–[P761](docs/prompts.md#prompt-761)).
 Dos se quedaron abiertos.
 
-El PRD siguió creciendo con el backlog: al escribir los criterios de las historias de E2
-a E5 salieron reglas que el PRD no fijaba (H-55 a H-73). Cada una volvió al PRD con
+El PRD siguió creciendo con el backlog: al sacar las historias de E2 a E5 y escribir sus
+criterios salieron reglas que el PRD no fijaba o que contradecía (H-55 a H-57 y H-65 a
+H-73). Cada una volvió al PRD con
 `write-prd` ([P740](docs/prompts.md#prompt-740), [P895](docs/prompts.md#prompt-895),
 [P929](docs/prompts.md#prompt-929), [P1016](docs/prompts.md#prompt-1016),
 [P1031](docs/prompts.md#prompt-1031)).
@@ -530,8 +531,9 @@ navegador en inglés y los errores de la consola.
 
 El revisor no ve la conversación: lee el cambio de OpenSpec y el diff, y hace
 *mutation testing*. Mete fallos a propósito en el código y comprueba si los tests los
-detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major y 2 Minor. Sobrevivieron 5
-de los 9 mutantes ejecutados, dos de ellos porque `start.sh` no tenía tests.
+detectan. Veredicto: PASS WITH GAPS, con 5 hallazgos Major, 2 Minor y una pregunta.
+Sobrevivieron 5 de los 9 mutantes ejecutados, dos de ellos porque `start.sh` no tenía
+tests.
 
 - Resultado: [informe](openspec/changes/archive/2026-12-11-i0-t2-config-persistence/reports/2026-12-10-adversarial-review.md)
 
@@ -785,8 +787,8 @@ OpenSpec completo (propuesta, diseño, specs y tareas). Después, el agente hace
 por cada tarea terminada, solo si `tests.sh` pasa, y el archivado del cambio va en la
 misma rama, antes del PR. En I0, cada ticket era un cambio y un PR. En E1-1, el cambio ya
 era de la historia, pero cada ticket seguía con su rama y su PR. Desde E1-H2 hay una rama
-y un PR por historia (Prompt 3), y el primer commit es la propuesta del cambio, con un
-grupo de tareas por ticket. Así se ve en el
+y un PR por historia (Prompt 3), y la propuesta del cambio, con un grupo de tareas por
+ticket, va antes que el código. Así se ve en el
 [PR #8 de I0-T2](https://github.com/albertojimenezramiro/contractmaker/pull/8) y en el
 [PR #60 de E3-H1](https://github.com/albertojimenezramiro/contractmaker/pull/60).
 
